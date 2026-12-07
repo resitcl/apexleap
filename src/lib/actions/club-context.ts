@@ -179,13 +179,15 @@ export async function getCoachPermissions(): Promise<CoachPermissions> {
  * si el club habilitó esa capacidad en `clubs.settings.coach_permissions`.
  */
 export async function assertClubCapability(cap: CoachCapability): Promise<void> {
+  if (!(await hasClubCapability(cap))) throw new Error('No tienes permisos para realizar esta acción')
+}
+
+/** Mismo criterio que `assertClubCapability`, sin lanzar: para mostrar u ocultar acciones en la UI. */
+export async function hasClubCapability(cap: CoachCapability): Promise<boolean> {
   const role = await getClubMembershipRole()
-  if (role === 'admin' || role === 'admin_athlete') return
-  if (role === 'coach') {
-    const perms = await getCoachPermissions()
-    if (perms[cap]) return
-  }
-  throw new Error('No tienes permisos para realizar esta acción')
+  if (role === 'admin' || role === 'admin_athlete') return true
+  if (role === 'coach') return (await getCoachPermissions())[cap]
+  return false
 }
 
 /**
