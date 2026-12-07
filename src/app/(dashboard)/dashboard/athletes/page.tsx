@@ -5,7 +5,7 @@ import { getAthletes } from "@/lib/actions/athletes"
 import { getPlans } from "@/lib/actions/plans"
 import { getCategories } from "@/lib/actions/categories"
 import { getPendingEnrollments } from "@/lib/actions/athlete-enrollment"
-import { getClubVocab, requireClubStaffPage } from "@/lib/actions/club-context"
+import { getClubVocab, hasClubCapability, requireClubStaffPage } from "@/lib/actions/club-context"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
@@ -15,12 +15,15 @@ import { UserPlus, AlertCircle, Clock, Users, TrendingUp, UserCheck, Activity, C
 import { AthletesFilter } from "@/components/athletes/AthletesFilter"
 import { HealthStatusBadge } from "@/components/athletes/HealthStatusBadge"
 import { ExportAthletesButton } from "@/components/athletes/ExportAthletesButton"
+import { ExportPaymentStatusButton } from "@/components/athletes/ExportPaymentStatusButton"
 import { BulkActionsWrapper } from "@/components/athletes/BulkActionsWrapper"
 import { SendInvitationDialog } from "@/components/athletes/SendInvitationDialog"
 import { AthleteRowActions } from "@/components/athletes/AthleteRowActions"
 import { getPaymentReminderHistory } from "@/lib/actions/communications"
 import { formatReminderAge, type LastReminder } from "@/lib/payment-reminders"
 import { ONLINE_GATEWAY_IDS } from "@/lib/payment-methods"
+import { todayYmd } from "@/lib/billing-utils"
+import { getClubTimeZone } from "@/lib/club-timezone"
 import {
   ATHLETE_PAYMENT_STATUSES,
   ATHLETE_PAYMENT_STATUS_META,
@@ -165,7 +168,8 @@ export default async function AthletesPage({ searchParams }: PageProps) {
 
   const now = new Date()
   const nowMs = now.getTime()
-  const today = now.toISOString().split('T')[0]
+  // Día calendario del club (no el de UTC): de noche en Chile ya es "mañana" en UTC.
+  const today = todayYmd(await getClubTimeZone())
   const currentMonth = today.slice(0, 7)
   const thirtyDaysAgoISO = new Date(nowMs - 30 * 24 * 60 * 60 * 1000).toISOString()
   const fourteenDaysAgoISO = new Date(nowMs - 14 * 24 * 60 * 60 * 1000).toISOString()
@@ -283,7 +287,10 @@ export default async function AthletesPage({ searchParams }: PageProps) {
     error = e instanceof Error ? e.message : "Error al cargar alumnos"
   }
 
-  const vocab = await getClubVocab()
+  const [vocab, canSeeFinances] = await Promise.all([
+    getClubVocab(),
+    hasClubCapability('finances').catch(() => false),
+  ])
   const vocabLower = vocab.athletes.toLowerCase()
 
   /** Conteo de cartera por estado de cobranza (sobre el universo filtrado en SQL). */
@@ -371,6 +378,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
               </Link>
             )}
             <ExportAthletesButton athletes={allAthletes} />
+            {canSeeFinances && <ExportPaymentStatusButton />}
             <SendInvitationDialog />
             <Link href="/dashboard/athletes/new">
               <Button className="gap-2 h-11 px-5 rounded-xl font-black uppercase tracking-widest text-xs bg-primary text-primary-foreground shadow-lg shadow-primary/25 hover:bg-primary/90">
