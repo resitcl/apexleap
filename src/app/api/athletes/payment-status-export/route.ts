@@ -12,7 +12,8 @@ import {
 
 /**
  * Excel con los alumnos ACTIVOS (sin suspendidos ni dados de baja), su estado de pago, el último
- * pago y lo que les toca pagar este mes. Información financiera: mismo permiso que Pagos.
+ * pago y lo que les toca pagar este mes, más la hoja "Cuotas" que se edita y se vuelve a subir en
+ * Pagos → Importar pagos. Información financiera: mismo permiso que Pagos.
  */
 
 export const dynamic = 'force-dynamic'
@@ -37,8 +38,8 @@ export async function GET() {
         .from('athletes')
         .select(
           'id, name, email, phone, document_number, category, ' +
-            'subscriptions(status, next_billing_date, plans(name, price, billing_cycle)), ' +
-            'payments(status, amount, due_date, period_start, paid_at, payment_method, concept)',
+            'subscriptions(id, plan_id, status, next_billing_date, plans(name, price, billing_cycle)), ' +
+            'payments(id, plan_id, status, amount, due_date, period_start, paid_at, payment_method, concept, updated_at, plans(name))',
           { count: 'exact' },
         )
         .eq('club_id', clubId)
@@ -48,7 +49,7 @@ export async function GET() {
         .range(from, to),
     )) as unknown as PaymentStatusExportAthlete[]
 
-    const wb = buildPaymentStatusWorkbook({ clubName: club.name, athletes, todayYmd: today, timeZone })
+    const wb = buildPaymentStatusWorkbook({ clubId, clubName: club.name, athletes, todayYmd: today, timeZone })
     const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer
     const slug = club.slug.replace(/[^a-z0-9-]/gi, '') || 'club'
 

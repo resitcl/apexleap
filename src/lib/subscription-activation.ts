@@ -68,6 +68,8 @@ export async function activateSubscriptionForPaidPayment(
   payment: PaymentForActivation,
   paidAtDate: Date,
   paymentMethod: string,
+  /** `notifyAthlete: false` no envía el comprobante por correo (p. ej. importación masiva). */
+  options: { notifyAthlete?: boolean } = {},
 ) {
   if (!payment.plan_id || !payment.athlete_id) return
 
@@ -171,7 +173,9 @@ export async function activateSubscriptionForPaidPayment(
     .eq('club_id', clubId)
 
   // Correo de confirmación (best-effort: nunca bloquea el flujo de pago).
-  await notifyPaymentConfirmed(supabase, clubId, payment, plan as { name?: string; price?: number }, effectiveNextBilling)
+  if (options.notifyAthlete !== false) {
+    await notifyPaymentConfirmed(supabase, clubId, payment, plan as { name?: string; price?: number }, effectiveNextBilling)
+  }
 
   // Pasarela = el alumno pagó por su cuenta y nadie del club tocó nada: avisamos al admin.
   // Las confirmaciones manuales (transfer/cash/manual) las hace el propio admin, no se avisan.
