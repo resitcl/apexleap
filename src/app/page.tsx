@@ -24,12 +24,20 @@ export default function Home() {
             <a href="#how" className="hover:text-foreground transition-colors">Cómo funciona</a>
             <a href="#pricing" className="hover:text-foreground transition-colors">Precio</a>
           </nav>
+          {/* Bajo 640 px los textos completos no caben junto al logo (desbordaban ~410 px en un
+              teléfono de 375): se acortan y "Entrar" queda como link sin padding. Desde sm, igual que antes. */}
           <div className="flex items-center gap-3">
             <Link href="/sign-in">
-              <Button variant="ghost" size="sm">Iniciar Sesión</Button>
+              <Button variant="ghost" size="sm" className="max-sm:px-0 max-sm:hover:bg-transparent">
+                <span className="sm:hidden">Entrar</span>
+                <span className="hidden sm:inline">Iniciar Sesión</span>
+              </Button>
             </Link>
             <Link href="/sign-up">
-              <Button size="sm">Comenzar Gratis</Button>
+              <Button size="sm">
+                <span className="sm:hidden">Comenzar</span>
+                <span className="hidden sm:inline">Comenzar Gratis</span>
+              </Button>
             </Link>
           </div>
         </div>
