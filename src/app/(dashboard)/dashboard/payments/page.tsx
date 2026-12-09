@@ -20,6 +20,7 @@ import { PaymentsFilter } from "@/components/payments/PaymentsFilter"
 import { PaymentRowClient } from "@/components/payments/PaymentRowClient"
 import { ExportPaymentsButton } from "@/components/payments/ExportPaymentsButton"
 import { ExportPaymentStatusButton } from "@/components/athletes/ExportPaymentStatusButton"
+import { ImportPaymentsButton } from "@/components/payments/ImportPaymentsButton"
 import { BulkMarkAsPaidButton } from "@/components/payments/BulkMarkAsPaidButton"
 import { SyncOverdueButton } from "@/components/payments/SyncOverdueButton"
 
@@ -199,6 +200,7 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
             filename={`pagos${params.status ? `-${params.status}` : ''}${search ? `-${search}` : ''}`}
           />
           <ExportPaymentStatusButton />
+          <ImportPaymentsButton />
           <Link href="/dashboard/payments/new">
             <Button className="gap-2 h-11 px-5 rounded-xl font-black uppercase tracking-widest text-xs bg-primary text-primary-foreground shadow-[0_0_15px_rgba(var(--primary),0.25)] hover:bg-primary/90">
               <Plus className="w-4 h-4" /> Registrar Pago

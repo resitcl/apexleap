@@ -14,13 +14,14 @@
  */
 
 import { nowInTimeZone, ymdFromDate } from '@/lib/billing-utils'
-import {
-  deriveAthletePaymentStatus,
-  unbilledOverdueSince,
-  type AthletePaymentStatus,
-} from '@/lib/payment-status'
+import { deriveAthletePaymentStatus, type AthletePaymentStatus } from '@/lib/payment-status'
 
 export interface ExportPaymentRow {
+  id?: string
+  plan_id?: string | null
+  updated_at?: string | null
+  /** Plan de la cuota (embed de PostgREST: objeto o arreglo). */
+  plans?: { name?: string | null } | { name?: string | null }[] | null
   status: string
   amount: number | string | null
   due_date: string | null
@@ -33,6 +34,8 @@ export interface ExportPaymentRow {
 type PlanEmbed = { name?: string | null; price?: number | string | null; billing_cycle?: string | null }
 
 export interface ExportSubscriptionRow {
+  id?: string
+  plan_id?: string | null
   status: string
   next_billing_date?: string | null
   /** PostgREST devuelve el embed como objeto o como arreglo según la relación. */
@@ -117,6 +120,37 @@ export function ymdInTimeZone(iso: string, timeZone: string): string {
 }
 
 /**
+ * Cuota que la suscripción activa ya debería cobrar (hasta fin de mes) y que todavía no existe
+ * como fila en `payments`: el cron la emite el día de cobro, así que puede estar programada para
+ * más adelante en el mes o haberse quedado sin emitir.
+ *  - Fecha de cobro dentro del mes en curso: siempre cuenta (programada o atrasada).
+ *  - Fecha de un mes anterior: cuenta solo si el alumno no tiene otra cuota impaga (si la tiene,
+ *    esa es la deuda y no se inventan meses; misma regla que `unbilledOverdueSince`).
+ * Nunca se cuenta si ya hay una cuota de ese período (p. ej. un checkout abierto antes de la fecha).
+ */
+export function unissuedCharge(
+  athlete: ExportAthleteRow,
+  todayYmd: string,
+): { date: string; amount: number; subscriptionId: string | null; planId: string | null; planName: string | null } | null {
+  const payments = athlete.payments ?? []
+  const activeSub = (athlete.subscriptions ?? []).find((s) => s.status === 'active')
+  const plan = planOf(activeSub)
+  const price = plan && plan.price != null ? money(plan.price) : 0
+  const date = activeSub?.next_billing_date?.slice(0, 10) ?? null
+  if (!activeSub || !date || price <= 0) return null
+
+  const { start: monthStart, end: monthEnd } = monthBounds(todayYmd)
+  if (date > monthEnd) return null
+  const alreadyBilled = payments.some(
+    (p) => BILLED.has(p.status) && (p.period_start ?? p.due_date)?.slice(0, 10) === date,
+  )
+  if (alreadyBilled) return null
+  if (date < monthStart && payments.some((p) => UNPAID.has(p.status))) return null
+
+  return { date, amount: price, subscriptionId: activeSub.id ?? null, planId: activeSub.plan_id ?? null, planName: plan?.name ?? null }
+}
+
+/**
  * @param todayYmd hoy en hora del club (YYYY-MM-DD)
  * @param timeZone zona del club, para pasar `paid_at` a día local
  */
@@ -156,16 +190,10 @@ export function buildAthletePaymentSnapshot(
     })
     .map((p) => ({ status: p.status, due: p.due_date!.slice(0, 10), amount: money(p.amount) }))
 
-  // …más la que la suscripción cobra este mes y todavía no existe como cuota. Si ya hay una cuota
-  // de ese período (p. ej. un checkout abierto antes de la fecha de cobro) no se cuenta dos veces.
-  const nextBilling = activeSub?.next_billing_date?.slice(0, 10) ?? null
-  const nextBillingAlreadyBilled =
-    !!nextBilling &&
-    payments.some(
-      (p) => BILLED.has(p.status) && (p.period_start ?? p.due_date)?.slice(0, 10) === nextBilling,
-    )
-  if (nextBilling && nextBilling >= monthStart && nextBilling <= monthEnd && planPrice && !nextBillingAlreadyBilled) {
-    charges.push({ status: nextBilling < todayYmd ? 'overdue' : 'scheduled', due: nextBilling, amount: planPrice })
+  // …más la que la suscripción ya debería haber cobrado y todavía no existe como cuota.
+  const unissued = unissuedCharge(athlete, todayYmd)
+  if (unissued && unissued.date >= monthStart) {
+    charges.push({ status: unissued.date < todayYmd ? 'overdue' : 'scheduled', due: unissued.date, amount: unissued.amount })
   }
 
   let month: AthletePaymentSnapshot['month']
@@ -188,8 +216,7 @@ export function buildAthletePaymentSnapshot(
     .filter((p) => UNPAID.has(p.status) && !!p.due_date && p.due_date.slice(0, 10) < monthStart)
     .reduce((s, p) => s + money(p.amount), 0)
   // Fecha de cobro de un mes anterior que el cron nunca emitió: es deuda (una sola cuota).
-  const unbilledSince = unbilledOverdueSince({ payments, subscriptions }, todayYmd)
-  if (unbilledSince && unbilledSince < monthStart) previousDebt += planPrice ?? 0
+  if (unissued && unissued.date < monthStart) previousDebt += unissued.amount
 
   return {
     status,

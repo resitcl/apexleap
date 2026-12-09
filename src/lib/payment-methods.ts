@@ -15,6 +15,7 @@ export const ONLINE_GATEWAY_IDS = ['flow', 'webpay', 'mercadopago', 'khipu'] as 
 export const PAYMENT_METHOD_LABELS: Record<string, string> = {
   cash: 'Efectivo',
   transfer: 'Transferencia',
+  card: 'Tarjeta',
   webpay: 'Webpay',
   flow: 'Flow',
   mercadopago: 'MercadoPago',
