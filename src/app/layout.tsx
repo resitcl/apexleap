@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic"
 
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import { ClerkProvider } from "@clerk/nextjs";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
@@ -10,10 +10,20 @@ import { SplashRemover } from "@/components/pwa/SplashRemover";
 import { ClientErrorReporter } from "@/components/pwa/ClientErrorReporter";
 import "./globals.css";
 
-const inter = Inter({
+/**
+ * Inter servida desde el repo, no desde Google Fonts: con `next/font/google` el build de Vercel
+ * descarga la fuente en cada deploy y, cuando Google responde con su formato `/l/font?kit=…`,
+ * Turbopack no la resuelve y el deploy de producción falla (pasó el 2026-12-07).
+ *
+ * Es el mismo archivo que entregaba Google: Inter v21 variable, subset latin, pesos 400–900
+ * (licencia OFL en `./fonts/OFL.txt`). Los pesos bajo 400 siguen cayendo en 400, como antes.
+ */
+const inter = localFont({
+  src: "./fonts/inter-latin-var.woff2",
   variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
+  weight: "400 900",
+  style: "normal",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
