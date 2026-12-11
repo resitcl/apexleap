@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx'
 import { auth } from '@clerk/nextjs/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireSuperAdmin } from '@/lib/actions/super-admin'
+import { parseDayOfWeekList } from '@/lib/schedule-days'
 
 type Row = Record<string, string | number | null | undefined>
 
@@ -25,10 +26,6 @@ function bool(v: unknown): boolean {
   if (typeof v === 'boolean') return v
   const s = String(v).toLowerCase().trim()
   return s === 'true' || s === '1' || s === 'si' || s === 'sí' || s === 'yes'
-}
-function parseIntArray(v: unknown): number[] {
-  if (!v) return []
-  return String(v).split(',').map((s) => parseInt(s.trim(), 10)).filter((n) => !isNaN(n))
 }
 
 export async function POST(req: NextRequest) {
@@ -220,6 +217,10 @@ export async function POST(req: NextRequest) {
       const venueKey = str(row['sede_name'])
       const venueId  = venueKey ? (venueMap[venueKey] ?? null) : null
       if (venueKey && !venueId) errors.push(`⚠️ Sede "${venueKey}" no encontrada para horario "${name}"`)
+      const { days, invalid: invalidDays } = parseDayOfWeekList(row['day_of_week'])
+      if (invalidDays.length > 0) {
+        errors.push(`⚠️ Días no válidos ignorados en horario "${name}": ${invalidDays.join(', ')} (usa 1=Lun … 7=Dom)`)
+      }
 
       const { error: schedErr } = await supabase
         .from('schedules')
@@ -228,7 +229,7 @@ export async function POST(req: NextRequest) {
           venue_id:    venueId,
           name,
           description: str(row['description']),
-          day_of_week: parseIntArray(row['day_of_week']),
+          day_of_week: days,
           start_time:  str(row['start_time']) ?? '09:00',
           end_time:    str(row['end_time'])   ?? '10:00',
           start_date:  new Date().toISOString().slice(0, 10),
