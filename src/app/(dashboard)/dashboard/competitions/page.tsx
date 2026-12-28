@@ -287,7 +287,7 @@ export default async function CompetitionsPage({ searchParams }: PageProps) {
                       const cat = categories.find((c) => c.id === comp.category_id)
                       if (!cat) return null
                       return (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded border" style={cat.color ? { borderColor: cat.color, color: cat.color } : {}}>
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded border" style={cat.color ? { borderColor: cat.color, color: cat.color } : {}}>
                           {cat.color && <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />}
                           {cat.name}
                         </span>

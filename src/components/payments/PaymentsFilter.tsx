@@ -166,7 +166,7 @@ export function PaymentsFilter({
       <form
         method="get"
         action="/dashboard/payments"
-        className="flex flex-col gap-2 sm:flex-row sm:items-center"
+        className="flex flex-wrap items-center gap-2"
       >
         {currentStatus    && <input type="hidden" name="status"        value={currentStatus}    />}
         {currentMethod    && <input type="hidden" name="paymentMethod" value={currentMethod}    />}
@@ -179,18 +179,19 @@ export function PaymentsFilter({
         <input
           type="text" name="athleteName" defaultValue={currentAthleteName ?? ''}
           placeholder="Buscar alumno..."
-          className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-[15px] focus:outline-none focus:ring-2 focus:ring-ring sm:h-10 sm:max-w-[16rem] sm:text-sm"
+          className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-base focus:outline-none focus:ring-2 focus:ring-ring sm:h-10 sm:max-w-[16rem] sm:text-sm"
         />
-        <div className="flex items-center gap-2">
-          <input
-            type="text" name="search" defaultValue={currentSearch ?? ''}
-            placeholder="Concepto..."
-            className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-[15px] focus:outline-none focus:ring-2 focus:ring-ring sm:h-10 sm:w-32 sm:flex-none sm:text-sm"
-          />
-          <button type="submit" className="h-11 shrink-0 rounded-lg bg-primary px-5 text-sm font-bold text-primary-foreground hover:bg-primary/90 sm:h-10">
-            Buscar
-          </button>
-        </div>
+        {/* En celular el concepto aparece con "Más filtros"; oculto igual se envía con su valor. */}
+        <input
+          type="text" name="search" defaultValue={currentSearch ?? ''}
+          placeholder="Concepto..."
+          className={`order-last h-11 w-full rounded-lg border border-input bg-background px-3 text-base focus:outline-none focus:ring-2 focus:ring-ring sm:order-none sm:block sm:h-10 sm:w-32 sm:text-sm ${
+            expanded || currentSearch ? 'block' : 'hidden'
+          }`}
+        />
+        <button type="submit" className="h-11 shrink-0 rounded-lg bg-primary px-5 text-sm font-bold text-primary-foreground hover:bg-primary/90 sm:h-10">
+          Buscar
+        </button>
       </form>
 
       {/* Estado de pago */}
@@ -233,14 +234,14 @@ export function PaymentsFilter({
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}
-          className={`${PILL} inline-flex items-center gap-1.5 ${
+          className={`${PILL} order-first inline-flex items-center gap-1.5 sm:order-none ${
             expanded || advancedCount > 0 ? 'bg-primary/10 border-primary/30 text-primary' : PILL_IDLE
           }`}
         >
           <SlidersHorizontal className="w-4 h-4" />
           Más filtros
           {advancedCount > 0 && (
-            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary text-primary-foreground text-[10px] font-bold">
+            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary text-primary-foreground text-[11px] font-bold">
               {advancedCount}
             </span>
           )}

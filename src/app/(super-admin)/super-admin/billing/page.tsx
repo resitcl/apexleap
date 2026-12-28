@@ -214,7 +214,7 @@ export default async function SuperAdminBillingPage() {
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
                           <div
-                            className="w-6 h-6 rounded-md flex items-center justify-center text-white text-[10px] font-bold shrink-0"
+                            className="w-6 h-6 rounded-md flex items-center justify-center text-white text-[11px] font-bold shrink-0"
                             style={{ backgroundColor: club.primary_color ?? "#6366f1" }}
                           >
                             {club.name.slice(0, 2).toUpperCase()}

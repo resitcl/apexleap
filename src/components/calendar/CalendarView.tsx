@@ -227,17 +227,17 @@ export function CalendarView({ schedules, events }: Props) {
                 {/* Indicators */}
                 <div className="mt-0.5 space-y-0.5">
                   {daySchedules.slice(0, 2).map(s => (
-                    <div key={s.id} className="text-[10px] truncate px-1 py-0.5 rounded bg-blue-100 text-blue-700">
+                    <div key={s.id} className="text-[11px] truncate px-1 py-0.5 rounded bg-blue-100 text-blue-700">
                       {s.start_time.slice(0, 5)} {s.name}
                     </div>
                   ))}
                   {daySchedules.length > 2 && (
-                    <div className="text-[10px] text-muted-foreground px-1">+{daySchedules.length - 2} más</div>
+                    <div className="text-[11px] text-muted-foreground px-1">+{daySchedules.length - 2} más</div>
                   )}
                   {dayEvents.map(ev => (
                     <div 
                       key={ev.id} 
-                      className={`text-[10px] truncate px-1 py-0.5 rounded ${
+                      className={`text-[11px] truncate px-1 py-0.5 rounded ${
                         ev.kind === 'competition' ? 'bg-purple-100 text-purple-700' :
                         ev.kind === 'event' ? 'bg-orange-100 text-orange-700' :
                         'bg-green-100 text-green-700'

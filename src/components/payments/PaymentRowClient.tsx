@@ -191,7 +191,7 @@ export function PaymentRowClient({ payment, isDuplicate, nextBillingDate, overdu
             ) : (
               <span className="text-sm font-bold text-muted-foreground">—</span>
             )}
-            <p className="text-[10px] text-muted-foreground/60 truncate">
+            <p className="text-[11px] text-muted-foreground/60 truncate">
               {payment.concept}
               {hasReceipt && <span className="text-primary/80 ml-1.5">📎 Comprobante</span>}
             </p>
@@ -202,7 +202,7 @@ export function PaymentRowClient({ payment, isDuplicate, nextBillingDate, overdu
         <div>
           <p className="text-sm font-black tracking-tight text-foreground">${Number(payment.amount).toLocaleString('es-CL')}</p>
           {payment.payment_method && (
-            <p className="text-[10px] text-muted-foreground/60 font-medium mt-0.5">{paymentMethodLabel(payment.payment_method)}</p>
+            <p className="text-[11px] text-muted-foreground/60 font-medium mt-0.5">{paymentMethodLabel(payment.payment_method)}</p>
           )}
         </div>
 
@@ -211,7 +211,7 @@ export function PaymentRowClient({ payment, isDuplicate, nextBillingDate, overdu
           {plan ? (
             <>
               <p className="text-sm font-bold text-foreground/80 truncate">{plan.name}</p>
-              <p className="text-[10px] text-muted-foreground/60 font-medium">
+              <p className="text-[11px] text-muted-foreground/60 font-medium">
                 ${Number(payment.amount).toLocaleString('es-CL')}/{BILLING_LABEL[plan.billing_cycle ?? ''] ?? ''}
               </p>
             </>
@@ -243,15 +243,15 @@ export function PaymentRowClient({ payment, isDuplicate, nextBillingDate, overdu
           <div className="flex items-center gap-2">
             <span className={`w-2 h-2 rounded-full shrink-0 ${tone.dot}`} />
             <span className={`text-sm font-bold ${tone.text}`}>{tone.label}</span>
-            {isDuplicate && <span className="text-[9px] bg-amber-500/20 text-amber-600 dark:text-amber-400 px-1.5 py-0.5 rounded font-bold">DUP</span>}
+            {isDuplicate && <span className="text-[11px] bg-amber-500/20 text-amber-600 dark:text-amber-400 px-1.5 py-0.5 rounded font-bold">DUP</span>}
           </div>
           {overdueDays > 0 && (
-            <p className="text-[10px] text-red-600 dark:text-red-400 font-bold pl-4">{overdueDays}d mora</p>
+            <p className="text-[11px] text-red-600 dark:text-red-400 font-bold pl-4">{overdueDays}d mora</p>
           )}
           {lastReminderLabel && (
             <p
               title={lastReminderTitle ?? undefined}
-              className="flex items-center gap-1 pl-4 text-[10px] font-bold text-muted-foreground/70"
+              className="flex items-center gap-1 pl-4 text-[11px] font-bold text-muted-foreground/70"
             >
               <MailCheck className="h-3 w-3 shrink-0" />
               {lastReminderLabel}

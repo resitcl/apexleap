@@ -104,7 +104,7 @@ export function MonthlyCollectionPanel({ data }: Props) {
               >
                 <Icon className={`w-4 h-4 ${active ? '' : t.tone}`} />
                 {t.label}
-                <span className={`inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full text-[10px] font-black ${
+                <span className={`inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full text-[11px] font-black ${
                   active ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'
                 }`}>
                   {t.count}
@@ -151,18 +151,18 @@ export function MonthlyCollectionPanel({ data }: Props) {
                 <div className="text-right shrink-0">
                   <p className="text-sm font-black text-foreground">{formatCurrency(row.amount)}</p>
                   {tab === 'paid' && row.paymentMethod && (
-                    <p className="text-[10px] text-muted-foreground/60">{METHOD_LABEL[row.paymentMethod] ?? row.paymentMethod}</p>
+                    <p className="text-[11px] text-muted-foreground/60">{METHOD_LABEL[row.paymentMethod] ?? row.paymentMethod}</p>
                   )}
                   {tab === 'pending' && row.status && (
                     <Badge
                       variant={row.status === 'overdue' ? 'destructive' : 'secondary'}
-                      className="text-[10px] h-5"
+                      className="text-[11px] h-5"
                     >
                       {STATUS_LABEL[row.status] ?? row.status}
                     </Badge>
                   )}
                   {tab === 'notBilled' && (
-                    <p className="text-[10px] text-sky-600 font-medium">Sin fila emitida</p>
+                    <p className="text-[11px] text-sky-600 font-medium">Sin fila emitida</p>
                   )}
                 </div>
 

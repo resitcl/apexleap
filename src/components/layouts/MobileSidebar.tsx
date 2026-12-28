@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation"
 import { Menu, X, ShieldAlert } from "lucide-react"
 import Image from "next/image"
 import type { ReactNode } from "react"
+import { activeNavHref } from "@/lib/nav-active"
 import { ThemeToggle } from "@/components/layouts/ThemeToggle"
 
 const STORAGE_KEY = 'apexleap-dismissed-notifications'
@@ -57,6 +58,7 @@ export function MobileSidebar({
   const [open, setOpen] = useState(false)
   const [dismissed, setDismissed] = useState<string[]>([])
   const pathname = usePathname()
+  const activeHref = activeNavHref(pathname, groups.flatMap((g) => g.items.map((i) => i.href)))
   const color = brandColor ?? "#000000"
   const isDark = variant === "dark"
   const redActive = isDark || destructiveNav
@@ -171,7 +173,7 @@ export function MobileSidebar({
               {group.label && (
                 <div className="flex items-center gap-2 px-2 mb-2">
                   <span
-                    className={`text-[10px] font-black uppercase tracking-[0.18em] shrink-0 ${
+                    className={`text-[11px] font-black uppercase tracking-[0.18em] shrink-0 ${
                       isDark ? "text-zinc-600" : "text-muted-foreground/45"
                     }`}
                   >
@@ -182,11 +184,7 @@ export function MobileSidebar({
               )}
               <ul className="space-y-px">
                 {group.items.map((item) => {
-                  const isActive =
-                    pathname === item.href ||
-                    (item.href !== "/dashboard" &&
-                      item.href !== "/super-admin" &&
-                      pathname.startsWith(`${item.href}/`))
+                  const isActive = item.href === activeHref
                   const showBadge =
                     !!item.badge &&
                     item.badge > 0 &&

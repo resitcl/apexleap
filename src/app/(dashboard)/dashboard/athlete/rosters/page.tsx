@@ -46,13 +46,13 @@ export default async function AthleteRostersPage() {
           <Card className="rounded-2xl border-white/[0.04] bg-card shadow-sm hover:border-primary/20 transition-colors">
             <CardContent className="py-6 flex flex-col items-center justify-center text-center h-full">
               <div className="text-4xl font-black text-primary drop-shadow-[0_0_8px_rgba(var(--primary),0.3)]">{rosters.length}</div>
-              <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground mt-2">Total Citaciones</p>
+              <p className="text-[11px] uppercase font-bold tracking-widest text-muted-foreground mt-2">Total Citaciones</p>
             </CardContent>
           </Card>
           <Card className="rounded-2xl border-emerald-500/30 bg-emerald-500/5 shadow-sm">
             <CardContent className="py-6 flex flex-col items-center justify-center text-center h-full">
               <div className="text-3xl font-black text-emerald-500">{upcoming.length}</div>
-              <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground mt-2">Próximas</p>
+              <p className="text-[11px] uppercase font-bold tracking-widest text-muted-foreground mt-2">Próximas</p>
             </CardContent>
           </Card>
           <Card className="rounded-2xl border-amber-500/30 bg-amber-500/5 shadow-sm">
@@ -60,7 +60,7 @@ export default async function AthleteRostersPage() {
               <div className="text-3xl font-black text-amber-500">
                 {rosters.filter((r) => r.is_captain).length > 0 ? "©" : "—"}
               </div>
-              <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground mt-2">
+              <p className="text-[11px] uppercase font-bold tracking-widest text-muted-foreground mt-2">
                 {rosters.filter((r) => r.is_captain).length > 0 ? "Capitán" : "Jugador"}
               </p>
             </CardContent>
@@ -112,17 +112,17 @@ export default async function AthleteRostersPage() {
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-3 flex-wrap">
                                 <p className="font-black text-xl tracking-tight leading-none text-foreground uppercase">{roster.name}</p>
-                                {isToday && <Badge className="text-[9px] uppercase font-black tracking-widest bg-primary text-primary-foreground px-2">Hoy</Badge>}
-                                {r.is_captain && <Badge className="text-[9px] uppercase font-black tracking-widest bg-amber-500 text-amber-950 px-2 pointer-events-none">© Capitán</Badge>}
+                                {isToday && <Badge className="text-[11px] uppercase font-black tracking-widest bg-primary text-primary-foreground px-2">Hoy</Badge>}
+                                {r.is_captain && <Badge className="text-[11px] uppercase font-black tracking-widest bg-amber-500 text-amber-950 px-2 pointer-events-none">© Capitán</Badge>}
                                 <Badge
                                   variant={isRosterTitular(r.is_starter) ? "outline" : "secondary"}
-                                  className="text-[9px] uppercase font-black tracking-widest px-2 pointer-events-none"
+                                  className="text-[11px] uppercase font-black tracking-widest px-2 pointer-events-none"
                                 >
                                   {isRosterTitular(r.is_starter) ? "Titular" : "Suplente"}
                                 </Badge>
                               </div>
 
-                              <div className="flex items-center gap-4 mt-3 text-[10px] uppercase font-bold tracking-widest text-muted-foreground flex-wrap">
+                              <div className="flex items-center gap-4 mt-3 text-[11px] uppercase font-bold tracking-widest text-muted-foreground flex-wrap">
                                 <span className="flex items-center gap-1.5 border border-white/[0.04] bg-background px-2 py-1 rounded">
                                   <Calendar className="w-3.5 h-3.5 text-primary" />
                                   {new Date(roster.match_date + "T12:00:00").toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" })}
@@ -136,12 +136,12 @@ export default async function AthleteRostersPage() {
                               
                               <div className="flex items-center gap-3 mt-2 flex-wrap text-muted-foreground/80">
                                 {r.position && (
-                                  <Badge variant="outline" className="text-[9px] uppercase font-black tracking-widest border-white/[0.04] bg-muted/30">
+                                  <Badge variant="outline" className="text-[11px] uppercase font-black tracking-widest border-white/[0.04] bg-muted/30">
                                     {r.position}
                                   </Badge>
                                 )}
                                 {roster.competitions && (
-                                  <span className="text-[10px] uppercase font-bold tracking-widest flex items-center gap-1.5">
+                                  <span className="text-[11px] uppercase font-bold tracking-widest flex items-center gap-1.5">
                                     <Trophy className="w-3.5 h-3.5" />
                                     {TYPE_LABELS[roster.competitions.type] ?? roster.competitions.type} <span className="text-muted-foreground/30">•</span> {roster.competitions.name}
                                   </span>
@@ -151,7 +151,7 @@ export default async function AthleteRostersPage() {
                           </div>
                           
                           <div className="flex flex-col items-end gap-3 self-end sm:self-center">
-                            <Badge className={`text-[10px] uppercase font-black tracking-widest px-3 py-1 ${statusM.color}`}>
+                            <Badge className={`text-[11px] uppercase font-black tracking-widest px-3 py-1 ${statusM.color}`}>
                               {statusM.label}
                             </Badge>
                             <ExternalLink className="w-5 h-5 text-muted-foreground/40 group-hover:text-primary transition-colors" />
@@ -163,7 +163,7 @@ export default async function AthleteRostersPage() {
                           <div className="mt-5 pt-5 border-t border-border/30 flex items-center justify-between">
                             <div className="flex items-center gap-3 text-red-500">
                               <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />
-                              <span className="text-[10px] uppercase font-black tracking-widest">En juego</span>
+                              <span className="text-[11px] uppercase font-black tracking-widest">En juego</span>
                             </div>
                             <span className="text-2xl font-black tracking-tighter bg-card px-4 py-1 rounded-sm border border-red-500/20 text-foreground shadow-sm">
                               {score.home} <span className="text-muted-foreground/40 font-medium">–</span> {score.away}
@@ -197,12 +197,12 @@ export default async function AthleteRostersPage() {
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
                                 <p className="text-sm font-black tracking-tight uppercase truncate">{roster.name}</p>
-                                {r.is_captain && <span className="text-[10px] bg-amber-500 text-amber-950 px-1 py-0.5 rounded font-black tracking-widest">©</span>}
+                                {r.is_captain && <span className="text-[11px] bg-amber-500 text-amber-950 px-1 py-0.5 rounded font-black tracking-widest">©</span>}
                                 {!isRosterTitular(r.is_starter) && (
-                                  <span className="text-[10px] bg-slate-600 text-white px-1 py-0.5 rounded font-black tracking-widest">SUB</span>
+                                  <span className="text-[11px] bg-slate-600 text-white px-1 py-0.5 rounded font-black tracking-widest">SUB</span>
                                 )}
                               </div>
-                              <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground/70 mt-1 truncate">
+                              <p className="text-[11px] uppercase font-bold tracking-widest text-muted-foreground/70 mt-1 truncate">
                                 {new Date(roster.match_date + "T12:00:00").toLocaleDateString("es-CL", { day: "numeric", month: "short" })}
                                 {roster.opponent && <><span className="mx-1 text-muted-foreground/30">•</span> vs. {roster.opponent}</>}
                                 {r.position && <><span className="mx-1 text-muted-foreground/30">•</span> {r.position}</>}

@@ -183,11 +183,11 @@ export function StandaloneMatchButton() {
                   {step === 1 ? 'Nuevo partido' : 'Convocatoria'}
                 </h2>
                 <div className="flex items-center gap-1 shrink-0">
-                  <span className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full text-[10px] sm:text-xs font-medium inline-flex items-center justify-center ${step === 1 ? 'bg-primary text-primary-foreground' : 'bg-primary/20 text-primary'}`}>
+                  <span className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full text-[11px] sm:text-xs font-medium inline-flex items-center justify-center ${step === 1 ? 'bg-primary text-primary-foreground' : 'bg-primary/20 text-primary'}`}>
                     {step > 1 ? <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3" /> : '1'}
                   </span>
                   <span className="w-3 h-px bg-border" />
-                  <span className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full text-[10px] sm:text-xs font-medium inline-flex items-center justify-center ${step === 2 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+                  <span className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full text-[11px] sm:text-xs font-medium inline-flex items-center justify-center ${step === 2 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
                     2
                   </span>
                 </div>

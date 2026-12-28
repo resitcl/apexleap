@@ -226,7 +226,7 @@ export function TeamManager({ members, invitations, clubSlug }: Props) {
                   <div className="min-w-0">
                     <p className="text-sm font-semibold truncate">{m.name ?? 'Usuario'}</p>
                     <p className="text-xs text-muted-foreground truncate">{m.email ?? m.user_id}</p>
-                    <span className={`inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-full mt-0.5 ${ROLE_COLORS[m.role] ?? 'bg-muted'}`}>
+                    <span className={`inline-block text-[11px] font-semibold px-1.5 py-0.5 rounded-full mt-0.5 ${ROLE_COLORS[m.role] ?? 'bg-muted'}`}>
                       {ROLE_LABELS[m.role] ?? m.role}
                     </span>
                   </div>
@@ -275,10 +275,10 @@ export function TeamManager({ members, invitations, clubSlug }: Props) {
                   <div className="min-w-0">
                     <p className="text-sm font-medium truncate">{inv.email}</p>
                     <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${ROLE_COLORS[inv.role] ?? 'bg-muted'}`}>
+                      <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-full ${ROLE_COLORS[inv.role] ?? 'bg-muted'}`}>
                         {ROLE_LABELS[inv.role] ?? inv.role}
                       </span>
-                      <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${STATUS_COLORS[inv.status]}`}>
+                      <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-full ${STATUS_COLORS[inv.status]}`}>
                         Pendiente
                       </span>
                     </div>
@@ -311,10 +311,10 @@ export function TeamManager({ members, invitations, clubSlug }: Props) {
                   <div className="min-w-0">
                     <p className="text-sm truncate">{inv.email}</p>
                     <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${ROLE_COLORS[inv.role] ?? 'bg-muted'}`}>
+                      <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-full ${ROLE_COLORS[inv.role] ?? 'bg-muted'}`}>
                         {ROLE_LABELS[inv.role] ?? inv.role}
                       </span>
-                      <Badge variant="outline" className={`text-[10px] px-1.5 py-0 h-4 ${STATUS_COLORS[inv.status]}`}>
+                      <Badge variant="outline" className={`text-[11px] px-1.5 py-0 h-4 ${STATUS_COLORS[inv.status]}`}>
                         {inv.status === 'accepted' ? 'Aceptada' : inv.status === 'revoked' ? 'Revocada' : 'Expirada'}
                       </Badge>
                     </div>

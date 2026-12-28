@@ -17,6 +17,7 @@ import { HealthStatusBadge } from "@/components/athletes/HealthStatusBadge"
 import { ExportAthletesButton } from "@/components/athletes/ExportAthletesButton"
 import { ExportPaymentStatusButton } from "@/components/athletes/ExportPaymentStatusButton"
 import { ImportPaymentsButton } from "@/components/payments/ImportPaymentsButton"
+import { MobileMoreActions } from "@/components/ui/mobile-more-actions"
 import { BulkActionsWrapper } from "@/components/athletes/BulkActionsWrapper"
 import { SendInvitationDialog } from "@/components/athletes/SendInvitationDialog"
 import { AthleteRowActions } from "@/components/athletes/AthleteRowActions"
@@ -347,7 +348,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
   }
 
   return (
-    <DashboardPage>
+    <DashboardPage className="gap-5 md:gap-8">
       {/* ── GREETING ── */}
       <DashboardPageHeader
         className="order-1 md:order-none"
@@ -361,7 +362,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
           </>
         }
         meta={
-          <DashboardMetaPill icon={<Sparkles className="w-4 h-4" />} tone="success">
+          <DashboardMetaPill className="hidden md:inline-flex" icon={<Sparkles className="w-4 h-4" />} tone="success">
             Mostrando {visibleStart}-{visibleEnd} de {total.toLocaleString('es-CL')}
           </DashboardMetaPill>
         }
@@ -378,11 +379,13 @@ export default async function AthletesPage({ searchParams }: PageProps) {
                 </Button>
               </Link>
             )}
-            <ExportAthletesButton athletes={allAthletes} />
-            {canSeeFinances && <ExportPaymentStatusButton />}
-            {canSeeFinances && <ImportPaymentsButton />}
-            <SendInvitationDialog />
-            <Link href="/dashboard/athletes/new">
+            <MobileMoreActions>
+              <ExportAthletesButton athletes={allAthletes} />
+              {canSeeFinances && <ExportPaymentStatusButton />}
+              {canSeeFinances && <ImportPaymentsButton />}
+              <SendInvitationDialog />
+            </MobileMoreActions>
+            <Link href="/dashboard/athletes/new" className="order-first md:order-none">
               <Button className="gap-2 h-11 px-5 rounded-xl font-black uppercase tracking-widest text-xs bg-primary text-primary-foreground shadow-lg shadow-primary/25 hover:bg-primary/90">
                 <UserPlus className="w-4 h-4" />
                 Nuevo Alumno
@@ -444,7 +447,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
         <Link href="/dashboard/athletes?status=active" className="block h-full">
           <div className="rounded-[20px] border border-border bg-card p-4 md:p-5 shadow-sm transition-colors hover:bg-muted/50 h-full flex flex-col justify-between">
             <div className="flex items-center gap-2.5 mb-4 md:mb-5">
-              <Users className="w-5 h-5 text-muted-foreground/50" />
+              <Users className="w-5 h-5 shrink-0 text-muted-foreground/50" />
               <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Activos</p>
             </div>
             <div>
@@ -458,7 +461,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
         <Link href="/dashboard/athletes?health=injured" className="block h-full">
           <div className="rounded-[20px] border border-border bg-card p-4 md:p-5 shadow-sm transition-colors hover:bg-muted/50 h-full flex flex-col justify-between">
             <div className="flex items-center gap-2.5 mb-4 md:mb-5">
-              <Activity className="w-5 h-5 text-muted-foreground/50" />
+              <Activity className="w-5 h-5 shrink-0 text-muted-foreground/50" />
               <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Lesionados</p>
             </div>
             <div>
@@ -472,7 +475,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
         {avgAttendanceRate !== null ? (
           <div className="rounded-[20px] border border-border bg-card p-4 md:p-5 shadow-sm h-full flex flex-col justify-between">
             <div className="flex items-center gap-2.5 mb-4 md:mb-5">
-              <TrendingUp className="w-5 h-5 text-muted-foreground/50" />
+              <TrendingUp className="w-5 h-5 shrink-0 text-muted-foreground/50" />
               <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Asistencia</p>
             </div>
             <div>
@@ -483,7 +486,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
         ) : (
           <div className="rounded-[20px] border border-border bg-card p-4 md:p-5 shadow-sm h-full flex flex-col justify-between">
             <div className="flex items-center gap-2.5 mb-4 md:mb-5">
-              <TrendingUp className="w-5 h-5 text-muted-foreground/50" />
+              <TrendingUp className="w-5 h-5 shrink-0 text-muted-foreground/50" />
               <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Docs Vencidos</p>
             </div>
             <div>
@@ -499,7 +502,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
           if (active.length === 0) return (
             <div className="rounded-[20px] border border-border bg-card p-4 md:p-5 shadow-sm h-full flex flex-col justify-between">
               <div className="flex items-center gap-2.5 mb-4 md:mb-5">
-                <UserCheck className="w-5 h-5 text-muted-foreground/50" />
+                <UserCheck className="w-5 h-5 shrink-0 text-muted-foreground/50" />
                 <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Con Plan</p>
               </div>
               <div>
@@ -514,7 +517,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
             <Link href="/dashboard/subscriptions" className="block h-full">
               <div className="rounded-[20px] border border-border bg-card p-4 md:p-5 shadow-sm transition-colors hover:bg-muted/50 h-full flex flex-col justify-between">
                 <div className="flex items-center gap-2.5 mb-4 md:mb-5">
-                  <UserCheck className="w-5 h-5 text-muted-foreground/50" />
+                  <UserCheck className="w-5 h-5 shrink-0 text-muted-foreground/50" />
                   <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Con Plan</p>
                 </div>
                 <div>
@@ -695,13 +698,13 @@ export default async function AthletesPage({ searchParams }: PageProps) {
         <div className="order-5 overflow-hidden rounded-[24px] border border-border bg-card shadow-sm md:order-none">
           {/* Table Header */}
           <div className="hidden lg:grid grid-cols-[minmax(230px,2.4fr)_105px_minmax(150px,1.2fr)_115px_140px_150px_80px] gap-4 border-b border-border px-6 py-5">
-            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">Atleta</span>
-            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">Estado</span>
-            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">Plan Actual</span>
-            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">Últ. Pago</span>
-            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">Próx. Pago</span>
-            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">Estado Pago</span>
-            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50 text-right pr-2">Acciones</span>
+            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Atleta</span>
+            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Estado</span>
+            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Plan Actual</span>
+            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Últ. Pago</span>
+            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Próx. Pago</span>
+            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Estado Pago</span>
+            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50 text-right pr-2">Acciones</span>
           </div>
 
           {/* Table Rows */}
@@ -902,7 +905,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
                           <span className="truncate text-[15px] font-bold tracking-tight text-foreground">{athlete.name}</span>
                           <HealthStatusBadge status={athlete.health_status} />
                           {cat && cat.name !== 'General' && (
-                            <span className="hidden xl:inline-flex items-center gap-1 rounded-full border border-border bg-muted/80 px-2 py-0.5 text-[9px] font-bold" style={catColor ? { borderColor: catColor, color: catColor } : {}}>
+                            <span className="hidden xl:inline-flex items-center gap-1 rounded-full border border-border bg-muted/80 px-2 py-0.5 text-[11px] font-bold" style={catColor ? { borderColor: catColor, color: catColor } : {}}>
                               {catColor && <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: catColor }} />}
                               {cat.name}
                             </span>
@@ -917,7 +920,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
 
                     {/* ── Status ── */}
                     <div>
-                      <span className={`inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full border ${statusClass}`}>
+                      <span className={`inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full border ${statusClass}`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${statusDot}`} />
                         {statusLabel}
                       </span>
@@ -991,7 +994,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
                             <p className="text-[11px] text-muted-foreground/60 font-medium truncate">{payHint}</p>
                             {reminderLabel && (
                               <p
-                                className="mt-1 flex items-center gap-1 text-[10px] font-bold text-muted-foreground/70"
+                                className="mt-1 flex items-center gap-1 text-[11px] font-bold text-muted-foreground/70"
                                 title={`Último cobro enviado: ${new Date(lastReminder!.sentAt).toLocaleString('es-CL')}${lastReminder!.sentCount > 1 ? ` · ${lastReminder!.sentCount} envíos` : ''}`}
                               >
                                 <MailCheck className="h-3 w-3 shrink-0" />
@@ -1006,7 +1009,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
                     {/* ── Acciones ── */}
                     <div className="relative z-10 flex items-center justify-end gap-2 pr-1">
                       {debt > 0 && (
-                        <span className="text-[9px] font-black bg-red-500 text-white px-2 py-1 rounded-full" title={`Deuda: $${debt.toLocaleString('es-CL')}`}>
+                        <span className="text-[11px] font-black bg-red-500 text-white px-2 py-1 rounded-full" title={`Deuda: $${debt.toLocaleString('es-CL')}`}>
                           ${debt >= 1000 ? `${Math.round(debt / 1000)}k` : debt.toLocaleString('es-CL')}
                         </span>
                       )}

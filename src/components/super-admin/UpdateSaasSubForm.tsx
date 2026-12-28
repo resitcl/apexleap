@@ -93,7 +93,7 @@ export function UpdateSaasSubForm({ clubId, saasPlans, currentSub }: Props) {
             ))}
           </select>
           {selectedPlan && (
-            <p className="text-[10px] text-muted-foreground mt-0.5">
+            <p className="text-[11px] text-muted-foreground mt-0.5">
               Mensual: {fmt(selectedPlan.price_monthly)} · Anual: {fmt(selectedPlan.price_annual)}
             </p>
           )}

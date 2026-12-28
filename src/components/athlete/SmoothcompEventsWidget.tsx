@@ -63,7 +63,7 @@ function EventRow({ event }: { event: SmoothcompEvent }) {
         />
       ) : (
         <div className="w-14 h-14 rounded-xl bg-sky-500/15 flex flex-col items-center justify-center shrink-0">
-          <span className="text-[10px] font-bold text-sky-700 dark:text-sky-400 uppercase leading-none">
+          <span className="text-[11px] font-bold text-sky-700 dark:text-sky-400 uppercase leading-none">
             {startDateObj ? startDateObj.toLocaleDateString('es-CL', { month: 'short' }) : '–'}
           </span>
           <span className="text-xl font-black text-sky-800 dark:text-sky-300 leading-none mt-0.5">
@@ -93,7 +93,7 @@ function EventRow({ event }: { event: SmoothcompEvent }) {
       <div className="shrink-0 flex flex-col items-end gap-2">
         <Badge
           variant={isUrgent ? 'destructive' : 'secondary'}
-          className={`text-[10px] font-bold px-2 py-1 uppercase tracking-wider ${isUrgent ? '' : 'bg-muted/50 dark:bg-white/[0.05] text-muted-foreground'}`}
+          className={`text-[11px] font-bold px-2 py-1 uppercase tracking-wider ${isUrgent ? '' : 'bg-muted/50 dark:bg-white/[0.05] text-muted-foreground'}`}
         >
           {daysLabel}
         </Badge>
@@ -115,7 +115,7 @@ export async function SmoothcompEventsWidget() {
             <Trophy className="w-5 h-5 text-sky-500" />
             Torneos en Chile
           </p>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/40 mt-1">Vía Smoothcomp</p>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/40 mt-1">Vía Smoothcomp</p>
         </div>
         <a
           href="https://smoothcomp.com/en/events/upcoming"

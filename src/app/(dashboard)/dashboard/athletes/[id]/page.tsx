@@ -298,7 +298,7 @@ export default async function AthleteDetailPage({ params }: PageProps) {
         {/* Asistencia */}
         <div className="rounded-2xl bg-card p-5 h-full">
           <div className="flex items-center gap-2.5 mb-5">
-            <ClipboardCheck className="w-5 h-5 text-muted-foreground/50" />
+            <ClipboardCheck className="w-5 h-5 shrink-0 text-muted-foreground/50" />
             <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Asistencia</p>
           </div>
           <p className={`text-4xl font-black tracking-tight leading-none ${attendanceRate !== null && attendanceRate >= 70 ? 'text-primary' : attendanceRate !== null && attendanceRate >= 40 ? 'text-amber-500' : attendanceRate !== null ? 'text-red-500' : 'text-muted-foreground/30'}`}>
@@ -311,7 +311,7 @@ export default async function AthleteDetailPage({ params }: PageProps) {
         <Link href={`/dashboard/payments?athleteId=${id}`} className="block">
           <div className="rounded-2xl bg-card p-5 hover:bg-muted/40 dark:hover:bg-white/[0.04] transition-colors h-full">
             <div className="flex items-center gap-2.5 mb-5">
-              <CreditCard className="w-5 h-5 text-muted-foreground/50" />
+              <CreditCard className="w-5 h-5 shrink-0 text-muted-foreground/50" />
               <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Pagos</p>
             </div>
             <p className={`text-[28px] font-black tracking-tight leading-none uppercase ${debtCount > 0 ? 'text-red-500' : 'text-foreground'}`}>
@@ -326,7 +326,7 @@ export default async function AthleteDetailPage({ params }: PageProps) {
         {/* Salud */}
         <div className="rounded-2xl bg-card p-5 h-full">
           <div className="flex items-center gap-2.5 mb-5">
-            <Activity className="w-5 h-5 text-muted-foreground/50" />
+            <Activity className="w-5 h-5 shrink-0 text-muted-foreground/50" />
             <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Salud</p>
           </div>
           <p className={`text-[22px] font-black tracking-tight leading-none uppercase ${
@@ -342,7 +342,7 @@ export default async function AthleteDetailPage({ params }: PageProps) {
         {/* Documentos */}
         <div className="rounded-2xl bg-card p-5 h-full">
           <div className="flex items-center gap-2.5 mb-5">
-            <FileText className="w-5 h-5 text-muted-foreground/50" />
+            <FileText className="w-5 h-5 shrink-0 text-muted-foreground/50" />
             <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Documentos</p>
           </div>
           <p className={`text-[28px] font-black tracking-tight leading-none uppercase ${

@@ -724,14 +724,14 @@ export function TacticalBoard({ clubSport = 'basketball' }: { clubSport?: Sport 
                 <button
                   onClick={() => clearSlot(slot.id)}
                   title={`Borrar slot ${slot.id}`}
-                  className="w-4 h-4 rounded text-[10px] bg-destructive/10 text-destructive hover:bg-destructive/20 flex items-center justify-center"
+                  className="w-4 h-4 rounded text-[11px] bg-destructive/10 text-destructive hover:bg-destructive/20 flex items-center justify-center"
                 >
                   ✕
                 </button>
               )}
             </div>
           ))}
-          <span className="text-[10px] text-muted-foreground ml-2">
+          <span className="text-[11px] text-muted-foreground ml-2">
             Click vacío = guardar · Click lleno = cargar
           </span>
         </div>
@@ -785,14 +785,14 @@ export function TacticalBoard({ clubSport = 'basketball' }: { clubSport?: Sport 
               {savedPlays.map(play => (
                 <div key={play.id} className="rounded-lg border border-border bg-background p-2 hover:bg-accent transition-colors">
                   <p className="text-xs font-medium truncate">{play.name}</p>
-                  <p className="text-[10px] text-muted-foreground">{SPORT_LABELS[play.sport]}</p>
+                  <p className="text-[11px] text-muted-foreground">{SPORT_LABELS[play.sport]}</p>
                   <div className="flex gap-1.5 mt-1.5">
                     <button onClick={() => loadPlay(play)}
-                      className="flex-1 text-[10px] bg-primary text-primary-foreground rounded px-1.5 py-0.5 hover:opacity-90">
+                      className="flex-1 text-[11px] bg-primary text-primary-foreground rounded px-1.5 py-0.5 hover:opacity-90">
                       Cargar
                     </button>
                     <button onClick={() => deletePlay(play.id)}
-                      className="text-[10px] bg-destructive/10 text-destructive rounded px-1.5 py-0.5 hover:bg-destructive/20">
+                      className="text-[11px] bg-destructive/10 text-destructive rounded px-1.5 py-0.5 hover:bg-destructive/20">
                       ✕
                     </button>
                   </div>

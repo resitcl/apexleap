@@ -179,7 +179,7 @@ export function MediaUploadModal({ open, onOpenChange, suggestedMediaDate, defau
                 onChange={(e) => set('url', e.target.value)}
                 className="bg-white/[0.02] border-white/[0.08] h-11"
               />
-              <p className="text-[10px] text-muted-foreground/60">Pega el enlace de YouTube o Vimeo. El thumbnail se generar\u00E1 autom\u00E1ticamente.</p>
+              <p className="text-[11px] text-muted-foreground/60">Pega el enlace de YouTube o Vimeo. El thumbnail se generar\u00E1 autom\u00E1ticamente.</p>
             </div>
           )}
 
@@ -248,7 +248,7 @@ export function MediaUploadModal({ open, onOpenChange, suggestedMediaDate, defau
                   }`}
                 >
                   <span className="text-lg block mb-1">{cat.emoji}</span>
-                  <span className="text-[10px] font-bold uppercase tracking-wide block">{cat.label}</span>
+                  <span className="text-[11px] font-bold uppercase tracking-wide block">{cat.label}</span>
                 </button>
               ))}
             </div>

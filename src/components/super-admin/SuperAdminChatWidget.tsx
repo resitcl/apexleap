@@ -235,7 +235,7 @@ export function SuperAdminChatWidget() {
                 }
               </button>
             </div>
-            <p className="text-[10px] text-zinc-600 text-center mt-1.5">GPT-4o mini · Acceso completo a la base de datos</p>
+            <p className="text-[11px] text-zinc-600 text-center mt-1.5">GPT-4o mini · Acceso completo a la base de datos</p>
           </div>
         </div>
       )}

@@ -190,7 +190,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
             {(() => {
               const inactive = schedules.filter((s) => !s.is_active).length
               return inactive > 0 ? (
-                <span className="ml-2 text-yellow-600 font-medium">· {inactive} sesión{inactive !== 1 ? 'es' : ''} inactiva{inactive !== 1 ? 's' : ''}</span>
+                <span className="ml-2 text-yellow-600 font-medium">· {inactive} {inactive === 1 ? 'sesión' : 'sesiones'} inactiva{inactive !== 1 ? 's' : ''}</span>
               ) : null
             })()}
             {todayOccupation.capacity > 0 && (() => {
@@ -412,7 +412,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
                         <div className="flex items-start justify-between gap-2">
                           <p className="font-semibold text-sm truncate">{s.name}</p>
                           {s.capacity && (
-                            <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded shrink-0 ${
+                            <span className={`text-[11px] font-medium px-1.5 py-0.5 rounded shrink-0 ${
                               occ !== null && occ >= 90 ? 'bg-red-100 text-red-700' :
                               occ !== null && occ >= 70 ? 'bg-yellow-100 text-yellow-700' :
                               'bg-green-100 text-green-700'
@@ -450,7 +450,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
                       return s + (eh * 60 + em) - (sh * 60 + sm)
                     }, 0)
                     return (
-                      <span className="ml-1 text-[10px] font-normal opacity-80">
+                      <span className="ml-1 text-[11px] font-normal opacity-80">
                         ({byDay[dow].length}) {totalMin}min
                       </span>
                     )
@@ -464,16 +464,16 @@ export default async function CalendarPage({ searchParams }: PageProps) {
                         <p className="font-medium truncate">{s.name}</p>
                         <p className="text-muted-foreground">{s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}</p>
                         {(s.venues as { name: string } | null)?.name && (
-                          <p className="text-[10px] text-muted-foreground/70 truncate">📍 {(s.venues as { name: string }).name}</p>
+                          <p className="text-[11px] text-muted-foreground/70 truncate">📍 {(s.venues as { name: string }).name}</p>
                         )}
                         {s.capacity && (() => {
                           const n = ((s.attendance as Array<{ id: string }> | null) ?? []).length
                           const p = Math.round((n / s.capacity) * 100)
                           if (p >= 100) return (
-                            <p className="text-[10px] font-bold text-red-600 bg-red-50 rounded px-1">🔴 LLENO {n}/{s.capacity}</p>
+                            <p className="text-[11px] font-bold text-red-600 bg-red-50 rounded px-1">🔴 LLENO {n}/{s.capacity}</p>
                           )
                           return (
-                            <p className={`text-[10px] font-medium ${
+                            <p className={`text-[11px] font-medium ${
                               p >= 90 ? 'text-red-600' : p >= 70 ? 'text-yellow-600' : 'text-green-600'
                             }`}>{n}/{s.capacity}</p>
                           )

@@ -706,7 +706,7 @@ export async function bulkMarkAsPaid(ids: string[], method = 'manual') {
       status: 'paid',
       paid_at: paidAtDate.toISOString(),
       payment_method: method,
-    })
+    }, { count: 'exact' })
     .in('id', eligibleIds)
     .eq('club_id', clubId)
     .in('status', ['pending', 'overdue'])
@@ -744,7 +744,7 @@ export async function syncOverduePayments() {
   const gatewayFilter = ONLINE_GATEWAY_IDS.join(',')
   const { error, count } = await supabase
     .from('payments')
-    .update({ status: 'overdue' })
+    .update({ status: 'overdue' }, { count: 'exact' })
     .eq('club_id', clubId)
     .eq('status', 'pending')
     .lt('due_date', today)

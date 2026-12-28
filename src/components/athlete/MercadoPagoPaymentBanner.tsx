@@ -115,7 +115,7 @@ export function MercadoPagoPaymentBanner() {
               : 'El pago no pudo ser verificado. Si realizaste el pago, puede tardar unos minutos en reflejarse.'}
         </p>
         {mpReason && (
-          <p className="text-[10px] mt-1 text-muted-foreground/70">Ref: {mpReason}</p>
+          <p className="text-[11px] mt-1 text-muted-foreground/70">Ref: {mpReason}</p>
         )}
       </div>
 

@@ -154,7 +154,7 @@ export function ClubSettingsForm({ defaultValues }: Props) {
                         unoptimized
                       />
                     ) : (
-                      <span className="text-[10px] text-muted-foreground text-center px-1">Sin logo</span>
+                      <span className="text-[11px] text-muted-foreground text-center px-1">Sin logo</span>
                     )}
                   </div>
                   <div className="flex flex-col gap-2 min-w-[200px]">

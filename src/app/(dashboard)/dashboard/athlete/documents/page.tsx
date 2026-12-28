@@ -79,7 +79,7 @@ export default async function AthleteDocumentsPage() {
                       <p className="font-black text-lg sm:text-base tracking-tight truncate text-foreground group-hover:text-primary transition-colors">
                         {doc.name}
                       </p>
-                      <div className="flex flex-wrap items-center gap-3 mt-1.5 text-[10px] uppercase font-bold tracking-widest text-muted-foreground/70">
+                      <div className="flex flex-wrap items-center gap-3 mt-1.5 text-[11px] uppercase font-bold tracking-widest text-muted-foreground/70">
                         {doc.expiry_date ? (
                           <span className="flex items-center gap-1.5">
                             <Clock className="w-3.5 h-3.5" />
@@ -96,7 +96,7 @@ export default async function AthleteDocumentsPage() {
                   </div>
                   
                   <div className="flex items-center justify-between sm:justify-end gap-4 w-full sm:w-auto pt-4 sm:pt-0 border-t sm:border-0 border-border/30">
-                    <Badge className={`text-[10px] uppercase font-black tracking-widest px-3 py-1 ${doc.status === 'approved' ? 'bg-emerald-500 text-emerald-950' : doc.status === 'pending' ? 'bg-amber-500 text-amber-950' : 'bg-destructive text-destructive-foreground'}`}>
+                    <Badge className={`text-[11px] uppercase font-black tracking-widest px-3 py-1 ${doc.status === 'approved' ? 'bg-emerald-500 text-emerald-950' : doc.status === 'pending' ? 'bg-amber-500 text-amber-950' : 'bg-destructive text-destructive-foreground'}`}>
                       {cfg.label}
                     </Badge>
                     <button className="flex items-center justify-center w-8 h-8 rounded-full bg-muted text-muted-foreground hover:bg-primary hover:text-primary-foreground transition-colors">

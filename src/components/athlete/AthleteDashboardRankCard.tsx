@@ -71,18 +71,18 @@ export function AthleteDashboardRankCard({
     return (
       <div className="rounded-2xl bg-card p-6 border border-border shadow-sm flex flex-col w-full lg:w-64 lg:shrink-0">
         <div className="flex items-start justify-between mb-4">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">Ficha de jugador</p>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Ficha de jugador</p>
           <div className="w-10 h-10 rounded-xl bg-muted/30 flex items-center justify-center shrink-0">
             <span className="text-lg">🏀</span>
           </div>
         </div>
         <div className="space-y-2.5">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Dorsal</p>
+            <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/60">Dorsal</p>
             <p className="text-3xl font-black leading-none tracking-tight text-foreground">#{shirtNumber}</p>
           </div>
           <div className="pt-2 border-t border-border">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Posición</p>
+            <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/60">Posición</p>
             <p className="text-sm font-semibold text-foreground">{positionLabel}</p>
           </div>
         </div>
@@ -94,7 +94,7 @@ export function AthleteDashboardRankCard({
     return (
       <div className="rounded-2xl bg-card p-6 border border-border shadow-sm flex flex-col w-full lg:w-64 lg:shrink-0">
         <div className="flex items-start justify-between mb-4">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">Rango actual</p>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Rango actual</p>
           <div className="w-10 h-10 rounded-xl bg-muted/30 flex items-center justify-center shrink-0">
             <span className="text-lg">🥋</span>
           </div>
@@ -123,9 +123,9 @@ export function AthleteDashboardRankCard({
     >
       <div className="flex items-start justify-between gap-3 mb-4">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">Rango actual</p>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Rango actual</p>
           {isBjj && (
-            <p className="text-[9px] font-semibold uppercase tracking-wider text-primary/90 mt-1">Jiu-Jitsu</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-primary/90 mt-1">Jiu-Jitsu</p>
           )}
         </div>
         <div

@@ -66,7 +66,7 @@ export default async function VenuesPage() {
             {(() => {
               const totalSessions = Object.values(sessionsByVenue).reduce((s, n) => s + n, 0)
               return totalSessions > 0 ? (
-                <span className="ml-2 text-muted-foreground/70">· {totalSessions} sesión{totalSessions !== 1 ? 'es' : ''} activa{totalSessions !== 1 ? 's' : ''}</span>
+                <span className="ml-2 text-muted-foreground/70">· {totalSessions} {totalSessions === 1 ? 'sesión' : 'sesiones'} activa{totalSessions !== 1 ? 's' : ''}</span>
               ) : null
             })()}
             {(() => {
@@ -192,7 +192,7 @@ export default async function VenuesPage() {
                   return (
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <Clock className="w-4 h-4 shrink-0" />
-                      <span>{activeCount} sesión{activeCount !== 1 ? 'es' : ''} activa{activeCount !== 1 ? 's' : ''}</span>
+                      <span>{activeCount} {activeCount === 1 ? 'sesión' : 'sesiones'} activa{activeCount !== 1 ? 's' : ''}</span>
                     </div>
                   )
                 })()}

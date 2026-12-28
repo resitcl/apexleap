@@ -239,7 +239,7 @@ export function FinancialProjection({
                       title={`Egresos ${m.label}: $${m.expenses.toLocaleString('es-CL')}`}
                     />
                   </div>
-                  <span className={`text-[10px] font-medium ${isPositive ? 'text-green-600' : 'text-red-600'}`}>
+                  <span className={`text-[11px] font-medium ${isPositive ? 'text-green-600' : 'text-red-600'}`}>
                     {isPositive ? '+' : ''}{Math.round(m.balance / 1000)}k
                   </span>
                   <span className="text-xs text-muted-foreground">{m.label}</span>

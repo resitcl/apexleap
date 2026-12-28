@@ -193,7 +193,7 @@ export function AthleteProfileOnboarding({ data, sportConfig, onComplete }: Prop
                 >
                   {isCompleted ? <CheckCircle className="w-4 h-4" /> : i + 1}
                 </div>
-                <span className={`text-[10px] font-medium max-w-[80px] text-center leading-tight ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>
+                <span className={`text-[11px] font-medium max-w-[80px] text-center leading-tight ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>
                   {label}
                 </span>
               </div>

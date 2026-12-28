@@ -111,7 +111,7 @@ export function FlowPaymentBanner() {
               : 'El pago no pudo ser verificado. Si realizaste el pago, puede tardar unos minutos en reflejarse.'}
         </p>
         {flowReason && (
-          <p className="text-[10px] mt-1 text-muted-foreground/70">Ref: {flowReason}</p>
+          <p className="text-[11px] mt-1 text-muted-foreground/70">Ref: {flowReason}</p>
         )}
       </div>
 

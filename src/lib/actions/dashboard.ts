@@ -101,9 +101,10 @@ export async function getDashboardSummary() {
     .filter((p) => p.status === 'pending')
     .reduce((sum, p) => sum + Number(p.amount), 0)
 
-  const overdueAmount = payments
-    .filter((p) => p.status === 'overdue')
-    .reduce((sum, p) => sum + Number(p.amount), 0)
+  // Monto y cantidad salen de las mismas filas, para que el inicio no muestre deuda y "sin deudas".
+  const overduePayments = payments.filter((p) => p.status === 'overdue')
+  const overdueAmount = overduePayments.reduce((sum, p) => sum + Number(p.amount), 0)
+  const overdueCount = overduePayments.length
 
   const todayCheckIns = attendanceToday.filter((a) => a.is_valid).length
 
@@ -169,6 +170,7 @@ export async function getDashboardSummary() {
     monthlyIncome,
     pendingAmount,
     overdueAmount,
+    overdueCount,
     todayCheckIns,
     semaforoCount,
     topAthletes,
@@ -355,28 +357,6 @@ export async function getRecentActivity(limit = 10) {
   items.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime())
 
   return items.slice(0, limit)
-}
-
-export async function getOverdueAlerts() {
-  const clubId = await getClubId()
-  const supabase = createAdminClient()
-
-  const sevenDaysAgo = new Date()
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
-
-  const { data } = await supabase
-    .from('payments')
-    .select('id, concept, amount, due_date, athlete_id, athletes(id, name)')
-    .eq('club_id', clubId)
-    .eq('status', 'overdue')
-    .lte('due_date', sevenDaysAgo.toISOString().split('T')[0])
-    .order('due_date', { ascending: true })
-    .limit(5)
-
-  return (data ?? []) as unknown as Array<{
-    id: string; concept: string; amount: number; due_date: string; athlete_id: string;
-    athletes: { id: string; name: string } | null
-  }>
 }
 
 export async function getWeeklyAttendanceRate() {

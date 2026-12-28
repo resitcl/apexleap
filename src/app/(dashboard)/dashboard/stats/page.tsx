@@ -115,7 +115,7 @@ export default async function StatsPage() {
                 <div key={m.label} className="flex-1 flex flex-col items-center gap-1">
                   <span className="text-xs font-medium text-muted-foreground">{m.count > 0 ? m.count : ""}</span>
                   <div className={`w-full rounded-t-sm ${isCur ? "bg-emerald-400" : "bg-emerald-400/50"}`} style={{ height: h }} />
-                  <span className="text-[10px] text-muted-foreground">{m.label}</span>
+                  <span className="text-[11px] text-muted-foreground">{m.label}</span>
                 </div>
               )
             })}
@@ -133,11 +133,11 @@ export default async function StatsPage() {
               const isCur = i === stats.revenueByMonth.length - 1
               return (
                 <div key={m.label} className="flex-1 flex flex-col items-center gap-1">
-                  <span className="text-[10px] font-medium text-muted-foreground">
+                  <span className="text-[11px] font-medium text-muted-foreground">
                     {m.amount > 0 ? `$${Math.round(m.amount / 1000)}k` : ""}
                   </span>
                   <div className={`w-full rounded-t-sm ${isCur ? "bg-sky-400" : "bg-sky-400/50"}`} style={{ height: h }} />
-                  <span className="text-[10px] text-muted-foreground">{m.label}</span>
+                  <span className="text-[11px] text-muted-foreground">{m.label}</span>
                 </div>
               )
             })}
@@ -157,7 +157,7 @@ export default async function StatsPage() {
                 <div key={m.label} className="flex-1 flex flex-col items-center gap-1">
                   <span className="text-xs font-medium text-muted-foreground">{m.count > 0 ? m.count : ""}</span>
                   <div className={`w-full rounded-t-sm ${isCur ? "bg-violet-400" : "bg-violet-400/50"}`} style={{ height: h }} />
-                  <span className="text-[10px] text-muted-foreground">{m.label}</span>
+                  <span className="text-[11px] text-muted-foreground">{m.label}</span>
                 </div>
               )
             })}
@@ -182,7 +182,7 @@ export default async function StatsPage() {
                   <div key={m.label} className="flex-1 flex flex-col items-center gap-1">
                     <span className="text-xs font-medium text-muted-foreground">{m.count > 0 ? m.count : ""}</span>
                     <div className={`w-full rounded-t-sm ${isCur ? "bg-amber-400" : "bg-amber-400/50"}`} style={{ height: h }} />
-                    <span className="text-[10px] text-muted-foreground">{m.label}</span>
+                    <span className="text-[11px] text-muted-foreground">{m.label}</span>
                   </div>
                 )
               })}

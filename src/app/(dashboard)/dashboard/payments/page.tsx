@@ -6,8 +6,9 @@ import { Suspense } from "react"
 import { getPayments, getNextBillingDateByAthleteIds } from "@/lib/actions/payments"
 import { getPaymentMetrics, getMonthlyAthleteCollectionStatus } from "@/lib/actions/billing"
 import type { ExpectedMonthDetail } from "@/lib/actions/finances"
-import { paymentMethodLabel } from "@/lib/payment-methods"
+import { ONLINE_GATEWAY_IDS, paymentMethodLabel } from "@/lib/payment-methods"
 import { paymentRowTone } from "@/lib/payment-status"
+import { todayYmd } from "@/lib/billing-utils"
 import { getPaymentReminderHistory } from "@/lib/actions/communications"
 import { formatReminderAge, type LastReminder } from "@/lib/payment-reminders"
 import { MonthlyCollectionPanel } from "@/components/payments/MonthlyCollectionPanel"
@@ -16,12 +17,13 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Plus, DollarSign, Clock, AlertTriangle, TrendingUp, CreditCard, ArrowUpRight, ChevronLeft, ChevronRight, CalendarClock, Target, Wallet, BarChart3, ArrowDownRight, Activity, Users } from "lucide-react"
 import { InfoTooltip } from "@/components/ui/info-tooltip"
+import { MobileMoreActions } from "@/components/ui/mobile-more-actions"
 import { PaymentsFilter } from "@/components/payments/PaymentsFilter"
 import { PaymentRowClient } from "@/components/payments/PaymentRowClient"
 import { ExportPaymentsButton } from "@/components/payments/ExportPaymentsButton"
 import { ExportPaymentStatusButton } from "@/components/athletes/ExportPaymentStatusButton"
 import { ImportPaymentsButton } from "@/components/payments/ImportPaymentsButton"
-import { BulkMarkAsPaidButton } from "@/components/payments/BulkMarkAsPaidButton"
+import { BulkMarkAsPaidButton, type BulkPayableItem } from "@/components/payments/BulkMarkAsPaidButton"
 import { SyncOverdueButton } from "@/components/payments/SyncOverdueButton"
 
 interface PageProps {
@@ -132,6 +134,20 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
     if (keyCounts[key] > 1) dupKeys.add(key)
   }
 
+  // Confirmables a mano en esta página. Las de pasarela se confirman solas y el servidor las omite.
+  const today = todayYmd()
+  const bulkPayable: BulkPayableItem[] = payments
+    .filter((p) => p.status === 'pending' || p.status === 'overdue')
+    .filter((p) => !(ONLINE_GATEWAY_IDS as readonly string[]).includes(p.payment_method ?? ''))
+    .map((p) => ({
+      id: p.id,
+      athleteName: (p.athletes as { name: string } | null)?.name ?? 'Sin alumno',
+      concept: p.concept,
+      amount: Number(p.amount),
+      dueDate: p.due_date,
+      overdue: p.status === 'overdue' || (!!p.due_date && p.due_date < today),
+    }))
+
   // Build query string helper
   const makeQs = (overrides: Record<string, string>) => {
     const base: Record<string, string> = {}
@@ -152,10 +168,10 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
   return (
     // Flex (no space-y) para reordenar en móvil: la tabla y sus filtros suben, la analítica
     // baja. Antes había que scrollear ~15 tarjetas antes de llegar a lo accionable.
-    <div className="flex flex-col gap-8 pb-12 pt-1">
+    <div className="flex flex-col gap-5 pb-12 pt-1 md:gap-8">
 
       {/* ═══════════ HEADER ═══════════ */}
-      <div className="order-1 flex flex-col gap-6 md:order-none lg:flex-row items-start lg:items-end justify-between">
+      <div className="order-1 flex flex-col gap-4 md:order-none md:gap-6 lg:flex-row items-start lg:items-end justify-between">
         <div className="space-y-3">
           <div className="flex items-center gap-3">
             <CreditCard className="w-10 h-10 text-primary" />
@@ -185,23 +201,20 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
         </div>
 
         <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:gap-3">
-          <SyncOverdueButton />
-          {payments.filter((p) => p.status === 'pending' || p.status === 'overdue').length > 1 && (
-            <BulkMarkAsPaidButton
-              ids={payments.filter((p) => p.status === 'pending' || p.status === 'overdue').map((p) => p.id)}
+          <MobileMoreActions>
+            <SyncOverdueButton />
+            <ExportPaymentsButton
+              payments={allPayments.map((p) => ({
+                ...p,
+                athletes: p.athletes as { name: string } | null,
+                plans: p.plans as { name: string } | null,
+              }))}
+              filename={`pagos${params.status ? `-${params.status}` : ''}${search ? `-${search}` : ''}`}
             />
-          )}
-          <ExportPaymentsButton
-            payments={allPayments.map((p) => ({
-              ...p,
-              athletes: p.athletes as { name: string } | null,
-              plans: p.plans as { name: string } | null,
-            }))}
-            filename={`pagos${params.status ? `-${params.status}` : ''}${search ? `-${search}` : ''}`}
-          />
-          <ExportPaymentStatusButton />
-          <ImportPaymentsButton />
-          <Link href="/dashboard/payments/new">
+            <ExportPaymentStatusButton />
+            <ImportPaymentsButton />
+          </MobileMoreActions>
+          <Link href="/dashboard/payments/new" className="order-first md:order-none">
             <Button className="gap-2 h-11 px-5 rounded-xl font-black uppercase tracking-widest text-xs bg-primary text-primary-foreground shadow-[0_0_15px_rgba(var(--primary),0.25)] hover:bg-primary/90">
               <Plus className="w-4 h-4" /> Registrar Pago
             </Button>
@@ -226,7 +239,7 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
           <CardContent className="pt-7 pb-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Cobrado este mes</p>
+                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Cobrado este mes</p>
                 <p className="mt-3 text-3xl md:text-4xl font-black tracking-tighter text-emerald-600 dark:text-emerald-400">{formatCurrency(dashboard.actualIncome)}</p>
               </div>
               <DollarSign className="h-6 w-6 text-emerald-500" />
@@ -247,7 +260,7 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
           <CardContent className="pt-6 pb-5">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-1.5">
-                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Esperado del mes</p>
+                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Esperado del mes</p>
                 <InfoTooltip side="bottom" width="w-72">
                   <div className="space-y-2 text-left">
                     <p className="text-[11px] font-bold uppercase tracking-wide text-popover-foreground">Falta cobrar este mes</p>
@@ -275,7 +288,7 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
                           <span className="text-muted-foreground">Total esperado</span>
                           <span className="font-bold text-popover-foreground">{formatCurrency(dashboard.expectedMonthTotal)}</span>
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[10px] text-muted-foreground">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[11px] text-muted-foreground">
                           <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-amber-500" />Cuota impaga que vence</span>
                           <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-sky-500" />Suscripción por generar</span>
                         </div>
@@ -296,7 +309,7 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
         <Card className="lg:col-span-2 rounded-2xl border-border bg-card shadow-sm">
           <CardContent className="pt-6 pb-5">
             <div className="flex items-center justify-between mb-3">
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Brecha del mes</p>
+              <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Brecha del mes</p>
               <Wallet className="h-4 w-4 text-amber-500" />
             </div>
             <p className={`text-3xl font-black tracking-tighter ${dashboard.collectionGap > 0 ? 'text-amber-500' : 'text-emerald-600 dark:text-emerald-400'}`}>
@@ -312,7 +325,7 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
           <CardContent className="pt-6 pb-5">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-1.5">
-                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">En mora</p>
+                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">En mora</p>
                 <InfoTooltip text="Deuda vencida acumulada pendiente de regularización." />
               </div>
               <AlertTriangle className={`h-4 w-4 ${dashboard.totalOverdue > 0 ? 'text-destructive' : 'text-muted-foreground/40'}`} />
@@ -330,7 +343,7 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
           <CardContent className="pt-6 pb-5">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-1.5">
-                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Avance contra esperado</p>
+                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Avance contra esperado</p>
                 <InfoTooltip text="Cobrado este mes comparado contra lo esperado para el mismo mes." />
               </div>
               <TrendingUp className="h-4 w-4 text-emerald-500" />
@@ -356,7 +369,7 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
           <CardContent className="pt-6 pb-5">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-1.5">
-                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Tasa sobre emitido</p>
+                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Tasa sobre emitido</p>
                 <InfoTooltip text="Cobrado este mes versus pagos emitidos con vencimiento en el mismo mes." />
               </div>
               <BarChart3 className="h-4 w-4 text-emerald-500" />
@@ -381,7 +394,7 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
         <Card className="lg:col-span-4 rounded-2xl border-border bg-card shadow-sm">
           <CardContent className="pt-6 pb-5">
             <div className="flex items-center justify-between mb-3">
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Base activa</p>
+              <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Base activa</p>
               <Users className="h-4 w-4 text-muted-foreground" />
             </div>
             <p className="text-3xl font-black tracking-tighter text-foreground">{dashboard.activeSubscriptionsCount}</p>
@@ -414,32 +427,32 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
                           className={`w-full max-w-6 rounded-t-md ${isCurrent ? 'bg-emerald-500' : 'bg-emerald-500/50'}`}
                           style={{ height: collectedH }}
                         />
-                        <span className="text-[9px] text-muted-foreground/60">Cob.</span>
+                        <span className="text-[11px] text-muted-foreground/60">Cob.</span>
                       </div>
                       <div className="flex flex-col items-center gap-1 w-full">
                         <div
                           className={`w-full max-w-6 rounded-t-md ${isCurrent ? 'bg-sky-500/90' : 'bg-sky-500/50'}`}
                           style={{ height: emittedH }}
                         />
-                        <span className="text-[9px] text-muted-foreground/60">Emi.</span>
+                        <span className="text-[11px] text-muted-foreground/60">Emi.</span>
                       </div>
                       <div className="flex flex-col items-center gap-1 w-full">
                         <div
                           className="w-full max-w-6 rounded-t-md bg-destructive/60"
                           style={{ height: overdueH }}
                         />
-                        <span className="text-[9px] text-muted-foreground/60">Mora</span>
+                        <span className="text-[11px] text-muted-foreground/60">Mora</span>
                       </div>
                     </div>
                     <div className="text-center">
-                      <p className={`text-[10px] font-bold ${isCurrent ? 'text-foreground' : 'text-muted-foreground/70'}`}>{m.label}</p>
-                      <p className="text-[9px] text-muted-foreground/50">{formatCurrency(m.collected)}</p>
+                      <p className={`text-[11px] font-bold ${isCurrent ? 'text-foreground' : 'text-muted-foreground/70'}`}>{m.label}</p>
+                      <p className="text-[11px] text-muted-foreground/50">{formatCurrency(m.collected)}</p>
                     </div>
                   </div>
                 )
               })}
             </div>
-            <div className="mt-4 flex flex-wrap gap-4 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">
+            <div className="mt-4 flex flex-wrap gap-4 text-[11px] font-bold uppercase tracking-widest text-muted-foreground/60">
               <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-emerald-500 inline-block" />Cobrado</span>
               <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-sky-500/90 inline-block" />Emitido</span>
               <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-destructive/60 inline-block" />En mora</span>
@@ -464,7 +477,7 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
                         <span className="text-xs font-bold text-muted-foreground truncate">{paymentMethodLabel(row.method)}</span>
                         <div className="text-right">
                           <p className="text-xs font-black text-foreground">{formatCurrency(row.amount)}</p>
-                          <p className="text-[10px] text-muted-foreground/60">{row.count} pagos · {row.pct}%</p>
+                          <p className="text-[11px] text-muted-foreground/60">{row.count} pagos · {row.pct}%</p>
                         </div>
                       </div>
                       <div className="h-2 rounded-full bg-muted/30 overflow-hidden">
@@ -524,7 +537,7 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
               <CardContent className="pt-5 pb-5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Transferencias</p>
+                    <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Transferencias</p>
                     <p className="mt-2 text-3xl font-black tracking-tighter text-foreground">{dashboard.pendingTransfersCount}</p>
                   </div>
                   <Clock className="h-5 w-5 text-amber-500" />
@@ -539,7 +552,7 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
               <CardContent className="pt-5 pb-5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Vencidos semana</p>
+                    <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Vencidos semana</p>
                     <p className="mt-2 text-3xl font-black tracking-tighter text-foreground">{dashboard.overdueThisWeekCount}</p>
                   </div>
                   <Activity className="h-5 w-5 text-destructive" />
@@ -554,7 +567,7 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
               <CardContent className="pt-5 pb-5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Morosos</p>
+                    <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Morosos</p>
                     <p className="mt-2 text-3xl font-black tracking-tighter text-foreground">{dashboard.overdueAthletesCount}</p>
                   </div>
                   <Users className="h-5 w-5 text-destructive" />
@@ -569,7 +582,7 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
               <CardContent className="pt-5 pb-5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Duplicados</p>
+                    <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Duplicados</p>
                     <p className="mt-2 text-3xl font-black tracking-tighter text-foreground">{dashboard.duplicateGroupsCount}</p>
                   </div>
                   <CalendarClock className="h-5 w-5 text-amber-500" />
@@ -590,7 +603,7 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
 
       {/* ═══════════ OPERATIONS HEADER ═══════════ */}
       <div className="order-3 flex flex-col gap-4 md:order-none lg:flex-row lg:items-end lg:justify-between">
-        <div>
+        <div className="hidden md:block">
           <h2 className="text-sm font-black uppercase tracking-widest text-foreground">Movimientos y Cobranza</h2>
           <p className="mt-1 text-sm text-muted-foreground/70">
             Usa filtros para trabajar el detalle; el resumen superior sigue mostrando la salud mensual del club.
@@ -598,10 +611,11 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {tableSummary.map((item) => (
-            <Badge key={item} variant="outline" className="rounded-full">
+            <Badge key={item} variant="outline" className={`rounded-full ${tableHasFilters ? '' : 'hidden md:inline-flex'}`}>
               {item}
             </Badge>
           ))}
+          <BulkMarkAsPaidButton items={bulkPayable} />
         </div>
       </div>
 
@@ -642,16 +656,16 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
         <Card className="order-5 rounded-2xl border-white/[0.04] bg-card shadow-sm overflow-hidden md:order-none">
           {/* Table Header */}
           <div className="hidden md:grid grid-cols-[minmax(200px,2fr)_110px_minmax(140px,1.5fr)_120px_110px_130px_120px] gap-4 px-6 py-3.5 border-b border-white/[0.04] bg-muted/10">
-            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">Atleta</span>
-            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">Monto</span>
-            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">Plan</span>
-            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">Fecha pago</span>
-            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50 inline-flex items-center gap-1">
+            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Atleta</span>
+            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Monto</span>
+            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Plan</span>
+            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Fecha pago</span>
+            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50 inline-flex items-center gap-1">
               Próximo pago
               <InfoTooltip text="Próxima fecha de cobro según la suscripción activa del atleta y el ciclo de su plan (a partir del inicio de período del pago)." />
             </span>
-            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">Estado Pago</span>
-            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50 text-right">Acciones</span>
+            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Estado Pago</span>
+            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50 text-right">Acciones</span>
           </div>
 
           {/* Table Rows */}

@@ -250,7 +250,7 @@ export function ChatWidget() {
                 }
               </button>
             </div>
-            <p className="text-[10px] text-muted-foreground text-center mt-1.5">Powered by GPT-4o mini · Datos en tiempo real</p>
+            <p className="text-[11px] text-muted-foreground text-center mt-1.5">Powered by GPT-4o mini · Datos en tiempo real</p>
           </div>
         </div>
       )}

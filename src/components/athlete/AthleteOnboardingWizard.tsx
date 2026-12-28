@@ -256,7 +256,7 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
                 >
                   {isCompleted ? <CheckCircle className="w-4 h-4" /> : i + 1}
                 </div>
-                <span className={`text-[10px] font-medium ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>
+                <span className={`text-[11px] font-medium ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>
                   {label}
                 </span>
               </div>

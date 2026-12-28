@@ -108,7 +108,7 @@ export default async function AthleteSchedulePage() {
                 <div key={dayColumn.dateStr} className={`flex flex-col transition-colors ${isToday ? "bg-primary/5" : "hover:bg-muted/10"}`}>
                   {/* Column Header */}
                   <div className="py-6 flex flex-col items-center justify-center border-b border-white/[0.04]">
-                    <span className={`text-[10px] uppercase font-black tracking-[0.2em] ${isToday ? "text-primary" : "text-muted-foreground/60"}`}>
+                    <span className={`text-[11px] uppercase font-black tracking-[0.2em] ${isToday ? "text-primary" : "text-muted-foreground/60"}`}>
                       {DOW_SHORT[dayColumn.dow]}
                     </span>
                     <span className={`text-2xl font-black mt-1 tracking-tighter ${isToday ? "text-primary drop-shadow-[0_0_8px_rgba(16,185,129,0.3)]" : "text-foreground"}`}>
@@ -120,20 +120,20 @@ export default async function AthleteSchedulePage() {
                   <div className="p-3 min-h-[500px] flex flex-col gap-3 relative group">
                     {dayColumn.sessions.length === 0 ? (
                       <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
-                        <span className="text-[10px] uppercase font-black tracking-widest text-muted-foreground/20 italic rotate-[-15deg]">
+                        <span className="text-[11px] uppercase font-black tracking-widest text-muted-foreground/20 italic rotate-[-15deg]">
                           Día libre
                         </span>
                       </div>
                     ) : (
                       dayColumn.sessions.map((s) => (
                         <div key={`${dayColumn.dateStr}-${s.id}`} className="flex flex-col p-3 rounded-lg bg-muted/30 border border-white/[0.02] border-l-2 border-l-primary hover:bg-muted/50 transition-colors shadow-sm">
-                          <span className="text-[10px] font-black uppercase tracking-widest text-primary mb-1 inline-flex items-center gap-1.5">
+                          <span className="text-[11px] font-black uppercase tracking-widest text-primary mb-1 inline-flex items-center gap-1.5">
                             <Clock className="w-3 h-3" /> {s.start_time.slice(0, 5)} {isToday && <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />}
                           </span>
                           <span className="text-sm font-bold text-foreground leading-tight">{s.name}</span>
                           
                           {(s.venues as { name: string } | null)?.name && (
-                            <span className="text-[10px] font-bold text-muted-foreground mt-3 flex items-center gap-1.5 uppercase tracking-wider">
+                            <span className="text-[11px] font-bold text-muted-foreground mt-3 flex items-center gap-1.5 uppercase tracking-wider">
                               <MapPin className="w-3 h-3" /> {(s.venues as { name: string }).name}
                             </span>
                           )}
@@ -153,7 +153,7 @@ export default async function AthleteSchedulePage() {
         <div className="lg:col-span-2 space-y-6">
           <h2 className="text-2xl font-black tracking-tight uppercase flex items-center justify-between">
             <span>Próximos Eventos Especiales</span>
-            <span className="text-[10px] text-primary cursor-pointer hover:underline flex items-center gap-1">VER CALENDARIO COMPLETO <Clock className="w-3 h-3" /></span>
+            <span className="text-[11px] text-primary cursor-pointer hover:underline flex items-center gap-1">VER CALENDARIO COMPLETO <Clock className="w-3 h-3" /></span>
           </h2>
           <div className="grid sm:grid-cols-2 gap-4">
             {/* Si no hay ni eventos ni competencias */}
@@ -172,7 +172,7 @@ export default async function AthleteSchedulePage() {
                   
                   <div className="relative z-10 flex flex-col gap-2">
                     {ev.event_type && (
-                      <span className="self-start text-[9px] uppercase font-black tracking-widest bg-yellow-500 text-black px-2 py-0.5 rounded-sm shadow-sm">
+                      <span className="self-start text-[11px] uppercase font-black tracking-widest bg-yellow-500 text-black px-2 py-0.5 rounded-sm shadow-sm">
                         {ev.event_type}
                       </span>
                     )}
@@ -194,7 +194,7 @@ export default async function AthleteSchedulePage() {
                   <div className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/60 to-background/5 z-0" />
                   
                   <div className="relative z-10 flex flex-col gap-2">
-                    <span className="self-start text-[9px] uppercase font-black tracking-widest bg-red-600 text-white px-2 py-0.5 rounded-sm shadow-sm">
+                    <span className="self-start text-[11px] uppercase font-black tracking-widest bg-red-600 text-white px-2 py-0.5 rounded-sm shadow-sm">
                       Módulo de Torneo
                     </span>
                     <h3 className="text-lg font-black leading-tight text-white group-hover:text-primary transition-colors">{c.name}</h3>
@@ -220,9 +220,9 @@ export default async function AthleteSchedulePage() {
                  <Clock className="w-6 h-6 text-primary" />
               </div>
               <div className="text-right">
-                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Clases Totales</p>
+                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground">Clases Totales</p>
                 <p className="text-3xl font-black tracking-tighter text-foreground mt-1">{Object.values(byDay).flat().length}</p>
-                <p className="text-[10px] font-bold text-muted-foreground">En tu semana actual</p>
+                <p className="text-[11px] font-bold text-muted-foreground">En tu semana actual</p>
               </div>
             </div>
             

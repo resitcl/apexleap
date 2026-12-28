@@ -691,7 +691,7 @@ export async function bulkWaivePayments(paymentIds: string[], reason?: string) {
       waived_at: new Date().toISOString(),
       waived_by: userId,
       waiver_reason: reason || 'Condonación masiva',
-    })
+    }, { count: 'exact' })
     .in('id', paymentIds)
     .eq('club_id', clubId)
     .in('status', ['pending', 'overdue'])

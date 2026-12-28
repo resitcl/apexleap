@@ -48,8 +48,8 @@ export function ChileDateTimeHeader() {
       title={`Hora Chile (${CHILE_TZ})`}
     >
       <span className="text-xs font-semibold text-foreground leading-tight">{time}</span>
-      <span className="text-[10px] text-muted-foreground leading-tight capitalize">{date}</span>
-      <span className="text-[9px] uppercase tracking-wider text-muted-foreground/60">Chile</span>
+      <span className="text-[11px] text-muted-foreground leading-tight capitalize">{date}</span>
+      <span className="text-[11px] uppercase tracking-wider text-muted-foreground/60">Chile</span>
     </div>
   )
 }

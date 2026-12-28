@@ -19,7 +19,7 @@ export function FilterPanel({ children, activeFilterCount }: { children: React.R
         <SlidersHorizontal className="w-3.5 h-3.5" />
         Filtros
         {activeFilterCount > 0 && (
-          <span className="min-w-5 h-5 px-1.5 rounded-full bg-primary text-primary-foreground text-[10px] font-black flex items-center justify-center">
+          <span className="min-w-5 h-5 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-black flex items-center justify-center">
             {activeFilterCount}
           </span>
         )}

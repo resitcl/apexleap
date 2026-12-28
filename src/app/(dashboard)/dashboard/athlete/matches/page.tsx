@@ -53,25 +53,25 @@ export default async function AthleteMatchesPage() {
           <Card className="rounded-2xl border-white/[0.04] bg-card shadow-sm hover:border-primary/20 transition-colors">
             <CardContent className="py-6 flex flex-col items-center justify-center text-center h-full">
               <div className="text-4xl font-black text-primary drop-shadow-[0_0_8px_rgba(var(--primary),0.3)]">{finished.length}</div>
-              <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground mt-2">Jugados</p>
+              <p className="text-[11px] uppercase font-bold tracking-widest text-muted-foreground mt-2">Jugados</p>
             </CardContent>
           </Card>
           <Card className="rounded-2xl border-emerald-500/30 bg-emerald-500/5 shadow-sm">
             <CardContent className="py-6 flex flex-col items-center justify-center text-center h-full">
               <div className="text-3xl font-black text-emerald-500">{wins}</div>
-              <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground mt-2">V</p>
+              <p className="text-[11px] uppercase font-bold tracking-widest text-muted-foreground mt-2">V</p>
             </CardContent>
           </Card>
           <Card className="rounded-2xl border-amber-500/30 bg-amber-500/5 shadow-sm">
             <CardContent className="py-6 flex flex-col items-center justify-center text-center h-full">
               <div className="text-3xl font-black text-amber-500">{draws}</div>
-              <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground mt-2">E</p>
+              <p className="text-[11px] uppercase font-bold tracking-widest text-muted-foreground mt-2">E</p>
             </CardContent>
           </Card>
           <Card className="rounded-2xl border-destructive/30 bg-destructive/5 shadow-sm">
             <CardContent className="py-6 flex flex-col items-center justify-center text-center h-full">
               <div className="text-3xl font-black text-destructive">{losses}</div>
-              <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground mt-2">D</p>
+              <p className="text-[11px] uppercase font-bold tracking-widest text-muted-foreground mt-2">D</p>
             </CardContent>
           </Card>
         </div>
@@ -91,7 +91,7 @@ export default async function AthleteMatchesPage() {
             {draws > 0 && <div className="bg-amber-500 h-full transition-all" style={{ width: `${(draws / finished.length) * 100}%` }} />}
             {losses > 0 && <div className="bg-destructive h-full transition-all" style={{ width: `${(losses / finished.length) * 100}%` }} />}
           </div>
-          <div className="flex items-center gap-6 mt-4 text-[10px] uppercase font-bold tracking-widest text-muted-foreground/80 justify-center">
+          <div className="flex items-center gap-6 mt-4 text-[11px] uppercase font-bold tracking-widest text-muted-foreground/80 justify-center">
             <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 shadow-sm" />{wins} Victorias</span>
             <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-amber-500 shadow-sm" />{draws} Empates</span>
             <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-destructive shadow-sm" />{losses} Derrotas</span>
@@ -133,7 +133,7 @@ export default async function AthleteMatchesPage() {
                           <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
                         )}
                       </p>
-                      <div className="flex flex-wrap items-center gap-3 mt-2 text-[10px] uppercase font-bold tracking-widest text-muted-foreground/70">
+                      <div className="flex flex-wrap items-center gap-3 mt-2 text-[11px] uppercase font-bold tracking-widest text-muted-foreground/70">
                         <span className="flex items-center gap-1 text-primary">
                           <Calendar className="w-3 h-3" />
                           {new Date(m.match_date + "T12:00:00").toLocaleDateString("es-CL", { weekday: "short", day: "numeric", month: "short" })}
@@ -146,7 +146,7 @@ export default async function AthleteMatchesPage() {
                         )}
                       </div>
                       {m.competitions && (
-                        <Badge variant="outline" className="mt-3 text-[9px] uppercase font-black tracking-widest border-white/[0.04] bg-muted/30">
+                        <Badge variant="outline" className="mt-3 text-[11px] uppercase font-black tracking-widest border-white/[0.04] bg-muted/30">
                           {m.competitions.name}
                         </Badge>
                       )}
@@ -201,7 +201,7 @@ export default async function AthleteMatchesPage() {
                             </span>
                           )}
                         </div>
-                        <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground mt-1.5 flex flex-wrap gap-2 items-center">
+                        <p className="text-[11px] uppercase font-bold tracking-widest text-muted-foreground mt-1.5 flex flex-wrap gap-2 items-center">
                           {new Date(m.match_date + "T12:00:00").toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "numeric" })}
                           <span className="text-muted-foreground/30">•</span>
                           {m.is_home ? "Local" : "Visita"}

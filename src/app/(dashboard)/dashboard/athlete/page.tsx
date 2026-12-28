@@ -302,10 +302,10 @@ export default async function AthletePage({ searchParams }: { searchParams?: Pro
 
         {/* CHECK-INS */}
         <Link href="/dashboard/athlete/attendance" className="block">
-          <div className="rounded-2xl bg-card p-6 border border-border hover:bg-muted/40 transition-colors h-full flex flex-col justify-between group shadow-sm">
-            <div className="flex items-center gap-3 mb-6">
-              <UserCheck className="w-4 h-4 text-muted-foreground/60 group-hover:text-primary transition-colors" />
-              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">Asistencias</p>
+          <div className="rounded-2xl bg-card p-5 sm:p-6 border border-border hover:bg-muted/40 transition-colors h-full flex flex-col justify-between group shadow-sm">
+            <div className="flex items-center gap-2 mb-6 sm:gap-3">
+              <UserCheck className="w-4 h-4 shrink-0 text-muted-foreground/60 group-hover:text-primary transition-colors" />
+              <p className="text-[11px] font-bold uppercase tracking-wider sm:tracking-widest text-muted-foreground/70">Asistencias</p>
             </div>
             <div>
               <p className="text-5xl font-black tracking-tighter text-primary leading-none">{monthCheckIns}</p>
@@ -316,10 +316,10 @@ export default async function AthletePage({ searchParams }: { searchParams?: Pro
 
         {/* PAYMENTS / SUBSCRIPTION */}
         <Link href="/dashboard/athlete/payments" className="block">
-          <div className="rounded-2xl bg-card p-6 border border-border hover:bg-muted/40 transition-colors h-full flex flex-col justify-between shadow-sm">
-            <div className="flex items-center gap-3 mb-6">
-              <Wallet className="w-4 h-4 text-muted-foreground/60" />
-              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">Suscripción</p>
+          <div className="rounded-2xl bg-card p-5 sm:p-6 border border-border hover:bg-muted/40 transition-colors h-full flex flex-col justify-between shadow-sm">
+            <div className="flex items-center gap-2 mb-6 sm:gap-3">
+              <Wallet className="w-4 h-4 shrink-0 text-muted-foreground/60" />
+              <p className="text-[11px] font-bold uppercase tracking-wider sm:tracking-widest text-muted-foreground/70">Suscripción</p>
             </div>
             <div>
               {activeSub ? (
@@ -360,10 +360,10 @@ export default async function AthletePage({ searchParams }: { searchParams?: Pro
 
         {/* SESSIONS */}
         <Link href="/dashboard/athlete/schedule" className="block">
-          <div className="rounded-2xl bg-card p-6 border border-border hover:bg-muted/40 transition-colors h-full flex flex-col justify-between shadow-sm">
-            <div className="flex items-center gap-3 mb-6">
-              <Zap className="w-4 h-4 text-muted-foreground/60" />
-              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">Promedio</p>
+          <div className="rounded-2xl bg-card p-5 sm:p-6 border border-border hover:bg-muted/40 transition-colors h-full flex flex-col justify-between shadow-sm">
+            <div className="flex items-center gap-2 mb-6 sm:gap-3">
+              <Zap className="w-4 h-4 shrink-0 text-muted-foreground/60" />
+              <p className="text-[11px] font-bold uppercase tracking-wider sm:tracking-widest text-muted-foreground/70">Promedio</p>
             </div>
             <div>
               <p className="text-5xl font-black tracking-tighter text-foreground leading-none">{weekAvg}</p>
@@ -374,10 +374,10 @@ export default async function AthletePage({ searchParams }: { searchParams?: Pro
 
         {/* DOCUMENTS */}
         <Link href="/dashboard/athlete/documents" className="block">
-          <div className="rounded-2xl bg-card p-6 border border-border hover:bg-muted/40 transition-colors h-full flex flex-col justify-between shadow-sm">
-            <div className="flex items-center gap-3 mb-6">
-              <FileText className="w-4 h-4 text-muted-foreground/60" />
-              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">Documentos</p>
+          <div className="rounded-2xl bg-card p-5 sm:p-6 border border-border hover:bg-muted/40 transition-colors h-full flex flex-col justify-between shadow-sm">
+            <div className="flex items-center gap-2 mb-6 sm:gap-3">
+              <FileText className="w-4 h-4 shrink-0 text-muted-foreground/60" />
+              <p className="text-[11px] font-bold uppercase tracking-wider sm:tracking-widest text-muted-foreground/70">Documentos</p>
             </div>
             <div>
               <p className={`text-[28px] font-black tracking-tight leading-none uppercase ${expiredDocs.length > 0 ? 'text-amber-500' : 'text-foreground'}`}>
@@ -411,7 +411,7 @@ export default async function AthletePage({ searchParams }: { searchParams?: Pro
           <div className="rounded-2xl bg-card p-6 border border-border shadow-sm">
             <div className="flex items-center justify-between mb-4">
               <p className="text-xl font-black tracking-tight">Último contenido</p>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-primary/80">Media HUB</span>
+              <span className="text-[11px] font-bold uppercase tracking-widest text-primary/80">Media HUB</span>
             </div>
             {latestMedia ? (
               <div className="space-y-3">
@@ -484,7 +484,7 @@ export default async function AthletePage({ searchParams }: { searchParams?: Pro
               return (
                 <div key={i} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
                   {count > 0 && (
-                    <span className="text-[9px] font-bold text-muted-foreground/40 leading-none">{count}</span>
+                    <span className="text-[11px] font-bold text-muted-foreground/40 leading-none">{count}</span>
                   )}
                   <div className="w-full flex items-end" style={{ height: '100px' }}>
                     <div
@@ -495,7 +495,7 @@ export default async function AthletePage({ searchParams }: { searchParams?: Pro
                       }}
                     />
                   </div>
-                  <span className={`text-[9px] font-bold leading-none uppercase tracking-wide ${isCurrentWeek ? 'text-primary' : 'text-muted-foreground/25'}`}>
+                  <span className={`text-[11px] font-bold leading-none uppercase tracking-wide ${isCurrentWeek ? 'text-primary' : 'text-muted-foreground/25'}`}>
                     {label}
                   </span>
                 </div>
@@ -518,7 +518,7 @@ export default async function AthletePage({ searchParams }: { searchParams?: Pro
                 return (
                   <div key={ev.id} className="flex gap-4">
                     <div className="w-12 h-12 rounded-xl bg-muted/30 border border-border flex flex-col items-center justify-center shrink-0">
-                      <span className="text-[10px] uppercase font-bold text-muted-foreground/70 leading-none">{evDate.toLocaleDateString('es-CL', { month: 'short' })}</span>
+                      <span className="text-[11px] uppercase font-bold text-muted-foreground/70 leading-none">{evDate.toLocaleDateString('es-CL', { month: 'short' })}</span>
                       <span className="text-sm font-black text-foreground leading-tight mt-0.5">{evDate.getDate()}</span>
                     </div>
                     <div>
@@ -527,7 +527,7 @@ export default async function AthletePage({ searchParams }: { searchParams?: Pro
                         {ev.start_time && <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{ev.start_time.slice(0, 5)} {ev.end_time ? `- ${ev.end_time.slice(0, 5)}` : ''}</span>}
                       </p>
                       {ev.event_type && (
-                        <span className="inline-block mt-1.5 text-[9px] uppercase tracking-widest font-bold px-2 py-0.5 rounded-md bg-primary/10 text-primary">
+                        <span className="inline-block mt-1.5 text-[11px] uppercase tracking-widest font-bold px-2 py-0.5 rounded-md bg-primary/10 text-primary">
                           {ev.event_type}
                         </span>
                       )}
@@ -565,18 +565,18 @@ export default async function AthletePage({ searchParams }: { searchParams?: Pro
                     return (
                       <div key={c.id} className="py-2.5 border-b border-border/20 last:border-0 flex items-center gap-3">
                         <div className="w-10 h-10 rounded-lg bg-primary/10 flex flex-col items-center justify-center shrink-0">
-                          <span className="text-[8px] uppercase font-bold text-primary/70 leading-none">
+                          <span className="text-[11px] uppercase font-bold text-primary/70 leading-none">
                             {compDate.toLocaleDateString('es-CL', { month: 'short' })}
                           </span>
                           <span className="text-sm font-black text-primary leading-tight">{compDate.getDate()}</span>
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-bold leading-snug truncate">{c.name}</p>
-                          <p className="text-[10px] text-muted-foreground/50 font-medium mt-0.5 flex items-center gap-2">
+                          <p className="text-[11px] text-muted-foreground/50 font-medium mt-0.5 flex items-center gap-2">
                             {c.location && <span className="flex items-center gap-1 truncate"><MapPin className="w-3 h-3" />{c.location}</span>}
                           </p>
                         </div>
-                        <span className="text-[10px] font-black text-primary shrink-0">{daysTo}D</span>
+                        <span className="text-[11px] font-black text-primary shrink-0">{daysTo}D</span>
                       </div>
                     )
                   })}
@@ -601,7 +601,7 @@ export default async function AthletePage({ searchParams }: { searchParams?: Pro
       {isTeamSport && (
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl bg-card p-5 border border-border shadow-sm">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70 flex items-center gap-2 mb-4">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70 flex items-center gap-2 mb-4">
               <Swords className="w-3.5 h-3.5" /> Próximo Partido
             </p>
             {nextMatch ? (
@@ -611,7 +611,7 @@ export default async function AthletePage({ searchParams }: { searchParams?: Pro
                   <span className="flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" />
                     {new Date(nextMatch.match_date + 'T12:00:00').toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'long' })}
                   </span>
-                  <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-md font-bold uppercase tracking-wide">{nextMatch.is_home ? 'Local' : 'Visita'}</span>
+                  <span className="text-[11px] bg-primary/10 text-primary px-2 py-0.5 rounded-md font-bold uppercase tracking-wide">{nextMatch.is_home ? 'Local' : 'Visita'}</span>
                 </p>
                 {nextMatch.location && <p className="text-xs text-muted-foreground/60 mt-1.5 flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> {nextMatch.location}</p>}
                 <Link href="/dashboard/athlete/matches" className="mt-4 inline-flex items-center gap-1 text-sm text-primary font-bold hover:gap-2 transition-all">
@@ -623,15 +623,15 @@ export default async function AthletePage({ searchParams }: { searchParams?: Pro
             )}
           </div>
           <div className="rounded-2xl bg-card p-5 border border-border shadow-sm">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70 flex items-center gap-2 mb-4">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70 flex items-center gap-2 mb-4">
               <BarChart3 className="w-3.5 h-3.5" /> Mi Récord
             </p>
             {finishedMatches.length > 0 ? (
               <div>
                 <div className="flex items-center gap-5 mb-4">
-                  <div><p className="text-2xl font-black text-primary">{teamWins}</p><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground/50 mt-0.5">Victorias</p></div>
-                  <div><p className="text-2xl font-black text-amber-500">{teamDraws}</p><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground/50 mt-0.5">Empates</p></div>
-                  <div><p className="text-2xl font-black text-red-500">{teamLosses}</p><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground/50 mt-0.5">Derrotas</p></div>
+                  <div><p className="text-2xl font-black text-primary">{teamWins}</p><p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground/50 mt-0.5">Victorias</p></div>
+                  <div><p className="text-2xl font-black text-amber-500">{teamDraws}</p><p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground/50 mt-0.5">Empates</p></div>
+                  <div><p className="text-2xl font-black text-red-500">{teamLosses}</p><p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground/50 mt-0.5">Derrotas</p></div>
                 </div>
                 <div className="h-1.5 rounded-full bg-muted/50 overflow-hidden flex">
                   {teamWins   > 0 && <div className="bg-primary h-full" style={{ width: `${(teamWins / finishedMatches.length) * 100}%` }} />}
@@ -690,7 +690,7 @@ export default async function AthletePage({ searchParams }: { searchParams?: Pro
                 </div>
                 <div className="text-right">
                   <p className="text-sm font-black">${Number(p.amount).toLocaleString('es-CL')}</p>
-                  <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wide ${p.status === 'overdue' ? 'bg-red-500/15 text-red-600 dark:text-red-400' : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'}`}>
+                  <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wide ${p.status === 'overdue' ? 'bg-red-500/15 text-red-600 dark:text-red-400' : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'}`}>
                     {p.status === 'overdue' ? 'Vencido' : 'Pendiente'}
                   </span>
                 </div>

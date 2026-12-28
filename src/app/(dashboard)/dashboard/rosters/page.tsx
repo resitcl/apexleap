@@ -233,7 +233,7 @@ export default async function RostersPage() {
                                 {ra.athletes?.name ?? "—"}
                                 {ra.is_captain && " ©"}
                               </span>
-                              <span className={`text-[10px] font-semibold shrink-0 px-1 rounded ${titular ? "text-emerald-700 dark:text-emerald-300" : "text-muted-foreground"}`}>
+                              <span className={`text-[11px] font-semibold shrink-0 px-1 rounded ${titular ? "text-emerald-700 dark:text-emerald-300" : "text-muted-foreground"}`}>
                                 {titular ? "T" : "S"}
                               </span>
                               {ra.semaforo === "red" && <span className="text-xs shrink-0">🔒</span>}

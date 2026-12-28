@@ -171,7 +171,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
               <div className="flex items-center gap-3">
                 <XCircle className="w-5 h-5 text-red-600 shrink-0" />
                 <p className="text-sm text-red-800 font-medium">
-                  {longExpired.length} suscripción{longExpired.length !== 1 ? 'es' : ''} vencida{longExpired.length !== 1 ? 's' : ''} hace más de 30 días sin renovar
+                  {longExpired.length} {longExpired.length === 1 ? 'suscripción' : 'suscripciones'} vencida{longExpired.length !== 1 ? 's' : ''} hace más de 30 días sin renovar
                 </p>
               </div>
             </CardContent>
@@ -230,7 +230,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
                     <div className="w-0.5 h-10 rounded-full bg-amber-400 shrink-0" />
                     <div className="flex-1">
                       <p className="text-sm font-medium">
-                        {stale.length} suscripción{stale.length !== 1 ? 'es' : ''} activa{stale.length !== 1 ? 's' : ''} sin renovarse
+                        {stale.length} {stale.length === 1 ? 'suscripción' : 'suscripciones'} activa{stale.length !== 1 ? 's' : ''} sin renovarse
                         <span className="text-muted-foreground font-normal"> · más de 6 meses</span>
                       </p>
                       <p className="text-xs text-muted-foreground">Verificar si el plan sigue vigente</p>
@@ -243,7 +243,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
                     <div className="w-0.5 h-10 rounded-full bg-blue-400 shrink-0" />
                     <div className="flex-1">
                       <p className="text-sm font-medium">
-                        {future.length} suscripción{future.length !== 1 ? 'es' : ''} con fecha de inicio en el futuro
+                        {future.length} {future.length === 1 ? 'suscripción' : 'suscripciones'} con fecha de inicio en el futuro
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {futureNames}{future.length > 2 ? ` +${future.length - 2} más` : ''}

@@ -105,7 +105,7 @@ export function AthleteIdentityCard({
           '--sport-accent': beltColor,
         } as React.CSSProperties}
       >
-        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/50 mb-5">
+        <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/50 mb-5">
           Tu rango · {sportType}
         </p>
 
@@ -170,7 +170,7 @@ export function AthleteIdentityCard({
 
           {/* Info */}
           <div className="text-center sm:text-left flex-1 space-y-1">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/50 mb-3">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/50 mb-3">
               Tu camiseta · {sportType}
             </p>
             {jerseyNumber && (
@@ -221,7 +221,7 @@ export function AthleteIdentityCard({
           {sportEmoji[sportType] ?? '🥊'}
         </span>
 
-        <p className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-5 relative z-10">
+        <p className="text-[11px] font-bold uppercase tracking-widest text-white/40 mb-5 relative z-10">
           {isBoxing ? `Tu récord · ${sportType}` : `Competencia · ${sportType}`}
         </p>
 
@@ -235,7 +235,7 @@ export function AthleteIdentityCard({
           {!isBoxing && tournamentLine && (
             <div className="rounded-2xl bg-white/10 px-4 py-3 border border-white/10">
               <p className="text-2xl font-black tracking-tight">🏅 {tournamentLine}</p>
-              <p className="text-[10px] font-bold text-white/50 mt-1 uppercase tracking-wide">Torneos</p>
+              <p className="text-[11px] font-bold text-white/50 mt-1 uppercase tracking-wide">Torneos</p>
             </div>
           )}
           <div className="flex flex-wrap gap-2">
@@ -258,7 +258,7 @@ export function AthleteIdentityCard({
 
   return (
     <div className="sport-card p-6 bg-gradient-to-br from-primary/5 to-primary/10 border-none" style={{ '--sport-accent': 'var(--primary)' } as React.CSSProperties}>
-      <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/50 mb-5 relative z-10">
+      <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/50 mb-5 relative z-10">
         Tu perfil · {sportType}
       </p>
       <div className="flex flex-wrap gap-2 relative z-10">

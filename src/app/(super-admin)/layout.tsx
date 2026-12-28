@@ -45,7 +45,7 @@ export default async function SuperAdminLayout({ children }: { children: React.R
           </div>
           <div>
             <p className="text-[13px] font-bold leading-tight text-sidebar-foreground">Super Admin</p>
-            <p className="text-[10px] text-muted-foreground leading-tight font-medium uppercase tracking-wider">ApexLeap HQ</p>
+            <p className="text-[11px] text-muted-foreground leading-tight font-medium uppercase tracking-wider">ApexLeap HQ</p>
           </div>
         </div>
 

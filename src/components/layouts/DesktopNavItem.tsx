@@ -4,20 +4,23 @@ import { useState, useEffect, useCallback } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import type { ReactNode } from "react"
+import { activeNavHref } from "@/lib/nav-active"
 
 const STORAGE_KEY = 'apexleap-dismissed-notifications'
 
 interface Props {
   href: string
+  /** Todos los enlaces del menú: el activo es el más específico, no cada uno por su cuenta. */
+  navHrefs: readonly string[]
   label: string
   icon: ReactNode
   badge?: number
   notificationId?: string
 }
 
-export function DesktopNavItem({ href, label, icon, badge, notificationId }: Props) {
+export function DesktopNavItem({ href, navHrefs, label, icon, badge, notificationId }: Props) {
   const pathname = usePathname()
-  const isActive = pathname === href || (href !== "/dashboard" && pathname.startsWith(href))
+  const isActive = activeNavHref(pathname, navHrefs) === href
   const [dismissed, setDismissed] = useState<string[]>([])
 
   useEffect(() => {
@@ -53,7 +56,7 @@ export function DesktopNavItem({ href, label, icon, badge, notificationId }: Pro
       </span>
       <span className="flex-1 leading-tight">{label}</span>
       {showBadge ? (
-        <span className="ml-auto bg-destructive text-destructive-foreground text-[10px] font-black rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center shrink-0 leading-none">
+        <span className="ml-auto bg-destructive text-destructive-foreground text-[11px] font-black rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center shrink-0 leading-none">
           {badge > 99 ? "99+" : badge}
         </span>
       ) : null}

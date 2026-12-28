@@ -143,12 +143,12 @@ export default async function PlansPage() {
                   </div>
                   <div className="flex flex-col gap-1.5 shrink-0">
                     {!plan.is_visible && (
-                      <Badge className="text-[9px] uppercase font-black tracking-wider bg-muted text-muted-foreground border-0 gap-1">
+                      <Badge className="text-[11px] uppercase font-black tracking-wider bg-muted text-muted-foreground border-0 gap-1">
                         <EyeOff className="w-3 h-3" /> Oculto
                       </Badge>
                     )}
                     {!plan.is_active && (
-                      <Badge className="text-[9px] uppercase font-black tracking-wider bg-amber-500/10 text-amber-400 border-0">
+                      <Badge className="text-[11px] uppercase font-black tracking-wider bg-amber-500/10 text-amber-400 border-0">
                         Inactivo
                       </Badge>
                     )}
@@ -193,21 +193,21 @@ export default async function PlansPage() {
                 {/* Active athletes avatars */}
                 {activeAthletes.length > 0 && (
                   <div className="mb-4 border-t border-border pt-4">
-                    <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground/50 mb-2">
+                    <p className="text-[11px] uppercase font-bold tracking-widest text-muted-foreground/50 mb-2">
                       Suscriptores
                     </p>
                     <div className="flex flex-wrap gap-1">
                       {activeAthletes.slice(0, 6).map((a) => (
                         <Link key={a.id} href={`/dashboard/athletes/${a.id}`} title={a.name}>
                           <Avatar className="h-8 w-8 border border-border transition-all hover:ring-2 hover:ring-primary">
-                            <AvatarFallback className="text-[10px] font-black bg-muted">
+                            <AvatarFallback className="text-[11px] font-black bg-muted">
                               {a.name.slice(0, 2).toUpperCase()}
                             </AvatarFallback>
                           </Avatar>
                         </Link>
                       ))}
                       {activeAthletes.length > 6 && (
-                        <div className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-muted text-[10px] font-bold text-muted-foreground">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-muted text-[11px] font-bold text-muted-foreground">
                           +{activeAthletes.length - 6}
                         </div>
                       )}

@@ -133,7 +133,7 @@ export function SubscriptionsFilter({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 lg:max-w-[55%] xl:max-w-none">
-            <span className="hidden text-[10px] font-black uppercase tracking-widest text-muted-foreground sm:inline">Estado</span>
+            <span className="hidden text-[11px] font-black uppercase tracking-widest text-muted-foreground sm:inline">Estado</span>
             {STATUS_OPTIONS.map((opt) => {
               const active =
                 (opt.value === null && !currentStatus) ||
@@ -166,12 +166,12 @@ export function SubscriptionsFilter({
 
         {plans.length > 0 ? (
           <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
-            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Plan</span>
+            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground">Plan</span>
             <div className="flex max-w-full flex-1 flex-wrap gap-1.5 overflow-x-auto pb-0.5 sm:flex-nowrap">
               <button
                 type="button"
                 onClick={() => router.push(buildUrl({ planId: null }))}
-                className={`h-7 shrink-0 rounded-full px-2.5 text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                className={`h-7 shrink-0 rounded-full px-2.5 text-[11px] font-bold uppercase tracking-wider transition-colors ${
                   !currentPlanId
                     ? 'bg-primary text-primary-foreground'
                     : 'border border-input bg-background text-muted-foreground hover:bg-muted'
@@ -188,7 +188,7 @@ export function SubscriptionsFilter({
                       buildUrl({ planId: currentPlanId === p.id ? null : p.id }),
                     )
                   }
-                  className={`h-7 max-w-[200px] shrink-0 truncate rounded-full px-2.5 text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                  className={`h-7 max-w-[200px] shrink-0 truncate rounded-full px-2.5 text-[11px] font-bold uppercase tracking-wider transition-colors ${
                     currentPlanId === p.id
                       ? 'bg-primary text-primary-foreground'
                       : 'border border-input bg-background text-muted-foreground hover:bg-muted'
@@ -215,7 +215,7 @@ export function SubscriptionsFilter({
             <SlidersHorizontal className="h-3.5 w-3.5" />
             Más filtros
             {advancedCount > 0 ? (
-              <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
+              <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
                 {advancedCount}
               </span>
             ) : null}

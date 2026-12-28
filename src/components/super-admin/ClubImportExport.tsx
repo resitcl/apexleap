@@ -144,7 +144,7 @@ export function ClubImportExport() {
                 <div className="flex flex-col items-center gap-1.5">
                   <Upload className="w-6 h-6 text-muted-foreground" />
                   <p className="text-xs font-medium">Arrastra el archivo aquí o haz clic para seleccionar</p>
-                  <p className="text-[10px] text-muted-foreground">Solo .xlsx / .xls</p>
+                  <p className="text-[11px] text-muted-foreground">Solo .xlsx / .xls</p>
                 </div>
               )}
             </div>
@@ -180,7 +180,7 @@ export function ClubImportExport() {
                 {Object.entries(result.summary).map(([key, val]) => (
                   <div key={key} className="text-center p-2 rounded-md bg-background/60 border border-border">
                     <p className="text-lg font-bold">{val}</p>
-                    <p className="text-[10px] text-muted-foreground">{SUMMARY_LABELS[key] ?? key}</p>
+                    <p className="text-[11px] text-muted-foreground">{SUMMARY_LABELS[key] ?? key}</p>
                   </div>
                 ))}
               </div>

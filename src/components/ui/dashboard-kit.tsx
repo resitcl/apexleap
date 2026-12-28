@@ -65,7 +65,7 @@ export function DashboardPageHeader({
     <div className={cn("flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between", className)}>
       <div className="min-w-0">
         {eyebrow ? (
-          <p className="mb-3 text-[10px] font-black uppercase tracking-[0.18em] text-muted-foreground/45">
+          <p className="mb-3 text-[11px] font-black uppercase tracking-[0.18em] text-muted-foreground/45">
             {eyebrow}
           </p>
         ) : null}
@@ -118,7 +118,7 @@ export function DashboardMetricCard({
         {(icon || label) && (
           <div className="mb-4 flex items-center gap-2.5">
             {icon ? <span className={cn("shrink-0", styles.icon)}>{icon}</span> : null}
-            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">{label}</p>
+            <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">{label}</p>
           </div>
         )}
         <div className={cn("text-4xl font-black tracking-tighter leading-none", styles.value, valueClassName)}>

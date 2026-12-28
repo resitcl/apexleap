@@ -184,7 +184,7 @@ export function EditPaymentButton({ payment }: Props) {
                   className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 />
                 {payment.status !== 'paid' && (
-                  <p className="text-[10px] text-muted-foreground">Si el pago ya se acreditó, puedes registrar la fecha aquí.</p>
+                  <p className="text-[11px] text-muted-foreground">Si el pago ya se acreditó, puedes registrar la fecha aquí.</p>
                 )}
               </div>
             )}

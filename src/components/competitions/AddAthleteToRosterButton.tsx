@@ -137,7 +137,7 @@ export function AddAthleteToRosterButton({ rosterId, competitionId, rosterAthlet
           <span className="font-medium truncate">{ra.athletes?.name ?? '—'}</span>
           {ra.position && <span className="text-muted-foreground text-xs">· {ra.position}</span>}
           {ra.is_captain && <span className="text-xs font-bold text-yellow-600">© Cap.</span>}
-          <span className={`text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded ${titular ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200' : 'bg-slate-500/15 text-muted-foreground'}`}>
+          <span className={`text-[11px] uppercase font-semibold px-1.5 py-0.5 rounded ${titular ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200' : 'bg-slate-500/15 text-muted-foreground'}`}>
             {titular ? 'Titular' : 'Suplente'}
           </span>
         </div>

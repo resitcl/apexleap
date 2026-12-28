@@ -217,7 +217,7 @@ export function SeasonImportDialog() {
               <div className="flex flex-col items-center gap-1.5">
                 <Upload className="w-6 h-6 text-muted-foreground" />
                 <p className="text-xs font-medium">Arrastra el archivo aquí o haz clic para seleccionar</p>
-                <p className="text-[10px] text-muted-foreground">Solo .xlsx · máx 5 MB</p>
+                <p className="text-[11px] text-muted-foreground">Solo .xlsx · máx 5 MB</p>
               </div>
             )}
           </div>
@@ -265,7 +265,7 @@ export function SeasonImportDialog() {
               {counters.map((c) => (
                 <div key={c.label} className="text-center p-2 rounded-md bg-background/60 border border-border">
                   <p className="text-lg font-bold">{c.value}</p>
-                  <p className="text-[10px] text-muted-foreground">{c.label}</p>
+                  <p className="text-[11px] text-muted-foreground">{c.label}</p>
                 </div>
               ))}
             </div>

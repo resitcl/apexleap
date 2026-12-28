@@ -342,6 +342,8 @@ export default async function DashboardLayout({
         }] : []),
       ]
 
+  const navHrefs = NAV_GROUPS.flatMap((group) => group.items.map((item) => item.href))
+
   const sidebarGroupsWithBadges = NAV_GROUPS.map((group) => ({
     label: group.label,
     items: group.items.map((item) => ({
@@ -382,7 +384,7 @@ export default async function DashboardLayout({
             )}
             <div className="min-w-0">
               <p className="font-bold text-[13px] leading-tight truncate">{alerts.clubName ?? 'ApexLeap'}</p>
-              <p className="text-[10px] text-muted-foreground/50 leading-tight font-medium uppercase tracking-wider">
+              <p className="text-[11px] text-muted-foreground/50 leading-tight font-medium uppercase tracking-wider">
                 {isAdminAthlete ? 'Admin + jugador' : 'Performance Hub'}
               </p>
             </div>
@@ -395,7 +397,7 @@ export default async function DashboardLayout({
             <div key={gi} className={gi > 0 ? "mt-5" : ""}>
               {group.label && (
                 <div className="flex items-center gap-2 px-2 mb-2">
-                  <span className="text-[9px] font-black uppercase tracking-[0.18em] text-muted-foreground/35 shrink-0">{group.label}</span>
+                  <span className="text-[11px] font-black uppercase tracking-[0.18em] text-muted-foreground/35 shrink-0">{group.label}</span>
                   <div className="h-px bg-border/40 flex-1" />
                 </div>
               )}
@@ -404,6 +406,7 @@ export default async function DashboardLayout({
                   <li key={item.href}>
                     <DesktopNavItem
                       href={item.href}
+                      navHrefs={navHrefs}
                       label={item.label}
                       icon={<item.icon className="w-4 h-4 shrink-0" />}
                       badge={badgeMap[item.href] ?? 0}

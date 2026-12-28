@@ -7,7 +7,6 @@ import {
   getRecentActivity,
   getMonthlyRevenue,
   getTodaySessions,
-  getOverdueAlerts,
   getUpcomingSchedules,
   getExpiringSubscriptions,
   getWeeklyAttendanceRate,
@@ -50,7 +49,7 @@ function BarTooltip({ title, rows, align = 'center' }: {
   const pos = align === 'start' ? 'left-0' : align === 'end' ? 'right-0' : 'left-1/2 -translate-x-1/2'
   return (
     <div className={`pointer-events-none absolute bottom-full ${pos} z-20 mb-2 whitespace-nowrap rounded-xl border border-border bg-popover text-popover-foreground px-3 py-2 text-left shadow-xl opacity-0 transition-opacity duration-150 group-hover/bar:opacity-100`}>
-      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">{title}</p>
+      <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">{title}</p>
       {rows.map((r) => (
         <p key={r.label} className={`text-[11px] font-bold mt-0.5 ${r.className ?? 'text-foreground'}`}>
           {r.value} <span className="font-medium text-muted-foreground/50">{r.label}</span>
@@ -82,7 +81,7 @@ export default async function DashboardPage() {
 
   // Initialize data
   let summary = {
-    totalAthletes: 0, mrr: 0, monthlyIncome: 0, pendingAmount: 0, overdueAmount: 0,
+    totalAthletes: 0, mrr: 0, monthlyIncome: 0, pendingAmount: 0, overdueAmount: 0, overdueCount: 0,
     todayCheckIns: 0, semaforoCount: { green: 0, yellow: 0, red: 0 },
     topAthletes: [] as { id: string; name: string; count: number }[],
     activeSubscriptions: 0, topDebtors: [] as { id: string; name: string; debt: number }[],
@@ -93,7 +92,6 @@ export default async function DashboardPage() {
   let athleteGrowth: Awaited<ReturnType<typeof getAthleteGrowth>> = []
   let monthlyAttendance: Awaited<ReturnType<typeof getMonthlyAttendance>> = []
   let todaySessions: Awaited<ReturnType<typeof getTodaySessions>> = []
-  let overdueAlerts: Awaited<ReturnType<typeof getOverdueAlerts>> = []
   let upcomingSchedules: Awaited<ReturnType<typeof getUpcomingSchedules>> = []
   let expiringSubscriptions: Awaited<ReturnType<typeof getExpiringSubscriptions>> = []
   let weeklyAttendance = { total: 0, valid: 0, rate: 0 }
@@ -130,7 +128,6 @@ export default async function DashboardPage() {
       getAthleteGrowth(6),
       getMonthlyAttendance(6),
       getTodaySessions(),
-      getOverdueAlerts(),
       getUpcomingSchedules(),
       getExpiringSubscriptions(),
       getWeeklyAttendanceRate(),
@@ -146,15 +143,14 @@ export default async function DashboardPage() {
     athleteGrowth = results[3]
     monthlyAttendance = results[4]
     todaySessions = results[5]
-    overdueAlerts = results[6]
-    upcomingSchedules = results[7]
-    expiringSubscriptions = results[8]
-    weeklyAttendance = results[9]
-    weeklyByDay = results[10]
-    expiredDocs = results[11]
-    athletesWithoutPlan = results[12]
-    retention = results[13]
-    dormantCount = results[14]
+    upcomingSchedules = results[6]
+    expiringSubscriptions = results[7]
+    weeklyAttendance = results[8]
+    weeklyByDay = results[9]
+    expiredDocs = results[10]
+    athletesWithoutPlan = results[11]
+    retention = results[12]
+    dormantCount = results[13]
 
     activeSeason = (await getActiveSeason().catch(() => null)) as ActiveSeason | null
     const compResult = await getCompetitions({ status: 'upcoming', limit: 5 })
@@ -208,7 +204,7 @@ export default async function DashboardPage() {
 
   // Alert counts
   const alertCount = [
-    overdueAlerts.length > 0,
+    summary.overdueCount > 0,
     summary.semaforoCount.red > 0,
     dormantCount > 0,
     expiredDocs.length > 0,
@@ -221,8 +217,8 @@ export default async function DashboardPage() {
       {/* Active Season Banner */}
       {activeSeason && (
         <div className="flex items-center gap-3 px-4 py-3 rounded-2xl border border-primary/20 bg-primary/5">
-          <Trophy className="w-4 h-4 text-primary" />
-          <span className="text-[10px] font-black uppercase tracking-wider text-primary/70">Temporada</span>
+          <Trophy className="w-4 h-4 shrink-0 text-primary" />
+          <span className="text-[11px] font-black uppercase tracking-wider text-primary/70">Temporada</span>
           <span className="font-bold text-primary">{activeSeason.name}</span>
           <span className="text-muted-foreground/50">·</span>
           <span className="text-xs text-muted-foreground/70">
@@ -230,7 +226,7 @@ export default async function DashboardPage() {
             {' → '}
             {new Date(activeSeason.end_date + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' })}
           </span>
-          <Link href="/dashboard/settings/seasons" className="ml-auto text-[10px] font-bold text-primary/60 hover:text-primary transition-colors">
+          <Link href="/dashboard/settings/seasons" className="ml-auto text-[11px] font-bold text-primary/60 hover:text-primary transition-colors">
             Gestionar →
           </Link>
         </div>
@@ -284,8 +280,8 @@ export default async function DashboardPage() {
         <Link href="/dashboard/athletes" className="block group">
           <div className="rounded-[20px] border border-border bg-card p-5 shadow-sm transition-colors h-full flex flex-col justify-between hover:bg-muted/50">
             <div className="flex items-center gap-2.5 mb-5">
-              <Users className="w-4 h-4 text-muted-foreground/50 group-hover:text-primary transition-colors" />
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">{vocab.athletes}</p>
+              <Users className="w-4 h-4 shrink-0 text-muted-foreground/50 group-hover:text-primary transition-colors" />
+              <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">{vocab.athletes}</p>
             </div>
             <div>
               <p className="text-4xl font-black tracking-tight text-primary leading-none">{summary.totalAthletes}</p>
@@ -304,8 +300,8 @@ export default async function DashboardPage() {
         <Link href={`/dashboard/finances?tab=overview&month=${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`} className="block group">
           <div className="rounded-[20px] border border-border bg-card p-5 shadow-sm transition-colors h-full flex flex-col justify-between hover:bg-muted/50">
             <div className="flex items-center gap-2.5 mb-5">
-              <Wallet className="w-4 h-4 text-muted-foreground/50 group-hover:text-primary transition-colors" />
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Ingresos</p>
+              <Wallet className="w-4 h-4 shrink-0 text-muted-foreground/50 group-hover:text-primary transition-colors" />
+              <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Ingresos</p>
             </div>
             <div>
               <p className="text-4xl font-black tracking-tight text-primary leading-none">
@@ -326,13 +322,13 @@ export default async function DashboardPage() {
         <Link href="/dashboard/attendance" className="block group">
           <div className="rounded-[20px] border border-border bg-card p-5 shadow-sm transition-colors h-full flex flex-col justify-between hover:bg-muted/50">
             <div className="flex items-center gap-2.5 mb-5">
-              <QrCode className="w-4 h-4 text-muted-foreground/50 group-hover:text-primary transition-colors" />
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Check-ins</p>
+              <QrCode className="w-4 h-4 shrink-0 text-muted-foreground/50 group-hover:text-primary transition-colors" />
+              <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Check-ins</p>
             </div>
             <div>
               <p className="text-4xl font-black tracking-tight text-foreground leading-none">{summary.todayCheckIns}</p>
               <p className="text-[12px] text-muted-foreground/50 mt-2 font-medium">
-                {todaySessions.length > 0 ? `${todaySessions.length} sesión${todaySessions.length !== 1 ? 'es' : ''} hoy` : 'hoy'}
+                {todaySessions.length > 0 ? `${todaySessions.length} ${todaySessions.length === 1 ? 'sesión' : 'sesiones'} hoy` : 'hoy'}
               </p>
             </div>
           </div>
@@ -342,8 +338,8 @@ export default async function DashboardPage() {
         <Link href="/dashboard/payments?status=overdue" className="block group">
           <div className="rounded-[20px] border border-border bg-card p-5 shadow-sm transition-colors h-full flex flex-col justify-between hover:bg-muted/50">
             <div className="flex items-center gap-2.5 mb-5">
-              <AlertCircle className="w-4 h-4 text-muted-foreground/50 group-hover:text-red-400 transition-colors" />
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Por Cobrar</p>
+              <AlertCircle className="w-4 h-4 shrink-0 text-muted-foreground/50 group-hover:text-red-400 transition-colors" />
+              <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Por Cobrar</p>
             </div>
             <div>
               <p className={`text-4xl font-black tracking-tight leading-none ${summary.overdueAmount > 0 ? 'text-red-500' : 'text-primary'}`}>
@@ -352,7 +348,9 @@ export default async function DashboardPage() {
                   : 'Al día'}
               </p>
               <p className="text-[12px] text-muted-foreground/50 mt-2 font-medium">
-                {overdueAlerts.length > 0 ? `${overdueAlerts.length} vencidos` : 'sin deudas'}
+                {summary.overdueCount > 0
+                  ? `${summary.overdueCount} ${summary.overdueCount === 1 ? 'pago vencido' : 'pagos vencidos'}`
+                  : 'sin deudas'}
               </p>
             </div>
           </div>
@@ -361,7 +359,7 @@ export default async function DashboardPage() {
         {/* Featured: Estado del Club (Semáforo) */}
         <div className="rounded-[20px] border border-border bg-card p-5 shadow-sm h-full flex flex-col col-span-2 md:col-span-2 lg:col-span-1">
           <div className="flex items-start justify-between mb-3">
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
+            <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">
               Estado {vocab.team}
             </p>
             <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
@@ -399,14 +397,14 @@ export default async function DashboardPage() {
       {/* ── ALERTS STRIP ── */}
       {alertCount > 0 && (
         <div className="flex flex-wrap gap-3">
-          {overdueAlerts.length > 0 && (
+          {summary.overdueCount > 0 && (
             <Link href="/dashboard/payments?status=overdue" className="flex-1 min-w-[200px] bg-red-500/10 border border-red-500/20 rounded-2xl p-4 flex items-center gap-3 hover:bg-red-500/[0.15] transition-colors group">
               <div className="w-9 h-9 rounded-xl bg-red-500/20 flex items-center justify-center shrink-0">
                 <CreditCard className="w-4 h-4 text-red-500" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-red-500">{overdueAlerts.length} pagos vencidos</p>
-                <p className="text-[10px] text-red-500/60 font-medium truncate">
+                <p className="text-sm font-bold text-red-500">{summary.overdueCount} {summary.overdueCount === 1 ? 'pago vencido' : 'pagos vencidos'}</p>
+                <p className="text-[11px] text-red-500/60 font-medium truncate">
                   ${summary.overdueAmount.toLocaleString('es-CL')} por cobrar
                 </p>
               </div>
@@ -420,7 +418,7 @@ export default async function DashboardPage() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold text-amber-500">{summary.semaforoCount.red} bloqueados</p>
-                <p className="text-[10px] text-amber-500/60 font-medium">Semáforo rojo</p>
+                <p className="text-[11px] text-amber-500/60 font-medium">Semáforo rojo</p>
               </div>
               <ChevronRight className="w-4 h-4 text-amber-500/40 group-hover:translate-x-0.5 transition-transform shrink-0" />
             </Link>
@@ -432,7 +430,7 @@ export default async function DashboardPage() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold text-foreground">{dormantCount} inactivos</p>
-                <p className="text-[10px] text-muted-foreground/50 font-medium">Sin check-in 30+ días</p>
+                <p className="text-[11px] text-muted-foreground/50 font-medium">Sin check-in 30+ días</p>
               </div>
               <ChevronRight className="w-4 h-4 text-muted-foreground/30 group-hover:translate-x-0.5 transition-transform shrink-0" />
             </Link>
@@ -448,7 +446,7 @@ export default async function DashboardPage() {
               <UserX className="w-4 h-4 text-amber-400" />
               Datos de {vocab.athletes} Incompletos
             </p>
-            <Link href="/dashboard/athletes" className="text-[10px] font-bold text-primary hover:underline">
+            <Link href="/dashboard/athletes" className="text-[11px] font-bold text-primary hover:underline">
               Ver todos →
             </Link>
           </div>
@@ -460,7 +458,7 @@ export default async function DashboardPage() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-foreground">{smartAlerts.noEmergencyContact}</p>
-                  <p className="text-[9px] text-muted-foreground/50 font-medium">Sin contacto emergencia</p>
+                  <p className="text-[11px] text-muted-foreground/50 font-medium">Sin contacto emergencia</p>
                 </div>
               </Link>
             )}
@@ -471,7 +469,7 @@ export default async function DashboardPage() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-foreground">{smartAlerts.noPhoto}</p>
-                  <p className="text-[9px] text-muted-foreground/50 font-medium">Sin foto de perfil</p>
+                  <p className="text-[11px] text-muted-foreground/50 font-medium">Sin foto de perfil</p>
                 </div>
               </Link>
             )}
@@ -482,7 +480,7 @@ export default async function DashboardPage() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-foreground">{smartAlerts.noBirthDate}</p>
-                  <p className="text-[9px] text-muted-foreground/50 font-medium">Sin fecha nacimiento</p>
+                  <p className="text-[11px] text-muted-foreground/50 font-medium">Sin fecha nacimiento</p>
                 </div>
               </Link>
             )}
@@ -493,13 +491,13 @@ export default async function DashboardPage() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-foreground">{smartAlerts.noDocumentNumber}</p>
-                  <p className="text-[9px] text-muted-foreground/50 font-medium">Sin RUT/Documento</p>
+                  <p className="text-[11px] text-muted-foreground/50 font-medium">Sin RUT/Documento</p>
                 </div>
               </Link>
             )}
           </div>
           {smartAlerts.sampleNoEmergency.length > 0 && (
-            <p className="text-[10px] text-muted-foreground/40 mt-3 truncate">
+            <p className="text-[11px] text-muted-foreground/40 mt-3 truncate">
               Sin emergencia: {smartAlerts.sampleNoEmergency.join(', ')}{smartAlerts.noEmergencyContact > 3 ? ` +${smartAlerts.noEmergencyContact - 3} más` : ''}
             </p>
           )}
@@ -527,7 +525,7 @@ export default async function DashboardPage() {
                   <div className="flex items-center gap-2">
                     <DollarSign className="w-5 h-5 text-primary" />
                     {revTrend !== 0 && (
-                      <Badge variant={revTrend > 0 ? 'default' : 'destructive'} className="text-[10px] font-bold">
+                      <Badge variant={revTrend > 0 ? 'default' : 'destructive'} className="text-[11px] font-bold">
                         {revTrend > 0 ? '+' : ''}{revTrend}%
                       </Badge>
                     )}
@@ -544,7 +542,7 @@ export default async function DashboardPage() {
                           rows={[{ label: 'cobrado', value: `$${m.amount.toLocaleString('es-CL')}`, className: 'text-primary' }]}
                           align={i === 0 ? 'start' : i === monthlyRevenue.length - 1 ? 'end' : 'center'}
                         />
-                        <span className="text-[10px] text-muted-foreground/40 font-bold">
+                        <span className="text-[11px] text-muted-foreground/40 font-bold">
                           {m.amount > 0 ? `$${Math.round(m.amount / 1000)}k` : ''}
                         </span>
                         <div className="w-full flex-1 flex items-end">
@@ -553,7 +551,7 @@ export default async function DashboardPage() {
                             style={{ height: `${pct}%` }}
                           />
                         </div>
-                        <span className={`text-[10px] font-bold uppercase ${isCurrentMonth ? 'text-primary' : 'text-muted-foreground/30'}`}>
+                        <span className={`text-[11px] font-bold uppercase ${isCurrentMonth ? 'text-primary' : 'text-muted-foreground/30'}`}>
                           {m.label}
                         </span>
                       </div>
@@ -579,7 +577,7 @@ export default async function DashboardPage() {
                   <div className="flex items-center gap-2">
                     <TrendingUp className="w-5 h-5 text-cyan-400" />
                     {growthTrend !== 0 && (
-                      <Badge variant={growthTrend >= 0 ? 'default' : 'destructive'} className="text-[10px] font-bold">
+                      <Badge variant={growthTrend >= 0 ? 'default' : 'destructive'} className="text-[11px] font-bold">
                         {growthTrend > 0 ? '+' : ''}{growthTrend}%
                       </Badge>
                     )}
@@ -599,7 +597,7 @@ export default async function DashboardPage() {
                           ]}
                           align={i === 0 ? 'start' : i === athleteGrowth.length - 1 ? 'end' : 'center'}
                         />
-                        <span className="text-[10px] text-muted-foreground/40 font-bold">
+                        <span className="text-[11px] text-muted-foreground/40 font-bold">
                           {g.total > 0 ? g.total : ''}
                         </span>
                         <div className="w-full flex-1 flex items-end">
@@ -610,14 +608,14 @@ export default async function DashboardPage() {
                             <div className={`w-full rounded-b-md ${isCurrentMonth ? 'bg-cyan-400/60' : 'bg-cyan-400/25'}`} style={{ flex: 1 }} />
                           </div>
                         </div>
-                        <span className={`text-[10px] font-bold uppercase ${isCurrentMonth ? 'text-cyan-400' : 'text-muted-foreground/30'}`}>
+                        <span className={`text-[11px] font-bold uppercase ${isCurrentMonth ? 'text-cyan-400' : 'text-muted-foreground/30'}`}>
                           {g.label}
                         </span>
                       </div>
                     )
                   })}
                 </div>
-                <p className="text-[10px] text-muted-foreground/40 mt-3">
+                <p className="text-[11px] text-muted-foreground/40 mt-3">
                   <span className="inline-block w-2 h-2 rounded-sm bg-cyan-400 mr-1" /> Nuevos del mes
                   <span className="inline-block w-2 h-2 rounded-sm bg-cyan-400/25 ml-3 mr-1" /> Acumulado
                 </p>
@@ -656,7 +654,7 @@ export default async function DashboardPage() {
                           ]}
                           align={i === 0 ? 'start' : i === weeklyByDay.length - 1 ? 'end' : 'center'}
                         />
-                        <span className="text-[10px] text-muted-foreground/40 font-bold">
+                        <span className="text-[11px] text-muted-foreground/40 font-bold">
                           {d.total > 0 ? d.total : ''}
                         </span>
                         <div className="w-full flex-1 flex items-end">
@@ -667,7 +665,7 @@ export default async function DashboardPage() {
                             />
                           </div>
                         </div>
-                        <span className={`text-[10px] font-bold uppercase ${isToday ? 'text-violet-400' : 'text-muted-foreground/30'}`}>
+                        <span className={`text-[11px] font-bold uppercase ${isToday ? 'text-violet-400' : 'text-muted-foreground/30'}`}>
                           {d.label}
                         </span>
                       </div>
@@ -707,7 +705,7 @@ export default async function DashboardPage() {
                         <p className="text-sm font-bold truncate">{item.label}</p>
                         <p className="text-[11px] text-muted-foreground/50 truncate">{item.sublabel}</p>
                       </div>
-                      <span className="text-[10px] font-bold text-muted-foreground/40 shrink-0">{timeAgo}</span>
+                      <span className="text-[11px] font-bold text-muted-foreground/40 shrink-0">{timeAgo}</span>
                     </div>
                   )
                 })}
@@ -721,7 +719,7 @@ export default async function DashboardPage() {
 
           {/* Quick Actions */}
           <div className="rounded-[20px] border border-border bg-card p-5 shadow-sm">
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50 mb-4">Acciones Rápidas</p>
+            <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50 mb-4">Acciones Rápidas</p>
             <div className="grid grid-cols-2 gap-2">
               {[
                 { href: "/dashboard/athletes/new", label: `Nuevo ${vocab.athlete}`, icon: UserPlus, color: "bg-primary/10 text-primary hover:bg-primary/20" },
@@ -734,7 +732,7 @@ export default async function DashboardPage() {
                 <Link key={item.href} href={item.href}>
                   <div className={`flex flex-col items-center gap-2 p-3 rounded-xl transition-colors cursor-pointer ${item.color}`}>
                     <item.icon className="w-5 h-5" />
-                    <span className="text-[10px] font-bold leading-tight text-center">{item.label}</span>
+                    <span className="text-[11px] font-bold leading-tight text-center">{item.label}</span>
                   </div>
                 </Link>
               ))}
@@ -754,15 +752,15 @@ export default async function DashboardPage() {
                   return (
                     <div key={m.id} className="flex gap-3">
                       <div className="w-12 h-12 rounded-xl border border-border bg-muted/50 flex flex-col items-center justify-center shrink-0">
-                        <span className="text-[9px] uppercase font-bold text-muted-foreground/50 leading-none">
+                        <span className="text-[11px] uppercase font-bold text-muted-foreground/50 leading-none">
                           {matchDate.toLocaleDateString('es-CL', { month: 'short' })}
                         </span>
                         <span className="text-sm font-black text-foreground leading-tight mt-0.5">{matchDate.getDate()}</span>
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-bold leading-snug truncate">vs. {m.opponent ?? 'Por definir'}</p>
-                        <p className="text-[10px] text-muted-foreground/50 font-medium mt-1 flex items-center gap-2">
-                          <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${m.is_home ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                        <p className="text-[11px] text-muted-foreground/50 font-medium mt-1 flex items-center gap-2">
+                          <span className={`px-1.5 py-0.5 rounded text-[11px] font-bold ${m.is_home ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
                             {m.is_home ? 'LOCAL' : 'VISITA'}
                           </span>
                           {m.location && <span className="flex items-center gap-1 truncate"><MapPin className="w-3 h-3" />{m.location}</span>}
@@ -786,9 +784,9 @@ export default async function DashboardPage() {
                 <BarChart3 className="w-5 h-5 text-cyan-400" />
               </div>
               <div className="flex items-center gap-5 mb-4">
-                <div><p className="text-2xl font-black text-primary">{seasonRecord.wins}</p><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground/40 mt-0.5">Victorias</p></div>
-                <div><p className="text-2xl font-black text-amber-400">{seasonRecord.draws}</p><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground/40 mt-0.5">Empates</p></div>
-                <div><p className="text-2xl font-black text-red-400">{seasonRecord.losses}</p><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground/40 mt-0.5">Derrotas</p></div>
+                <div><p className="text-2xl font-black text-primary">{seasonRecord.wins}</p><p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground/40 mt-0.5">Victorias</p></div>
+                <div><p className="text-2xl font-black text-amber-400">{seasonRecord.draws}</p><p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground/40 mt-0.5">Empates</p></div>
+                <div><p className="text-2xl font-black text-red-400">{seasonRecord.losses}</p><p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground/40 mt-0.5">Derrotas</p></div>
               </div>
               <div className="h-2 rounded-full bg-muted overflow-hidden flex">
                 {seasonRecord.wins > 0 && <div className="bg-primary h-full" style={{ width: `${(seasonRecord.wins / seasonRecord.total) * 100}%` }} />}
@@ -822,7 +820,7 @@ export default async function DashboardPage() {
                         <div className={`w-4 h-4 rounded-full ${BELT_COLORS[belt] ?? 'bg-muted-foreground/30'}`} />
                         <span className="text-sm font-bold capitalize flex-1">{belt}</span>
                         <span className="text-sm font-bold text-muted-foreground/50">{count}</span>
-                        <span className="text-[10px] font-bold text-muted-foreground/30 w-10 text-right">{pct}%</span>
+                        <span className="text-[11px] font-bold text-muted-foreground/30 w-10 text-right">{pct}%</span>
                       </div>
                     )
                   })}
@@ -842,13 +840,13 @@ export default async function DashboardPage() {
                   <Link key={a.id} href={`/dashboard/athletes/${a.id}`} className="flex items-center gap-3 group">
                     <Avatar className="w-9 h-9 border border-border">
                       <AvatarImage src={a.photo_url ?? undefined} />
-                      <AvatarFallback className="bg-muted text-[10px] font-bold">
+                      <AvatarFallback className="bg-muted text-[11px] font-bold">
                         {a.name.slice(0, 2).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-bold truncate group-hover:text-primary transition-colors">{a.name}</p>
-                      <p className="text-[10px] text-muted-foreground/50 font-medium capitalize">
+                      <p className="text-[11px] text-muted-foreground/50 font-medium capitalize">
                         {a.belt} · {a.stripes} grados
                       </p>
                     </div>
@@ -873,14 +871,14 @@ export default async function DashboardPage() {
                   return (
                     <div key={c.id} className="flex gap-3">
                       <div className="w-12 h-12 rounded-xl bg-pink-400/10 border border-pink-400/20 flex flex-col items-center justify-center shrink-0">
-                        <span className="text-[9px] uppercase font-bold text-pink-400/60 leading-none">
+                        <span className="text-[11px] uppercase font-bold text-pink-400/60 leading-none">
                           {compDate.toLocaleDateString('es-CL', { month: 'short' })}
                         </span>
                         <span className="text-sm font-black text-pink-400 leading-tight mt-0.5">{compDate.getDate()}</span>
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-bold leading-snug truncate">{c.name}</p>
-                        <p className="text-[10px] text-muted-foreground/50 font-medium mt-1 flex items-center gap-2">
+                        <p className="text-[11px] text-muted-foreground/50 font-medium mt-1 flex items-center gap-2">
                           {c.location && <span className="flex items-center gap-1 truncate"><MapPin className="w-3 h-3" />{c.location}</span>}
                           <span className="text-pink-400 font-bold">{daysTo}d</span>
                         </p>
@@ -905,15 +903,15 @@ export default async function DashboardPage() {
               <div className="space-y-3">
                 {upcomingSchedules.slice(0, 4).map((day) => (
                   <div key={day.date}>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/40 mb-2">{day.label}</p>
+                    <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/40 mb-2">{day.label}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {day.sessions.slice(0, 4).map((s) => (
-                        <span key={s.id} className="text-[10px] font-bold bg-violet-400/10 text-violet-400 px-2 py-1 rounded-lg">
+                        <span key={s.id} className="text-[11px] font-bold bg-violet-400/10 text-violet-400 px-2 py-1 rounded-lg">
                           {s.start_time.slice(0, 5)} {s.name}
                         </span>
                       ))}
                       {day.sessions.length > 4 && (
-                        <span className="text-[10px] font-bold text-muted-foreground/40 px-2 py-1">
+                        <span className="text-[11px] font-bold text-muted-foreground/40 px-2 py-1">
                           +{day.sessions.length - 4}
                         </span>
                       )}
@@ -931,7 +929,7 @@ export default async function DashboardPage() {
           {retention !== null && (
             <div className="rounded-[20px] border border-border bg-card p-5 shadow-sm">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">Retención</p>
+                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Retención</p>
                 <TrendingUp className="w-4 h-4 text-teal-400" />
               </div>
               <p className={`text-3xl font-black ${retention.rate >= 80 ? 'text-primary' : retention.rate >= 60 ? 'text-amber-400' : 'text-red-400'}`}>
@@ -953,7 +951,7 @@ export default async function DashboardPage() {
                     <p className="text-sm font-bold text-foreground">
                       {athletesWithoutPlan} sin plan
                     </p>
-                    <p className="text-[10px] text-muted-foreground/50">Activos sin suscripción</p>
+                    <p className="text-[11px] text-muted-foreground/50">Activos sin suscripción</p>
                   </div>
                 </div>
               </div>
@@ -968,7 +966,7 @@ export default async function DashboardPage() {
             return (
               <div className="rounded-[20px] border border-border bg-card p-5 shadow-sm">
                 <div className="flex items-center justify-between mb-2">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">Check-ins Mes</p>
+                  <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Check-ins Mes</p>
                   <Activity className="w-4 h-4 text-violet-400" />
                 </div>
                 <p className="text-3xl font-black text-violet-400">{cur?.total ?? 0}</p>
@@ -992,9 +990,9 @@ export default async function DashboardPage() {
                   <Clock className="w-5 h-5 text-amber-500" />
                   <div>
                     <p className="text-sm font-bold text-amber-500">
-                      {expiringSubscriptions.length} suscripción{expiringSubscriptions.length > 1 ? 'es' : ''} por vencer
+                      {expiringSubscriptions.length} {expiringSubscriptions.length === 1 ? 'suscripción' : 'suscripciones'} por vencer
                     </p>
-                    <p className="text-[10px] text-amber-500/60">Próximos 7 días</p>
+                    <p className="text-[11px] text-amber-500/60">Próximos 7 días</p>
                   </div>
                 </div>
               </div>

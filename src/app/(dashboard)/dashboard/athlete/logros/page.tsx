@@ -86,21 +86,21 @@ export default async function AthleteLogrosPage() {
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="rounded-2xl border border-white/[0.06] bg-card p-4 shadow-sm">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70 mb-2">Torneos</p>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70 mb-2">Torneos</p>
           <p className="text-3xl font-black tabular-nums">{stats.tournaments}</p>
         </div>
         <div className="rounded-2xl border border-white/[0.06] bg-card p-4 shadow-sm">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70 mb-2">Podios / resultados</p>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70 mb-2">Podios / resultados</p>
           <p className="text-3xl font-black tabular-nums">{stats.results}</p>
         </div>
         <div className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4 shadow-sm">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-amber-600/80 dark:text-amber-400/80 mb-2 flex items-center gap-1">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-amber-600/80 dark:text-amber-400/80 mb-2 flex items-center gap-1">
             <Medal className="w-3 h-3" /> Oro
           </p>
           <p className="text-3xl font-black tabular-nums text-amber-600 dark:text-amber-400">{stats.gold}</p>
         </div>
         <div className="rounded-2xl border border-white/[0.06] bg-card p-4 shadow-sm col-span-2 sm:col-span-1">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70 mb-2">Plata / Bronce</p>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70 mb-2">Plata / Bronce</p>
           <p className="text-2xl font-black tabular-nums">
             <span className="text-slate-400">{stats.silver}</span>
             <span className="text-muted-foreground/40 mx-1">/</span>
@@ -177,7 +177,7 @@ export default async function AthleteLogrosPage() {
 
               {legacy && (
                 <p className="text-sm text-muted-foreground mt-3 pt-3 border-t border-border/40">
-                  <span className="text-[10px] uppercase font-bold text-amber-600/80">Nota anterior: </span>
+                  <span className="text-[11px] uppercase font-bold text-amber-600/80">Nota anterior: </span>
                   {legacy}
                 </p>
               )}

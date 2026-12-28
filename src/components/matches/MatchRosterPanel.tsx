@@ -70,7 +70,7 @@ function RosterAthleteListItem({
         <span className={`font-medium truncate ${isMe ? 'text-primary' : ''}`}>
           {ra.athletes?.name ?? '—'}
           {isMe && (
-            <Badge variant="secondary" className="ml-2 text-[10px]">
+            <Badge variant="secondary" className="ml-2 text-[11px]">
               Tú
             </Badge>
           )}
@@ -78,14 +78,14 @@ function RosterAthleteListItem({
         {ra.is_captain && (
           <span className="text-xs font-semibold text-amber-600 shrink-0">© Cap.</span>
         )}
-        <Badge variant={titular ? 'default' : 'secondary'} className="text-[10px] shrink-0 font-normal">
+        <Badge variant={titular ? 'default' : 'secondary'} className="text-[11px] shrink-0 font-normal">
           {titular ? 'Titular' : 'Suplente'}
         </Badge>
         {ra.position && (
           <span className="text-xs text-muted-foreground truncate">· {ra.position}</span>
         )}
       </div>
-      <Badge variant="outline" className="text-[10px] shrink-0">
+      <Badge variant="outline" className="text-[11px] shrink-0">
         {RA_STATUS[ra.status] ?? ra.status}
       </Badge>
     </li>

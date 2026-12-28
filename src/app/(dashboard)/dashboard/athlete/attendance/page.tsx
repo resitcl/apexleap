@@ -97,13 +97,13 @@ export default async function AthleteAttendancePage() {
         <Card className="rounded-2xl border-white/[0.04] bg-card shadow-sm hover:border-primary/20 transition-colors">
           <CardContent className="py-6 flex flex-col items-center justify-center text-center h-full">
             <div className="text-4xl font-black text-primary drop-shadow-[0_0_8px_rgba(var(--primary),0.3)]">{validThisMonth}</div>
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-2">Mes actual</p>
+            <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mt-2">Mes actual</p>
           </CardContent>
         </Card>
         <Card className="rounded-2xl border-white/[0.04] bg-card shadow-sm">
           <CardContent className="py-6 flex flex-col items-center justify-center text-center h-full">
             <div className="text-3xl font-black text-foreground">{validPrevMonth}</div>
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-2">Mes anterior</p>
+            <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mt-2">Mes anterior</p>
           </CardContent>
         </Card>
         <Card className="rounded-2xl border-white/[0.04] bg-card shadow-sm relative overflow-hidden">
@@ -112,7 +112,7 @@ export default async function AthleteAttendancePage() {
             <div className={`text-4xl font-black ${streak >= 3 ? "text-orange-500 drop-shadow-[0_0_8px_rgba(249,115,22,0.3)]" : "text-muted-foreground"}`}>
               {streak > 0 ? `${streak}` : "—"}
             </div>
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-2 flex items-center gap-1">
+            <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mt-2 flex items-center gap-1">
               Racha actual {streak >= 3 && <Flame className="w-3 h-3 text-orange-500" />}
             </p>
           </CardContent>
@@ -120,7 +120,7 @@ export default async function AthleteAttendancePage() {
         <Card className="rounded-2xl border-white/[0.04] bg-card shadow-sm">
           <CardContent className="py-6 flex flex-col items-center justify-center text-center h-full">
             <div className="text-3xl font-black text-foreground">{totalValid}</div>
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-2">Check-ins Totales</p>
+            <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mt-2">Check-ins Totales</p>
           </CardContent>
         </Card>
       </div>
@@ -206,7 +206,7 @@ export default async function AthleteAttendancePage() {
                           {dow}, {dateStr} <span className="text-muted-foreground/30 mx-1">|</span> {timeStr}
                         </p>
                       </div>
-                      <Badge variant="outline" className={`text-[10px] uppercase font-black tracking-widest ${r.is_valid ? "text-primary border-primary/30" : "text-destructive border-destructive/30"}`}>
+                      <Badge variant="outline" className={`text-[11px] uppercase font-black tracking-widest ${r.is_valid ? "text-primary border-primary/30" : "text-destructive border-destructive/30"}`}>
                         {r.is_valid ? "Válido" : "Inválido"}
                       </Badge>
                     </div>
@@ -243,7 +243,7 @@ export default async function AthleteAttendancePage() {
                 return (
                   <div key={offset} className="flex flex-col gap-2">
                     <div className="flex justify-between items-end">
-                      <p className="text-[10px] font-black tracking-widest uppercase text-muted-foreground">{label}</p>
+                      <p className="text-[11px] font-black tracking-widest uppercase text-muted-foreground">{label}</p>
                       <span className="text-lg font-black text-foreground">{count}</span>
                     </div>
                     <div className="h-2 rounded-full bg-muted overflow-hidden flex shadow-inner">

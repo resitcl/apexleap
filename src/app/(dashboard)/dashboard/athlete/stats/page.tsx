@@ -61,7 +61,7 @@ export default async function AthleteStatsPage() {
             <Card className="rounded-2xl border border-white/[0.04] bg-card shadow-sm hover:border-primary/20 transition-colors">
               <CardContent className="py-6 flex flex-col items-center justify-center text-center h-full">
                 <div className="text-4xl font-black text-primary drop-shadow-[0_0_8px_rgba(var(--primary),0.3)]">{matchCount}</div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-2">Partidos Computados</p>
+                <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mt-2">Partidos Computados</p>
               </CardContent>
             </Card>
 
@@ -70,7 +70,7 @@ export default async function AthleteStatsPage() {
                 <CardContent className="py-6 flex flex-col items-center justify-center text-center h-full relative overflow-hidden">
                   <div className="absolute top-0 w-full h-1 bg-gradient-to-r from-primary/50 to-primary/10" />
                   <div className="text-4xl font-black text-foreground">{totals[topStat]}</div>
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-2 flex items-center gap-1">
+                  <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mt-2 flex items-center gap-1">
                     {STAT_ICONS[topStat.toLowerCase()] ?? "🎯"} {statLabel(topStat)} Totales
                   </p>
                 </CardContent>
@@ -83,7 +83,7 @@ export default async function AthleteStatsPage() {
                   <div className="text-4xl font-black text-amber-500 drop-shadow-[0_0_8px_rgba(245,158,11,0.3)]">
                     {(totals[topStat] / matchCount).toFixed(1)}
                   </div>
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-2 flex items-center gap-1">
+                  <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mt-2 flex items-center gap-1">
                     {statLabel(topStat)} / Partido <TrendingUp className="w-3 h-3 text-amber-500" />
                   </p>
                 </CardContent>
@@ -109,8 +109,8 @@ export default async function AthleteStatsPage() {
                     <div key={key} className="rounded-xl border border-white/[0.04] bg-muted/5 p-4 text-center hover:bg-muted/20 transition-colors hover:border-primary/20 group">
                       <span className="text-3xl drop-shadow-sm group-hover:scale-110 transition-transform inline-block">{icon}</span>
                       <p className="text-2xl font-black mt-2 tracking-tight text-foreground">{totals[key]}</p>
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">{statLabel(key)}</p>
-                      <div className="flex items-center justify-center gap-3 mt-3 text-[10px] text-muted-foreground/60 p-2 bg-background/50 rounded flex-wrap">
+                      <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mt-1">{statLabel(key)}</p>
+                      <div className="flex items-center justify-center gap-3 mt-3 text-[11px] text-muted-foreground/60 p-2 bg-background/50 rounded flex-wrap">
                         <span className="font-medium whitespace-nowrap">Prom: <span className="text-primary font-bold ml-1">{avg}</span></span>
                         <span className="w-1 h-1 rounded-full bg-muted-foreground/30"></span>
                         <span className="font-medium whitespace-nowrap">Máx: <span className="text-foreground font-bold ml-1">{maxInMatch}</span></span>
@@ -132,7 +132,7 @@ export default async function AthleteStatsPage() {
               </CardHeader>
               <CardContent className="p-0 overflow-x-auto">
                 <table className="w-full text-sm text-left whitespace-nowrap">
-                  <thead className="bg-muted/5 text-[10px] uppercase font-black tracking-widest text-muted-foreground/60 border-b border-border/30">
+                  <thead className="bg-muted/5 text-[11px] uppercase font-black tracking-widest text-muted-foreground/60 border-b border-border/30">
                     <tr>
                       <th className="px-6 py-4">Fecha</th>
                       <th className="px-6 py-4">Rival</th>

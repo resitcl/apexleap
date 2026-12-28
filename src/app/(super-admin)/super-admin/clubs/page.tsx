@@ -125,7 +125,7 @@ export default async function SuperAdminClubsPage() {
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-medium text-foreground">{sub.saas_plans.name}</span>
                       {subMeta && (
-                        <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${subMeta.color}`}>
+                        <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium ${subMeta.color}`}>
                           {subMeta.label}
                         </span>
                       )}
@@ -134,12 +134,12 @@ export default async function SuperAdminClubsPage() {
                     <span className="text-xs text-muted-foreground">Sin plan SaaS</span>
                   )}
                   {sub?.current_period_end && (
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-[11px] text-muted-foreground">
                       Vence {new Date(sub.current_period_end).toLocaleDateString("es-CL")}
                     </span>
                   )}
                   {sub?.trial_ends_at && sub.status === "trialing" && (
-                    <span className="text-[10px] text-blue-500 font-medium">
+                    <span className="text-[11px] text-blue-500 font-medium">
                       Trial hasta {new Date(sub.trial_ends_at).toLocaleDateString("es-CL")}
                     </span>
                   )}

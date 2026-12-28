@@ -75,7 +75,7 @@ export function NotificationBell({ notifications }: Props) {
       >
         <Bell className="w-5 h-5" />
         {active.length > 0 && (
-          <span className="absolute top-1 right-1 min-w-[16px] h-4 px-0.5 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center leading-none">
+          <span className="absolute top-1 right-1 min-w-[16px] h-4 px-0.5 rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold flex items-center justify-center leading-none">
             {active.length}
           </span>
         )}
@@ -89,7 +89,7 @@ export function NotificationBell({ notifications }: Props) {
               <Bell className="w-4 h-4 text-muted-foreground" />
               <h3 className="font-semibold text-sm">Notificaciones</h3>
               {active.length > 0 && (
-                <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold">
+                <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold">
                   {active.length}
                 </span>
               )}

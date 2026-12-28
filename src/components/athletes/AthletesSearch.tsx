@@ -65,13 +65,13 @@ export function AthletesSearch() {
       <div className="flex flex-wrap gap-x-6 gap-y-3 items-center">
         {/* Estado */}
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/40">Estado</span>
+          <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/40">Estado</span>
           <div className="flex gap-1">
             {STATUS_FILTERS.map((f) => (
               <button
                 key={f.value}
                 onClick={() => updateParams('status', currentStatus === f.value ? null : f.value)}
-                className={`inline-flex items-center h-7 px-3 rounded-lg text-[10px] font-bold uppercase tracking-widest border transition-all ${
+                className={`inline-flex items-center h-7 px-3 rounded-lg text-[11px] font-bold uppercase tracking-widest border transition-all ${
                   currentStatus === f.value
                     ? 'border-primary bg-primary text-primary-foreground'
                     : 'border-input bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground'
@@ -88,13 +88,13 @@ export function AthletesSearch() {
 
         {/* Salud */}
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/40">Salud</span>
+          <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/40">Salud</span>
           <div className="flex gap-1">
             {HEALTH_FILTERS.map((f) => (
               <button
                 key={f.value}
                 onClick={() => updateParams('health', currentHealth === f.value ? null : f.value)}
-                className={`inline-flex items-center gap-1.5 h-7 px-3 rounded-lg text-[10px] font-bold uppercase tracking-widest border transition-all ${
+                className={`inline-flex items-center gap-1.5 h-7 px-3 rounded-lg text-[11px] font-bold uppercase tracking-widest border transition-all ${
                   currentHealth === f.value
                     ? 'border-primary bg-primary text-primary-foreground'
                     : 'border-input bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground'

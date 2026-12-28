@@ -186,9 +186,9 @@ export default async function SuperAdminClubDetailPage({ params }: Props) {
                       <div className="flex items-center gap-2">
                         <Badge variant="outline" className="text-xs">{u.role}</Badge>
                         {u.is_active ? (
-                          <span className="text-[10px] text-green-600 font-medium">Activo</span>
+                          <span className="text-[11px] text-green-600 font-medium">Activo</span>
                         ) : (
-                          <span className="text-[10px] text-zinc-400">Inactivo</span>
+                          <span className="text-[11px] text-zinc-400">Inactivo</span>
                         )}
                       </div>
                     </div>
@@ -285,13 +285,13 @@ export default async function SuperAdminClubDetailPage({ params }: Props) {
                     <span className="truncate">{a.name}</span>
                     <div className="flex items-center gap-2 shrink-0">
                       {a.category && (
-                        <span className="text-[10px] text-muted-foreground">{a.category}</span>
+                        <span className="text-[11px] text-muted-foreground">{a.category}</span>
                       )}
                       <span className={`w-2 h-2 rounded-full shrink-0 ${
                         a.health_status === "injured"     ? "bg-red-500" :
                         a.health_status === "observation" ? "bg-yellow-500" : "bg-green-500"
                       }`} />
-                      <span className={`text-[10px] font-medium ${
+                      <span className={`text-[11px] font-medium ${
                         a.status === "active" ? "text-green-600" :
                         a.status === "inactive" ? "text-zinc-400" : "text-red-500"
                       }`}>{a.status}</span>

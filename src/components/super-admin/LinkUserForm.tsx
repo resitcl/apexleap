@@ -98,7 +98,7 @@ export function LinkUserForm({ clubId, clubSlug, users }: Props) {
               {copied ? 'Copiado' : 'Copiar'}
             </button>
           </div>
-          <p className="text-[10px] text-muted-foreground mt-1.5">
+          <p className="text-[11px] text-muted-foreground mt-1.5">
             El admin se registra en ApexLeap → en el onboarding elige &quot;Unirme a un club&quot; → ingresa este slug.
           </p>
         </div>
@@ -115,7 +115,7 @@ export function LinkUserForm({ clubId, clubSlug, users }: Props) {
                 placeholder="user_2abc123..."
                 className="w-full h-9 px-3 rounded-md border border-input bg-background text-sm font-mono focus:outline-none focus:ring-2 focus:ring-ring"
               />
-              <p className="text-[10px] text-muted-foreground mt-1">
+              <p className="text-[11px] text-muted-foreground mt-1">
                 El usuario lo ve en su perfil de Clerk (esquina superior del dashboard → &quot;Copiar User ID&quot;).
               </p>
             </div>
@@ -150,7 +150,7 @@ export function LinkUserForm({ clubId, clubSlug, users }: Props) {
                 <div key={u.user_id} className={`flex items-center justify-between gap-2 p-2 rounded-lg border ${u.is_active ? 'border-border bg-card' : 'border-border/40 bg-muted/30 opacity-60'}`}>
                   <div className="min-w-0">
                     <p className="text-xs font-mono truncate text-muted-foreground">{u.user_id}</p>
-                    <span className="text-[10px] font-medium capitalize text-foreground/70">{u.role}{!u.is_active && ' · inactivo'}</span>
+                    <span className="text-[11px] font-medium capitalize text-foreground/70">{u.role}{!u.is_active && ' · inactivo'}</span>
                   </div>
                   {u.is_active && (
                     <button

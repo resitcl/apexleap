@@ -209,7 +209,7 @@ export default async function SuperAdminDashboard() {
                         </span>
                       )}
                       {subMeta && (
-                        <span className={`ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${subMeta.color}`}>
+                        <span className={`ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium ${subMeta.color}`}>
                           {subMeta.label}
                         </span>
                       )}

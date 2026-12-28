@@ -100,7 +100,7 @@ export function EditSubscriptionValidityButton({ subscriptionId, endDate, curren
                 onChange={(e) => setForm((f) => ({ ...f, current_period_end: e.target.value }))}
                 className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               />
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-[11px] text-muted-foreground">
                 Suele coincidir con el fin de la mensualidad pagada. Déjalo vacío solo si no aplica.
               </p>
             </div>

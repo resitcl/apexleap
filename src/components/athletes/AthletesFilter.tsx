@@ -209,33 +209,35 @@ export function AthletesFilter({ plans, categories }: Props) {
         </div>
       </div>
 
-      {/* Estado de pago — el filtro más usado, siempre visible */}
-      <ScrollRow label="Estado de pago">
-        <button
-          type="button"
-          onClick={() => updateParam('payStatus', null)}
-          className={`${pillBase} ${
-            !currentPayStatus ? 'border-foreground/40 bg-foreground text-background' : pillIdle
-          }`}
-        >
-          Todos
-        </button>
-        {ATHLETE_PAYMENT_STATUSES.map((key) => {
-          const meta = ATHLETE_PAYMENT_STATUS_META[key]
-          const active = currentPayStatus === key
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => updateParam('payStatus', active ? null : key)}
-              className={`${pillBase} inline-flex items-center gap-2 ${active ? meta.active : pillIdle}`}
-            >
-              <span className={`h-2 w-2 rounded-full ${active ? 'bg-white' : meta.dot}`} />
-              {meta.filterLabel}
-            </button>
-          )
-        })}
-      </ScrollRow>
+      {/* Estado de pago — en celular ya está arriba, en las tarjetas con el conteo */}
+      <div className="hidden md:block">
+        <ScrollRow label="Estado de pago">
+          <button
+            type="button"
+            onClick={() => updateParam('payStatus', null)}
+            className={`${pillBase} ${
+              !currentPayStatus ? 'border-foreground/40 bg-foreground text-background' : pillIdle
+            }`}
+          >
+            Todos
+          </button>
+          {ATHLETE_PAYMENT_STATUSES.map((key) => {
+            const meta = ATHLETE_PAYMENT_STATUS_META[key]
+            const active = currentPayStatus === key
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => updateParam('payStatus', active ? null : key)}
+                className={`${pillBase} inline-flex items-center gap-2 ${active ? meta.active : pillIdle}`}
+              >
+                <span className={`h-2 w-2 rounded-full ${active ? 'bg-white' : meta.dot}`} />
+                {meta.filterLabel}
+              </button>
+            )
+          })}
+        </ScrollRow>
+      </div>
 
       {/* Estado del alumno + acciones */}
       <ScrollRow label="Estado alumno">
@@ -267,14 +269,14 @@ export function AthletesFilter({ plans, categories }: Props) {
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}
-          className={`${pillBase} inline-flex items-center gap-1.5 ${
+          className={`${pillBase} order-first inline-flex items-center gap-1.5 sm:order-none ${
             expanded || advancedCount > 0 ? 'border-primary/30 bg-primary/10 text-primary' : pillIdle
           }`}
         >
           <SlidersHorizontal className="h-4 w-4" />
           Más filtros
           {advancedCount > 0 ? (
-            <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
+            <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
               {advancedCount}
             </span>
           ) : null}
