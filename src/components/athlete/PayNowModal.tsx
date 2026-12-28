@@ -10,17 +10,27 @@ import {
 import { createFlowCheckoutForSelfPayment, createMercadoPagoCheckoutForSelfPayment, submitSelfPayment, uploadTransferReceipt } from '@/lib/actions/athlete-enrollment'
 import { toast } from 'sonner'
 import { buildWhatsAppTransferLink } from '@/lib/whatsapp-transfer'
+import { isOfflinePaymentMethod } from '@/lib/payment-methods'
 import { TRANSFER_RECEIPT_MAX_BYTES } from '@/lib/constants'
 import { MercadoPagoLogo } from '@/components/brand/MercadoPagoLogo'
 
 type BrandLogo = React.ComponentType<{ className?: string }>
+
+export type DueCharge = {
+  /** Se envía al servidor para que no cobre otra cuota distinta de la que se mostró. */
+  paymentId: string | null
+  concept: string
+  amount: number
+  /** El alumno ya avisó este pago: solo puede reenviar el aviso, no pagarlo en línea. */
+  inReview: boolean
+}
 
 interface PayNowModalProps {
   planName: string
   planPrice: number
   planCycle: string
   /** Cuota que se va a cobrar; null si no hay deuda (pago adelantado al precio del plan). */
-  dueCharge?: { concept: string; amount: number } | null
+  dueCharge?: DueCharge | null
   bankInfo?: {
     bank_name?: string
     account_type?: string
@@ -97,11 +107,15 @@ async function copyText(text: string): Promise<boolean> {
 
 type Step = 'method' | 'transfer_details' | 'done' | 'waiting'
 
-export function PayNowModal({ planName, planPrice, planCycle, dueCharge, bankInfo, enabledMethods, cashInstructions, flowCheckoutUrl, mercadopagoCheckoutUrl, onClose }: PayNowModalProps) {
-  const visibleMethods =
-    enabledMethods === undefined || enabledMethods === null
-      ? PAYMENT_METHODS
-      : PAYMENT_METHODS.filter((m) => enabledMethods.includes(m.id))
+export function PayNowModal({ planName, planPrice, planCycle, dueCharge: currentCharge, bankInfo, enabledMethods, cashInstructions, flowCheckoutUrl, mercadopagoCheckoutUrl, onClose }: PayNowModalProps) {
+  // Al enviar, la página se refresca y `currentCharge` pasa a ser la cuota siguiente: la confirmación
+  // debe seguir mostrando la que se acaba de pagar.
+  const [sentCharge, setSentCharge] = useState<{ charge: DueCharge | null } | null>(null)
+  const dueCharge = sentCharge ? sentCharge.charge : (currentCharge ?? null)
+  const inReview = dueCharge?.inReview ?? false
+  const visibleMethods = PAYMENT_METHODS.filter(
+    (m) => (!enabledMethods || enabledMethods.includes(m.id)) && (!inReview || isOfflinePaymentMethod(m.id)),
+  )
   const router = useRouter()
   const [, startTransition] = useTransition()
   const [step, setStep] = useState<Step>('method')
@@ -133,6 +147,7 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge, bankInf
         redirectingRef.current = false
         setRedirecting(false)
         setLoading(false)
+        setSentCharge(null)
       }
     }
     window.addEventListener('pageshow', onPageShow)
@@ -173,11 +188,22 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge, bankInf
       return
     }
 
+    const expectedPaymentId = dueCharge?.paymentId ?? null
+    // El servidor no cobró: se muestra el motivo y se vuelve a cargar la cuota que corresponde.
+    const showRejected = (message: string) => {
+      toast.error(message)
+      setSentCharge(null)
+      setSelectedMethod(null)
+      startTransition(() => { router.refresh() })
+    }
+
     if (mountedRef.current) setLoading(true)
+    setSentCharge({ charge: dueCharge })
     try {
       if (selectedMethod === 'flow') {
         try {
-          const flow = await createFlowCheckoutForSelfPayment()
+          const flow = await createFlowCheckoutForSelfPayment({ expectedPaymentId })
+          if (flow.error) return showRejected(flow.error)
           if (!flow?.checkoutUrl) {
             throw new Error('No se pudo generar el checkout de Flow.')
           }
@@ -186,7 +212,8 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge, bankInf
         } catch (flowErr) {
           // Fallback legacy: link manual configurado en ajustes.
           if (!flowCheckoutUrl) throw flowErr
-          await submitSelfPayment({ paymentMethod: selectedMethod })
+          const legacy = await submitSelfPayment({ paymentMethod: selectedMethod, expectedPaymentId })
+          if (legacy.error) return showRejected(legacy.error)
           startGatewayRedirect(flowCheckoutUrl)
         }
         return
@@ -194,14 +221,16 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge, bankInf
 
       if (selectedMethod === 'mercadopago') {
         try {
-          const mp = await createMercadoPagoCheckoutForSelfPayment()
+          const mp = await createMercadoPagoCheckoutForSelfPayment({ expectedPaymentId })
+          if (mp.error) return showRejected(mp.error)
           if (!mp?.initPoint) throw new Error('No se pudo generar el checkout de MercadoPago.')
           startGatewayRedirect(mp.initPoint)
           return
         } catch (mpErr) {
           // Fallback legacy: link de pago manual configurado en ajustes.
           if (!mercadopagoCheckoutUrl) throw mpErr
-          await submitSelfPayment({ paymentMethod: selectedMethod })
+          const legacy = await submitSelfPayment({ paymentMethod: selectedMethod, expectedPaymentId })
+          if (legacy.error) return showRejected(legacy.error)
           startGatewayRedirect(mercadopagoCheckoutUrl)
         }
         return
@@ -223,11 +252,14 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge, bankInf
         paymentMethod: selectedMethod,
         receiptUrl,
         transferReceiptSource,
+        expectedPaymentId,
       })
+      if (result.error) return showRejected(result.error)
       if (mountedRef.current) {
         setStep(result.isTransfer ? 'waiting' : 'done')
       }
     } catch (err) {
+      setSentCharge(null)
       toast.error(err instanceof Error ? err.message : 'Error al procesar el pago')
     } finally {
       // No reactivar la UI si ya iniciamos la navegación a la pasarela.
@@ -319,7 +351,12 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge, bankInf
                 <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3">
                   Selecciona tu método de pago
                 </p>
-                {visibleMethods.length === 0 && (
+                {inReview && (
+                  <p className="rounded-xl border border-border bg-muted/40 p-4 text-sm text-foreground">
+                    Ya avisaste este pago y el club lo está revisando. Puedes reenviar el aviso. Para pagarlo en línea, pide al club que anule el aviso anterior.
+                  </p>
+                )}
+                {visibleMethods.length === 0 && !inReview && (
                   <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 text-sm text-amber-700 dark:text-amber-400 font-medium">
                     El club aún no ha configurado métodos de pago. Contacta al administrador.
                   </div>

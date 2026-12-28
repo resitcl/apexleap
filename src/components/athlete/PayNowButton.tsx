@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useEffect, useRef } from 'react'
-import { PayNowModal } from './PayNowModal'
+import { PayNowModal, type DueCharge } from './PayNowModal'
 import { CreditCard, AlertTriangle, Clock, RefreshCw } from 'lucide-react'
 
 interface PayNowButtonProps {
@@ -13,10 +13,8 @@ interface PayNowButtonProps {
   overdueCount: number
   overdueTotal: number
   hasPending: boolean
-  /** La cuota que se cobraría ya fue avisada: el club debe confirmarla antes de pagar la siguiente. */
-  chargeInReview?: boolean
-  /** Cuota que se cobrará (la pendiente más antigua); null si no hay deuda. */
-  dueCharge?: { concept: string; amount: number } | null
+  /** Cuota que se cobrará; null si no hay deuda. */
+  dueCharge?: DueCharge | null
   bankInfo?: {
     bank_name?: string
     account_type?: string
@@ -31,8 +29,10 @@ interface PayNowButtonProps {
   mercadopagoCheckoutUrl?: string | null
 }
 
-export function PayNowButton({ planName, planPrice, planCycle, overdueCount, overdueTotal, hasPending, chargeInReview = false, dueCharge, bankInfo, enabledMethods, cashInstructions, flowCheckoutUrl, mercadopagoCheckoutUrl }: PayNowButtonProps) {
+export function PayNowButton({ planName, planPrice, planCycle, overdueCount, overdueTotal, hasPending, dueCharge, bankInfo, enabledMethods, cashInstructions, flowCheckoutUrl, mercadopagoCheckoutUrl }: PayNowButtonProps) {
   const hasOverdue = overdueCount > 0
+  // Ya avisó todo lo que debe: solo queda esperar al club o reenviar el aviso.
+  const onlyReview = dueCharge ? dueCharge.inReview : hasPending
   const [open, setOpen] = useState(false)
   const mountedRef = useRef(false)
 
@@ -57,7 +57,7 @@ export function PayNowButton({ planName, planPrice, planCycle, overdueCount, ove
           }`}>
             {hasOverdue
               ? <AlertTriangle className="w-6 h-6 text-destructive" />
-              : hasPending
+              : onlyReview
                 ? <Clock className="w-6 h-6 text-amber-500" />
                 : <RefreshCw className="w-6 h-6 text-primary" />
             }
@@ -66,20 +66,24 @@ export function PayNowButton({ planName, planPrice, planCycle, overdueCount, ove
             <p className={`font-black text-base tracking-tight ${hasOverdue ? 'text-destructive' : 'text-foreground'}`}>
               {hasOverdue
                 ? `Tienes ${overdueCount} pago${overdueCount > 1 ? 's' : ''} vencido${overdueCount > 1 ? 's' : ''} · $${overdueTotal.toLocaleString('es-CL')}`
-                : hasPending
+                : onlyReview
                   ? 'Pago pendiente de validación'
                   : 'Pagar cuota del mes'}
             </p>
             <p className="text-xs text-muted-foreground font-medium mt-0.5">
               {hasOverdue
-                ? chargeInReview
-                  ? 'Ya avisaste la cuota anterior. Cuando el club la confirme, podrás pagar la que sigue.'
-                  : overdueCount > 1
-                  ? 'Se paga una cuota a la vez, empezando por la más antigua.'
-                  : 'Págalo aquí para mantener tu acceso al club.'
-                : hasPending
+                ? onlyReview
+                  ? 'Tu último aviso está en revisión. Si tienes dudas por este pago, contacta al club.'
+                  : hasPending
+                    ? 'Tu aviso anterior sigue en revisión. Ahora puedes pagar la cuota que sigue.'
+                    : overdueCount > 1
+                      ? 'Se paga una cuota a la vez, empezando por la más antigua.'
+                      : 'Págalo aquí para mantener tu acceso al club.'
+                : onlyReview
                   ? 'Tu comprobante está siendo revisado por el administrador'
-                  : `${planName} · $${planPrice.toLocaleString('es-CL')} / ${({ monthly: 'mes', quarterly: 'trimestre', semiannual: 'semestre', annual: 'año', single: 'pago único' } as Record<string, string>)[planCycle] ?? planCycle}`}
+                  : dueCharge
+                    ? `${dueCharge.concept} · $${dueCharge.amount.toLocaleString('es-CL')}`
+                    : `${planName} · $${planPrice.toLocaleString('es-CL')} / ${({ monthly: 'mes', quarterly: 'trimestre', semiannual: 'semestre', annual: 'año', single: 'pago único' } as Record<string, string>)[planCycle] ?? planCycle}`}
             </p>
           </div>
         </div>
@@ -93,7 +97,7 @@ export function PayNowButton({ planName, planPrice, planCycle, overdueCount, ove
           }`}
         >
           <CreditCard className="w-4 h-4" />
-          {hasOverdue ? (chargeInReview ? 'Reenviar aviso' : 'Pagar Ahora') : hasPending ? 'Enviar otro' : 'Pagar Cuota'}
+          {onlyReview ? 'Reenviar aviso' : hasOverdue ? 'Pagar Ahora' : 'Pagar Cuota'}
         </button>
       </div>
 

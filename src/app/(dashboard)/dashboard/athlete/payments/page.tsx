@@ -17,6 +17,8 @@ import { getClubTimeZone } from "@/lib/club-timezone"
 import { PayNowButton } from "@/components/athlete/PayNowButton"
 import { getClubSettings } from "@/lib/actions/settings"
 import { getEnabledPaymentMethodIdsFromClubSettings, isOfflinePaymentMethod } from "@/lib/payment-methods"
+import { isGatewayMethod } from "@/lib/payment-import-format"
+import { isAwaitingReview, pickSelfPayCharge } from "@/lib/self-pay"
 import { resolveFlowConfigFromSettings } from "@/lib/flow"
 import { resolveMercadoPagoConfigFromSettings } from "@/lib/mercadopago"
 import { AthleteSectionHeader } from "@/components/athlete/AthleteSectionHeader"
@@ -137,23 +139,22 @@ export default async function AthletePaymentsPage() {
   // valide. La cuota conserva su estado y vencimiento reales (avisar ya no reinicia la mora), así
   // que se distingue aquí: no se le dice "vencido, paga" a quien ya envió su comprobante, ni
   // "tu comprobante está en revisión" a quien solo tiene la cuota del mes emitida y sin pagar.
-  const awaitingReview = (p: { status: string; payment_method?: string | null }) =>
-    (p.status === 'pending' || p.status === 'overdue') && isOfflinePaymentMethod(p.payment_method ?? '')
-  const inReviewPayments = paymentsList.filter(awaitingReview)
-  const overdueToPay = overduePayments.filter((p) => !awaitingReview(p))
+  const inReviewPayments = paymentsList.filter(isAwaitingReview)
+  const overdueToPay = overduePayments.filter((p) => !isAwaitingReview(p))
   // Una vencida ya avisada cuenta como pendiente (de validar), igual que en el aviso de arriba.
   const pendingCount = pendingPayments.length + overduePayments.length - overdueToPay.length
   const totalOverdueToPay = overdueToPay.reduce((sum, p) => sum + Number(p.amount), 0)
 
-  // La cuota que cobrará el servidor: la pendiente más antigua del plan, por su propio monto.
-  // Mismo criterio que `resolveSelfPayPeriod` / `ensureSelfPayPayment` en athlete-enrollment.ts.
-  const oldestOwed = plan
-    ? paymentsList
-        .filter((p) => (p.status === 'pending' || p.status === 'overdue') && p.period_start && p.plan_id === plan.id)
-        .sort((a, b) => String(a.period_start).localeCompare(String(b.period_start)))[0]
-    : undefined
-  const dueCharge = oldestOwed
-    ? { concept: oldestOwed.concept ?? plan!.name, amount: Math.round(Number(oldestOwed.amount)) }
+  // La misma regla que usa el servidor al cobrar, con el monto propio de la cuota.
+  const charge = plan ? pickSelfPayCharge(paymentsList, plan.id) : null
+  const dueCharge = charge
+    ? {
+        // Una fila creada por un checkout abandonado se reemplaza al reintentar: su id no sirve de referencia.
+        paymentId: isGatewayMethod(charge.payment.payment_method) ? null : charge.payment.id,
+        concept: charge.payment.concept ?? plan!.name,
+        amount: Math.round(Number(charge.payment.amount)),
+        inReview: charge.inReview,
+      }
     : null
 
   // Days until subscription expires
@@ -257,7 +258,6 @@ export default async function AthletePaymentsPage() {
       overdueCount={overdueToPay.length}
       overdueTotal={totalOverdueToPay}
       hasPending={inReviewPayments.length > 0}
-      chargeInReview={!!oldestOwed && awaitingReview(oldestOwed)}
       dueCharge={dueCharge}
       bankInfo={bankInfo}
       enabledMethods={enabledMethods}

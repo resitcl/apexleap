@@ -23,6 +23,7 @@ import {
   isOfflinePaymentMethod,
   ONLINE_GATEWAY_IDS,
 } from '@/lib/payment-methods'
+import { pickSelfPayCharge } from '@/lib/self-pay'
 import { cancelPriorSubscriptions } from '@/lib/subscription-activation'
 import { getClubTimeZone } from '@/lib/club-timezone'
 import { notifyAdminsPaymentSubmitted } from '@/lib/admin-notifications'
@@ -1555,6 +1556,8 @@ export async function submitSelfPayment(params: {
   concept?: string
   /** Si transferencia sin archivo: el atleta enviará el comprobante por WhatsApp */
   transferReceiptSource?: 'upload' | 'whatsapp'
+  /** Cuota que el alumno vio en pantalla. */
+  expectedPaymentId?: string | null
 }) {
   const { userId } = await auth()
   if (!userId) throw new Error('No autorizado')
@@ -1619,7 +1622,7 @@ export async function submitSelfPayment(params: {
     ? parseYmd(subscription.current_period_start as string)
     : null
   const anchorDay = subscription.billing_anchor_day ?? getBillingAnchorDay(today)
-  const { periodStart, periodStartStr, periodEndStr } = await resolveSelfPayPeriod(supabase, {
+  const target = await resolveSelfPayPeriod(supabase, {
     clubId,
     athleteId: athlete.id,
     planId: plan.id,
@@ -1627,7 +1630,11 @@ export async function submitSelfPayment(params: {
     anchorDay,
     refStart,
     now: today,
+    method: params.paymentMethod,
+    expectedPaymentId: params.expectedPaymentId,
   })
+  if ('error' in target) return { error: target.error }
+  const { periodStart, periodStartStr, periodEndStr } = target
 
   const month = periodStart.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' })
   const concept = params.concept || `${plan.name} – ${month}`
@@ -1830,13 +1837,18 @@ async function ensureSelfPayPayment(
 
 /**
  * Decide qué período cobra el pago self-service del atleta:
- * 1. La cuota pendiente/vencida más antigua del plan (primero se salda la deuda).
+ * 1. La cuota que indica `pickSelfPayCharge`: la más antigua que el alumno aún no avisa.
  * 2. Si no debe nada, el período en curso; si ese ya está pagado, el siguiente sin pagar
  *    (pago adelantado — el cron luego ve la cuota `paid` y avanza sin emitir otra).
  * Sin esto el botón "Pagar cuota" de un atleta al día recalculaba el período en curso, ya
  * pagado, y el insert chocaba con `idx_payments_unique_period` (500 en producción).
  * Llamar ANTES de supersedePendingGatewayPayments, que pasa a `failed` los intentos de
  * pasarela y ocultaría la deuda.
+ *
+ * Devuelve `{ error }` (no lanza: en producción Next oculta el mensaje de los errores lanzados) si:
+ *  - se intenta pagar en línea una cuota ya avisada, que el alumno quizás ya transfirió, o
+ *  - la cuota que vio el alumno (`expectedPaymentId`) ya no es la que corresponde cobrar: sin esto,
+ *    un envío repetido o una pantalla vieja dejaría el comprobante en la cuota siguiente.
  */
 async function resolveSelfPayPeriod(
   supabase: ReturnType<typeof createAdminClient>,
@@ -1848,22 +1860,32 @@ async function resolveSelfPayPeriod(
     anchorDay: number
     refStart: Date | null
     now: Date
+    method: string
+    expectedPaymentId?: string | null
   },
-): Promise<{ periodStart: Date; periodStartStr: string; periodEndStr: string | null }> {
-  const { clubId, athleteId, planId, cycle, anchorDay, refStart, now } = params
+): Promise<{ periodStart: Date; periodStartStr: string; periodEndStr: string | null } | { error: string }> {
+  const { clubId, athleteId, planId, cycle, anchorDay, refStart, now, method, expectedPaymentId } = params
 
-  const { data: owed } = await supabase
+  const { data: owedRows, error: owedErr } = await supabase
     .from('payments')
-    .select('period_start, period_end')
+    .select('id, status, payment_method, plan_id, period_start, period_end')
     .eq('club_id', clubId)
     .eq('athlete_id', athleteId)
     .eq('plan_id', planId)
     .not('period_start', 'is', null)
     .in('status', ['pending', 'overdue'])
-    .order('period_start', { ascending: true })
-    .limit(1)
-    .maybeSingle()
+  // Sin esta lista no se sabe si hay deuda: seguir cobraría un período adelantado.
+  if (owedErr) throw new Error('No se pudieron leer tus cuotas pendientes')
 
+  const charge = pickSelfPayCharge(owedRows ?? [], planId)
+  if (expectedPaymentId && charge?.payment.id !== expectedPaymentId) {
+    return { error: 'Esta cuota cambió de estado. Revisa la cuota y el monto antes de volver a pagar.' }
+  }
+  if (charge?.inReview && !isOfflinePaymentMethod(method)) {
+    return { error: 'Ya avisaste el pago de esta cuota y el club lo está revisando. No se cobró nada.' }
+  }
+
+  const owed = charge?.payment
   if (owed?.period_start) {
     const periodStartStr = String(owed.period_start).slice(0, 10)
     const periodStart = parseYmd(periodStartStr)
@@ -1897,7 +1919,7 @@ async function resolveSelfPayPeriod(
   }
 }
 
-export async function createFlowCheckoutForSelfPayment() {
+export async function createFlowCheckoutForSelfPayment(params?: { expectedPaymentId?: string | null }) {
   const { userId } = await auth()
   if (!userId) throw new Error('No autorizado')
 
@@ -1954,7 +1976,7 @@ export async function createFlowCheckoutForSelfPayment() {
     ? parseYmd(subscription.current_period_start as string)
     : null
   const anchorDay = subscription.billing_anchor_day ?? getBillingAnchorDay(now)
-  const { periodStart, periodStartStr, periodEndStr } = await resolveSelfPayPeriod(supabase, {
+  const target = await resolveSelfPayPeriod(supabase, {
     clubId,
     athleteId: athlete.id,
     planId: plan.id,
@@ -1962,7 +1984,11 @@ export async function createFlowCheckoutForSelfPayment() {
     anchorDay,
     refStart,
     now,
+    method: 'flow',
+    expectedPaymentId: params?.expectedPaymentId,
   })
+  if ('error' in target) return { error: target.error }
+  const { periodStart, periodStartStr, periodEndStr } = target
   const month = periodStart.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' })
   const concept = `${plan.name} – ${month}`
 
@@ -2019,7 +2045,7 @@ export async function createFlowCheckoutForSelfPayment() {
   }
 }
 
-export async function createMercadoPagoCheckoutForSelfPayment() {
+export async function createMercadoPagoCheckoutForSelfPayment(params?: { expectedPaymentId?: string | null }) {
   const { userId } = await auth()
   if (!userId) throw new Error('No autorizado')
 
@@ -2076,7 +2102,7 @@ export async function createMercadoPagoCheckoutForSelfPayment() {
     ? parseYmd(subscription.current_period_start as string)
     : null
   const anchorDay = subscription.billing_anchor_day ?? getBillingAnchorDay(now)
-  const { periodStart, periodStartStr, periodEndStr } = await resolveSelfPayPeriod(supabase, {
+  const target = await resolveSelfPayPeriod(supabase, {
     clubId,
     athleteId: athlete.id,
     planId: plan.id,
@@ -2084,7 +2110,11 @@ export async function createMercadoPagoCheckoutForSelfPayment() {
     anchorDay,
     refStart,
     now,
+    method: 'mercadopago',
+    expectedPaymentId: params?.expectedPaymentId,
   })
+  if ('error' in target) return { error: target.error }
+  const { periodStart, periodStartStr, periodEndStr } = target
   const month = periodStart.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' })
   const concept = `${plan.name} – ${month}`
 
