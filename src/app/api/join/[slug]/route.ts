@@ -2,16 +2,18 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth, clerkClient } from '@clerk/nextjs/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { CLUB_COOKIE, TENANT_ENTRY_SLUG_COOKIE } from '@/lib/constants'
+import { tenantEntryDestination, withTenantEntryNext } from '@/lib/tenant-entry'
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await params
+  const next = request.nextUrl.searchParams.get('next')
   const { userId } = await auth()
 
   if (!userId) {
-    return NextResponse.redirect(new URL(`/${slug}/signin`, request.url))
+    return NextResponse.redirect(new URL(withTenantEntryNext(`/${slug}/signin`, next), request.url))
   }
 
   const supabase = createAdminClient()
@@ -88,7 +90,8 @@ export async function GET(
 
   // Determine role for redirect
   const role = existing?.role ?? 'athlete'
-  const destination = role === 'athlete' ? '/dashboard/athlete' : '/dashboard'
+  const destination =
+    tenantEntryDestination(next) ?? (role === 'athlete' ? '/dashboard/athlete' : '/dashboard')
 
   // Set club cookie, clear tenant entry cookie, and redirect
   const response = NextResponse.redirect(new URL(destination, request.url))

@@ -9,6 +9,7 @@
 import { Resend } from 'resend'
 import { normalizeClubPrimary, primaryForegroundForHex } from '@/lib/club-branding'
 import { renderTemplateVars } from '@/lib/auto-templates'
+import { athletePaymentsEntryPath } from '@/lib/tenant-entry'
 
 let resendClient: Resend | null = null
 
@@ -199,7 +200,7 @@ function buildPaymentReminderHtml(opts: {
     minimumFractionDigits: 0,
   }).format(opts.amount)
 
-  const paymentUrl = `${APP_URL}/${opts.clubSlug}/athlete`
+  const paymentUrl = `${APP_URL}${athletePaymentsEntryPath(opts.clubSlug)}`
   const ctaUrl = opts.buttonOverride?.url || paymentUrl
   const ctaText = opts.buttonOverride?.text || 'Ver mi cuenta →'
   const showDetails = opts.showDetails !== false
@@ -321,7 +322,7 @@ function buildPaymentConfirmationHtml(opts: {
     minimumFractionDigits: 0,
   }).format(opts.amount)
 
-  const paymentUrl = `${APP_URL}/${opts.clubSlug}/athlete`
+  const paymentUrl = `${APP_URL}${athletePaymentsEntryPath(opts.clubSlug)}`
   const ctaUrl = opts.buttonOverride?.url || paymentUrl
   const ctaText = opts.buttonOverride?.text || 'Ver mis pagos →'
   const showDetails = opts.showDetails !== false
@@ -434,7 +435,7 @@ function buildPaymentFailedHtml(opts: {
     minimumFractionDigits: 0,
   }).format(opts.amount)
 
-  const paymentUrl = `${APP_URL}/${opts.clubSlug}/athlete`
+  const paymentUrl = `${APP_URL}${athletePaymentsEntryPath(opts.clubSlug)}`
   const ctaUrl = opts.buttonOverride?.url || paymentUrl
   const ctaText = opts.buttonOverride?.text || 'Reintentar pago →'
   const showDetails = opts.showDetails !== false
@@ -1056,7 +1057,7 @@ function buildMembershipStatusHtml(opts: {
   const showDetails = opts.showDetails !== false
   const hasDetails = showDetails && Boolean(opts.planName || opts.effectiveDate)
   // La baja no lleva botón por defecto: el alumno ya no tiene acceso al portal del club.
-  const ctaUrl = opts.buttonOverride?.url || (opts.variant === 'cancelled' ? '' : `${APP_URL}/${opts.clubSlug}/athlete`)
+  const ctaUrl = opts.buttonOverride?.url || (opts.variant === 'cancelled' ? '' : `${APP_URL}${athletePaymentsEntryPath(opts.clubSlug)}`)
   const ctaText = opts.buttonOverride?.text || copy.cta
 
   const defaultIntro =
