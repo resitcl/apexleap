@@ -9,8 +9,14 @@ interface PayNowButtonProps {
   planName: string
   planPrice: number
   planCycle: string
-  hasOverdue: boolean
+  /** Cuotas vencidas que el alumno aún no avisa haber pagado. */
+  overdueCount: number
+  overdueTotal: number
   hasPending: boolean
+  /** La cuota que se cobraría ya fue avisada: el club debe confirmarla antes de pagar la siguiente. */
+  chargeInReview?: boolean
+  /** Cuota que se cobrará (la pendiente más antigua); null si no hay deuda. */
+  dueCharge?: { concept: string; amount: number } | null
   bankInfo?: {
     bank_name?: string
     account_type?: string
@@ -25,7 +31,8 @@ interface PayNowButtonProps {
   mercadopagoCheckoutUrl?: string | null
 }
 
-export function PayNowButton({ planName, planPrice, planCycle, hasOverdue, hasPending, bankInfo, enabledMethods, cashInstructions, flowCheckoutUrl, mercadopagoCheckoutUrl }: PayNowButtonProps) {
+export function PayNowButton({ planName, planPrice, planCycle, overdueCount, overdueTotal, hasPending, chargeInReview = false, dueCharge, bankInfo, enabledMethods, cashInstructions, flowCheckoutUrl, mercadopagoCheckoutUrl }: PayNowButtonProps) {
+  const hasOverdue = overdueCount > 0
   const [open, setOpen] = useState(false)
   const mountedRef = useRef(false)
 
@@ -58,14 +65,18 @@ export function PayNowButton({ planName, planPrice, planCycle, hasOverdue, hasPe
           <div>
             <p className={`font-black text-base tracking-tight ${hasOverdue ? 'text-destructive' : 'text-foreground'}`}>
               {hasOverdue
-                ? 'Tienes pagos vencidos'
+                ? `Tienes ${overdueCount} pago${overdueCount > 1 ? 's' : ''} vencido${overdueCount > 1 ? 's' : ''} · $${overdueTotal.toLocaleString('es-CL')}`
                 : hasPending
                   ? 'Pago pendiente de validación'
                   : 'Pagar cuota del mes'}
             </p>
             <p className="text-xs text-muted-foreground font-medium mt-0.5">
               {hasOverdue
-                ? 'Regulariza tu cuenta para mantener acceso al club'
+                ? chargeInReview
+                  ? 'Ya avisaste la cuota anterior. Cuando el club la confirme, podrás pagar la que sigue.'
+                  : overdueCount > 1
+                  ? 'Se paga una cuota a la vez, empezando por la más antigua.'
+                  : 'Págalo aquí para mantener tu acceso al club.'
                 : hasPending
                   ? 'Tu comprobante está siendo revisado por el administrador'
                   : `${planName} · $${planPrice.toLocaleString('es-CL')} / ${({ monthly: 'mes', quarterly: 'trimestre', semiannual: 'semestre', annual: 'año', single: 'pago único' } as Record<string, string>)[planCycle] ?? planCycle}`}
@@ -75,14 +86,14 @@ export function PayNowButton({ planName, planPrice, planCycle, hasOverdue, hasPe
 
         <button
           onClick={() => setOpen(true)}
-          className={`shrink-0 h-11 px-6 rounded-xl font-black uppercase tracking-widest text-xs flex items-center gap-2 transition-all hover:scale-[1.02] active:scale-100 ${
+          className={`w-full sm:w-auto justify-center shrink-0 h-11 px-6 rounded-xl font-black uppercase tracking-widest text-xs flex items-center gap-2 transition-all hover:scale-[1.02] active:scale-100 ${
             hasOverdue
               ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-[0_0_15px_rgba(239,68,68,0.25)]'
               : 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_0_15px_rgba(var(--primary),0.25)]'
           }`}
         >
           <CreditCard className="w-4 h-4" />
-          {hasOverdue ? 'Pagar Ahora' : hasPending ? 'Enviar otro' : 'Pagar Cuota'}
+          {hasOverdue ? (chargeInReview ? 'Reenviar aviso' : 'Pagar Ahora') : hasPending ? 'Enviar otro' : 'Pagar Cuota'}
         </button>
       </div>
 
@@ -91,6 +102,7 @@ export function PayNowButton({ planName, planPrice, planCycle, hasOverdue, hasPe
           planName={planName}
           planPrice={planPrice}
           planCycle={planCycle}
+          dueCharge={dueCharge}
           bankInfo={bankInfo}
           enabledMethods={enabledMethods}
           cashInstructions={cashInstructions}
