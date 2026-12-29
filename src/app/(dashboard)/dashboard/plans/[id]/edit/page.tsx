@@ -7,6 +7,8 @@ import { Page } from "@/components/ui/page-kit"
 import { getClubVocab, requireClubCapabilityPage } from "@/lib/actions/club-context"
 import { getPlanById } from "@/lib/actions/plans"
 
+export const metadata = { title: "Editar plan" }
+
 interface PageProps {
   params: Promise<{ id: string }>
 }

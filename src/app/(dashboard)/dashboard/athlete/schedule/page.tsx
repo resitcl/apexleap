@@ -12,6 +12,8 @@ import { todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
 import { formatDay } from "@/lib/format"
 
+export const metadata = { title: "Horarios" }
+
 export default async function AthleteSchedulePage() {
   const hasClub = await checkUserHasClub().catch(() => false)
   if (!hasClub) redirect("/onboarding")

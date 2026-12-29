@@ -17,6 +17,8 @@ import { aggregateTournamentStats, formatTournamentPlacingLine } from '@/lib/mar
 import { getMartialArtsFederationOptions, isMartialArtsAcademySport, parseTournamentHistory } from '@/lib/sport-fields'
 import { createAdminClient } from '@/lib/supabase/admin'
 
+export const metadata = { title: 'Torneos y logros' }
+
 /** Los torneos se editan dentro de la ficha. */
 const EDIT_HREF = '/dashboard/athlete/profile#torneos'
 

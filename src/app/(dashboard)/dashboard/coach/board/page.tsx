@@ -1,6 +1,8 @@
 import { TacticalBoard, type Sport } from "@/components/coach/TacticalBoard"
 import { getClubSportType, requireClubStaffPage } from "@/lib/actions/club-context"
 
+export const metadata = { title: "Pizarra" }
+
 function mapSportType(sportType: string | null): Sport {
   if (!sportType) return 'generic'
   const s = sportType.toLowerCase()

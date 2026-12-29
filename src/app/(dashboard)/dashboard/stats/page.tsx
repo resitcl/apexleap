@@ -16,6 +16,8 @@ import { getCollectionHistory } from "@/lib/collections"
 import { formatDay, plural } from "@/lib/format"
 import { paymentMethodLabel } from "@/lib/payment-methods"
 
+export const metadata = { title: "Reportes" }
+
 export default async function StatsPage() {
   const hasClub = await checkUserHasClub().catch(() => false)
   if (!hasClub) redirect("/onboarding")

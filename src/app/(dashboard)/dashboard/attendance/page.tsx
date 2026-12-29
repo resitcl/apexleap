@@ -22,6 +22,8 @@ import { getVenues } from "@/lib/actions/venues"
 import { formatInClubZone, todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
 
+export const metadata = { title: "Asistencia" }
+
 interface PageProps {
   searchParams: Promise<{ tab?: string; from?: string; to?: string; page?: string; scheduleId?: string; athleteId?: string; categoryId?: string }>
 }

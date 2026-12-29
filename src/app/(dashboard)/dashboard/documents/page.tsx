@@ -20,6 +20,8 @@ import { getClubTimeZone } from "@/lib/club-timezone"
 import { formatDay, plural } from "@/lib/format"
 import { plain } from "@/lib/search-text"
 
+export const metadata = { title: "Documentos" }
+
 const PAGE_SIZE = 50
 /** Con cuánta anticipación se avisa que un documento va a vencer. */
 const SOON_DAYS = 30

@@ -11,6 +11,9 @@ import { checkUserHasClub } from "@/lib/actions/onboarding"
 import { getRostersHub } from "@/lib/actions/rosters"
 import { todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
+import { vocabTitle } from "@/lib/page-title"
+
+export const generateMetadata = () => vocabTitle((v) => v.rosters)
 
 export default async function RostersPage() {
   const hasClub = await checkUserHasClub().catch(() => false)

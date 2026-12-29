@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic"
 
+import { cache } from "react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { auth } from "@clerk/nextjs/server"
@@ -18,7 +19,15 @@ import { todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
 import { createAdminClient } from "@/lib/supabase/admin"
 
-async function loadMatch(id: string) {
+/** El rival, para la cabecera y para la pestaña del navegador. */
+const rival = (match: { opponent?: string | null }) => `vs. ${match.opponent ?? "rival por definir"}`
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const data = await loadMatch((await params).id).catch(() => null)
+  return { title: data ? rival(data.match) : "Partido" }
+}
+
+const loadMatch = cache(async (id: string) => {
   const clubId = await getClubId()
   const admin = createAdminClient()
 
@@ -60,7 +69,7 @@ async function loadMatch(id: string) {
     athletes: (athletes.status === "fulfilled" ? athletes.value.data ?? [] : []) as { id: string; name: string }[],
     sport: settings.status === "fulfilled" ? (settings.value as { sport_type?: string | null })?.sport_type ?? null : null,
   }
-}
+})
 
 /** Suma lo anotado a cada persona. Lo que no tiene persona es del equipo. */
 function statsByPerson(events: (MatchEvent & { athletes: { name: string } | null })[]) {
@@ -93,7 +102,7 @@ export default async function MatchDetailPage({ params }: { params: Promise<{ id
     <Page>
       <PageHeader
         back={{ href: isStaff ? "/dashboard/matches" : "/dashboard/athlete/matches", label: "Partidos" }}
-        title={`vs. ${match.opponent ?? "rival por definir"}`}
+        title={rival(match)}
         status={
           <>
             {score && <span className="text-2xl font-semibold tabular-nums">{score.ours}–{score.theirs}</span>}

@@ -15,6 +15,8 @@ import { plural } from "@/lib/format"
 import { getSportConfig, type SportField } from "@/lib/sport-fields"
 import { EnrollmentReviewActions } from "./EnrollmentReviewActions"
 
+export const metadata = { title: "Solicitudes" }
+
 /** Lo que contestó en un campo propio del deporte, con el nombre de la opción y no su código. */
 function answer(field: SportField, value: unknown): string {
   const label = (v: unknown) => field.options?.find((o) => o.value === v)?.label ?? String(v)

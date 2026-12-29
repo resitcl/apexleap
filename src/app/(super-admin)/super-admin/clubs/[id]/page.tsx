@@ -14,6 +14,8 @@ import { UpdateSaasSubForm } from "@/components/super-admin/UpdateSaasSubForm"
 import { ClubNotesForm } from "@/components/super-admin/ClubNotesForm"
 import { LinkUserForm } from "@/components/super-admin/LinkUserForm"
 
+export const metadata = { title: "Club" }
+
 const SAAS_STATUS: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
   active:    { label: "Activo",    variant: "default" },
   trialing:  { label: "Trial",     variant: "secondary" },

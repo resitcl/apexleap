@@ -20,6 +20,8 @@ export async function generateMetadata(): Promise<Metadata> {
     const { slug, name, logo_url: logoUrl } = await getClubInfo()
     const logo = logoUrl ?? undefined
     return {
+      // Cada página pone el suyo («Pagos») y aquí se agrega el club, que ayuda a quien administra varios.
+      title: { default: name, template: `%s | ${name}` },
       manifest: `/${slug}/manifest`,
       appleWebApp: {
         capable: true,

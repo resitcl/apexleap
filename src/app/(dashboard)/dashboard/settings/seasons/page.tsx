@@ -10,6 +10,8 @@ import { todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
 import { competitionWords } from "@/lib/sport-vocab"
 
+export const metadata = { title: "Temporadas" }
+
 export default async function SeasonsPage() {
   await requireClubStaffPage()
   const [seasons, today, vocab] = await Promise.all([getSeasons(true), getClubTimeZone().then(todayYmd), getClubVocab()])

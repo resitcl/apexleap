@@ -17,6 +17,8 @@ import { getClubTimeZone } from "@/lib/club-timezone"
 import { formatDay, plural } from "@/lib/format"
 import { groupMediaByWeek, monthLabelEs, weekOfMonthRange } from "@/lib/media-archive"
 
+export const metadata = { title: "Contenido" }
+
 const PAGE_SIZE = 24
 /** Un mes se muestra entero, separado por semanas. */
 const MONTH_LIMIT = 500

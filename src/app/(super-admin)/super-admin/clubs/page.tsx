@@ -8,6 +8,8 @@ import { ClubToggleButton } from "@/components/super-admin/ClubToggleButton"
 import { ClubImportExport } from "@/components/super-admin/ClubImportExport"
 import { EnterClubButton } from "@/components/super-admin/EnterClubButton"
 
+export const metadata = { title: "Clubes" }
+
 const SAAS_STATUS: Record<string, { label: string; color: string }> = {
   active:   { label: "Activo",    color: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" },
   trialing: { label: "Trial",     color: "bg-blue-100  text-blue-700  dark:bg-blue-900/30  dark:text-blue-400" },

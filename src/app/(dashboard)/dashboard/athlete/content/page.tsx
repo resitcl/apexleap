@@ -16,6 +16,8 @@ import { getClubTimeZone } from "@/lib/club-timezone"
 import { formatDay, plural } from "@/lib/format"
 import { effectiveMediaDay, groupMediaByWeek, monthLabelEs, weekOfMonthRange } from "@/lib/media-archive"
 
+export const metadata = { title: "Contenido" }
+
 const PATH = "/dashboard/athlete/content"
 const PAGE_SIZE = 24
 /** Un mes se muestra entero, separado por semanas. */

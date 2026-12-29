@@ -10,6 +10,8 @@ import { PlanSelectionClient } from "@/components/athlete/PlanSelectionClient"
 import { PageHeader } from "@/components/shell/PageHeader"
 import { EmptyState, Page } from "@/components/ui/page-kit"
 
+export const metadata = { title: "Elige tu plan" }
+
 export default async function SelectPlanPage() {
   // Si ya tiene suscripción activa y no está en bloqueo por mora, volver al portal.
   // El redirect va FUERA del try: `redirect()` funciona lanzando una excepción de control y el

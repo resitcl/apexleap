@@ -9,6 +9,8 @@ import { ExportVenuesButton } from "@/components/venues/ExportVenuesButton"
 import { NewVenueForm } from "@/components/venues/NewVenueForm"
 import { VenueActions } from "@/components/venues/VenueActions"
 
+export const metadata = { title: "Sedes" }
+
 type Venue = Awaited<ReturnType<typeof getVenues>>[number]
 
 function activeClasses(venue: Venue): number {

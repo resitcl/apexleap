@@ -15,6 +15,8 @@ import { SettingsColumn } from "@/components/settings/SettingsBlock"
 import { InviteButton, MemberActions, RevokeInvitationButton } from "@/components/settings/TeamActions"
 import { roleLabel, type TeamRole } from "@/components/settings/team-roles"
 
+export const metadata = { title: "Equipo" }
+
 type Team = Awaited<ReturnType<typeof getTeamData>>
 
 export default async function TeamPage() {

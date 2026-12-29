@@ -9,7 +9,12 @@ import { Button } from "@/components/ui/button"
 import { DataList, Page, Panel } from "@/components/ui/page-kit"
 import { getClubId, requireClubStaffPage } from "@/lib/actions/club-context"
 import { formatDay } from "@/lib/format"
+import { recordTitle } from "@/lib/page-title"
 import { createAdminClient } from "@/lib/supabase/admin"
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  return recordTitle("schedules", (await params).id, "Clase")
+}
 
 interface PageProps {
   params: Promise<{ id: string }>

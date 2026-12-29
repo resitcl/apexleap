@@ -14,6 +14,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DataList, EmptyState, Page, Panel } from "@/components/ui/page-kit"
 
+export const metadata = { title: "Mi plan" }
+
 const longDate = (ymd: string) => formatDay(ymd, { day: "numeric", month: "long", year: "numeric" })
 
 export default async function AthleteSubscriptionPage() {

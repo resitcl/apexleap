@@ -7,6 +7,8 @@ import { getAthleteNames } from "@/lib/actions/athletes"
 import { getClubVocab, requireClubCapabilityPage } from "@/lib/actions/club-context"
 import { getPlans } from "@/lib/actions/plans"
 
+export const metadata = { title: "Asignar plan" }
+
 interface Props { searchParams: Promise<{ athleteId?: string }> }
 
 export default async function NewSubscriptionPage({ searchParams }: Props) {

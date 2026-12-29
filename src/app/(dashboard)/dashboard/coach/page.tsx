@@ -9,6 +9,9 @@ import { getCoachDashboard } from "@/lib/actions/dashboard"
 import { checkUserHasClub } from "@/lib/actions/onboarding"
 import { minutesSinceMidnightInTimeZone } from "@/lib/attendance/clubCheckIn"
 import { getClubTimeZone } from "@/lib/club-timezone"
+import { vocabTitle } from "@/lib/page-title"
+
+export const generateMetadata = () => vocabTitle((v) => v.coach)
 
 export const dynamic = "force-dynamic"
 

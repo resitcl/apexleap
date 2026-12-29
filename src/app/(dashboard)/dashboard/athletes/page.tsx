@@ -20,10 +20,13 @@ import { getPaymentReminderHistory } from "@/lib/actions/communications"
 import { getPlans } from "@/lib/actions/plans"
 import { getAthleteList, type AthleteListItem } from "@/lib/athlete-list"
 import { formatDay, formatMoney, plural } from "@/lib/format"
+import { vocabTitle } from "@/lib/page-title"
 import { reminderAge, type LastReminder } from "@/lib/payment-reminders"
 import { ATHLETE_PAYMENT_STATUS_LABELS, type AthletePaymentStatus } from "@/lib/payment-status"
 import { getSportConfig } from "@/lib/sport-fields"
 import { cn } from "@/lib/utils"
+
+export const generateMetadata = () => vocabTitle((v) => v.athletes)
 
 const PAGE_SIZE = 25
 

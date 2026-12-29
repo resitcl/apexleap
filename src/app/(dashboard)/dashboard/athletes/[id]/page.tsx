@@ -33,8 +33,13 @@ import { ATHLETE_STATUS_LABELS, HEALTH_LABELS } from "@/lib/athlete-rules"
 import { daysBetweenYmd, formatInClubZone, todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
 import { formatDay, formatMoney, plural } from "@/lib/format"
+import { recordTitle } from "@/lib/page-title"
 import { reminderAge, type LastReminder } from "@/lib/payment-reminders"
 import { lowerFirst, sportIdentity } from "@/lib/sport-identity"
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  return recordTitle("athletes", (await params).id, "Ficha")
+}
 
 interface PageProps {
   params: Promise<{ id: string }>

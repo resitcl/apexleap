@@ -13,6 +13,8 @@ import { getClubVocab, requireClubCapabilityPage } from "@/lib/actions/club-cont
 import { getPlans } from "@/lib/actions/plans"
 import { formatMoney, formatPlanPrice, plural } from "@/lib/format"
 
+export const metadata = { title: "Planes" }
+
 export default async function PlansPage() {
   await requireClubCapabilityPage('finances')
   const [plans, vocab] = await Promise.all([getPlans().catch(() => null), getClubVocab()])

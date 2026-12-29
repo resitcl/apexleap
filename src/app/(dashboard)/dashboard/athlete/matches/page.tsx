@@ -11,6 +11,8 @@ import { checkUserHasClub } from "@/lib/actions/onboarding"
 import { todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
 
+export const metadata = { title: "Partidos" }
+
 type Match = EditableMatchRow & { competitions: { id: string; name: string } | null }
 
 export default async function AthleteMatchesPage() {

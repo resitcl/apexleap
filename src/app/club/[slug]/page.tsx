@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const c = club as Record<string, unknown>
   const logoUrl = typeof c.logo_url === 'string' ? c.logo_url : undefined
   return {
-    title: c.name as string,
+    title: { absolute: c.name as string },
     description: (c.landing_description ?? c.description ?? `Bienvenido a ${c.name}`) as string,
     manifest: `/club/${slug}/manifest`,
     appleWebApp: {

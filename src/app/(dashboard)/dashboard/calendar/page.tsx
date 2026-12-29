@@ -22,6 +22,8 @@ import { getClubTimeZone } from "@/lib/club-timezone"
 import { formatDay, plural } from "@/lib/format"
 import { competitionWords } from "@/lib/sport-vocab"
 
+export const metadata = { title: "Calendario" }
+
 const COMPETITION_TYPES: Record<string, string> = { tournament: "Torneo", league: "Liga", friendly: "Amistoso" }
 
 const CONFLICTS_SHOWN = 3

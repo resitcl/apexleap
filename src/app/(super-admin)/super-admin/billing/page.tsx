@@ -7,6 +7,8 @@ import { requireSuperAdmin } from "@/lib/actions/super-admin"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { DollarSign, TrendingUp, AlertCircle, CheckCircle2, Calendar } from "lucide-react"
 
+export const metadata = { title: "Facturación" }
+
 async function getBillingData() {
   await requireSuperAdmin()
   const supabase = createAdminClient()

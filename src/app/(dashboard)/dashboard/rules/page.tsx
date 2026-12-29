@@ -13,6 +13,8 @@ import { NewRuleButton } from "@/components/rules/RuleForm"
 import { RuleActions } from "@/components/rules/RuleActions"
 import { RULE_TYPES, ruleSummary } from "@/components/rules/rule-text"
 
+export const metadata = { title: "Reglas" }
+
 const SEVERITY_ORDER: Record<string, number> = { high: 0, medium: 1, low: 2 }
 
 /** Lo que hay hoy detrás de cada tipo de regla. Son pagos, personas o documentos: se dice cuál. */

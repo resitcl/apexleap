@@ -19,6 +19,8 @@ import { getClubTimeZone } from "@/lib/club-timezone"
 import { formatMoney, plural } from "@/lib/format"
 import { plain } from "@/lib/search-text"
 
+export const metadata = { title: "Inventario" }
+
 const PAGE_SIZE = 50
 
 const CONDITION_BADGE: Record<string, "warning" | "destructive"> = { poor: "warning", broken: "destructive" }

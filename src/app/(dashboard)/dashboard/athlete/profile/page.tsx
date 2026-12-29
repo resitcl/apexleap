@@ -12,6 +12,8 @@ import { NoProfile } from "@/components/athlete/NoProfile"
 import { PageHeader } from "@/components/shell/PageHeader"
 import { Page } from "@/components/ui/page-kit"
 
+export const metadata = { title: "Perfil" }
+
 export default async function AthleteProfilePage() {
   const hasClub = await checkUserHasClub().catch(() => false)
   if (!hasClub) redirect("/onboarding")

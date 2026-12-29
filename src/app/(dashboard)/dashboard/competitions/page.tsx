@@ -12,7 +12,10 @@ import { getCategories } from "@/lib/actions/categories"
 import { getClubMembershipRole, getClubVocab, isClubStaffRole } from "@/lib/actions/club-context"
 import { getCompetitions } from "@/lib/actions/competitions"
 import { getActiveSeason, getSeasons } from "@/lib/actions/seasons"
+import { vocabTitle } from "@/lib/page-title"
 import { competitionWords } from "@/lib/sport-vocab"
+
+export const generateMetadata = () => vocabTitle((v) => v.competitions)
 
 const LIMIT = 20
 

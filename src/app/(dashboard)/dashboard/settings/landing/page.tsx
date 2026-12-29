@@ -7,6 +7,8 @@ import { Callout, Page } from '@/components/ui/page-kit'
 import { LandingSettingsForm } from '@/components/settings/LandingSettingsForm'
 import { SettingsColumn } from '@/components/settings/SettingsBlock'
 
+export const metadata = { title: 'Página web' }
+
 export default async function LandingSettingsPage() {
   await requireClubCapabilityPage('club_config')
 

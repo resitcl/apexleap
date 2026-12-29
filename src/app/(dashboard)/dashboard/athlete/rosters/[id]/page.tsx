@@ -13,6 +13,8 @@ import { getClubVocab } from "@/lib/actions/club-context"
 import { getClubTimeZone } from "@/lib/club-timezone"
 import { isRosterTitular } from "@/lib/roster-partition"
 
+export const metadata = { title: "Citación" }
+
 interface PageProps {
   params: Promise<{ id: string }>
 }

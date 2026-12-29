@@ -10,6 +10,8 @@ import { getAllMatches } from "@/lib/actions/matches"
 import { todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
 
+export const metadata = { title: "Partidos" }
+
 export default async function MatchesPage() {
   const [vocab, today] = await Promise.all([getClubVocab(), getClubTimeZone().then(todayYmd)])
   let matches: Awaited<ReturnType<typeof getAllMatches>> = []

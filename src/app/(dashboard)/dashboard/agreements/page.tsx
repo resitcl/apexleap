@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge"
 import { Page, Panel } from "@/components/ui/page-kit"
 import { AgreementAcceptForm } from "@/components/agreements/AgreementAcceptForm"
 
+export const metadata = { title: "Documentos por aceptar" }
+
 /**
  * Acuerdos que el alumno debe aceptar antes de usar la plataforma (términos y condiciones,
  * reglamento, autorizaciones). Cada uno se lee aquí mismo y se acepta con un clic.

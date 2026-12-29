@@ -8,6 +8,8 @@ import { todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
 import { createAdminClient } from "@/lib/supabase/admin"
 
+export const metadata = { title: "Editar clase" }
+
 interface PageProps {
   params: Promise<{ id: string }>
 }

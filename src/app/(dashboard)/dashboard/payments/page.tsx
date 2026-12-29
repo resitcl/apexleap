@@ -27,6 +27,8 @@ import { reminderAge, type LastReminder } from "@/lib/payment-reminders"
 import { UNPAID_STATUSES } from "@/lib/payment-status"
 import { cn } from "@/lib/utils"
 
+export const metadata = { title: "Pagos" }
+
 const PAGE_SIZE = 25
 
 export default async function PaymentsPage({ searchParams }: { searchParams: Promise<PaymentParams> }) {

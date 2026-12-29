@@ -9,6 +9,8 @@ import { Badge } from "@/components/ui/badge"
 import { Callout, EmptyState, Page, RowList, rowClass } from "@/components/ui/page-kit"
 import { EditAgreementButton, NewAgreementButton } from "@/components/agreements/AgreementForm"
 
+export const metadata = { title: "Acuerdos" }
+
 export default async function AgreementsSettingsPage() {
   await requireClubStaffPage()
   let agreements: Awaited<ReturnType<typeof getAgreementTemplates>> = []

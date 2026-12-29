@@ -5,6 +5,9 @@ import { PageHeader } from "@/components/shell/PageHeader"
 import { Page } from "@/components/ui/page-kit"
 import { getCategories } from "@/lib/actions/categories"
 import { getClubSportType, getClubVocab, requireClubStaffPage } from "@/lib/actions/club-context"
+import { vocabTitle } from "@/lib/page-title"
+
+export const generateMetadata = () => vocabTitle((v) => `Nuevo ${v.athlete.toLowerCase()}`)
 
 export default async function NewAthletePage() {
   await requireClubStaffPage()

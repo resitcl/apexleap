@@ -27,6 +27,8 @@ import { todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
 import { formatDay } from "@/lib/format"
 
+export const metadata = { title: "Balance" }
+
 const PAGE_SIZE = 25
 
 /** Lo que pinta cada vista: sus botones del encabezado y su contenido. */

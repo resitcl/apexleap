@@ -16,6 +16,8 @@ import { addDaysYmd, formatInClubZone, nowInTimeZone, ymdFromDate } from "@/lib/
 import { getClubTimeZone } from "@/lib/club-timezone"
 import { createAdminClient } from "@/lib/supabase/admin"
 
+export const metadata = { title: "Asistencia" }
+
 const RECENT = 30
 
 export default async function AthleteAttendancePage() {

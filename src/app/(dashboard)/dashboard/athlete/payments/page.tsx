@@ -29,6 +29,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DataList, Page, Panel, StatStrip } from "@/components/ui/page-kit"
 
+export const metadata = { title: "Pagos" }
+
 const ROW_BADGE: Record<string, "success" | "warning" | "destructive"> = {
   paid: "success",
   pending: "warning",

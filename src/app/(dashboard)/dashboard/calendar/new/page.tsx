@@ -8,6 +8,8 @@ import { getVenues } from "@/lib/actions/venues"
 import { todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
 
+export const metadata = { title: "Nueva clase" }
+
 export default async function NewSchedulePage() {
   await requireClubStaffPage()
   const [venues, timeZone] = await Promise.all([getVenues().catch(() => []), getClubTimeZone()])

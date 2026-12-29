@@ -20,8 +20,13 @@ import { getClubId, getClubMembershipRole, getClubVocab, isClubStaffRole } from 
 import { getMatches, getPlayerStatsForCompetition } from "@/lib/actions/matches"
 import { todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
+import { recordTitle } from "@/lib/page-title"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { competitionWords } from "@/lib/sport-vocab"
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  return recordTitle("competitions", (await params).id, "Campeonato")
+}
 
 /** «3 ganados, 1 empatado, 2 perdidos», de los finalizados con marcador. */
 function record(matches: Awaited<ReturnType<typeof getMatches>>) {

@@ -6,6 +6,8 @@ import { getAthleteById } from "@/lib/actions/athletes"
 import { getCategories } from "@/lib/actions/categories"
 import { getClubSportType, getClubVocab, requireClubStaffPage } from "@/lib/actions/club-context"
 
+export const metadata = { title: "Editar datos" }
+
 interface PageProps {
   params: Promise<{ id: string }>
 }

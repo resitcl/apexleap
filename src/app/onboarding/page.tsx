@@ -9,6 +9,8 @@ import Link from "next/link"
 import { Callout } from "@/components/ui/page-kit"
 import { TENANT_ENTRY_SLUG_COOKIE } from "@/lib/constants"
 
+export const metadata = { title: "Crear club" }
+
 export default async function OnboardingPage() {
   const { userId } = await auth()
   if (!userId) redirect("/sign-in")

@@ -14,6 +14,8 @@ import { getClubTimeZone } from "@/lib/club-timezone"
 import { formatDay } from "@/lib/format"
 import { createAdminClient } from "@/lib/supabase/admin"
 
+export const metadata = { title: "Documentos" }
+
 const STATUS: Record<string, { label: string; variant: ComponentProps<typeof Badge>["variant"] }> = {
   approved: { label: "Aprobado", variant: "success" },
   pending: { label: "En revisión", variant: "warning" },

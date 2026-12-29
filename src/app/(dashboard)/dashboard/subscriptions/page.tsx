@@ -24,6 +24,8 @@ import { getCollections } from "@/lib/collections"
 import { formatDay, formatMoney, formatPlanPrice, plural } from "@/lib/format"
 import { plain } from "@/lib/search-text"
 
+export const metadata = { title: "Suscripciones" }
+
 const PAGE_SIZE = 25
 
 const VIEWS = [

@@ -34,6 +34,8 @@ import { PageHeader } from "@/components/shell/PageHeader"
 import { Button } from "@/components/ui/button"
 import { Callout, EmptyState, Page, Panel } from "@/components/ui/page-kit"
 
+export const metadata = { title: "Inicio" }
+
 const MAX_EVENTS = 4
 /** Días en que lo último publicado se anuncia como nuevo. */
 const NEW_CONTENT_DAYS = 30

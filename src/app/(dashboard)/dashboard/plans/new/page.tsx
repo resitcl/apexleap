@@ -5,6 +5,8 @@ import { PageHeader } from "@/components/shell/PageHeader"
 import { Page } from "@/components/ui/page-kit"
 import { getClubVocab, requireClubCapabilityPage } from "@/lib/actions/club-context"
 
+export const metadata = { title: "Nuevo plan" }
+
 export default async function NewPlanPage() {
   await requireClubCapabilityPage('finances')
   const vocab = await getClubVocab()

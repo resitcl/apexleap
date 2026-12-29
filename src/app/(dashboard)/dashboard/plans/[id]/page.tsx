@@ -13,6 +13,11 @@ import { getPlanById } from "@/lib/actions/plans"
 import { cycleUnit, todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
 import { formatDay, formatMoney } from "@/lib/format"
+import { recordTitle } from "@/lib/page-title"
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  return recordTitle("plans", (await params).id, "Plan")
+}
 
 const CONTENT_LEVELS: Record<string, string> = { basic: "Básico", intermediate: "Intermedio", pro: "Pro" }
 

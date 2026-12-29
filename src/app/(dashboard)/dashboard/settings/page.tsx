@@ -22,6 +22,12 @@ interface PageProps {
   searchParams: Promise<{ tab?: string }>
 }
 
+const TAB_TITLES: Record<string, string> = { categories: "Categorías", payments: "Medios de pago", templates: "Correos" }
+
+export async function generateMetadata({ searchParams }: PageProps) {
+  return { title: TAB_TITLES[(await searchParams).tab ?? ""] ?? "Configuración" }
+}
+
 /** General, Categorías, Medios de pago y Correos. Las demás pestañas de Configuración tienen su propia página. */
 export default async function SettingsPage({ searchParams }: PageProps) {
   await requireClubStaffPage()

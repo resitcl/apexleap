@@ -12,6 +12,8 @@ import { checkUserHasClub } from "@/lib/actions/onboarding"
 import { todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
 
+export const metadata = { title: "Citaciones" }
+
 type CallUp = Awaited<ReturnType<typeof getMyRosters>>[number]
 
 const MAX_PAST = 20

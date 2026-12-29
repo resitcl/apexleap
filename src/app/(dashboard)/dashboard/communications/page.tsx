@@ -12,6 +12,8 @@ import { getClubTimeZone } from "@/lib/club-timezone"
 import { plural } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
+export const metadata = { title: "Mensajes" }
+
 const SENT_TO: Record<string, string> = {
   individual: "A una persona",
   payment_request: "Cobro a una persona",

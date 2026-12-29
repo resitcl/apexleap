@@ -10,6 +10,8 @@ import { getMyStats } from "@/lib/actions/athlete-enrollment"
 import { checkUserHasClub } from "@/lib/actions/onboarding"
 import { plural } from "@/lib/format"
 
+export const metadata = { title: "Estadísticas" }
+
 const NUMBER = "text-right tabular-nums last:pr-4 md:last:pr-5"
 const FIRST = "sticky left-0 bg-card bg-clip-padding pl-4 md:pl-5"
 

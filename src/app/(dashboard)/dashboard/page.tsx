@@ -13,6 +13,8 @@ import { getHomeOverview, type ClassToday } from "@/lib/home-overview"
 import type { SportVocab } from "@/lib/sport-vocab"
 import { cn } from "@/lib/utils"
 
+export const metadata = { title: "Inicio" }
+
 export const dynamic = "force-dynamic"
 
 type Overview = Awaited<ReturnType<typeof getHomeOverview>>
