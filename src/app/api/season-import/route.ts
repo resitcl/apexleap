@@ -18,7 +18,7 @@ import { importSeasonWorkbook, SeasonImportError } from '@/lib/season-import'
 export async function POST(req: NextRequest) {
   // Auth guard: sesión + rol admin en el club activo
   const { userId } = await auth()
-  if (!userId) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  if (!userId) return NextResponse.json({ error: 'Tu sesión terminó. Vuelve a entrar e inténtalo de nuevo.' }, { status: 401 })
 
   let clubId: string
   try {
@@ -26,28 +26,28 @@ export async function POST(req: NextRequest) {
     const role = await getClubMembershipRole()
     if (!isClubAdminRole(role)) {
       return NextResponse.json(
-        { error: 'Solo administradores del club pueden importar temporadas' },
+        { error: 'Solo la administración del club puede importar una temporada.' },
         { status: 403 }
       )
     }
   } catch {
-    return NextResponse.json({ error: 'No perteneces a ningún club activo' }, { status: 403 })
+    return NextResponse.json({ error: 'Tu cuenta no es parte de un club activo.' }, { status: 403 })
   }
 
   try {
     const formData = await req.formData()
     const file = formData.get('file') as File | null
-    if (!file) return NextResponse.json({ error: 'No se recibió archivo' }, { status: 400 })
+    if (!file) return NextResponse.json({ error: 'No llegó el archivo. Inténtalo de nuevo.' }, { status: 400 })
 
     // Límites de subida: evita DoS por memoria y abuso del parser xlsx.
     const MAX_IMPORT_BYTES = 5 * 1024 * 1024 // 5 MB
-    if (file.size === 0) return NextResponse.json({ error: 'Archivo vacío' }, { status: 400 })
+    if (file.size === 0) return NextResponse.json({ error: 'El archivo está vacío.' }, { status: 400 })
     if (file.size > MAX_IMPORT_BYTES) {
-      return NextResponse.json({ error: 'El archivo supera el límite de 5 MB' }, { status: 413 })
+      return NextResponse.json({ error: 'El archivo pesa más de 5 MB. Usa uno más liviano.' }, { status: 413 })
     }
     // Solo .xlsx, consistente con el diálogo (SeasonImportDialog) y el mensaje.
     if (!/\.xlsx$/.test((file.name || '').toLowerCase())) {
-      return NextResponse.json({ error: 'Formato no soportado. Usa un archivo .xlsx' }, { status: 415 })
+      return NextResponse.json({ error: 'El archivo tiene que ser de Excel (.xlsx).' }, { status: 415 })
     }
 
     const dryRun = String(formData.get('dry_run') ?? '') === '1'
@@ -59,9 +59,7 @@ export async function POST(req: NextRequest) {
     if (e instanceof SeasonImportError) {
       return NextResponse.json({ error: e.message }, { status: e.status })
     }
-    return NextResponse.json(
-      { error: e instanceof Error ? e.message : 'Error inesperado' },
-      { status: 500 }
-    )
+    console.error('[season-import]', e)
+    return NextResponse.json({ error: 'No se pudo importar la temporada. Inténtalo de nuevo.' }, { status: 500 })
   }
 }

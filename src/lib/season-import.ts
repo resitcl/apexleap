@@ -353,7 +353,7 @@ export async function importSeasonWorkbook(
       ? XLSX.read(new Uint8Array(buf), { type: 'array' })
       : XLSX.read(buf, { type: 'buffer' })
   } catch {
-    throw new SeasonImportError(422, 'No se pudo leer el archivo. ¿Es un .xlsx válido?')
+    throw new SeasonImportError(422, 'No se pudo leer el archivo. Revisa que sea de Excel (.xlsx).')
   }
 
   // ── 2. Hoja resumen = temporada ("2026-1") ─────────────────────────────
@@ -361,7 +361,7 @@ export async function importSeasonWorkbook(
   if (!hojaResumen) {
     throw new SeasonImportError(
       422,
-      'No se encontró la hoja resumen de temporada (nombre con formato "YYYY-N", ej: "2026-1")'
+      'Falta la hoja de resumen. Su nombre es el año y el número de la temporada; por ejemplo, "2026-1".'
     )
   }
   const nombreTemporada = hojaResumen.trim()
@@ -385,7 +385,7 @@ export async function importSeasonWorkbook(
     partidos.push(parseado)
   }
   if (partidos.length === 0) {
-    throw new SeasonImportError(422, 'El archivo no contiene hojas de partido válidas')
+    throw new SeasonImportError(422, 'No hay ninguna hoja de partido que se pueda importar. El nombre de cada una es su fecha (por ejemplo, "29 mar") y necesita la columna "JUGADOR".')
   }
   // Orden cronológico (en el workbook pueden venir desordenadas).
   partidos.sort((a, b) => a.fecha.localeCompare(b.fecha))

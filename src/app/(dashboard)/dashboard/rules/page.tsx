@@ -63,7 +63,7 @@ export default async function RulesPage({ searchParams }: PageProps) {
   return (
     <Page>
       <PageHeader
-        description="Son una guía para tu equipo: la app no las aplica sola."
+        description="Las reglas son una guía para tu equipo: la app no las aplica sola."
         more={rules.length > 0 && <ExportRulesButton rules={rules} affected={affected} lastTrigger={lastTrigger} />}
         actions={(rules.length > 0 || type) && <NewRuleButton />}
       />
