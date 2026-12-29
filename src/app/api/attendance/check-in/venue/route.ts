@@ -5,6 +5,7 @@ import {
   haversineMeters,
   venueRequiresGeofence,
 } from '@/lib/attendance/clubCheckIn'
+import { findAthleteByDocument } from '@/lib/attendance/find-athlete'
 
 export async function POST(req: NextRequest) {
   try {
@@ -52,18 +53,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Esta clase ya no está disponible. Avisa a tu entrenador.' }, { status: 404 })
     }
 
-    const cleanDoc = documentNumber.replace(/[.-]/g, '').toLowerCase()
-    const { data: athlete } = await supabase
-      .from('athletes')
-      .select('id, name, club_id, status, health_status')
-      .eq('club_id', venue.club_id)
-      .or(`document_number.ilike.%${cleanDoc}%`)
-      .eq('status', 'active')
-      .is('archived_at', null)
-      .single()
+    const athlete = await findAthleteByDocument(supabase, venue.club_id, documentNumber)
 
     if (!athlete) {
       return NextResponse.json({ error: 'No encontramos a nadie con ese documento. Revísalo o avisa a tu entrenador.' }, { status: 404 })
+    }
+
+    if (athlete.status !== 'active') {
+      return NextResponse.json({ error: 'Tu inscripción no está activa. Habla con la administración de tu club.' }, { status: 403 })
     }
 
     if (athlete.health_status === 'injured') {

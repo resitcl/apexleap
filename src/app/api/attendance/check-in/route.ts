@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { findAthleteByDocument } from '@/lib/attendance/find-athlete'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 /**
@@ -55,16 +56,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Esta clase ya no está disponible. Avisa a tu entrenador.' }, { status: 404 })
     }
 
-    const cleanDoc = documentNumber.trim().replace(/[.-]/g, '').toLowerCase()
-
-    const { data: athlete } = await supabase
-      .from('athletes')
-      .select('id, name, club_id, status, health_status, archived_at')
-      .eq('club_id', tokenRecord.club_id)
-      .ilike('document_number', cleanDoc)
-      .is('archived_at', null)
-      .single()
-
+    const athlete = await findAthleteByDocument(supabase, tokenRecord.club_id, documentNumber)
     if (!athlete) {
       return NextResponse.json({ error: 'No encontramos a nadie con ese documento. Revísalo o avisa a tu entrenador.' }, { status: 404 })
     }
