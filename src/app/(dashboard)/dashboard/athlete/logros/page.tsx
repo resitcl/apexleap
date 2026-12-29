@@ -2,39 +2,35 @@ export const dynamic = 'force-dynamic'
 
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { Trophy, Medal, Calendar, ArrowLeft } from 'lucide-react'
-import { checkUserHasClub } from '@/lib/actions/onboarding'
-import { getMySubscriptionStatus } from '@/lib/actions/athlete-enrollment'
-import { createAdminClient } from '@/lib/supabase/admin'
-import { getClubId } from '@/lib/actions/club-context'
-import { getClubSettings } from '@/lib/actions/settings'
-import { isMartialArtsAcademySport, parseTournamentHistory } from '@/lib/sport-fields'
-import {
-  aggregateTournamentStats,
-  formatTournamentPlacingLine,
-} from '@/lib/martial-arts-tournament-results'
-import { Button } from '@/components/ui/button'
+import { Pencil } from 'lucide-react'
 import { BjjFederationLogo } from '@/components/athlete/BjjFederationLogo'
-import { AthleteSectionHeader } from '@/components/athlete/AthleteSectionHeader'
+import { NoProfile } from '@/components/athlete/NoProfile'
+import { PageHeader } from '@/components/shell/PageHeader'
+import { Button } from '@/components/ui/button'
+import { EmptyState, Page, Panel, StatStrip } from '@/components/ui/page-kit'
+import { getMySubscriptionStatus } from '@/lib/actions/athlete-enrollment'
+import { getClubId } from '@/lib/actions/club-context'
+import { checkUserHasClub } from '@/lib/actions/onboarding'
+import { getClubSettings } from '@/lib/actions/settings'
+import { formatDay } from '@/lib/format'
+import { aggregateTournamentStats, formatTournamentPlacingLine } from '@/lib/martial-arts-tournament-results'
+import { getMartialArtsFederationOptions, isMartialArtsAcademySport, parseTournamentHistory } from '@/lib/sport-fields'
+import { createAdminClient } from '@/lib/supabase/admin'
+
+/** Los torneos se editan dentro de la ficha. */
+const EDIT_HREF = '/dashboard/athlete/profile#torneos'
 
 export default async function AthleteLogrosPage() {
   const hasClub = await checkUserHasClub().catch(() => false)
   if (!hasClub) redirect('/onboarding')
 
-  const subStatus = await getMySubscriptionStatus().catch(() => null)
-  if (!subStatus?.hasAthleteProfile || !subStatus.athlete) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <p className="text-muted-foreground">Tu perfil de atleta aún no ha sido vinculado.</p>
-      </div>
-    )
-  }
+  const subStatus = await getMySubscriptionStatus()
+  if (!subStatus.hasAthleteProfile || !subStatus.athlete) return <NoProfile />
 
   const clubId = await getClubId()
-  const supabase = createAdminClient()
 
   const [athleteRes, settings] = await Promise.all([
-    supabase
+    createAdminClient()
       .from('athletes')
       .select('id, name, technical_meta')
       .eq('club_id', clubId)
@@ -46,153 +42,68 @@ export default async function AthleteLogrosPage() {
   if (!athleteRes.data) redirect('/dashboard/athlete')
 
   const sportType = (settings as { sport_type?: string | null } | null)?.sport_type ?? null
-  if (!isMartialArtsAcademySport(sportType)) {
+  if (!sportType || !isMartialArtsAcademySport(sportType)) {
     redirect('/dashboard/athlete')
   }
 
   const meta = (athleteRes.data as { technical_meta?: Record<string, unknown> | null }).technical_meta ?? {}
   const entries = parseTournamentHistory(meta)
   const stats = aggregateTournamentStats(entries)
+  const sorted = [...entries].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
 
-  const sorted = [...entries].sort((a, b) => {
-    const da = a.date ? new Date(a.date + 'T12:00:00').getTime() : 0
-    const db = b.date ? new Date(b.date + 'T12:00:00').getTime() : 0
-    return db - da
-  })
+  const federations = getMartialArtsFederationOptions(sportType)
+  const federationName = (value: string) => federations.find((f) => f.value === value)?.label ?? value
+
+  if (entries.length === 0) {
+    return (
+      <Page>
+        <PageHeader />
+        <EmptyState
+          title="Todavía no hay torneos"
+          description="Agrega los tuyos en tus datos, con sus resultados, o pide a tu club que los cargue."
+          action={<Button asChild><Link href={EDIT_HREF}>Agregar un torneo</Link></Button>}
+        />
+      </Page>
+    )
+  }
 
   return (
-    <div className="space-y-8 pb-12 pt-1 max-w-3xl">
-      <Link
-        href="/dashboard/athlete"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="w-3.5 h-3.5" />
-        Volver al portal
-      </Link>
+    <Page>
+      <PageHeader actions={<Button asChild variant="outline"><Link href={EDIT_HREF}><Pencil />Editar torneos</Link></Button>} />
 
-      <AthleteSectionHeader
-        icon={Trophy}
-        title="Torneos y logros"
-        description={
-          <>
-            Resumen competitivo para academias de artes marciales. Actualiza tus resultados en{' '}
-            <Link href="/dashboard/athlete/profile" className="text-primary font-semibold underline-offset-4 hover:underline">
-              Mi perfil
-            </Link>
-            .
-          </>
-        }
+      <StatStrip
+        stats={[
+          { label: 'Torneos', value: stats.tournaments },
+          { label: 'Oro', value: stats.gold },
+          { label: 'Plata', value: stats.silver },
+          { label: 'Bronce', value: stats.bronze },
+        ]}
       />
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-border bg-card p-4">
-          <p className="text-xs font-semibold text-muted-foreground mb-2">Torneos</p>
-          <p className="text-2xl font-semibold tabular-nums">{stats.tournaments}</p>
-        </div>
-        <div className="rounded-xl border border-border bg-card p-4">
-          <p className="text-xs font-semibold text-muted-foreground mb-2">Podios / resultados</p>
-          <p className="text-2xl font-semibold tabular-nums">{stats.results}</p>
-        </div>
-        <div className="rounded-xl border border-warning/30 bg-warning-soft p-4">
-          <p className="text-xs font-semibold text-warning mb-2 flex items-center gap-1">
-            <Medal className="w-3 h-3" /> Oro
-          </p>
-          <p className="text-2xl font-semibold tabular-nums text-warning">{stats.gold}</p>
-        </div>
-        <div className="rounded-xl border border-border bg-card p-4 col-span-2 sm:col-span-1">
-          <p className="text-xs font-semibold text-muted-foreground mb-2">Plata / Bronce</p>
-          <p className="text-2xl font-semibold tabular-nums">
-            <span className="text-muted-foreground">{stats.silver}</span>
-            <span className="text-muted-foreground mx-1">/</span>
-            <span className="text-warning">{stats.bronze}</span>
-          </p>
-        </div>
-      </div>
-
-      {entries.length === 0 && (
-        <div className="rounded-xl border border-dashed border-border bg-muted/50 p-8 text-center">
-          <Trophy className="w-10 h-10 mx-auto text-muted-foreground mb-3" />
-          <p className="font-semibold text-foreground">Aún no hay torneos registrados</p>
-          <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">
-            Pide a tu academia que cargue tus resultados o añádelos desde tu ficha en Mi perfil.
-          </p>
-          <Button asChild className="mt-5">
-            <Link href="/dashboard/athlete/profile">Ir a Mi perfil</Link>
-          </Button>
-        </div>
-      )}
-
-      <div className="space-y-4">
-        <h2 className="text-base font-semibold flex items-center gap-2">
-          <Calendar className="w-5 h-5 text-primary" />
-          Historial
-        </h2>
-
-        {sorted.length === 0 && (
-          <p className="text-sm text-muted-foreground">Sin eventos en el historial.</p>
-        )}
-
-        {sorted.map((e) => {
-          const dateLabel = e.date
-            ? new Date(e.date + 'T12:00:00').toLocaleDateString('es-CL', {
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric',
-              })
-            : null
-          const lines = (e.results ?? []).map((p) => formatTournamentPlacingLine(sportType ?? 'Jiu-Jitsu', p))
-          const legacy = e.achievements?.trim()
-
-          return (
-            <div
-              key={e.id}
-              className="rounded-xl border border-border bg-card p-5"
-            >
-              <div className="flex gap-4 items-start mb-3">
-                <BjjFederationLogo federation={e.federation} />
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-foreground text-base leading-tight">{e.event_name || 'Evento sin nombre'}</p>
-                  <p className="text-xs text-muted-foreground mt-1.5">
-                    {e.federation ? (
-                      <>
-                        <span className="font-semibold text-foreground">{e.federation}</span>
-                        {dateLabel ? <span> · {dateLabel}</span> : null}
-                      </>
-                    ) : (
-                      dateLabel ?? 'Sin federación indicada'
-                    )}
-                  </p>
-                </div>
-              </div>
-
-              {lines.length > 0 && (
-                <ul className="space-y-2 mt-3">
-                  {lines.map((line, i) => (
-                    <li key={i} className="text-sm leading-relaxed pl-3 border-l-2 border-primary/30 text-foreground">
-                      {line}
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              {legacy && (
-                <p className="text-sm text-muted-foreground mt-3 pt-3 border-t border-border">
-                  <span className="text-xs font-semibold text-warning">Nota anterior: </span>
-                  {legacy}
+      <Panel flush title="Historial">
+        <ul>
+          {sorted.map((e) => (
+            <li key={e.id} className="flex items-start gap-4 border-t border-row px-4 py-3.5 md:px-5">
+              <div className="min-w-0 flex-1 break-words">
+                <h3 className="font-medium">{e.event_name || 'Torneo sin nombre'}</h3>
+                <p className="text-muted-foreground">
+                  {[e.federation && federationName(e.federation), e.date && formatDay(e.date, { day: 'numeric', month: 'long', year: 'numeric' })]
+                    .filter(Boolean)
+                    .join(', ')}
                 </p>
-              )}
-
-              {lines.length === 0 && !legacy && (
-                <p className="text-xs text-muted-foreground">Sin resultados detallados para este evento.</p>
-              )}
-
-              {e.notes?.trim() && (
-                <p className="text-xs text-muted-foreground mt-2 italic">{e.notes}</p>
-              )}
-            </div>
-          )
-        })}
-      </div>
-    </div>
+                {!!e.results?.length && (
+                  <ul className="mt-2 space-y-1">
+                    {e.results.map((placing) => <li key={placing.id}>{formatTournamentPlacingLine(sportType, placing)}</li>)}
+                  </ul>
+                )}
+                {e.achievements?.trim() && <p className="mt-2 whitespace-pre-line">{e.achievements.trim()}</p>}
+                {e.notes?.trim() && <p className="mt-2 whitespace-pre-line text-muted-foreground">{e.notes.trim()}</p>}
+              </div>
+              <BjjFederationLogo federation={e.federation} />
+            </li>
+          ))}
+        </ul>
+      </Panel>
+    </Page>
   )
 }

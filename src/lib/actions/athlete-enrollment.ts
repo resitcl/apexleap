@@ -1951,7 +1951,7 @@ export async function createFlowCheckoutForSelfPayment(params?: { expectedPaymen
 
   const flowConfig = resolveFlowConfigFromSettings(settings)
   if (!flowConfig) {
-    throw new Error('Flow no está configurado con credenciales API. Configura API Key + Secret Key.')
+    throw new Error('El pago con Flow no está disponible por ahora. Elige otro medio o avisa a tu club.')
   }
 
   const { data: subscription } = await supabase
@@ -2077,7 +2077,7 @@ export async function createMercadoPagoCheckoutForSelfPayment(params?: { expecte
 
   const mpConfig = resolveMercadoPagoConfigFromSettings(settings)
   if (!mpConfig) {
-    throw new Error('MercadoPago no está configurado con Access Token. Configúralo en Configuración → Pagos.')
+    throw new Error('El pago con Mercado Pago no está disponible por ahora. Elige otro medio o avisa a tu club.')
   }
 
   const { data: subscription } = await supabase

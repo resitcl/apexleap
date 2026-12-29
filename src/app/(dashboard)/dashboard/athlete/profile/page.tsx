@@ -8,21 +8,16 @@ import { getClubId } from "@/lib/actions/club-context"
 import { getClubSettings } from "@/lib/actions/settings"
 import { getSportConfig } from "@/lib/sport-fields"
 import { AthleteProfileForm } from "@/components/athlete/AthleteProfileForm"
-import { Badge } from "@/components/ui/badge"
-import { UserCog } from "lucide-react"
+import { NoProfile } from "@/components/athlete/NoProfile"
+import { PageHeader } from "@/components/shell/PageHeader"
+import { Page } from "@/components/ui/page-kit"
 
 export default async function AthleteProfilePage() {
   const hasClub = await checkUserHasClub().catch(() => false)
   if (!hasClub) redirect("/onboarding")
 
-  const subStatus = await getMySubscriptionStatus().catch(() => null)
-  if (!subStatus?.hasAthleteProfile || !subStatus.athlete) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <p className="text-muted-foreground">Tu perfil de atleta aún no ha sido vinculado.</p>
-      </div>
-    )
-  }
+  const subStatus = await getMySubscriptionStatus()
+  if (!subStatus.hasAthleteProfile || !subStatus.athlete) return <NoProfile />
 
   const clubId = await getClubId()
   const supabase = createAdminClient()
@@ -50,12 +45,11 @@ export default async function AthleteProfilePage() {
   }
 
   const sportType = (settings as { sport_type?: string | null } | null)?.sport_type ?? null
-  const sportConfig = getSportConfig(sportType)
 
   return (
-    <div className="space-y-8 pb-12 pt-1">
-
-      <AthleteProfileForm athlete={athlete} sportConfig={sportConfig} sportType={sportType} />
-    </div>
+    <Page>
+      <PageHeader />
+      <AthleteProfileForm athlete={athlete} sportConfig={getSportConfig(sportType)} sportType={sportType} />
+    </Page>
   )
 }

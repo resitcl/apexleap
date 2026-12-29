@@ -1,32 +1,13 @@
-import { Landmark } from 'lucide-react'
 import { resolveBjjFederationLogoSrc } from '@/lib/bjj-federation-logos'
+import { cn } from '@/lib/utils'
 
-interface Props {
-  federation: string
-  className?: string
-}
-
-/**
- * Badge visual para federación/circuito BJJ en cards de torneos.
- */
-export function BjjFederationLogo({ federation, className }: Props) {
+/** Logo de la federación, si es de las conocidas. Es un adorno: el nombre va siempre escrito al lado. */
+export function BjjFederationLogo({ federation, className }: { federation: string; className?: string }) {
   const src = resolveBjjFederationLogoSrc(federation)
-
-  if (!src) {
-    return (
-      <div
-        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/50 text-muted-foreground ${className ?? ''}`}
-        title={federation || 'Federación'}
-      >
-        <Landmark className="h-5 w-5" aria-hidden />
-      </div>
-    )
-  }
+  if (!src) return null
 
   return (
-    <div className={`relative h-12 w-[7.5rem] shrink-0 overflow-hidden rounded-lg border border-border bg-muted ${className ?? ''}`}>
-      <img src={src} alt="" className="h-full w-full object-cover object-center" />
-      <span className="sr-only">{federation}</span>
-    </div>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt="" className={cn('h-10 w-25 shrink-0 rounded-lg border object-cover', className)} />
   )
 }

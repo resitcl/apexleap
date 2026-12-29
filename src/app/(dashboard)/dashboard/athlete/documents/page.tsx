@@ -1,114 +1,77 @@
 export const dynamic = "force-dynamic"
 
+import type { ComponentProps } from "react"
 import { redirect } from "next/navigation"
-import { checkUserHasClub } from "@/lib/actions/onboarding"
-import { getMySubscriptionStatus } from "@/lib/actions/athlete-enrollment"
-import { Card, CardContent } from "@/components/ui/card"
+import { NoProfile } from "@/components/athlete/NoProfile"
+import { PageHeader } from "@/components/shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
-import { FileText, CheckCircle, AlertTriangle, Clock, DownloadCloud } from "lucide-react"
-import { AthleteSectionHeader } from "@/components/athlete/AthleteSectionHeader"
-import { createAdminClient } from "@/lib/supabase/admin"
+import { EmptyState, Page, RowList, rowClass } from "@/components/ui/page-kit"
+import { getMySubscriptionStatus } from "@/lib/actions/athlete-enrollment"
 import { getClubId } from "@/lib/actions/club-context"
+import { checkUserHasClub } from "@/lib/actions/onboarding"
+import { formatInClubZone, todayYmd } from "@/lib/billing-utils"
+import { getClubTimeZone } from "@/lib/club-timezone"
+import { formatDay } from "@/lib/format"
+import { createAdminClient } from "@/lib/supabase/admin"
 
-const STATUS_CONFIG: Record<string, { label: string; bg: string; text: string; icon: typeof CheckCircle }> = {
-  approved: { label: "Aprobado",  bg: "bg-success-soft border-success/30",  text: "text-success",  icon: CheckCircle },
-  pending:  { label: "Pendiente", bg: "bg-warning-soft border-warning/30",   text: "text-warning",    icon: Clock },
-  expired:  { label: "Vencido",   bg: "bg-danger-soft border-danger/30", text: "text-destructive",  icon: AlertTriangle },
-  rejected: { label: "Rechazado", bg: "bg-danger-soft border-danger/30", text: "text-destructive",  icon: AlertTriangle },
+const STATUS: Record<string, { label: string; variant: ComponentProps<typeof Badge>["variant"] }> = {
+  approved: { label: "Aprobado", variant: "success" },
+  pending: { label: "En revisión", variant: "warning" },
+  expired: { label: "Vencido", variant: "destructive" },
+  rejected: { label: "Rechazado", variant: "destructive" },
 }
+
+const LONG_DATE = { day: "numeric", month: "long", year: "numeric" } as const
 
 export default async function AthleteDocumentsPage() {
   const hasClub = await checkUserHasClub().catch(() => false)
   if (!hasClub) redirect("/onboarding")
 
-  const subStatus = await getMySubscriptionStatus().catch(() => null)
-  if (!subStatus?.hasAthleteProfile) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <p className="text-muted-foreground font-medium">Tu perfil de atleta aún no ha sido vinculado.</p>
-      </div>
-    )
-  }
+  const subStatus = await getMySubscriptionStatus()
+  if (!subStatus.hasAthleteProfile) return <NoProfile />
 
-  const clubId = await getClubId()
-  const supabase = createAdminClient()
-  const { data: documents } = await supabase
-    .from('documents')
-    .select('id, name, status, expiry_date, created_at')
-    .eq('club_id', clubId)
-    .eq('athlete_id', subStatus.athlete!.id)
-    .order('created_at', { ascending: false })
+  const [clubId, timeZone] = await Promise.all([getClubId(), getClubTimeZone()])
+  const { data: documents, error } = await createAdminClient()
+    .from("documents")
+    .select("id, name, status, expiry_date, created_at")
+    .eq("club_id", clubId)
+    .eq("athlete_id", subStatus.athlete!.id)
+    .order("created_at", { ascending: false })
     .limit(50)
+  if (error) throw new Error(error.message)
 
-  const docsList = documents ?? []
+  const today = todayYmd(timeZone)
 
   return (
-    <div className="space-y-8 pb-12 pt-1">
-      <AthleteSectionHeader
-        icon={FileText}
-        title="Mis documentos"
-        description="Archivos, fichas médicas y contratos asociados a tu cuenta deportiva en el club."
-      />
-
-      {docsList.length === 0 ? (
-        <Card className="border-dashed border-border bg-muted/50">
-          <CardContent className="flex flex-col items-center justify-center py-20 text-center gap-4">
-            <div className="w-16 h-16 rounded-xl bg-muted flex flex-col items-center justify-center border border-border">
-              <FileText className="w-8 h-8 text-muted-foreground" />
-            </div>
-            <div>
-              <h3 className="text-base font-semibold text-foreground mb-1">Sin documentos</h3>
-              <p className="text-muted-foreground text-sm font-medium">No tienes documentos registrados en la plataforma aún.</p>
-            </div>
-          </CardContent>
-        </Card>
+    <Page>
+      <PageHeader />
+      {documents.length === 0 ? (
+        <EmptyState
+          title="No tienes documentos"
+          description="Cuando tu club cargue tu ficha médica, un contrato u otro documento tuyo, verás aquí en qué está y cuándo vence."
+        />
       ) : (
-        <div className="grid gap-4">
-          {docsList.map((doc) => {
-            const cfg = STATUS_CONFIG[doc.status] ?? STATUS_CONFIG.pending
-            const IconComponent = cfg.icon
-            
+        <RowList>
+          {documents.map((doc) => {
+            // El estado no cambia solo al pasar la fecha: un documento aprobado también vence.
+            const overdue = !!doc.expiry_date && doc.expiry_date < today
+            const status = (overdue ? STATUS.expired : STATUS[doc.status]) ?? STATUS.pending
             return (
-              <Card key={doc.id} className="border-border bg-card hover:bg-accent transition-colors group">
-                <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6">
-                  <div className="flex items-center gap-5">
-                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center shrink-0 border ${cfg.bg}`}>
-                      <IconComponent className={`w-6 h-6 ${cfg.text}`} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-base sm:text-base truncate text-foreground group-hover:text-primary transition-colors">
-                        {doc.name}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs font-semibold text-muted-foreground">
-                        {doc.expiry_date ? (
-                          <span className="flex items-center gap-1.5">
-                            <Clock className="w-3.5 h-3.5" />
-                            Vence: <strong className="text-foreground">{new Date(doc.expiry_date).toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' })}</strong>
-                          </span>
-                        ) : (
-                          <span className="flex items-center gap-1.5">
-                            <CheckCircle className="w-3.5 h-3.5" />
-                            Subido: <strong className="text-foreground">{new Date(doc.created_at).toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' })}</strong>
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center justify-between sm:justify-end gap-4 w-full sm:w-auto pt-4 sm:pt-0 border-t sm:border-0 border-border">
-                    <Badge className={`text-xs font-semibold px-3 py-1 ${doc.status === 'approved' ? 'bg-success text-success' : doc.status === 'pending' ? 'bg-warning text-warning' : 'bg-destructive text-destructive-foreground'}`}>
-                      {cfg.label}
-                    </Badge>
-                    <button className="flex items-center justify-center w-8 h-8 rounded-full bg-muted text-muted-foreground hover:bg-primary hover:text-primary-foreground transition-colors">
-                      <DownloadCloud className="w-4 h-4" />
-                    </button>
-                  </div>
-                </CardContent>
-              </Card>
+              <li key={doc.id} className={rowClass}>
+                <div className="min-w-0 flex-1 basis-48">
+                  <p className="font-medium break-words">{doc.name}</p>
+                  <p className="text-muted-foreground">
+                    {doc.expiry_date
+                      ? `${overdue ? "Venció" : "Vence"} el ${formatDay(doc.expiry_date, LONG_DATE)}`
+                      : `Subido el ${formatInClubZone(doc.created_at, LONG_DATE, timeZone)}`}
+                  </p>
+                </div>
+                <Badge variant={status.variant}>{status.label}</Badge>
+              </li>
             )
           })}
-        </div>
+        </RowList>
       )}
-    </div>
+    </Page>
   )
 }

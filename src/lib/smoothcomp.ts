@@ -118,7 +118,7 @@ function extractEventsBlob(html: string): RawEvent[] {
 function titleCase(s: string): string {
   return s
     .toLowerCase()
-    .replace(/\b\p{L}/gu, (ch) => ch.toUpperCase())
+    .replace(/(?<!\p{L})\p{L}/gu, (ch) => ch.toUpperCase())
     .trim()
 }
 

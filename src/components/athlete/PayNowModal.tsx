@@ -1,20 +1,19 @@
 'use client'
 
-import { useState, useRef, useTransition, useEffect } from 'react'
+import { useState, useRef, useTransition, useEffect, type ChangeEvent, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { 
-  X, CreditCard, Upload, ImageIcon, CheckCircle2, Copy, Check,
-  Clock, Loader2, ChevronRight,
-  Banknote, Building2, Smartphone, Wallet, Landmark, MessageCircle,
-} from 'lucide-react'
-import { createFlowCheckoutForSelfPayment, createMercadoPagoCheckoutForSelfPayment, submitSelfPayment, uploadTransferReceipt } from '@/lib/actions/athlete-enrollment'
+import { Loader2, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { buildWhatsAppTransferLink } from '@/lib/whatsapp-transfer'
-import { isOfflinePaymentMethod } from '@/lib/payment-methods'
+import { PAYMENT_METHODS, PaymentMethodPicker, TransferPanel, type BankInfo, type TransferDelivery } from '@/components/athlete/PaymentParts'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Callout } from '@/components/ui/page-kit'
+import { createFlowCheckoutForSelfPayment, createMercadoPagoCheckoutForSelfPayment, submitSelfPayment, uploadTransferReceipt } from '@/lib/actions/athlete-enrollment'
 import { TRANSFER_RECEIPT_MAX_BYTES } from '@/lib/constants'
-import { MercadoPagoLogo } from '@/components/brand/MercadoPagoLogo'
-
-type BrandLogo = React.ComponentType<{ className?: string }>
+import { errorText } from '@/lib/error-text'
+import { formatMoney, formatPlanPrice } from '@/lib/format'
+import { isOfflinePaymentMethod } from '@/lib/payment-methods'
+import { buildWhatsAppTransferLink } from '@/lib/whatsapp-transfer'
 
 export type DueCharge = {
   /** Se envía al servidor para que no cobre otra cuota distinta de la que se mostró. */
@@ -31,15 +30,7 @@ interface PayNowModalProps {
   planCycle: string
   /** Cuota que se va a cobrar; null si no hay deuda (pago adelantado al precio del plan). */
   dueCharge?: DueCharge | null
-  bankInfo?: {
-    bank_name?: string
-    account_type?: string
-    account_number?: string
-    account_holder?: string
-    rut?: string
-    email?: string
-    whatsapp_phone?: string
-  } | null
+  bankInfo?: BankInfo
   /** null/undefined = club sin `payment_settings` guardado (mostrar todos). [] = ninguno. */
   enabledMethods?: string[] | null
   cashInstructions?: string
@@ -48,64 +39,7 @@ interface PayNowModalProps {
   onClose: () => void
 }
 
-const BILLING_LABEL: Record<string, string> = {
-  monthly: 'mes', quarterly: 'trimestre', semiannual: 'semestre', annual: 'año', single: 'pago único',
-}
-
-const PAYMENT_METHODS: {
-  id: string
-  label: string
-  icon: BrandLogo
-  description: string
-  logo?: BrandLogo
-}[] = [
-  { id: 'transfer',     label: 'Transferencia Bancaria', icon: Building2,   description: 'Transfiere y adjunta tu comprobante' },
-  { id: 'cash',         label: 'Efectivo',               icon: Banknote,    description: 'Pago presencial en el club' },
-  { id: 'webpay',       label: 'Webpay',                 icon: CreditCard,  description: 'Transbank — tarjeta de crédito/débito' },
-  { id: 'mercadopago',  label: 'MercadoPago',            icon: Wallet,      description: 'Tarjeta o saldo MercadoPago', logo: MercadoPagoLogo },
-  { id: 'flow',         label: 'Flow',                   icon: Smartphone,  description: 'Pago online con Flow.cl' },
-  { id: 'khipu',        label: 'Khipu',                  icon: Landmark,      description: 'Transferencia bancaria instantánea' },
-]
-
-/** Fila de los datos bancarios con botón para copiar el valor. */
-function BankDetailRow({ label, value, copyValue = value }: { label: string; value: string; copyValue?: string }) {
-  const [copied, setCopied] = useState(false)
-
-  async function handleCopy() {
-    if (!(await copyText(copyValue))) return
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
-
-  return (
-    <div className="flex items-center justify-between gap-3 text-sm">
-      <span className="text-muted-foreground shrink-0">{label}</span>
-      <span className="flex min-w-0 items-center gap-1">
-        <span className="min-w-0 break-words text-right font-semibold text-foreground">{value}</span>
-        <button
-          type="button"
-          onClick={handleCopy}
-          aria-label={copied ? `${label} copiado` : `Copiar ${label}`}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
-        </button>
-      </span>
-    </div>
-  )
-}
-
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text)
-    return true
-  } catch {
-    toast.error('No se pudo copiar. Mantén presionado el texto para copiarlo.')
-    return false
-  }
-}
-
-type Step = 'method' | 'transfer_details' | 'done' | 'waiting'
+type Step = 'method' | 'done' | 'waiting'
 
 export function PayNowModal({ planName, planPrice, planCycle, dueCharge: currentCharge, bankInfo, enabledMethods, cashInstructions, flowCheckoutUrl, mercadopagoCheckoutUrl, onClose }: PayNowModalProps) {
   // Al enviar, la página se refresca y `currentCharge` pasa a ser la cuota siguiente: la confirmación
@@ -120,12 +54,12 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
   const [, startTransition] = useTransition()
   const [step, setStep] = useState<Step>('method')
   const [selectedMethod, setSelectedMethod] = useState<string | null>(null)
+  const isTransfer = selectedMethod === 'transfer'
   const [loading, setLoading] = useState(false)
   const [redirecting, setRedirecting] = useState(false)
-  const [transferDelivery, setTransferDelivery] = useState<'upload' | 'whatsapp'>('upload')
+  const [transferDelivery, setTransferDelivery] = useState<TransferDelivery>('upload')
   const [receiptFile, setReceiptFile] = useState<File | null>(null)
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null)
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const mountedRef = useRef(false)
   // ref además del state: el finally corre en un closure async y leería un state stale.
   const redirectingRef = useRef(false)
@@ -165,7 +99,7 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
     }
   }, [selectedMethod])
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
     if (!file.type.startsWith('image/')) { toast.error('Solo se permiten imágenes'); return }
@@ -181,7 +115,6 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
 
   async function handleConfirm() {
     if (!selectedMethod) return
-    const isTransfer = selectedMethod === 'transfer'
     const viaWhatsapp = isTransfer && transferDelivery === 'whatsapp'
     if (isTransfer && !viaWhatsapp && !receiptFile) {
       toast.error('Adjunta el comprobante o usa WhatsApp')
@@ -205,7 +138,7 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
           const flow = await createFlowCheckoutForSelfPayment({ expectedPaymentId })
           if (flow.error) return showRejected(flow.error)
           if (!flow?.checkoutUrl) {
-            throw new Error('No se pudo generar el checkout de Flow.')
+            throw new Error('No pudimos abrir Flow. Vuelve a intentarlo.')
           }
           startGatewayRedirect(flow.checkoutUrl)
           return
@@ -223,7 +156,7 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
         try {
           const mp = await createMercadoPagoCheckoutForSelfPayment({ expectedPaymentId })
           if (mp.error) return showRejected(mp.error)
-          if (!mp?.initPoint) throw new Error('No se pudo generar el checkout de MercadoPago.')
+          if (!mp?.initPoint) throw new Error('No pudimos abrir Mercado Pago. Vuelve a intentarlo.')
           startGatewayRedirect(mp.initPoint)
           return
         } catch (mpErr) {
@@ -260,7 +193,7 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
       }
     } catch (err) {
       setSentCharge(null)
-      toast.error(err instanceof Error ? err.message : 'Error al procesar el pago')
+      toast.error(errorText(err, 'No pudimos procesar el pago. Vuelve a intentarlo.'))
     } finally {
       // No reactivar la UI si ya iniciamos la navegación a la pasarela.
       if (mountedRef.current && !redirectingRef.current) setLoading(false)
@@ -272,38 +205,17 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
     onClose()
   }
 
-  // ── Backdrop click
-  function onBackdropClick(e: React.MouseEvent<HTMLDivElement>) {
-    if (e.target === e.currentTarget) onClose()
-  }
-
   // El servidor cobra la cuota pendiente más antigua por su propio monto (puede tener descuento), no
   // el precio del plan. Aquí se muestra ese mismo monto para que el alumno no transfiera otro.
   const amount = dueCharge?.amount ?? planPrice
-  const amountLabel = `$${amount.toLocaleString('es-CL')}`
+  const amountLabel = formatMoney(amount)
   const chargeLabel = dueCharge
     ? `${dueCharge.concept} · ${amountLabel}`
-    : `${planName} · ${amountLabel} / ${BILLING_LABEL[planCycle] ?? planCycle}`
-
-  const bankRows = [
-    { label: 'Banco', value: bankInfo?.bank_name },
-    { label: 'Tipo', value: bankInfo?.account_type },
-    { label: 'N° Cuenta', value: bankInfo?.account_number },
-    { label: 'Titular', value: bankInfo?.account_holder },
-    { label: 'RUT', value: bankInfo?.rut },
-    { label: 'Email', value: bankInfo?.email },
-  ].flatMap(({ label, value }) => (value?.trim() ? [{ label, value: value.trim() }] : []))
-
-  async function handleCopyAll() {
-    const text = [...bankRows, { label: 'Monto', value: amountLabel }]
-      .map(({ label, value }) => `${label}: ${value}`)
-      .join('\n')
-    if (await copyText(text)) toast.success('Datos copiados')
-  }
+    : `${planName} · ${formatPlanPrice(planPrice, planCycle)}`
 
   const waPhone = bankInfo?.whatsapp_phone?.trim()
   const waLink =
-    selectedMethod === 'transfer' && waPhone
+    isTransfer && waPhone
       ? buildWhatsAppTransferLink(
           waPhone,
           `Hola, envío comprobante de transferencia.\n\nPlan: ${planName}${dueCharge ? `\nCuota: ${dueCharge.concept}` : ''}\nMonto: ${amountLabel}`
@@ -311,307 +223,123 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
       : null
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      onClick={onBackdropClick}
-    >
-      {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
-
-      {/* Modal */}
-      <div className="relative z-10 w-full max-w-lg bg-popover text-popover-foreground border border-border rounded-xl overflow-hidden max-h-[90vh] overflow-y-auto">
-
-        {/* Header */}
-        <div className="flex items-start justify-between p-6 border-b border-border">
-          <div>
-            <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-              <CreditCard className="w-5 h-5 text-primary" />
-              Pagar Cuota
-            </h2>
-            <p className="text-xs text-muted-foreground mt-1 font-medium">
-              {chargeLabel}
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            disabled={loading}
-            aria-label="Cerrar"
-            className="w-9 h-9 shrink-0 rounded-lg bg-muted hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+    // Mientras se procesa no se cierra: con tocar fuera se perdía de vista si el pago había salido.
+    <Dialog open onOpenChange={(open) => { if (!open && !loading) onClose() }}>
+      <DialogContent showCloseButton={false} className="max-h-[90dvh] gap-5 overflow-y-auto">
+        <div className="flex items-start gap-3">
+          <DialogHeader className="min-w-0 flex-1 pr-0">
+            <DialogTitle>Pagar cuota</DialogTitle>
+            <DialogDescription>{chargeLabel}</DialogDescription>
+          </DialogHeader>
+          <DialogClose asChild>
+            <Button type="button" variant="ghost" size="icon" disabled={loading} aria-label="Cerrar" className="-mt-2 -mr-2 text-muted-foreground">
+              <X />
+            </Button>
+          </DialogClose>
         </div>
 
-        <div className="p-6 space-y-5">
-
-          {/* ── STEP: method selection */}
-          {step === 'method' && (
-            <>
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-muted-foreground mb-3">
-                  Selecciona tu método de pago
+        {step === 'method' && (
+          <>
+            <PaymentMethodPicker
+              legend="Selecciona tu método de pago"
+              methods={visibleMethods}
+              value={selectedMethod}
+              onChange={setSelectedMethod}
+            >
+              {inReview && (
+                <p className="rounded-xl bg-muted px-4 py-3">
+                  Ya avisaste este pago y el club lo está revisando. Puedes reenviar el aviso. Para pagarlo en línea, pide al club que anule el aviso anterior.
                 </p>
-                {inReview && (
-                  <p className="rounded-lg border border-border bg-muted/50 p-4 text-sm text-foreground">
-                    Ya avisaste este pago y el club lo está revisando. Puedes reenviar el aviso. Para pagarlo en línea, pide al club que anule el aviso anterior.
-                  </p>
-                )}
-                {visibleMethods.length === 0 && !inReview && (
-                  <div className="rounded-lg border border-warning/30 bg-warning-soft p-4 text-sm text-warning font-medium">
-                    El club aún no ha configurado métodos de pago. Contacta al administrador.
-                  </div>
-                )}
-                {visibleMethods.map((pm) => {
-                  const Icon = pm.icon
-                  const Logo = pm.logo
-                  const isSelected = selectedMethod === pm.id
-                  return (
-                    <button
-                      key={pm.id}
-                      type="button"
-                      onClick={() => setSelectedMethod(pm.id)}
-                      className={`w-full flex items-center gap-4 p-4 rounded-lg border transition-colors text-left ${
-                        isSelected
-                          ? 'border-primary bg-primary-soft'
-                          : 'border-border bg-muted/50 hover:bg-muted'
-                      }`}
-                    >
-                      <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
-                        Logo ? 'bg-white' : isSelected ? 'bg-primary-soft' : 'bg-muted'
-                      }`}>
-                        {Logo ? (
-                          <Logo className="w-8 h-8" />
-                        ) : (
-                          <Icon className={`w-5 h-5 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className={`text-sm font-semibold ${isSelected ? 'text-foreground' : 'text-foreground'}`}>
-                          {pm.label}
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-0.5">{pm.description}</p>
-                      </div>
-                      {isSelected && <CheckCircle2 className="w-5 h-5 text-primary shrink-0" />}
-                    </button>
-                  )
-                })}
-              </div>
-
-              {/* Transfer: bank details + receipt */}
-              {selectedMethod === 'transfer' && (
-                <div className="rounded-lg border border-warning/30 bg-warning-soft p-5 space-y-4">
-                  <p className="text-xs font-semibold text-warning">
-                    Datos para transferencia
-                  </p>
-                  {bankRows.length > 0 ? (
-                    <div>
-                      {bankRows.map((row) => (
-                        <BankDetailRow key={row.label} {...row} />
-                      ))}
-                      <BankDetailRow label="Monto" value={amountLabel} copyValue={String(amount)} />
-                      <button
-                        type="button"
-                        onClick={handleCopyAll}
-                        className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-background text-sm font-semibold text-foreground transition-colors hover:bg-muted"
-                      >
-                        <Copy className="h-4 w-4" />
-                        Copiar todos los datos
-                      </button>
-                    </div>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">Los datos bancarios no están configurados. Contacta al administrador.</p>
-                  )}
-
-                  {waLink && (
-                    <div className="flex rounded-lg border border-border bg-muted/50 p-1 gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setTransferDelivery('upload')}
-                        className={`flex-1 flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition-colors ${
-                          transferDelivery === 'upload'
-                            ? 'bg-background text-foreground'
-                            : 'text-muted-foreground hover:text-foreground'
-                        }`}
-                      >
-                        <Upload className="w-3.5 h-3.5" />
-                        Subir
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTransferDelivery('whatsapp')
-                          setReceiptFile(null)
-                          setReceiptPreview(null)
-                        }}
-                        className={`flex-1 flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition-colors ${
-                          transferDelivery === 'whatsapp'
-                            ? 'bg-background text-foreground'
-                            : 'text-muted-foreground hover:text-foreground'
-                        }`}
-                      >
-                        <MessageCircle className="w-3.5 h-3.5" />
-                        WhatsApp
-                      </button>
-                    </div>
-                  )}
-
-                  {transferDelivery === 'upload' && (
-                    <div className="border-t border-border pt-4">
-                      <p className="text-xs font-semibold text-foreground mb-3 flex items-center gap-2">
-                        <Upload className="w-3.5 h-3.5" /> Adjuntar comprobante
-                      </p>
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={handleFileChange}
-                      />
-                      {receiptPreview ? (
-                        <div className="space-y-2">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={receiptPreview} alt="Comprobante" className="w-full max-h-40 object-contain rounded-lg border border-border" />
-                          <div className="flex items-center justify-between text-xs text-muted-foreground">
-                            <span className="flex items-center gap-1 truncate">
-                              <ImageIcon className="w-3 h-3 shrink-0" />
-                              {receiptFile?.name}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => fileInputRef.current?.click()}
-                              className="text-primary hover:underline font-semibold shrink-0 ml-2"
-                            >
-                              Cambiar
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => fileInputRef.current?.click()}
-                          className="w-full h-20 rounded-lg border-2 border-dashed border-border hover:border-input flex flex-col items-center justify-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                          <Upload className="w-5 h-5" />
-                          <span className="text-xs font-medium">Haz clic para adjuntar imagen</span>
-                        </button>
-                      )}
-                    </div>
-                  )}
-
-                  {transferDelivery === 'whatsapp' && waLink && (
-                    <div className="border-t border-border pt-4 space-y-3">
-                      <p className="text-xs text-muted-foreground leading-relaxed">
-                        Abre WhatsApp con el mensaje preparado, envía el comprobante y luego confirma abajo para registrar el pago en el club.
-                      </p>
-                      <a
-                        href={waLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex w-full items-center justify-center gap-2 h-11 rounded-lg bg-success-soft border border-success/30 text-success font-semibold text-xs hover:bg-success-soft transition-colors"
-                      >
-                        <MessageCircle className="w-4 h-4" />
-                        Abrir WhatsApp
-                      </a>
-                    </div>
-                  )}
-                </div>
               )}
-
-              {/* Cash: show admin instructions if configured */}
-              {selectedMethod === 'cash' && (
-                <div className="rounded-lg border border-success/30 bg-success-soft p-5 space-y-2">
-                  <p className="text-xs font-semibold text-success">
-                    Instrucciones de pago en efectivo
-                  </p>
-                  <p className="text-sm text-foreground font-medium">
-                    {cashInstructions?.trim()
-                      ? cashInstructions
-                      : 'Acércate al club para realizar el pago en efectivo. El administrador registrará el pago.'}
-                  </p>
-                </div>
+              {visibleMethods.length === 0 && !inReview && (
+                <Callout>El club aún no ha configurado métodos de pago. Contacta al administrador.</Callout>
               )}
+            </PaymentMethodPicker>
 
-              {/* Other methods: info notice (solo métodos que requieren validación manual del admin;
-                  Flow/MercadoPago redirigen a la pasarela y se acreditan automáticamente). */}
-              {selectedMethod && selectedMethod !== 'transfer' && selectedMethod !== 'flow' && selectedMethod !== 'mercadopago' && (
-                <div className="rounded-lg border border-info/30 bg-info-soft p-4 flex items-start gap-3">
-                  <Clock className="w-4 h-4 text-info mt-0.5 shrink-0" />
-                  <p className="text-xs text-info font-medium">
-                    Al confirmar, se registrará una solicitud de pago pendiente. El administrador del club validará el pago y actualizará tu estado.
-                  </p>
-                </div>
-              )}
+            {isTransfer && (
+              <TransferPanel
+                bankInfo={bankInfo}
+                amount={amount}
+                waLink={waLink}
+                delivery={transferDelivery}
+                onDeliveryChange={(delivery) => {
+                  setTransferDelivery(delivery)
+                  if (delivery === 'whatsapp') {
+                    setReceiptFile(null)
+                    setReceiptPreview(null)
+                  }
+                }}
+                receipt={receiptPreview ? { preview: receiptPreview, name: receiptFile?.name } : null}
+                onFileChange={handleFileChange}
+              />
+            )}
 
-              {/* CTA */}
-              <button
-                type="button"
-                onClick={handleConfirm}
-                disabled={
-                  !selectedMethod ||
-                  loading ||
-                  visibleMethods.length === 0 ||
-                  (selectedMethod === 'transfer' &&
-                    transferDelivery === 'upload' &&
-                    !receiptFile) ||
-                  (selectedMethod === 'transfer' && transferDelivery === 'whatsapp' && !waLink)
-                }
-                className="w-full h-12 rounded-lg bg-primary text-primary-foreground font-semibold text-xs flex items-center justify-center gap-2 hover:bg-primary/90 transition-colors disabled:opacity-40"
-              >
-                {redirecting ? (
-                  <><Loader2 className="w-4 h-4 animate-spin" /> Redirigiendo a {selectedMethod === 'flow' ? 'Flow' : 'MercadoPago'}…</>
-                ) : loading ? (
-                  <><Loader2 className="w-4 h-4 animate-spin" /> Procesando...</>
-                ) : (
-                  <>{selectedMethod === 'transfer' ? 'Enviar Comprobante' : 'Confirmar Pago'} <ChevronRight className="w-4 h-4" /></>
-                )}
-              </button>
-            </>
-          )}
-
-          {/* ── STEP: waiting (transfer pending) */}
-          {step === 'waiting' && (
-            <div className="text-center space-y-6 py-4">
-              <div className="w-20 h-20 rounded-full mx-auto flex items-center justify-center bg-warning-soft border border-warning/30">
-                <Clock className="w-10 h-10 text-warning" />
-              </div>
-              <div>
-                <h3 className="text-base font-semibold text-foreground">Comprobante Enviado</h3>
-                <p className="text-sm text-muted-foreground mt-2">
-                  Tu comprobante fue enviado al equipo del club. El pago se registrará como <strong className="text-warning">Pendiente</strong> hasta ser validado por un administrador.
+            {selectedMethod === 'cash' && (
+              <div className="rounded-xl border p-4">
+                <h3 className="font-semibold">Instrucciones de pago en efectivo</h3>
+                <p className="mt-1 break-words whitespace-pre-line">
+                  {cashInstructions?.trim()
+                    ? cashInstructions
+                    : 'Acércate al club para realizar el pago en efectivo. El administrador registrará el pago.'}
                 </p>
               </div>
-              <button
-                onClick={handleFinish}
-                className="w-full h-12 rounded-lg bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 transition-colors"
-              >
-                Entendido
-              </button>
-            </div>
-          )}
+            )}
 
-          {/* ── STEP: done (instant—non-transfer) */}
-          {step === 'done' && (
-            <div className="text-center space-y-6 py-4">
-              <div className="w-20 h-20 rounded-full mx-auto flex items-center justify-center bg-primary-soft border border-primary/30">
-                <CheckCircle2 className="w-10 h-10 text-primary" />
-              </div>
-              <div>
-                <h3 className="text-base font-semibold text-foreground">Solicitud Registrada</h3>
-                <p className="text-sm text-muted-foreground mt-2">
-                  Tu solicitud de pago quedó registrada como <strong className="text-primary">Pendiente</strong>. Un administrador la confirmará pronto.
-                </p>
-              </div>
-              <button
-                onClick={handleFinish}
-                className="w-full h-12 rounded-lg bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 transition-colors"
-              >
-                Ver mis Pagos
-              </button>
-            </div>
-          )}
+            {/* Solo los medios que valida el administrador a mano; Flow y MercadoPago redirigen a la
+                pasarela y se acreditan automáticamente. */}
+            {selectedMethod && !isTransfer && selectedMethod !== 'flow' && selectedMethod !== 'mercadopago' && (
+              <p className="text-muted-foreground">
+                Al confirmar, se registrará una solicitud de pago pendiente. El administrador del club validará el pago y actualizará tu estado.
+              </p>
+            )}
 
-        </div>
+            <Button
+              type="button"
+              size="lg"
+              onClick={handleConfirm}
+              disabled={
+                !selectedMethod ||
+                loading ||
+                visibleMethods.length === 0 ||
+                (isTransfer && transferDelivery === 'upload' && !receiptFile) ||
+                (isTransfer && transferDelivery === 'whatsapp' && !waLink)
+              }
+              className="w-full"
+            >
+              {(redirecting || loading) && <Loader2 aria-hidden className="animate-spin" />}
+              {redirecting
+                ? `Redirigiendo a ${selectedMethod === 'flow' ? 'Flow' : 'Mercado Pago'}…`
+                : loading
+                  ? 'Procesando…'
+                  : isTransfer ? 'Enviar comprobante' : 'Confirmar pago'}
+            </Button>
+          </>
+        )}
+
+        {step === 'waiting' && (
+          <PaymentSent title="Comprobante enviado" button="Entendido" onFinish={handleFinish}>
+            Tu comprobante fue enviado al equipo del club. El pago se registrará como <strong className="font-medium text-foreground">Pendiente</strong> hasta ser validado por un administrador.
+          </PaymentSent>
+        )}
+
+        {step === 'done' && (
+          <PaymentSent title="Solicitud registrada" button="Ver mis pagos" onFinish={handleFinish}>
+            Tu solicitud de pago quedó registrada como <strong className="font-medium text-foreground">Pendiente</strong>. Un administrador la confirmará pronto.
+          </PaymentSent>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function PaymentSent({ title, children, button, onFinish }: { title: string; children: ReactNode; button: string; onFinish: () => void }) {
+  return (
+    <>
+      <div className="rounded-xl border p-4">
+        <h3 className="text-base font-semibold">{title}</h3>
+        <p className="mt-1 text-muted-foreground">{children}</p>
       </div>
-    </div>
+      <Button type="button" size="lg" onClick={onFinish} className="w-full">{button}</Button>
+    </>
   )
 }

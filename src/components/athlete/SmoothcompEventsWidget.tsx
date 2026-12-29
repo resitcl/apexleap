@@ -1,153 +1,73 @@
-/**
- * SmoothcompEventsWidget — shows upcoming BJJ tournaments in Chile.
- * Async server component; wrap in <Suspense> to avoid blocking page render.
- */
+import { ExternalLink } from 'lucide-react'
+import { DateRow } from '@/components/athlete/DateRow'
+import { Button } from '@/components/ui/button'
+import { Panel } from '@/components/ui/page-kit'
+import { Skeleton } from '@/components/ui/skeleton'
+import { parseYmd } from '@/lib/billing-utils'
+import { getSmoothcompChileEvents } from '@/lib/smoothcomp'
 
-import { getSmoothcompChileEvents, type SmoothcompEvent } from '@/lib/smoothcomp'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Calendar, MapPin, ExternalLink, Trophy } from 'lucide-react'
+const TITLE = 'Torneos en Chile'
+const DAY_MS = 86_400_000
 
-// ─── Skeleton (used as Suspense fallback) ─────────────────────────────────────
-export function SmoothcompEventsSkeleton() {
+/** «hoy», «mañana» o «en 12 días». Se cuenta desde la fecha, porque el listado se guarda por un día. */
+function countdown(date: string, today: string): string {
+  const days = Math.round((parseYmd(date).getTime() - parseYmd(today).getTime()) / DAY_MS)
+  if (days <= 0) return 'hoy'
+  return days === 1 ? 'mañana' : `en ${days} días`
+}
+
+/** Próximos torneos de Jiu-Jitsu publicados en Smoothcomp. Va dentro de `Suspense`: consulta otro sitio. */
+export async function SmoothcompEventsWidget({ today, className }: { today: string; className?: string }) {
+  const events = (await getSmoothcompChileEvents())
+    .filter((e) => (e.endDate || e.startDate).slice(0, 10) >= today)
+    .slice(0, 6)
+
   return (
-    <div className="sport-card animate-pulse" style={{ '--sport-accent': '#0ea5e9' } as React.CSSProperties}>
-      <div className="pb-4">
-        <p className="text-base font-semibold flex items-center gap-2 text-muted-foreground">
-          <Trophy className="w-5 h-5" /> Torneos en Chile
-        </p>
-      </div>
-      <div className="space-y-4">
-        {[1, 2, 3].map((i) => (
-          <div key={i} className="flex gap-4">
-            <div className="w-14 h-14 rounded-lg bg-muted shrink-0" />
+    <Panel
+      flush
+      title={TITLE}
+      aside={
+        <Button asChild variant="ghost" size="sm" className="-mr-2">
+          <a href="https://smoothcomp.com/en/events/upcoming" target="_blank" rel="noopener noreferrer">
+            Ver en Smoothcomp <ExternalLink />
+          </a>
+        </Button>
+      }
+      className={className}
+    >
+      {events.length > 0 ? (
+        <ul>
+          {events.map((e) => (
+            <DateRow
+              key={e.url}
+              date={e.startDate.slice(0, 10)}
+              title={e.name}
+              detail={[e.city, countdown(e.startDate, today)].filter(Boolean).join(', ')}
+              href={e.url}
+            />
+          ))}
+        </ul>
+      ) : (
+        <p className="border-t border-row px-4 py-6 text-muted-foreground md:px-5">No hay torneos publicados por ahora.</p>
+      )}
+    </Panel>
+  )
+}
+
+export function SmoothcompEventsSkeleton({ className }: { className?: string }) {
+  return (
+    <Panel flush title={TITLE} className={className}>
+      <div aria-hidden>
+        {Array.from({ length: 3 }, (_, i) => (
+          <div key={i} className="flex items-center gap-3 border-t border-row px-4 py-3 md:px-5">
+            <Skeleton className="h-4 w-13" />
             <div className="flex-1 space-y-2">
-              <div className="h-4 bg-muted rounded w-3/4" />
-              <div className="h-3 bg-muted rounded w-1/2" />
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
             </div>
           </div>
         ))}
       </div>
-    </div>
-  )
-}
-
-// ─── Single event row ─────────────────────────────────────────────────────────
-function EventRow({ event }: { event: SmoothcompEvent }) {
-  const startDateObj = event.startDate ? new Date(event.startDate) : null
-  const dateLabel = startDateObj
-    ? startDateObj.toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'long' })
-    : '–'
-
-  const daysLabel =
-    event.daysLeft === 0 ? '¡Hoy!' :
-    event.daysLeft === 1 ? 'Mañana' :
-    `${event.daysLeft}d`
-
-  const isUrgent = event.daysLeft <= 14
-
-  return (
-    <a
-      href={event.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group flex items-center gap-4 py-4 border-b border-border last:border-0 hover:bg-accent transition-colors rounded-xl px-3 -mx-3"
-    >
-      {/* Thumbnail / date block */}
-      {event.image ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={event.image}
-          alt={event.name}
-          className="w-14 h-14 rounded-lg object-cover shrink-0"
-        />
-      ) : (
-        <div className="w-14 h-14 rounded-lg bg-info-soft flex flex-col items-center justify-center shrink-0">
-          <span className="text-xs font-semibold text-info leading-tight">
-            {startDateObj ? startDateObj.toLocaleDateString('es-CL', { month: 'short' }) : '–'}
-          </span>
-          <span className="text-2xl font-semibold text-info leading-tight mt-0.5">
-            {startDateObj ? startDateObj.getDate() : '?'}
-          </span>
-        </div>
-      )}
-
-      {/* Info */}
-      <div className="flex-1 min-w-0">
-        <p className="text-base font-semibold leading-tight group-hover:text-primary transition-colors line-clamp-2">
-          {event.name}
-        </p>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5">
-          <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5" /> {dateLabel}
-          </span>
-          {event.city && (
-            <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5" /> {event.city}
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Days left badge */}
-      <div className="shrink-0 flex flex-col items-end gap-2">
-        <Badge
-          variant={isUrgent ? 'destructive' : 'secondary'}
-          className={`text-xs font-semibold px-2 py-1 ${isUrgent ? '' : 'bg-muted text-muted-foreground'}`}
-        >
-          {daysLabel}
-        </Badge>
-        <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
-      </div>
-    </a>
-  )
-}
-
-// ─── Main widget ──────────────────────────────────────────────────────────────
-export async function SmoothcompEventsWidget() {
-  const events = await getSmoothcompChileEvents()
-
-  return (
-    <div className="sport-card" style={{ '--sport-accent': '#0ea5e9' } as React.CSSProperties}>
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <p className="text-base font-semibold flex items-center gap-2">
-            <Trophy className="w-5 h-5 text-info" />
-            Torneos en Chile
-          </p>
-          <p className="text-xs font-semibold text-muted-foreground mt-1">Vía Smoothcomp</p>
-        </div>
-        <a
-          href="https://smoothcomp.com/en/events/upcoming"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-sm text-primary font-semibold hover:gap-1.5 transition-colors inline-flex items-center gap-1"
-        >
-          Ver todos <ExternalLink className="w-4 h-4" />
-        </a>
-      </div>
-
-      <div className="pt-2">
-        {events.length > 0 ? (
-          <div className="space-y-1">
-            {events.slice(0, 6).map((event) => (
-              <EventRow key={event.url} event={event} />
-            ))}
-          </div>
-        ) : (
-          <div className="py-8 text-center bg-muted/50 rounded-xl">
-            <p className="text-base font-medium text-muted-foreground">No se encontraron torneos próximos en Chile.</p>
-            <a
-              href="https://smoothcomp.com/en/events/upcoming"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-3 inline-flex items-center gap-1.5 text-sm text-primary font-semibold hover:gap-2 transition-colors"
-            >
-              Buscar en Smoothcomp <ExternalLink className="w-4 h-4" />
-            </a>
-          </div>
-        )}
-      </div>
-    </div>
+    </Panel>
   )
 }

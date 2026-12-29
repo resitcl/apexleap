@@ -2,7 +2,10 @@ import Link from 'next/link'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getClubMembershipRole, getClubVocab, hasOwnAthleteProfile } from '@/lib/actions/club-context'
+import { DebtNotice } from '@/components/athlete/DebtNotice'
+import { PageHeader } from '@/components/shell/PageHeader'
 import { Button } from '@/components/ui/button'
+import { Callout, EmptyState, Page } from '@/components/ui/page-kit'
 import { getAthleteFinancialAccessState } from '@/lib/actions/athlete-enrollment'
 
 const ALLOWED_WHEN_HARD = new Set([
@@ -29,35 +32,18 @@ export default async function AthleteSectionLayout({
   }
 
   if (role !== 'athlete') {
-    if (role === 'admin_athlete') {
-      return (
-        <>
-          <div
-            role="note"
-            className="mb-4 rounded-lg border border-border bg-muted px-4 py-3 text-sm text-foreground"
-          >
-            <p className="font-semibold text-foreground">Administrador + jugador</p>
-            <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-              En este portal ves tu actividad como atleta. Los bloqueos automáticos por mora o inscripción pendiente
-              no aplican a tu cuenta de staff; igual puedes revisar tus pagos y documentos aquí.
-            </p>
-          </div>
-          {children}
-        </>
-      )
-    }
-    if (!(await hasOwnAthleteProfile().catch(() => true))) {
+    if (role !== 'admin_athlete' && !(await hasOwnAthleteProfile().catch(() => true))) {
       const vocab = await getClubVocab()
+      const athlete = vocab.athlete.toLowerCase()
       return (
-        <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-24 text-center">
-          <h1 className="text-base font-semibold text-foreground">Esta sección es para {vocab.athletes.toLowerCase()}</h1>
-          <p className="text-sm text-muted-foreground">
-            Tu cuenta administra el club y no tiene ficha de {vocab.athlete.toLowerCase()}, así que aquí no hay nada que mostrar.
-          </p>
-          <Button asChild className="mt-2">
-            <Link href="/dashboard">Volver al inicio</Link>
-          </Button>
-        </div>
+        <Page>
+          <PageHeader title={`Portal del ${athlete}`} />
+          <EmptyState
+            title={`Esta sección es para ${vocab.athletes.toLowerCase()}`}
+            description={`Tu cuenta administra el club y no tiene ficha de ${athlete}, así que aquí no hay nada que mostrar.`}
+            action={<Button asChild><Link href="/dashboard">Volver al inicio</Link></Button>}
+          />
+        </Page>
       )
     }
     return <>{children}</>
@@ -89,23 +75,13 @@ export default async function AthleteSectionLayout({
     <>
       {access.delinquency.isLate &&
         !access.delinquency.hardBlocked &&
-        !access.awaitingAdminPaymentConfirmation && (
-          <div
-            role="alert"
-            className="mb-4 rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger"
-          >
-            <p className="font-semibold">{access.delinquency.message}</p>
-          </div>
-        )}
+        !access.awaitingAdminPaymentConfirmation && <DebtNotice message={access.delinquency.message} />}
       {access.delinquency.hardBlocked && !access.awaitingAdminPaymentConfirmation && (
-        <div
-          role="alert"
-          className="mb-4 rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-destructive"
-        >
-          <p className="font-semibold">Para poder seguir inscrito debes regularizar tu suscripción.</p>
-          <p className="mt-1 text-muted-foreground text-xs">
-            Solo puedes usar Mis pagos, Mi suscripción o cambiar de plan hasta regularizar tu situación.
-          </p>
+        <div role="alert" className="mb-6">
+          <Callout tone="danger">
+            <p className="font-medium">Para poder seguir inscrito debes regularizar tu suscripción.</p>
+            <p className="text-foreground">Solo puedes usar Pagos y Mi plan hasta regularizar tu situación.</p>
+          </Callout>
         </div>
       )}
       {children}
