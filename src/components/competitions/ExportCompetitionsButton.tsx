@@ -1,21 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { Download } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Download } from 'lucide-react'
+import { plural } from '@/lib/format'
+import { competitionWords, type SportVocab } from '@/lib/sport-vocab'
+import { COMPETITION_STATUSES, competitionType } from './labels'
 
-interface RosterAthlete {
-  id: string
-  athletes: { id: string; name: string } | null
-}
-interface Roster {
-  id: string
-  name: string | null
-  roster_athletes: RosterAthlete[]
-}
-interface Competition {
-  id: string
+export type ExportableCompetition = {
   name: string
   type: string
   status: string
@@ -23,67 +15,43 @@ interface Competition {
   location: string | null
   start_date: string
   end_date: string | null
-  rosters: Roster[]
+  rosters: { roster_athletes: { athletes: { name: string } | null }[] | null }[] | null
 }
 
-const TYPE_LABELS: Record<string, string> = {
-  tournament: 'Torneo', league: 'Liga', friendly: 'Amistoso', championship: 'Campeonato',
-}
-const STATUS_LABELS: Record<string, string> = {
-  upcoming: 'Próximo', active: 'En curso', finished: 'Finalizado', cancelled: 'Cancelado',
-}
+/** Descarga como planilla las competencias que se están viendo. */
+export function ExportCompetitionsButton({ competitions, vocab }: { competitions: ExportableCompetition[]; vocab: SportVocab }) {
+  const words = competitionWords(vocab)
 
-export function ExportCompetitionsButton({ competitions }: { competitions: Competition[] }) {
-  const [loading, setLoading] = useState(false)
+  function exportAll() {
+    const date = (ymd: string | null) => (ymd ? new Date(ymd + 'T12:00:00').toLocaleDateString('es-CL') : '')
+    const headers = ['Nombre', 'Tipo', 'Estado', 'Deporte', 'Lugar', 'Inicio', 'Fin', vocab.rosters, 'Total Participantes', 'Participantes']
+    const rows = competitions.map((c) => {
+      const rosters = c.rosters ?? []
+      const names = [...new Set(rosters.flatMap((r) => r.roster_athletes ?? []).flatMap((ra) => ra.athletes?.name || []))]
+      return [
+        c.name,
+        competitionType(c.type) ?? c.type,
+        COMPETITION_STATUSES.find((s) => s.value === c.status)?.label ?? c.status,
+        c.sport ?? '',
+        c.location ?? '',
+        date(c.start_date),
+        date(c.end_date),
+        String(rosters.length),
+        String(names.length),
+        names.join('; '),
+      ]
+    })
+    const csv = [headers, ...rows].map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(',')).join('\n')
 
-  function handleExport() {
-    if (competitions.length === 0) { toast.error('Sin competencias para exportar'); return }
-    setLoading(true)
-    try {
-      const headers = ['Nombre', 'Tipo', 'Estado', 'Deporte', 'Lugar', 'Inicio', 'Fin', 'Nóminas', 'Total Participantes', 'Participantes']
-      const rows = competitions.map((c) => {
-        const rosters = (c.rosters ?? []) as Roster[]
-        const allAthletes = rosters.flatMap((r) => r.roster_athletes ?? [])
-        const uniqueNames = [...new Set(
-          allAthletes.map((ra) => ra.athletes?.name).filter(Boolean) as string[]
-        )]
-        return [
-          c.name,
-          TYPE_LABELS[c.type] ?? c.type,
-          STATUS_LABELS[c.status] ?? c.status,
-          c.sport ?? '',
-          c.location ?? '',
-          c.start_date ? new Date(c.start_date + 'T12:00:00').toLocaleDateString('es-CL') : '',
-          c.end_date   ? new Date(c.end_date   + 'T12:00:00').toLocaleDateString('es-CL') : '',
-          String(rosters.length),
-          String(uniqueNames.length),
-          uniqueNames.join('; '),
-        ]
-      })
-
-      const csv = [headers, ...rows]
-        .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
-        .join('\n')
-
-      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `competencias-${new Date().toISOString().split('T')[0]}.csv`
-      a.click()
-      URL.revokeObjectURL(url)
-      toast.success(`${competitions.length} competencias exportadas`)
-    } catch {
-      toast.error('Error al exportar')
-    } finally {
-      setLoading(false)
-    }
+    // La marca inicial hace que Excel lea bien las tildes.
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${words.many}-${new Date().toISOString().split('T')[0]}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+    toast.success(plural(competitions.length, `${words.one} exportad${words.o}`, `${words.many} exportad${words.o}s`))
   }
 
-  return (
-    <Button variant="outline" size="sm" onClick={handleExport} disabled={loading}>
-      <Download className="w-4 h-4" />
-      Exportar
-    </Button>
-  )
+  return <Button type="button" variant="outline" onClick={exportAll} disabled={!competitions.length}><Download />Exportar</Button>
 }
