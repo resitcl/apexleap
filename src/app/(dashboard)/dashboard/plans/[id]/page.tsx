@@ -1,21 +1,23 @@
-import { requireClubCapabilityPage } from "@/lib/actions/club-context"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { getPlanById } from "@/lib/actions/plans"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Pencil } from "lucide-react"
+import { planStatus } from "@/components/plans/status"
+import { subscriptionStatusOn } from "@/components/subscriptions/status"
+import { PageHeader } from "@/components/shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import {
-  ChevronLeft, Pencil, Users, Clock, Building2,
-  DollarSign, Eye, EyeOff, CheckCircle2, XCircle
-} from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { DataList, Page, Panel, StatStrip } from "@/components/ui/page-kit"
+import { PersonAvatar } from "@/components/ui/person-avatar"
+import { getClubVocab, requireClubCapabilityPage } from "@/lib/actions/club-context"
+import { getPlanById } from "@/lib/actions/plans"
+import { cycleUnit, todayYmd } from "@/lib/billing-utils"
+import { getClubTimeZone } from "@/lib/club-timezone"
+import { formatDay, formatMoney } from "@/lib/format"
 
-const CYCLE_LABELS: Record<string, string> = {
-  monthly: 'Mensual', quarterly: 'Trimestral',
-  semiannual: 'Semestral', annual: 'Anual', single: 'Pago único',
-}
+const CONTENT_LEVELS: Record<string, string> = { basic: "Básico", intermediate: "Intermedio", pro: "Pro" }
+
+/** Cuántas personas se muestran aquí. El resto está en la lista de suscripciones, que tiene buscador. */
+const SHOWN = 10
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -31,183 +33,94 @@ export default async function PlanDetailPage({ params }: PageProps) {
   } catch {
     notFound()
   }
+  const vocab = await getClubVocab()
+  const today = todayYmd(await getClubTimeZone())
 
   const subscriptions = (plan.subscriptions ?? []) as Array<{
     id: string; status: string; athlete_id: string;
     start_date: string; end_date: string | null;
     athletes: { id: string; name: string } | null
   }>
-  const activeSubs   = subscriptions.filter((s) => s.status === 'active')
-  const allSortedSubs = [...subscriptions].sort((a, b) => {
-    const order: Record<string, number> = { active: 0, paused: 1, expired: 2, cancelled: 3 }
-    return (order[a.status] ?? 9) - (order[b.status] ?? 9)
-  })
+  const activeSubs = subscriptions.filter((s) => s.status === 'active')
+  const current = [...activeSubs, ...subscriptions.filter((s) => s.status === 'paused' || s.status === 'pending_payment')]
+
+  const single = plan.billing_cycle === 'single'
+  const cycle = cycleUnit(plan.billing_cycle)
+  const enrollment = Number(plan.enrollment_fee) > 0 && `matrícula de ${formatMoney(plan.enrollment_fee)}`
+  const status = planStatus(plan)
+  const people = vocab.athletes.toLowerCase()
+  const date = (ymd: string) => formatDay(ymd, { day: "numeric", month: "short", year: "numeric" })
+  const history = `/dashboard/subscriptions?planId=${id}`
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Link href="/dashboard/plans">
-          <Button variant="ghost" size="sm">
-            <ChevronLeft className="w-4 h-4" />
-            Planes
-          </Button>
-        </Link>
-        <div className="flex-1" />
-        <Link href={`/dashboard/plans/${id}/edit`}>
-          <Button variant="outline" size="sm">
-            <Pencil className="w-4 h-4" />
-            Editar
-          </Button>
-        </Link>
-      </div>
+    <Page>
+      <PageHeader
+        back={{ href: "/dashboard/plans", label: "Planes" }}
+        title={plan.name}
+        status={<Badge variant={status.variant}>{status.label}</Badge>}
+        description={plan.description || undefined}
+        actions={<Button asChild><Link href={`/dashboard/plans/${id}/edit`}><Pencil />Editar</Link></Button>}
+      />
 
-      {/* Plan header card */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex items-start justify-between gap-4 flex-wrap">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <h1 className="text-2xl font-semibold">{plan.name}</h1>
-                {!plan.is_active && <Badge variant="secondary">Inactivo</Badge>}
-                {!plan.is_visible ? (
-                  <Badge variant="outline" className="gap-1 text-xs">
-                    <EyeOff className="w-3 h-3" /> Oculto
-                  </Badge>
-                ) : (
-                  <Badge variant="outline" className="gap-1 text-xs">
-                    <Eye className="w-3 h-3" /> Visible
-                  </Badge>
-                )}
-              </div>
-              {plan.description && (
-                <p className="text-muted-foreground">{plan.description}</p>
-              )}
-            </div>
-            <div className="text-right">
-              <p className="text-2xl font-semibold">
-                ${Number(plan.price).toLocaleString('es-CL')}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                / {CYCLE_LABELS[plan.billing_cycle] ?? plan.billing_cycle}
-              </p>
-              {plan.enrollment_fee > 0 && (
-                <p className="text-sm text-muted-foreground">
-                  + ${Number(plan.enrollment_fee).toLocaleString('es-CL')} matrícula
-                </p>
-              )}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <StatStrip
+        stats={[
+          { label: "Precio", value: formatMoney(plan.price), hint: [single ? "pago único" : `cada ${cycle}`, enrollment].filter(Boolean).join(", más ") },
+          { label: `${vocab.athletes} con el plan`, value: activeSubs.length },
+          { label: single ? "Ingreso estimado" : `Ingreso estimado por ${cycle}`, value: formatMoney(activeSubs.length * Number(plan.price)) },
+        ]}
+      />
 
-      <div className="grid md:grid-cols-2 gap-6">
-        {/* Config */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Configuración</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground flex items-center gap-2">
-                <Clock className="w-4 h-4" /> Sesiones
-              </span>
-              <span className="font-medium">
-                {plan.session_limit ? `${plan.session_limit} / ${CYCLE_LABELS[plan.billing_cycle]?.toLowerCase()}` : 'Ilimitadas'}
-              </span>
-            </div>
-            <Separator />
-            <div className="flex justify-between">
-              <span className="text-muted-foreground flex items-center gap-2">
-                <Building2 className="w-4 h-4" /> Multisede
-              </span>
-              {plan.multi_sede
-                ? <CheckCircle2 className="w-4 h-4 text-success" />
-                : <XCircle className="w-4 h-4 text-muted-foreground" />}
-            </div>
-            <Separator />
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Días de gracia</span>
-              <span className="font-medium">{plan.grace_period_days} días</span>
-            </div>
-            {plan.content_level && (
-              <>
-                <Separator />
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Nivel contenido</span>
-                  <Badge variant="outline" className="capitalize">{plan.content_level}</Badge>
-                </div>
-              </>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Stats */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Users className="w-4 h-4" />
-              Suscriptores ({subscriptions.length})
-              <Badge className="text-xs">{activeSubs.length} activos</Badge>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {allSortedSubs.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Sin suscriptores</p>
-            ) : (
-              <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                {allSortedSubs.map((sub) => (
-                  <div key={sub.id} className="flex items-center gap-2">
-                    <Avatar className="w-7 h-7 shrink-0">
-                      <AvatarFallback className="text-xs">
-                        {sub.athletes?.name?.slice(0, 2).toUpperCase() ?? '??'}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <Link
-                        href={`/dashboard/athletes/${sub.athletes?.id ?? sub.athlete_id}`}
-                        className="text-sm font-medium hover:underline truncate block"
-                      >
-                        {sub.athletes?.name ?? 'Alumno'}
-                      </Link>
-                      <p className="text-xs text-muted-foreground">
-                        Desde {new Date(sub.start_date).toLocaleDateString('es-CL')}
-                        {sub.end_date ? ` · Hasta ${new Date(sub.end_date).toLocaleDateString('es-CL')}` : ''}
-                      </p>
-                    </div>
-                    <Badge
-                      variant={sub.status === 'active' ? 'default' : sub.status === 'cancelled' ? 'destructive' : 'secondary'}
-                      className="text-xs shrink-0"
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Panel
+          title={vocab.athletes}
+          flush
+          aside={subscriptions.length > 0 && (
+            <Link href={history} className="font-medium text-muted-foreground hover:text-foreground max-md:py-3">
+              {current.length > SHOWN ? `Ver los ${current.length}` : "Ver en Suscripciones"}
+            </Link>
+          )}
+        >
+          {current.length === 0 ? (
+            <p className="border-t border-row px-5 py-10 text-center text-muted-foreground">Ahora nadie tiene este plan.</p>
+          ) : (
+            <ul>
+              {current.slice(0, SHOWN).map((sub) => {
+                const name = sub.athletes?.name ?? "Sin nombre"
+                const badge = subscriptionStatusOn(today, sub.status, sub.end_date)
+                return (
+                  <li key={sub.id} className="border-t border-row">
+                    <Link
+                      href={`/dashboard/athletes/${sub.athletes?.id ?? sub.athlete_id}`}
+                      className="group flex items-center gap-3 px-4 py-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:px-5"
                     >
-                      {sub.status === 'active' ? 'Activa' : sub.status === 'paused' ? 'Pausada' : sub.status === 'cancelled' ? 'Cancelada' : 'Expirada'}
-                    </Badge>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+                      <PersonAvatar name={name} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium group-hover:underline">{name}</span>
+                        <span className="block truncate text-muted-foreground">
+                          Desde el {date(sub.start_date)}{sub.end_date && `, hasta el ${date(sub.end_date)}`}
+                        </span>
+                      </span>
+                      <Badge variant={badge.variant}>{badge.label}</Badge>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </Panel>
 
-      {/* Revenue estimate */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-primary-soft rounded-full flex items-center justify-center">
-              <DollarSign className="w-6 h-6 text-primary" />
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Ingresos estimados este ciclo</p>
-              <p className="text-2xl font-semibold">
-                ${(activeSubs.length * Number(plan.price)).toLocaleString('es-CL')}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {activeSubs.length} suscriptores × ${Number(plan.price).toLocaleString('es-CL')}
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+        <Panel title="Condiciones">
+          <DataList
+            items={[
+              { label: "Clases", value: plan.session_limit ? `${plan.session_limit} por ${single ? "plan" : cycle}` : "Sin límite" },
+              { label: "Sedes", value: plan.multi_sede ? "Todas" : "Solo una" },
+              { label: "Días de gracia", value: plan.grace_period_days },
+              !!plan.content_level && { label: "Nivel de contenido", value: CONTENT_LEVELS[plan.content_level] ?? plan.content_level },
+              { label: "En el portal", value: plan.is_active && plan.is_visible ? `Tus ${people} pueden elegirlo` : "No se ofrece" },
+            ]}
+          />
+        </Panel>
+      </div>
+    </Page>
   )
 }

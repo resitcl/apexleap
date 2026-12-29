@@ -18,7 +18,7 @@ export const PAYMENT_METHOD_LABELS: Record<string, string> = {
   card: 'Tarjeta',
   webpay: 'Webpay',
   flow: 'Flow',
-  mercadopago: 'MercadoPago',
+  mercadopago: 'Mercado Pago',
   khipu: 'Khipu',
   manual: 'Manual',
   other: 'Otro',

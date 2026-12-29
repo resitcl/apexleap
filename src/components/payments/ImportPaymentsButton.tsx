@@ -57,7 +57,7 @@ function issueLine(i: ImportIssue): string {
  * Sube la hoja "Cuotas" editada del Excel de estado de pagos: valida, muestra el resumen de cambios
  * y, solo al confirmar, los aplica. Si el archivo tiene un solo error no se aplica nada.
  */
-export function ImportPaymentsButton({ className }: { className?: string }) {
+export function ImportPaymentsButton() {
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
@@ -122,20 +122,14 @@ export function ImportPaymentsButton({ className }: { className?: string }) {
       router.refresh()
       if (result.failed.length === 0) toast.success(`Importación lista: ${result.applied} cambios aplicados`)
     } catch {
-      showFailure({ ok: false, error: 'Se perdió la conexión mientras se aplicaban los cambios. Revisa Pagos antes de volver a importar.' })
+      showFailure({ ok: false, error: 'Se perdió la conexión mientras se aplicaban los cambios. Revisa Cobros antes de volver a importar.' })
     }
   }
 
   return (
     <>
-      <Button
-        variant="outline"
-        size="sm"
-        className={cn('', className)}
-        onClick={() => setOpen(true)}
-        title="Sube el Excel de estado de pagos con la hoja Cuotas editada"
-      >
-        <FileUp className="w-4 h-4" />
+      <Button type="button" variant="outline" onClick={() => setOpen(true)} title="Sube el Excel de estado de pagos con la hoja Cuotas editada">
+        <FileUp />
         Importar pagos
       </Button>
 
@@ -148,7 +142,7 @@ export function ImportPaymentsButton({ className }: { className?: string }) {
             <DialogTitle>Importar pagos desde Excel</DialogTitle>
             <DialogDescription>
               {step.name === 'upload' || step.name === 'checking'
-                ? 'Sube el archivo de "Estado de pagos" con la hoja Cuotas editada. Antes de aplicar nada verás un resumen de los cambios.'
+                ? 'Sube el Excel de estado de pagos con la hoja Cuotas editada. Antes de aplicar nada verás un resumen de los cambios.'
                 : step.name === 'errors'
                   ? 'El archivo tiene problemas. No se aplicó ningún cambio.'
                   : step.name === 'done'
@@ -231,7 +225,7 @@ function UploadStep({
   return (
     <div className="space-y-4">
       <ol className="space-y-1.5 text-sm text-muted-foreground list-decimal pl-5">
-        <li>Descarga <span className="font-medium text-foreground">Estado de pagos</span> (botón al lado).</li>
+        <li>Descarga el archivo con <span className="font-medium text-foreground">Exportar estado de pagos</span>, en este mismo menú.</li>
         <li>
           Edita la hoja <span className="font-medium text-foreground">Cuotas</span>: marca pagos, cambia montos o
           fechas, condona o agrega cobros. La hoja <span className="font-medium text-foreground">Instrucciones</span>{' '}
@@ -290,8 +284,10 @@ function ErrorsStep({ errors }: { errors: ImportIssue[] }) {
       <div className="flex items-start gap-2 rounded-md border border-danger/30 bg-danger-soft px-3 py-2.5 text-sm text-danger">
         <XCircle className="w-4 h-4 mt-0.5 shrink-0" />
         <p>
-          {errors.length === 1 ? 'Hay 1 problema' : `Hay ${errors.length} problemas`}. Corrígelos en el Excel y vuelve a
-          subirlo; mientras haya alguno no se importa nada.
+          {errors.length === 1
+            ? 'Hay 1 problema. Corrígelo en el Excel y vuelve a subirlo.'
+            : `Hay ${errors.length} problemas. Corrígelos en el Excel y vuelve a subirlo.`}
+          {' '}Por ahora no se importó nada.
         </p>
       </div>
       <ul className="divide-y rounded-md border text-sm">

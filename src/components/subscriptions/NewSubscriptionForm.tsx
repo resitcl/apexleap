@@ -1,28 +1,28 @@
 'use client'
 
 import { useState } from 'react'
-import { todayYmd } from '@/lib/billing-utils'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Separator } from '@/components/ui/separator'
+import { Panel } from '@/components/ui/page-kit'
 import { createSubscription } from '@/lib/actions/subscriptions'
+import { todayYmd } from '@/lib/billing-utils'
+import { formatPlanPrice } from '@/lib/format'
+import { paymentMethodLabel } from '@/lib/payment-methods'
 
-const CYCLE_LABELS: Record<string, string> = {
-  monthly: 'Mensual', quarterly: 'Trimestral',
-  semiannual: 'Semestral', annual: 'Anual', single: 'Pago único',
-}
+const METHODS = ['cash', 'transfer', 'webpay', 'flow', 'mercadopago']
 
 interface Props {
   athletes: { id: string; name: string }[]
   plans: { id: string; name: string; price: number; billing_cycle: string }[]
   defaultAthleteId?: string
+  /** «Alumno», «Jugador»: como le dice el club. */
+  athleteLabel: string
 }
 
-export function NewSubscriptionForm({ athletes, plans, defaultAthleteId }: Props) {
+export function NewSubscriptionForm({ athletes, plans, defaultAthleteId, athleteLabel }: Props) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState({
@@ -32,20 +32,18 @@ export function NewSubscriptionForm({ athletes, plans, defaultAthleteId }: Props
     start_date: todayYmd(),
     end_date: '',
     payment_method: '',
-    auto_renew: true,
     notes: '',
   })
+  const person = athleteLabel.toLowerCase()
 
-  const selectedPlan = plans.find((p) => p.id === form.plan_id)
-
-  function set(key: string, value: string | boolean) {
+  function set(key: string, value: string) {
     setForm((prev) => ({ ...prev, [key]: value }))
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!form.athlete_id) { toast.error('Selecciona un alumno'); return }
-    if (!form.plan_id)    { toast.error('Selecciona un plan'); return }
+    if (!form.athlete_id) { toast.error(`Elige un ${person}`); return }
+    if (!form.plan_id)    { toast.error('Elige un plan'); return }
 
     setLoading(true)
     try {
@@ -56,141 +54,75 @@ export function NewSubscriptionForm({ athletes, plans, defaultAthleteId }: Props
         start_date: form.start_date,
         end_date: form.end_date || null,
         payment_method: form.payment_method || null,
-        auto_renew: form.auto_renew,
+        auto_renew: true,
         notes: form.notes || null,
       })
-      toast.success('Suscripción creada correctamente')
+      toast.success('Plan asignado')
       router.push('/dashboard/subscriptions')
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Error inesperado')
+    } catch {
+      toast.error('No se pudo asignar el plan. Revisa los datos e inténtalo de nuevo.')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Alumno y Plan</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="athlete_id">Alumno *</Label>
-            <select
-              id="athlete_id"
-              value={form.athlete_id}
-              onChange={(e) => set('athlete_id', e.target.value)}
-              className="field w-full"
-            >
-              <option value="">Seleccionar alumno...</option>
+    <form onSubmit={handleSubmit} className="flex max-w-xl flex-col gap-6">
+      <Panel title={`${athleteLabel} y plan`}>
+        <div className="grid gap-4">
+          <div className="grid gap-1.5">
+            <Label htmlFor="athlete_id">{athleteLabel}</Label>
+            <select id="athlete_id" value={form.athlete_id} onChange={(e) => set('athlete_id', e.target.value)} className="field w-full">
+              <option value="">Elige un {person}</option>
               {athletes.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
           </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="plan_id">Plan *</Label>
-            <select
-              id="plan_id"
-              value={form.plan_id}
-              onChange={(e) => set('plan_id', e.target.value)}
-              className="field w-full"
-            >
-              <option value="">Seleccionar plan...</option>
-              {plans.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} — ${p.price.toLocaleString('es-CL')} {CYCLE_LABELS[p.billing_cycle] ?? ''}
-                </option>
-              ))}
+          <div className="grid gap-1.5">
+            <Label htmlFor="plan_id">Plan</Label>
+            <select id="plan_id" value={form.plan_id} onChange={(e) => set('plan_id', e.target.value)} className="field w-full">
+              <option value="">Elige un plan</option>
+              {plans.map((p) => <option key={p.id} value={p.id}>{p.name}, {formatPlanPrice(p.price, p.billing_cycle)}</option>)}
             </select>
+            <p className="text-xs text-muted-foreground">Si ya tiene un plan activo, este lo reemplaza.</p>
           </div>
+        </div>
+      </Panel>
 
-          {selectedPlan && (
-            <div className="p-3 bg-muted rounded-lg text-sm">
-              <p className="font-medium">{selectedPlan.name}</p>
-              <p className="text-muted-foreground">
-                ${selectedPlan.price.toLocaleString('es-CL')} / {CYCLE_LABELS[selectedPlan.billing_cycle]?.toLowerCase()}
-              </p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Vigencia</CardTitle>
-        </CardHeader>
-        <CardContent className="grid sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="start_date">Fecha de inicio *</Label>
+      <Panel title="Vigencia y cobro">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid content-start gap-1.5">
+            <Label htmlFor="start_date">Empieza el</Label>
             <Input id="start_date" type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} />
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="end_date">Fecha de fin (opcional)</Label>
+          <div className="grid content-start gap-1.5">
+            <Label htmlFor="end_date">Termina el (opcional)</Label>
             <Input id="end_date" type="date" value={form.end_date} onChange={(e) => set('end_date', e.target.value)} />
+            <p className="text-xs text-muted-foreground">Si lo dejas vacío, se calcula según el ciclo del plan.</p>
           </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="status">Estado inicial</Label>
-            <select
-              id="status"
-              value={form.status}
-              onChange={(e) => set('status', e.target.value)}
-              className="field w-full"
-            >
+          <div className="grid content-start gap-1.5">
+            <Label htmlFor="status">Estado</Label>
+            <select id="status" value={form.status} onChange={(e) => set('status', e.target.value)} className="field w-full">
               <option value="active">Activa</option>
               <option value="paused">Pausada</option>
             </select>
           </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="payment_method">Método de pago</Label>
-            <select
-              id="payment_method"
-              value={form.payment_method}
-              onChange={(e) => set('payment_method', e.target.value)}
-              className="field w-full"
-            >
+          <div className="grid content-start gap-1.5">
+            <Label htmlFor="payment_method">Medio de pago (opcional)</Label>
+            <select id="payment_method" value={form.payment_method} onChange={(e) => set('payment_method', e.target.value)} className="field w-full">
               <option value="">Sin especificar</option>
-              <option value="cash">Efectivo</option>
-              <option value="transfer">Transferencia</option>
-              <option value="webpay">Webpay</option>
-              <option value="flow">Flow</option>
-              <option value="mercadopago">MercadoPago</option>
+              {METHODS.map((m) => <option key={m} value={m}>{paymentMethodLabel(m)}</option>)}
             </select>
           </div>
-
-          <div className="sm:col-span-2 flex items-center gap-3">
-            <input
-              type="checkbox"
-              id="auto_renew"
-              checked={form.auto_renew}
-              onChange={(e) => set('auto_renew', e.target.checked)}
-              className="w-4 h-4 rounded border-input"
-            />
-            <Label htmlFor="auto_renew" className="cursor-pointer">
-              Auto-renovación al vencimiento
-            </Label>
+          <div className="grid gap-1.5 sm:col-span-2">
+            <Label htmlFor="notes">Notas (opcional)</Label>
+            <textarea id="notes" value={form.notes} onChange={(e) => set('notes', e.target.value)} rows={2} className="field field-area w-full resize-none" />
           </div>
+        </div>
+      </Panel>
 
-          <div className="sm:col-span-2 space-y-1.5">
-            <Label htmlFor="notes">Notas</Label>
-            <textarea
-              id="notes"
-              value={form.notes}
-              onChange={(e) => set('notes', e.target.value)}
-              rows={2}
-              className="field field-area w-full resize-none"
-              placeholder="Observaciones adicionales..."
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      <Separator />
-      <div className="flex justify-end gap-3">
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button type="button" variant="outline" onClick={() => router.back()} disabled={loading}>Cancelar</Button>
-        <Button type="submit" disabled={loading}>{loading ? 'Guardando...' : 'Crear Suscripción'}</Button>
+        <Button type="submit" disabled={loading}>{loading ? 'Guardando…' : 'Asignar plan'}</Button>
       </div>
     </form>
   )

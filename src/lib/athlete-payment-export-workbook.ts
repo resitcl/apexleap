@@ -10,7 +10,7 @@
 import * as XLSX from 'xlsx'
 import { nowInTimeZone } from '@/lib/billing-utils'
 import { paymentMethodLabel } from '@/lib/payment-methods'
-import { ATHLETE_PAYMENT_STATUSES, ATHLETE_PAYMENT_STATUS_META } from '@/lib/payment-status'
+import { ATHLETE_PAYMENT_STATUSES, ATHLETE_PAYMENT_STATUS_LABELS } from '@/lib/payment-status'
 import {
   buildAthletePaymentSnapshot,
   monthBounds,
@@ -114,7 +114,7 @@ export function buildPaymentStatusWorkbook(opts: {
       a.category || null,
       s.planName,
       moneyCell(s.planPrice),
-      ATHLETE_PAYMENT_STATUS_META[s.status].label,
+      ATHLETE_PAYMENT_STATUS_LABELS[s.status],
       dateCell(s.lastPayment?.date ?? null),
       moneyCell(s.lastPayment?.amount ?? null),
       s.lastPayment ? paymentMethodLabel(s.lastPayment.method) : null,
@@ -150,7 +150,7 @@ export function buildPaymentStatusWorkbook(opts: {
     [],
     ['Estado de pago', 'Alumnos'],
     ...ATHLETE_PAYMENT_STATUSES.map((st) => [
-      ATHLETE_PAYMENT_STATUS_META[st].label,
+      ATHLETE_PAYMENT_STATUS_LABELS[st],
       rows.filter(({ snap }) => snap.status === st).length,
     ]),
     [],
@@ -301,7 +301,7 @@ function instructionRows(monthName: string): Cell[][] {
     [],
     [`1. Edita la hoja "${INSTALLMENTS_SHEET}": tiene las cuotas impagas, las de ${monthName} y las que el plan cobra y aún no se emiten.`],
     ['2. Guarda el archivo como Excel (.xlsx).'],
-    ['3. En Apex, ve a Pagos → Importar pagos y súbelo. Verás un resumen de los cambios antes de aplicarlos; nada cambia hasta que confirmes.'],
+    ['3. En Apex, ve a Cobros → Más → Importar pagos y súbelo. Verás un resumen de los cambios antes de aplicarlos; nada cambia hasta que confirmes.'],
     [],
     ['Qué puedes hacer'],
     ['• Registrar un pago: cambia el Estado a "Pagada" y escribe la Fecha de pago y el Medio de pago. Si pagó otro monto (descuento), cambia el Monto.'],

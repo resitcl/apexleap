@@ -1,80 +1,53 @@
 'use client'
 
-import { useState } from 'react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
 import { Download } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { daysBetweenYmd } from '@/lib/billing-utils'
+import { dmy, downloadCsv } from '@/lib/csv'
+import { plural } from '@/lib/format'
+import { subscriptionStatusOn } from './status'
 
-interface Sub {
+interface Subscription {
   id: string
   status: string
-  start_date: string
+  start_date: string | null
   end_date: string | null
   athletes: { name: string } | null
   plans: { name: string; price: number; billing_cycle: string } | null
 }
 
-interface Props {
-  subscriptions: Sub[]
+const CYCLES: Record<string, string> = {
+  monthly: 'Mensual', quarterly: 'Trimestral', semiannual: 'Semestral', annual: 'Anual', single: 'Único',
 }
 
-const STATUS_LABELS: Record<string, string> = {
-  active: 'Activa', paused: 'Pausada', cancelled: 'Cancelada', expired: 'Expirada',
-}
-const CYCLE_LABELS: Record<string, string> = {
-  monthly: 'Mensual', quarterly: 'Trimestral', semiannual: 'Semestral',
-  annual: 'Anual', single: 'Único',
-}
-
-export function ExportSubscriptionsButton({ subscriptions }: Props) {
-  const [loading, setLoading] = useState(false)
-
-  function handleExport() {
-    if (subscriptions.length === 0) { toast.error('Sin suscripciones para exportar'); return }
-    setLoading(true)
-    try {
-      const today = new Date(); today.setHours(0,0,0,0)
-      const headers = ['Alumno', 'Plan', 'Ciclo', 'Precio', 'Estado', 'Inicio', 'Vencimiento', 'Días hasta vencimiento']
-      const rows = subscriptions.map((s) => {
-        let daysLeft = ''
-        if (s.end_date) {
-          const end = new Date(s.end_date + 'T12:00:00')
-          daysLeft = String(Math.round((end.getTime() - today.getTime()) / 86400000))
-        }
-        return [
-          s.athletes?.name ?? '',
-          s.plans?.name ?? '',
-          CYCLE_LABELS[s.plans?.billing_cycle ?? ''] ?? (s.plans?.billing_cycle ?? ''),
-          s.plans?.price != null ? String(s.plans.price) : '',
-          STATUS_LABELS[s.status] ?? s.status,
-          s.start_date ? new Date(s.start_date + 'T12:00:00').toLocaleDateString('es-CL') : '',
-          s.end_date   ? new Date(s.end_date   + 'T12:00:00').toLocaleDateString('es-CL') : 'Sin fecha',
-          daysLeft,
-        ]
-      })
-
-      const csv = [headers, ...rows]
-        .map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
-        .join('\n')
-
-      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `suscripciones-${new Date().toISOString().split('T')[0]}.csv`
-      a.click()
-      URL.revokeObjectURL(url)
-      toast.success(`${subscriptions.length} suscripciones exportadas`)
-    } catch {
-      toast.error('Error al exportar')
-    } finally {
-      setLoading(false)
-    }
+/** Descarga las suscripciones que se están viendo, con los filtros puestos. */
+export function ExportSubscriptionsButton({ subscriptions, today, athleteLabel }: {
+  subscriptions: Subscription[]
+  /** Hoy en el club, AAAA-MM-DD. */
+  today: string
+  athleteLabel: string
+}) {
+  function save() {
+    downloadCsv(`suscripciones-${today}.csv`, [
+      [athleteLabel, 'Plan', 'Ciclo', 'Precio', 'Estado', 'Inicio', 'Vencimiento', 'Días hasta el vencimiento'],
+      ...subscriptions.map((s) => [
+        s.athletes?.name ?? '',
+        s.plans?.name ?? '',
+        CYCLES[s.plans?.billing_cycle ?? ''] ?? '',
+        s.plans?.price ?? '',
+        subscriptionStatusOn(today, s.status, s.end_date).label,
+        dmy(s.start_date),
+        dmy(s.end_date),
+        s.end_date ? daysBetweenYmd(today, s.end_date) : '',
+      ]),
+    ])
+    toast.success(plural(subscriptions.length, 'suscripción exportada', 'suscripciones exportadas'))
   }
 
   return (
-    <Button variant="outline" size="sm" onClick={handleExport} disabled={loading}>
-      <Download className="w-4 h-4" />
+    <Button type="button" variant="outline" onClick={save} disabled={subscriptions.length === 0}>
+      <Download />
       Exportar
     </Button>
   )

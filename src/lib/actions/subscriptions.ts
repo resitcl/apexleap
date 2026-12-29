@@ -1,6 +1,5 @@
 'use server'
 
-import { auth } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
@@ -33,50 +32,20 @@ const subscriptionSchema = z.object({
 export type SubscriptionInput = z.infer<typeof subscriptionSchema>
 
 
-export async function getSubscriptions(params?: {
-  status?: string
-  athleteId?: string
-  planId?: string
-  search?: string
-  expiringIn?: number
-  page?: number
-  limit?: number
-}) {
+/** Todas las suscripciones del club, de la más nueva a la más antigua. Cada pago confirmado crea una. */
+export async function getSubscriptions() {
   await assertClubCapability('finances')
   const clubId = await getClubId()
   const supabase = createAdminClient()
-
-  const page = params?.page ?? 1
-  const limit = params?.limit ?? 25
-  const from = (page - 1) * limit
-  const to = from + limit - 1
-
-  const athleteSelect = params?.search
-    ? 'athletes!inner(id, name, email, photo_url, health_status, status)'
-    : 'athletes(id, name, email, photo_url, health_status, status)'
-
-  let query = supabase
-    .from('subscriptions')
-    .select(`*, ${athleteSelect}, plans(id, name, price, billing_cycle), payments(id, paid_at, status, amount)`, { count: 'exact' })
-    .eq('club_id', clubId)
-    .order('created_at', { ascending: false })
-    .range(from, to)
-
-  if (params?.status)    query = query.eq('status', params.status)
-  if (params?.athleteId) query = query.eq('athlete_id', params.athleteId)
-  if (params?.planId)    query = query.eq('plan_id', params.planId)
-  if (params?.search)    query = query.ilike('athletes.name', `%${params.search}%`)
-  if (params?.expiringIn) {
-    const future = nowInTimeZone(await getClubTimeZone())
-    const today = ymdFromDate(future)
-    future.setDate(future.getDate() + params.expiringIn)
-    const futureStr = ymdFromDate(future)
-    query = query.gte('end_date', today).lte('end_date', futureStr).eq('status', 'active')
-  }
-
-  const { data, error, count } = await query
-  if (error) throw new Error(error.message)
-  return { subscriptions: data ?? [], total: count ?? 0 }
+  return fetchAllRows((from, to) =>
+    supabase
+      .from('subscriptions')
+      .select('*, athletes(id, name, photo_url), plans(id, name, price, billing_cycle)', { count: 'exact' })
+      .eq('club_id', clubId)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, to),
+  )
 }
 
 export async function createSubscription(input: SubscriptionInput) {

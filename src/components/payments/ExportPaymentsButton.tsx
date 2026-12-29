@@ -2,80 +2,58 @@
 
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
 import { Download } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { getPayments } from '@/lib/actions/payments'
+import { todayYmd } from '@/lib/billing-utils'
+import { downloadCsv } from '@/lib/csv'
+import { errorText } from '@/lib/error-text'
+import { plural } from '@/lib/format'
+import { PAYMENT_METHOD_LABELS } from '@/lib/payment-methods'
+import { paymentRowTone } from '@/lib/payment-status'
+import type { PaymentFilters } from './filters'
 
-interface Payment {
-  id: string
-  concept: string
-  amount: number
-  status: string
-  due_date: string
-  paid_at: string | null
-  created_at: string
-  payment_method?: string | null
-  athletes?: { name: string } | null
-  plans?: { name: string } | null
-}
+const HEADERS = ['Alumno', 'Concepto', 'Plan', 'Monto', 'Estado', 'Medio de pago', 'Vencimiento', 'Pagado el', 'Creado']
 
-interface Props {
-  payments: Payment[]
-  filename?: string
-}
+/** `2026-12-31` o una fecha con hora → `31-12-2026`. */
+const day = (value: string | null) => value?.slice(0, 10).split('-').reverse().join('-') ?? ''
 
-export function ExportPaymentsButton({ payments, filename = 'pagos' }: Props) {
+/** Descarga un CSV con todos los pagos que cumplen los filtros, no solo los de la página visible. */
+export function ExportPaymentsButton({ filters }: { filters: PaymentFilters }) {
   const [loading, setLoading] = useState(false)
 
-  function handleExport() {
-    if (payments.length === 0) { toast.error('Sin pagos para exportar'); return }
+  async function download() {
     setLoading(true)
     try {
-      const STATUS_LABELS: Record<string, string> = {
-        paid: 'Pagado', pending: 'Pendiente', overdue: 'Vencido',
-        failed: 'Fallido', cancelled: 'Cancelado',
+      const { payments } = await getPayments(filters)
+      if (payments.length === 0) {
+        toast.info('No hay pagos para exportar con estos filtros')
+        return
       }
-
-      const METHOD_LABELS: Record<string, string> = {
-        cash: 'Efectivo', transfer: 'Transferencia', card: 'Tarjeta',
-        webpay: 'Webpay', mercadopago: 'MercadoPago', flow: 'Flow',
-      }
-
-      const headers = ['Alumno', 'Concepto', 'Plan', 'Monto', 'Estado', 'Método', 'Vencimiento', 'Pagado el', 'Creado']
       const rows = payments.map((p) => [
         p.athletes?.name ?? '',
         p.concept,
         p.plans?.name ?? '',
-        Number(p.amount).toFixed(2),
-        STATUS_LABELS[p.status] ?? p.status,
-        p.payment_method ? (METHOD_LABELS[p.payment_method] ?? p.payment_method) : '',
-        p.due_date ? new Date(`${p.due_date}T12:00:00`).toLocaleDateString('es-CL') : '',
-        p.paid_at ? new Date(p.paid_at).toLocaleDateString('es-CL') : '',
-        new Date(p.created_at).toLocaleDateString('es-CL'),
+        Math.round(Number(p.amount)),
+        paymentRowTone(p.status).label,
+        PAYMENT_METHOD_LABELS[p.payment_method ?? ''] ?? p.payment_method ?? '',
+        day(p.due_date),
+        day(p.paid_at),
+        day(p.created_at),
       ])
-
-      const csv = [headers, ...rows]
-        .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
-        .join('\n')
-
-      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `${filename}-${new Date().toISOString().split('T')[0]}.csv`
-      a.click()
-      URL.revokeObjectURL(url)
-      toast.success(`${payments.length} pagos exportados`)
-    } catch {
-      toast.error('Error al exportar')
+      downloadCsv(`pagos-${todayYmd()}.csv`, [HEADERS, ...rows])
+      toast.success(plural(payments.length, 'pago exportado', 'pagos exportados'))
+    } catch (err) {
+      toast.error(errorText(err, 'No se pudo exportar. Inténtalo de nuevo.'))
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <Button variant="outline" size="sm" onClick={handleExport} disabled={loading}>
-      <Download className="w-4 h-4" />
-      Exportar
+    <Button type="button" variant="outline" onClick={download} disabled={loading}>
+      <Download />
+      {loading ? 'Exportando…' : 'Exportar esta lista'}
     </Button>
   )
 }
