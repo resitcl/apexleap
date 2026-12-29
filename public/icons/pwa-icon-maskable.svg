@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Sin esquinas redondeadas: Android y iPhone recortan la forma. -->
+  <rect width="512" height="512" fill="#08724f"/>
+  <path fill="#fff" d="M135 382 221 130H289L377 382H320L279 260Q272 237 264 209Q257 181 249 148H260Q252 181 245 209Q238 237 231 260L192 382ZM189 324V283H323V324Z"/>
+</svg>

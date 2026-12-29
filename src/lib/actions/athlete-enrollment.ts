@@ -830,7 +830,7 @@ async function sendEnrollmentDecisionEmail(params: {
     `
     : `
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-        <h1 style="color: #dc2626;">Hola, ${params.athleteName}</h1>
+        <h1 style="color: #18181b;">Hola, ${params.athleteName}</h1>
         <p>Lamentamos informarte que tu solicitud de inscripción en <strong>${params.clubName}</strong> no fue aprobada en esta oportunidad.</p>
         ${params.notes ? `<p><em>Mensaje del club: ${params.notes}</em></p>` : ''}
         <p>Si tienes alguna pregunta, puedes contactar directamente al club.</p>

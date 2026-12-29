@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label'
 import { Panel } from '@/components/ui/page-kit'
 import { createPlan, updatePlan } from '@/lib/actions/plans'
 import type { PlanInput } from '@/lib/actions/plans'
+import { ATHLETE_OVERDUE_HARD_BLOCK_DAYS } from '@/lib/athlete-enrollment-shared'
 
 const optionalPositiveInt = z.preprocess(
   (value) => value === '' || value == null ? null : value,
@@ -133,7 +134,7 @@ export function PlanForm({ planId, defaultValues, people }: Props) {
           <div className="grid content-start gap-1.5">
             <Label htmlFor="grace_period_days">Días de gracia</Label>
             <Input id="grace_period_days" type="number" inputMode="numeric" {...form.register('grace_period_days')} min="0" />
-            <p className="text-xs text-muted-foreground">Días para pagar después del vencimiento.</p>
+            <p className="text-xs text-muted-foreground">Es una referencia: el portal siempre se limita a los {ATHLETE_OVERDUE_HARD_BLOCK_DAYS} días de atraso.</p>
           </div>
         </div>
       </Panel>

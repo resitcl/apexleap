@@ -154,6 +154,7 @@ export function ScheduleForm({ scheduleId, venues, today, defaultValues }: Props
       </Panel>
 
       <Panel title="Cupo y acceso">
+        <p className="mb-4 text-muted-foreground">Son una referencia para tu equipo: no impiden registrar la asistencia de nadie.</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id="access_rule" label="Acceso">
             <select id="access_rule" value={form.access_rule} onChange={(e) => set({ access_rule: e.target.value })} className="field w-full">
