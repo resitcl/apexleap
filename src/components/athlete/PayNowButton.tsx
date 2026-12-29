@@ -46,24 +46,24 @@ export function PayNowButton({ planName, planPrice, planCycle, overdueCount, ove
   return (
     <>
       {/* Primary CTA banner */}
-      <div className={`rounded-2xl p-5 sm:p-6 border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
+      <div className={`rounded-xl p-5 sm:p-6 border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
         hasOverdue
-          ? 'border-destructive/30 bg-destructive/5'
-          : 'border-primary/20 bg-primary/5'
+          ? 'border-danger/30 bg-danger-soft'
+          : 'border-primary/30 bg-primary-soft'
       }`}>
         <div className="flex items-center gap-4">
-          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
-            hasOverdue ? 'bg-destructive/20' : 'bg-primary/20'
+          <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
+            hasOverdue ? 'bg-danger-soft' : 'bg-primary-soft'
           }`}>
             {hasOverdue
               ? <AlertTriangle className="w-6 h-6 text-destructive" />
               : onlyReview
-                ? <Clock className="w-6 h-6 text-amber-500" />
+                ? <Clock className="w-6 h-6 text-warning" />
                 : <RefreshCw className="w-6 h-6 text-primary" />
             }
           </div>
           <div>
-            <p className={`font-black text-base tracking-tight ${hasOverdue ? 'text-destructive' : 'text-foreground'}`}>
+            <p className={`font-semibold text-base ${hasOverdue ? 'text-destructive' : 'text-foreground'}`}>
               {hasOverdue
                 ? `Tienes ${overdueCount} pago${overdueCount > 1 ? 's' : ''} vencido${overdueCount > 1 ? 's' : ''} · $${overdueTotal.toLocaleString('es-CL')}`
                 : onlyReview
@@ -90,10 +90,10 @@ export function PayNowButton({ planName, planPrice, planCycle, overdueCount, ove
 
         <button
           onClick={() => setOpen(true)}
-          className={`w-full sm:w-auto justify-center shrink-0 h-11 px-6 rounded-xl font-black uppercase tracking-widest text-xs flex items-center gap-2 transition-all hover:scale-[1.02] active:scale-100 ${
+          className={`w-full sm:w-auto justify-center shrink-0 h-11 px-6 rounded-lg font-semibold text-xs flex items-center gap-2 transition-colors ${
             hasOverdue
-              ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-[0_0_15px_rgba(239,68,68,0.25)]'
-              : 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_0_15px_rgba(var(--primary),0.25)]'
+              ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
+              : 'bg-primary text-primary-foreground hover:bg-primary/90'
           }`}
         >
           <CreditCard className="w-4 h-4" />

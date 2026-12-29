@@ -25,7 +25,7 @@ export function SportSpecificFields({ fields, values, onChange }: Props) {
               id={`sport-${field.key}`}
               value={(values[field.key] as string) ?? ''}
               onChange={(e) => onChange(field.key, e.target.value || null)}
-              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="field w-full"
             >
               <option value="">Seleccionar...</option>
               {field.options.map((opt) => (
@@ -54,7 +54,7 @@ export function SportSpecificFields({ fields, values, onChange }: Props) {
               value={(values[field.key] as number) ?? ''}
               onChange={(e) => onChange(field.key, e.target.value ? Number(e.target.value) : null)}
               placeholder={field.placeholder}
-              className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="field w-full"
             />
           )}
 
@@ -77,10 +77,10 @@ export function SportSpecificFields({ fields, values, onChange }: Props) {
                         : [...current, opt.value]
                       onChange(field.key, next.length > 0 ? next : null)
                     }}
-                    className={`px-3 py-1.5 rounded-md border text-sm transition-all ${
+                    className={`px-3 py-1.5 rounded-md border text-sm transition-colors ${
                       selected
-                        ? 'border-primary bg-primary/10 text-primary font-medium'
-                        : 'border-input bg-background text-muted-foreground hover:border-primary/50'
+                        ? 'border-primary bg-primary-soft text-primary font-medium'
+                        : 'border-input bg-background text-muted-foreground hover:border-input'
                     }`}
                   >
                     {opt.label}

@@ -85,8 +85,8 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
           <>
             {docs.length} documento{docs.length !== 1 ? "s" : ""} registrado{docs.length !== 1 ? "s" : ""}
             {uniqueAthletesCount > 0 && <span className="ml-2 font-medium text-primary">· {uniqueAthletesCount} atleta{uniqueAthletesCount !== 1 ? 's' : ''} con documentos</span>}
-            {expired > 0 && <span className="ml-2 text-red-600 font-medium">· {expired} vencido{expired !== 1 ? 's' : ''}</span>}
-            {expiringSoon > 0 && <span className="ml-2 text-yellow-600 font-medium">· {expiringSoon} vence{expiringSoon !== 1 ? 'n' : ''} en 30 días</span>}
+            {expired > 0 && <span className="ml-2 text-danger font-medium">· {expired} vencido{expired !== 1 ? 's' : ''}</span>}
+            {expiringSoon > 0 && <span className="ml-2 text-warning font-medium">· {expiringSoon} vence{expiringSoon !== 1 ? 'n' : ''} en 30 días</span>}
           </>
         }
         icon={<FolderOpen className="w-10 h-10" />}
@@ -108,7 +108,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
           description="Documentos visibles"
           icon={<FolderOpen className="w-4 h-4" />}
           tone="default"
-          valueClassName="text-3xl"
+          valueClassName="text-2xl"
         />
         <DashboardMetricCard
           label="Atletas con docs"
@@ -116,7 +116,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
           description="Cobertura documental"
           icon={<Users className="w-4 h-4" />}
           tone="info"
-          valueClassName="text-3xl"
+          valueClassName="text-2xl"
         />
         <DashboardMetricCard
           label="Vencidos"
@@ -124,7 +124,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
           description="Requieren acción"
           icon={<AlertTriangle className="w-4 h-4" />}
           tone={expired > 0 ? "danger" : "success"}
-          valueClassName="text-3xl"
+          valueClassName="text-2xl"
         />
         <DashboardMetricCard
           label="Próximos a vencer"
@@ -132,7 +132,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
           description="Ventana 30 días"
           icon={<AlertTriangle className="w-4 h-4" />}
           tone={expiringSoon > 0 ? "warning" : "default"}
-          valueClassName="text-3xl"
+          valueClassName="text-2xl"
         />
       </div>
 
@@ -141,13 +141,13 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
           <Card>
             <CardHeader className="pb-0 pt-4 px-5">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
+                <AlertTriangle className="w-4 h-4 text-warning shrink-0" />
                 <CardTitle className="text-sm font-semibold">Alertas de documentos</CardTitle>
               </div>
             </CardHeader>
             <CardContent className="px-5 pt-1 pb-2">
               <div className="py-3 flex items-center gap-3">
-                <div className="w-0.5 h-10 rounded-full bg-amber-400 shrink-0" />
+                <div className="w-0.5 h-10 rounded-full bg-warning shrink-0" />
                 <div className="flex-1">
                   <p className="text-sm font-medium">
                     {expiringSoon} documento{expiringSoon > 1 ? "s" : ""} vence{expiringSoon === 1 ? "" : "n"} en los próximos 30 días
@@ -169,7 +169,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
           {expiring && <input type="hidden" name="expiring" value={expiring}  />}
           <input type="text" name="search" defaultValue={search ?? ''}
             placeholder="Buscar documento..."
-            className="h-8 px-3 rounded-md border border-input bg-background text-xs focus:outline-none focus:ring-2 focus:ring-ring w-48" />
+            className="field w-48" />
           <button type="submit" className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90">Buscar</button>
         </form>
         <div className="w-px h-5 bg-border mx-1" />
@@ -196,7 +196,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
             ...(expiring === val ? {} : { expiring: val }),
           }).toString()}`}>
             <button className={`h-8 px-3 rounded-md border text-xs font-medium transition-colors ${
-              expiring === val ? 'bg-yellow-500 text-white border-yellow-500' : 'bg-background border-input hover:bg-accent'
+              expiring === val ? 'bg-warning text-background border-warning' : 'bg-background border-input hover:bg-accent'
             }`}>{lbl}</button>
           </Link>
         ))}
@@ -209,11 +209,11 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
       <div className="grid gap-3 sm:grid-cols-4">
         {Object.entries(CATEGORY_LABELS).map(([key, meta]) => (
           <Link key={key} href={`/dashboard/documents?${new URLSearchParams({ ...(category === key ? {} : { category: key }), ...(status ? { status } : {}), ...(search ? { search } : {}), ...(expiring ? { expiring } : {}) }).toString()}`}>
-            <Card className={`cursor-pointer transition-colors hover:bg-accent/50 ${category === key ? "border-primary bg-primary/5" : ""}`}>
+            <Card className={`cursor-pointer transition-colors hover:bg-accent ${category === key ? "border-primary bg-primary-soft" : ""}`}>
               <CardContent className="py-4 text-center">
-                <span className="text-3xl">{meta.icon}</span>
+                <span className="text-2xl">{meta.icon}</span>
                 <p className="font-semibold text-sm mt-1">{meta.label}</p>
-                <p className="text-2xl font-bold">{counts[key] ?? 0}</p>
+                <p className="text-2xl font-semibold">{counts[key] ?? 0}</p>
               </CardContent>
             </Card>
           </Link>
@@ -234,7 +234,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
             const cat = CATEGORY_LABELS[doc.category]
             const athlete = doc.athletes as { id: string; name: string } | null
             return (
-              <Card key={doc.id} className={isExpired ? "border-destructive/30" : ""}>
+              <Card key={doc.id} className={isExpired ? "border-danger/30" : ""}>
                 <CardContent className="py-3">
                   <div className="flex items-center gap-4">
                     <span className="text-2xl shrink-0">{cat?.icon ?? "📁"}</span>
@@ -257,7 +257,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
                           const exp = new Date(doc.expiry_date + 'T12:00:00')
                           const diffDays = Math.ceil((exp.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
                           return (
-                            <span className={isExpired ? "text-destructive font-medium" : diffDays <= 30 ? "text-yellow-600 font-medium" : ""}>
+                            <span className={isExpired ? "text-destructive font-medium" : diffDays <= 30 ? "text-warning font-medium" : ""}>
                               Vence: {exp.toLocaleDateString("es-CL")}
                               {!isExpired && diffDays <= 30 && ` (${diffDays}d)`}
                               {isExpired && ` (hace ${Math.abs(diffDays)}d)`}
@@ -269,7 +269,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
                     <div className="flex items-center gap-1 shrink-0">
                       {doc.file_url && (
                         <a href={doc.file_url} target="_blank" rel="noopener noreferrer"
-                          className="text-primary hover:text-primary/80">
+                          className="text-primary hover:text-primary">
                           <ExternalLink className="w-4 h-4" />
                         </a>
                       )}

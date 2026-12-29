@@ -14,9 +14,9 @@ import { formatInClubZone } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
 
 const SEMAFORO_CONFIG = {
-  green:  { label: "Apto",        bg: "bg-green-500",  text: "text-green-700",  border: "border-green-200",  card: "bg-green-50",  emoji: "🟢" },
-  yellow: { label: "Observación", bg: "bg-yellow-400", text: "text-yellow-700", border: "border-yellow-200", card: "bg-yellow-50", emoji: "🟡" },
-  red:    { label: "Bloqueado",   bg: "bg-red-500",    text: "text-red-700",    border: "border-red-200",    card: "bg-red-50",    emoji: "🔴" },
+  green:  { label: "Apto",        bg: "bg-success",  text: "text-success",  border: "border-success/30",  card: "bg-success-soft",  emoji: "🟢" },
+  yellow: { label: "Observación", bg: "bg-warning", text: "text-warning", border: "border-warning/30", card: "bg-warning-soft", emoji: "🟡" },
+  red:    { label: "Bloqueado",   bg: "bg-danger",    text: "text-danger",    border: "border-danger/30",    card: "bg-danger-soft",    emoji: "🔴" },
 }
 
 const HEALTH_LABEL: Record<string, string> = {
@@ -65,7 +65,7 @@ export default async function CoachPage() {
       {/* Header */}
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-3xl font-bold">War Room 🏟</h1>
+          <h1 className="text-2xl font-semibold">War Room 🏟</h1>
           <p className="text-muted-foreground capitalize">{todayDate}</p>
         </div>
         <Link href="/dashboard/attendance">
@@ -84,7 +84,7 @@ export default async function CoachPage() {
           return (
             <Card key={color} className={`border ${cfg.border} ${cfg.card}`}>
               <CardContent className="py-4 text-center">
-                <div className={`text-4xl font-bold ${cfg.text}`}>{count}</div>
+                <div className={`text-2xl font-semibold ${cfg.text}`}>{count}</div>
                 <div className="flex items-center justify-center gap-1.5 mt-1">
                   <span className={`w-2.5 h-2.5 rounded-full ${cfg.bg}`} />
                   <span className="text-sm font-medium text-muted-foreground">{cfg.label}</span>
@@ -100,10 +100,10 @@ export default async function CoachPage() {
         <Card>
           <CardHeader className="pb-2 flex flex-row items-center justify-between">
             <CardTitle className="text-sm font-medium text-muted-foreground">Check-ins Hoy</CardTitle>
-            <CheckCircle className="w-4 h-4 text-green-500" />
+            <CheckCircle className="w-4 h-4 text-success" />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold text-green-600">{checkedInToday.length}</div>
+            <div className="text-2xl font-semibold text-success">{checkedInToday.length}</div>
             <p className="text-xs text-muted-foreground mt-1">
               {presentAndReady.length} aptos · {checkedInToday.filter((a) => a.semaforo === "red").length} bloqueados presentes
             </p>
@@ -115,19 +115,19 @@ export default async function CoachPage() {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               {nextSession ? "Próxima Sesión" : "Sesiones Hoy"}
             </CardTitle>
-            <Calendar className="w-4 h-4 text-blue-500" />
+            <Calendar className="w-4 h-4 text-info" />
           </CardHeader>
           <CardContent>
             {nextSession ? (
               <>
-                <div className="text-xl font-bold truncate">{nextSession.name}</div>
+                <div className="text-2xl font-semibold truncate">{nextSession.name}</div>
                 <p className="text-xs text-muted-foreground mt-1">
                   {nextSession.start_time.slice(0, 5)} – {nextSession.end_time.slice(0, 5)}
                   {nextSession.capacity && <span className="ml-2">· {nextSession.capacity} cupos</span>}
                 </p>
               </>
             ) : (
-              <div className="text-xl font-bold text-muted-foreground">{sessions.length > 0 ? `${sessions.length} sesiones` : "Sin sesiones"}</div>
+              <div className="text-2xl font-semibold text-muted-foreground">{sessions.length > 0 ? `${sessions.length} sesiones` : "Sin sesiones"}</div>
             )}
           </CardContent>
         </Card>
@@ -147,7 +147,7 @@ export default async function CoachPage() {
               {sessions.map((s) => {
                 const isNext = nextSession?.id === s.id
                 return (
-                  <div key={s.id} className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm ${isNext ? "border-primary bg-primary/5 font-semibold" : "border-border"}`}>
+                  <div key={s.id} className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm ${isNext ? "border-primary bg-primary-soft font-semibold" : "border-border"}`}>
                     <span className="font-mono text-xs text-muted-foreground">{s.start_time.slice(0, 5)}</span>
                     <span className="truncate max-w-[120px]">{s.name}</span>
                     {s.capacity && <span className="text-xs text-muted-foreground">/{s.capacity}</span>}
@@ -184,7 +184,7 @@ export default async function CoachPage() {
 
       {/* Semáforo detallado */}
       <div className="space-y-4">
-        <h2 className="text-lg font-semibold flex items-center gap-2">
+        <h2 className="text-base font-semibold flex items-center gap-2">
           <Shield className="w-5 h-5" />
           Semáforo de Disponibilidad
         </h2>
@@ -192,23 +192,23 @@ export default async function CoachPage() {
         {/* Bloqueados */}
         {red.length > 0 && (
           <div>
-            <h3 className="text-sm font-medium text-red-700 mb-2 flex items-center gap-1.5">
+            <h3 className="text-sm font-medium text-danger mb-2 flex items-center gap-1.5">
               🔴 Bloqueados ({red.length})
             </h3>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {red.map((a) => (
                 <Link key={a.id} href={`/dashboard/athletes/${a.id}`}>
-                  <Card className="border-red-200 bg-red-50 hover:bg-red-100 transition-colors cursor-pointer">
+                  <Card className="border-danger/30 bg-danger-soft hover:bg-danger-soft transition-colors cursor-pointer">
                     <CardContent className="py-3 flex items-center gap-3">
-                      <div className="w-2.5 h-2.5 rounded-full bg-red-500 shrink-0" />
+                      <div className="w-2.5 h-2.5 rounded-full bg-danger shrink-0" />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">{a.name}</p>
-                        <p className="text-xs text-red-600">
+                        <p className="text-xs text-danger">
                           {a.health_status === "injured" ? "🩹 Lesionado" : "💳 Deuda pendiente"}
                         </p>
                       </div>
                       {checkedInSet.has(a.id) && (
-                        <Badge className="text-xs bg-orange-100 text-orange-700 border-orange-200 shrink-0">
+                        <Badge className="text-xs bg-warning-soft text-warning border-warning/30 shrink-0">
                           Presente
                         </Badge>
                       )}
@@ -223,22 +223,22 @@ export default async function CoachPage() {
         {/* Observación */}
         {yellow.length > 0 && (
           <div>
-            <h3 className="text-sm font-medium text-yellow-700 mb-2 flex items-center gap-1.5">
+            <h3 className="text-sm font-medium text-warning mb-2 flex items-center gap-1.5">
               🟡 En Observación ({yellow.length})
             </h3>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {yellow.map((a) => (
                 <Link key={a.id} href={`/dashboard/athletes/${a.id}`}>
-                  <Card className="border-yellow-200 bg-yellow-50 hover:bg-yellow-100 transition-colors cursor-pointer">
+                  <Card className="border-warning/30 bg-warning-soft hover:bg-warning-soft transition-colors cursor-pointer">
                     <CardContent className="py-3 flex items-center gap-3">
-                      <div className="w-2.5 h-2.5 rounded-full bg-yellow-400 shrink-0" />
+                      <div className="w-2.5 h-2.5 rounded-full bg-warning shrink-0" />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">{a.name}</p>
-                        <p className="text-xs text-yellow-600">{HEALTH_LABEL[a.health_status ?? "healthy"]}</p>
+                        <p className="text-xs text-warning">{HEALTH_LABEL[a.health_status ?? "healthy"]}</p>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
                         {checkedInSet.has(a.id) && (
-                          <Badge className="text-xs bg-green-100 text-green-700 border-green-200">✓</Badge>
+                          <Badge className="text-xs bg-success-soft text-success border-success/30">✓</Badge>
                         )}
                         <span className="text-xs text-muted-foreground">{a.monthCheckIns}✓</span>
                       </div>
@@ -253,7 +253,7 @@ export default async function CoachPage() {
         {/* Aptos */}
         {green.length > 0 && (
           <div>
-            <h3 className="text-sm font-medium text-green-700 mb-2 flex items-center gap-1.5">
+            <h3 className="text-sm font-medium text-success mb-2 flex items-center gap-1.5">
               🟢 Aptos ({green.length}) · {green.filter((a) => checkedInSet.has(a.id)).length} presentes hoy
             </h3>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -262,14 +262,14 @@ export default async function CoachPage() {
                 return (
                   <Link key={a.id} href={`/dashboard/athletes/${a.id}`}>
                     <div className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border cursor-pointer transition-colors ${
-                      present ? "border-green-300 bg-green-50 hover:bg-green-100" : "border-border hover:bg-accent/50"
+                      present ? "border-success/30 bg-success-soft hover:bg-success-soft" : "border-border hover:bg-accent"
                     }`}>
-                      <div className={`w-2 h-2 rounded-full shrink-0 ${present ? "bg-green-500" : "bg-gray-300"}`} />
+                      <div className={`w-2 h-2 rounded-full shrink-0 ${present ? "bg-success" : "bg-muted"}`} />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">{a.name}</p>
                         <p className="text-xs text-muted-foreground">{a.monthCheckIns} este mes</p>
                       </div>
-                      {present && <span className="text-xs text-green-600">✓</span>}
+                      {present && <span className="text-xs text-success">✓</span>}
                     </div>
                   </Link>
                 )
@@ -298,15 +298,15 @@ export default async function CoachPage() {
                 const pct = Math.round((a.monthCheckIns / maxCheckIns) * 100)
                 return (
                   <Link key={a.id} href={`/dashboard/athletes/${a.id}`}>
-                    <div className="flex items-center gap-3 py-2 hover:bg-accent/30 rounded px-1 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-3 py-2 hover:bg-accent rounded px-1 transition-colors cursor-pointer">
                       <span className="text-sm text-muted-foreground w-5 shrink-0">{i + 1}</span>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between mb-0.5">
                           <span className="text-sm font-medium truncate">{a.name}</span>
-                          <span className="text-sm font-bold text-green-600 shrink-0 ml-2">{a.monthCheckIns}</span>
+                          <span className="text-sm font-semibold text-success shrink-0 ml-2">{a.monthCheckIns}</span>
                         </div>
                         <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                          <div className="h-full rounded-full bg-green-500 transition-all" style={{ width: `${pct}%` }} />
+                          <div className="h-full rounded-full bg-success transition-colors" style={{ width: `${pct}%` }} />
                         </div>
                       </div>
                     </div>
@@ -325,7 +325,7 @@ export default async function CoachPage() {
         <Card>
           <CardContent className="py-16 text-center">
             <Users className="w-12 h-12 mx-auto mb-3 text-muted-foreground opacity-40" />
-            <h3 className="font-semibold text-lg mb-1">Sin atletas activos</h3>
+            <h3 className="font-semibold text-base mb-1">Sin atletas activos</h3>
             <p className="text-muted-foreground text-sm mb-4">Agrega atletas al club para ver el semáforo de disponibilidad</p>
             <Link href="/dashboard/athletes">
               <Badge variant="outline" className="cursor-pointer hover:bg-accent">Ir a {vocab.athletes}</Badge>

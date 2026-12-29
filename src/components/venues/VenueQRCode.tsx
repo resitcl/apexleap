@@ -120,9 +120,9 @@ export function VenueQRCode({ venueId, venueName, clubName, clubSlug }: Props) {
 
   return (
     <div className="space-y-4">
-      <div ref={printRef} className="flex flex-col items-center p-6 bg-white rounded-xl border-2 border-dashed">
-        <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">{clubName}</p>
-        <p className="text-lg font-bold mb-4">📍 {venueName}</p>
+      <div ref={printRef} className="flex flex-col items-center p-6 bg-white rounded-lg border-2 border-dashed">
+        <p className="text-xs text-muted-foreground mb-1">{clubName}</p>
+        <p className="text-base font-semibold mb-4">📍 {venueName}</p>
         <QRCodeCanvas 
           value={checkInUrl} 
           size={180} 
@@ -140,11 +140,11 @@ export function VenueQRCode({ venueId, venueName, clubName, clubSlug }: Props) {
       </div>
 
       <div className="flex gap-2">
-        <Button variant="outline" size="sm" className="flex-1 gap-2" onClick={handlePrint}>
+        <Button variant="outline" size="sm" className="flex-1" onClick={handlePrint}>
           <Printer className="w-4 h-4" />
           Imprimir
         </Button>
-        <Button variant="outline" size="sm" className="flex-1 gap-2" onClick={handleDownload}>
+        <Button variant="outline" size="sm" className="flex-1" onClick={handleDownload}>
           <Download className="w-4 h-4" />
           Descargar PNG
         </Button>

@@ -91,7 +91,7 @@ export function EditDocumentButton({ doc }: Props) {
               <input
                 value={form.name}
                 onChange={(e) => set('name', e.target.value)}
-                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field w-full"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -100,7 +100,7 @@ export function EditDocumentButton({ doc }: Props) {
                 <select
                   value={form.category}
                   onChange={(e) => set('category', e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-full"
                 >
                   {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </select>
@@ -110,7 +110,7 @@ export function EditDocumentButton({ doc }: Props) {
                 <select
                   value={form.status}
                   onChange={(e) => set('status', e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-full"
                 >
                   {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </select>
@@ -122,7 +122,7 @@ export function EditDocumentButton({ doc }: Props) {
                 type="date"
                 value={form.expiry_date}
                 onChange={(e) => set('expiry_date', e.target.value)}
-                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field w-full"
               />
             </div>
             <div className="space-y-1">
@@ -132,7 +132,7 @@ export function EditDocumentButton({ doc }: Props) {
                 onChange={(e) => set('notes', e.target.value)}
                 rows={2}
                 placeholder="Opcional"
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+                className="field field-area w-full resize-none"
               />
             </div>
           </div>

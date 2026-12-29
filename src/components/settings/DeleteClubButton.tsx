@@ -42,7 +42,7 @@ export function DeleteClubButton({ clubName }: Props) {
   return (
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setConfirm('') }}>
       <DialogTrigger asChild>
-        <Button variant="destructive" size="sm" className="gap-2">
+        <Button variant="destructive" size="sm">
           <Trash2 className="w-4 h-4" />
           Eliminar Club
         </Button>
@@ -59,7 +59,7 @@ export function DeleteClubButton({ clubName }: Props) {
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 mt-2">
-          <div className="p-3 rounded-md bg-destructive/10 border border-destructive/30 text-sm text-destructive">
+          <div className="p-3 rounded-md bg-danger-soft border border-danger/30 text-sm text-destructive">
             Para confirmar, escribe el nombre exacto del club:
             <br />
             <strong className="font-mono mt-1 block">{clubName}</strong>
@@ -76,7 +76,7 @@ export function DeleteClubButton({ clubName }: Props) {
           </div>
           <Button
             variant="destructive"
-            className="w-full gap-2"
+            className="w-full"
             onClick={handle}
             disabled={!matches || loading}
           >

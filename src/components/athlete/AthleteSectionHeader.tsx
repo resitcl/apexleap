@@ -27,18 +27,18 @@ export function AthleteSectionHeader({
   const inner = (
     <>
       {Icon ? (
-        <div className="shrink-0 w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center">
+        <div className="shrink-0 w-12 h-12 rounded-xl bg-primary-soft border border-primary/30 flex items-center justify-center">
           <Icon className="w-6 h-6 text-primary" aria-hidden />
         </div>
       ) : null}
       <div className={cn('min-w-0', centered && 'flex flex-col items-center')}>
-        <h1 className="text-4xl md:text-5xl font-black tracking-tighter leading-[1.05] text-foreground">
+        <h1 className="text-2xl font-semibold leading-tight text-foreground">
           {title}
         </h1>
         {description ? (
           <div
             className={cn(
-              'text-sm md:text-base text-muted-foreground/80 mt-3 max-w-2xl font-medium space-y-1',
+              'text-sm md:text-base text-muted-foreground mt-3 max-w-2xl font-medium space-y-1',
               centered && 'max-w-xl text-center',
             )}
           >

@@ -48,7 +48,7 @@ export function ArchiveAthleteButton({ athleteId, athleteName }: Props) {
         type="button"
         variant="outline"
         size="sm"
-        className="gap-1.5 border-destructive/30 text-destructive hover:bg-destructive/10"
+        className="border-danger/30 text-destructive hover:bg-danger-soft"
         onClick={() => setOpen(true)}
       >
         <UserX className="h-3.5 w-3.5" />

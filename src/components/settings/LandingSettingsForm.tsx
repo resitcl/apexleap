@@ -97,7 +97,7 @@ export function LandingSettingsForm({ slug, initial }: Props) {
               onChange={e => set('landing_headline', e.target.value)}
               placeholder={`Bienvenido a tu academia`}
               maxLength={120}
-              className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="field w-full"
             />
             <p className="text-xs text-muted-foreground mt-1">
               Si lo dejas vacío se usará «Bienvenido a [nombre del club]»
@@ -111,7 +111,7 @@ export function LandingSettingsForm({ slug, initial }: Props) {
               rows={3}
               maxLength={1000}
               placeholder="Explica brevemente qué hace especial a tu club..."
-              className="w-full px-3 py-2 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+              className="field field-area w-full resize-none"
             />
             <p className="text-xs text-muted-foreground mt-1">
               Si está vacío se usa la descripción general del club (configuración → general)
@@ -125,7 +125,7 @@ export function LandingSettingsForm({ slug, initial }: Props) {
               onChange={e => set('landing_cta_label', e.target.value)}
               placeholder="Iniciar sesión"
               maxLength={40}
-              className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="field w-full"
             />
           </Field>
         </CardContent>
@@ -228,7 +228,7 @@ export function LandingSettingsForm({ slug, initial }: Props) {
                   rows={2}
                   maxLength={500}
                   placeholder="¡Ven a conocernos sin compromiso! Primera clase gratuita..."
-                  className="w-full px-3 py-2 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+                  className="field field-area w-full resize-none"
                 />
               </Field>
 
@@ -239,7 +239,7 @@ export function LandingSettingsForm({ slug, initial }: Props) {
                   onChange={e => set('landing_trial_contact', e.target.value)}
                   placeholder="+56 9 1234 5678 / info@miclub.cl"
                   maxLength={200}
-                  className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-full"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
                   Se muestra bajo el formulario como alternativa de contacto directo
@@ -268,7 +268,7 @@ export function LandingSettingsForm({ slug, initial }: Props) {
               onChange={e => set('analytics_ga4_id', e.target.value)}
               placeholder="G-XXXXXXXXXX"
               maxLength={30}
-              className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm font-mono focus:outline-none focus:ring-2 focus:ring-ring"
+              className="field w-full font-mono"
             />
             <p className="text-xs text-muted-foreground mt-1">
               Encuéntralo en Google Analytics → Admin → Data Streams → tu stream → Measurement ID
@@ -279,7 +279,7 @@ export function LandingSettingsForm({ slug, initial }: Props) {
 
       {/* Actions */}
       <div className="flex items-center gap-3">
-        <Button onClick={handleSave} disabled={isPending} className="gap-2">
+        <Button onClick={handleSave} disabled={isPending}>
           {isPending ? null : <Save className="w-4 h-4" />}
           {isPending ? 'Guardando…' : 'Guardar cambios'}
         </Button>

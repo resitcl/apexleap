@@ -98,7 +98,7 @@ export function NewPaymentForm({ athletes, plans, defaultAthleteId }: Props) {
               id="athlete_id"
               value={form.athlete_id}
               onChange={(e) => handleChange('athlete_id', e.target.value)}
-              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="field w-full"
             >
               <option value="">Seleccionar alumno...</option>
               {athletes.map((a) => (
@@ -113,7 +113,7 @@ export function NewPaymentForm({ athletes, plans, defaultAthleteId }: Props) {
               id="plan_id"
               value={form.plan_id}
               onChange={(e) => handleChange('plan_id', e.target.value)}
-              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="field w-full"
             >
               <option value="">Sin plan asociado</option>
               {plans.map((p) => (
@@ -167,7 +167,7 @@ export function NewPaymentForm({ athletes, plans, defaultAthleteId }: Props) {
                     id="payment_method"
                     value={form.payment_method}
                     onChange={(e) => handleChange('payment_method', e.target.value)}
-                    className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                    className="field w-full"
                   >
                     <option value="">Seleccionar...</option>
                     <option value="cash">Efectivo</option>
@@ -218,7 +218,7 @@ export function NewPaymentForm({ athletes, plans, defaultAthleteId }: Props) {
               id="status"
               value={form.status}
               onChange={(e) => handleChange('status', e.target.value)}
-              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="field w-full"
             >
               <option value="pending">Pendiente</option>
               <option value="paid">Pagado</option>
@@ -236,7 +236,7 @@ export function NewPaymentForm({ athletes, plans, defaultAthleteId }: Props) {
               value={form.notes}
               onChange={(e) => handleChange('notes', e.target.value)}
               rows={2}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+              className="field field-area w-full resize-none"
               placeholder="Observaciones adicionales..."
             />
           </div>

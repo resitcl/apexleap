@@ -47,7 +47,7 @@ export default async function RostersPage() {
       {/* Header */}
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
+          <h1 className="text-2xl font-semibold flex items-center gap-2">
             <ClipboardList className="w-8 h-8" />
             Nóminas Matchday
           </h1>
@@ -66,16 +66,16 @@ export default async function RostersPage() {
 
       {/* Leyenda semáforo */}
       <div className="flex items-center gap-4 text-xs text-muted-foreground flex-wrap">
-        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-green-500 inline-block" />Apto</span>
-        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-yellow-400 inline-block" />Observación</span>
-        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-red-500 inline-block" />Bloqueado (lesión/deuda)</span>
+        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-success inline-block" />Apto</span>
+        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-warning inline-block" />Observación</span>
+        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-danger inline-block" />Bloqueado (lesión/deuda)</span>
       </div>
 
       {rosters.length === 0 ? (
         <Card>
           <CardContent className="py-16 text-center">
             <ClipboardList className="w-12 h-12 mx-auto mb-3 text-muted-foreground opacity-40" />
-            <h3 className="font-semibold text-lg mb-1">Sin nóminas próximas</h3>
+            <h3 className="font-semibold text-base mb-1">Sin nóminas próximas</h3>
             <p className="text-muted-foreground text-sm mb-4">
               {isStaff
                 ? "Crea una nómina aquí o desde el detalle de una competencia."
@@ -98,13 +98,13 @@ export default async function RostersPage() {
             const isToday = roster.match_date === today
 
             return (
-              <Card key={roster.id} className={isToday ? "border-primary/50 shadow-sm" : ""}>
+              <Card key={roster.id} className={isToday ? "border-primary/30" : ""}>
                 <CardHeader className="pb-3">
                   <div className="flex items-start justify-between gap-3 flex-wrap">
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <CardTitle className="text-base">{roster.name}</CardTitle>
-                        {isToday && <Badge className="text-xs bg-primary/10 text-primary border-primary/30">Hoy</Badge>}
+                        {isToday && <Badge className="text-xs bg-primary-soft text-primary border-primary/30">Hoy</Badge>}
                         {roster.competition && (
                           <Badge variant="outline" className="text-xs">
                             {TYPE_LABELS[roster.competition.type] ?? roster.competition.type} · {roster.competition.name}
@@ -192,18 +192,18 @@ export default async function RostersPage() {
                       </span>
                       <div className="flex items-center gap-3 text-xs">
                         {greenCount > 0 && (
-                          <span className="flex items-center gap-1 text-green-700">
-                            <span className="w-2 h-2 rounded-full bg-green-500" />{greenCount} aptos
+                          <span className="flex items-center gap-1 text-success">
+                            <span className="w-2 h-2 rounded-full bg-success" />{greenCount} aptos
                           </span>
                         )}
                         {yellowCount > 0 && (
-                          <span className="flex items-center gap-1 text-yellow-700">
-                            <span className="w-2 h-2 rounded-full bg-yellow-400" />{yellowCount} observación
+                          <span className="flex items-center gap-1 text-warning">
+                            <span className="w-2 h-2 rounded-full bg-warning" />{yellowCount} observación
                           </span>
                         )}
                         {redCount > 0 && (
-                          <span className="flex items-center gap-1 text-red-700">
-                            <span className="w-2 h-2 rounded-full bg-red-500" />{redCount} bloqueados
+                          <span className="flex items-center gap-1 text-danger">
+                            <span className="w-2 h-2 rounded-full bg-danger" />{redCount} bloqueados
                           </span>
                         )}
                       </div>
@@ -217,14 +217,14 @@ export default async function RostersPage() {
                       const titSorted = sortSem(titulares)
                       const supSorted = sortSem(suplentes)
                       const chip = (ra: (typeof roster.athletes)[0]) => {
-                        const dot = ra.semaforo === "red" ? "bg-red-500" : ra.semaforo === "yellow" ? "bg-yellow-400" : "bg-green-500"
-                        const textColor = ra.semaforo === "red" ? "text-red-700" : ""
+                        const dot = ra.semaforo === "red" ? "bg-danger" : ra.semaforo === "yellow" ? "bg-warning" : "bg-success"
+                        const textColor = ra.semaforo === "red" ? "text-danger" : ""
                         const titular = isRosterTitular(ra.is_starter)
                         return (
                           <Link key={ra.id} href={`/dashboard/athletes/${ra.athletes?.id}`}>
-                            <div className={`flex items-center gap-2 px-2.5 py-2 rounded-md border text-sm hover:bg-accent/50 transition-colors cursor-pointer ${ra.semaforo === "red" ? "border-red-200 bg-red-50/50" : ""}`}>
+                            <div className={`flex items-center gap-2 px-2.5 py-2 rounded-md border text-sm hover:bg-accent transition-colors cursor-pointer ${ra.semaforo === "red" ? "border-danger/30 bg-danger" : ""}`}>
                               {ra.number && (
-                                <span className="w-5 h-5 rounded bg-primary/10 text-primary text-xs font-bold flex items-center justify-center shrink-0">
+                                <span className="w-5 h-5 rounded bg-primary-soft text-primary text-xs font-semibold flex items-center justify-center shrink-0">
                                   {ra.number}
                                 </span>
                               )}
@@ -233,7 +233,7 @@ export default async function RostersPage() {
                                 {ra.athletes?.name ?? "—"}
                                 {ra.is_captain && " ©"}
                               </span>
-                              <span className={`text-[11px] font-semibold shrink-0 px-1 rounded ${titular ? "text-emerald-700 dark:text-emerald-300" : "text-muted-foreground"}`}>
+                              <span className={`text-xs font-semibold shrink-0 px-1 rounded ${titular ? "text-success" : "text-muted-foreground"}`}>
                                 {titular ? "T" : "S"}
                               </span>
                               {ra.semaforo === "red" && <span className="text-xs shrink-0">🔒</span>}
@@ -245,7 +245,7 @@ export default async function RostersPage() {
                         <div className="space-y-3">
                           {titSorted.length > 0 && (
                             <div className="space-y-1.5">
-                              <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Titulares</p>
+                              <p className="text-xs font-semibold text-success">Titulares</p>
                               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-1.5">{titSorted.map(chip)}</div>
                             </div>
                           )}

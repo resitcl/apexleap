@@ -136,9 +136,9 @@ export function MediaUploadModal({ open, onOpenChange, suggestedMediaDate, defau
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto bg-[#0a0a0a] border-white/[0.08]">
+      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto bg-[#0a0a0a] border-border">
         <DialogHeader>
-          <DialogTitle className="text-xl font-black tracking-tight flex items-center gap-2">
+          <DialogTitle className="text-base font-semibold flex items-center gap-2">
             <Plus className="w-5 h-5 text-primary" /> Agregar Contenido
           </DialogTitle>
           <DialogDescription>
@@ -148,12 +148,12 @@ export function MediaUploadModal({ open, onOpenChange, suggestedMediaDate, defau
 
         <div className="space-y-6 py-2">
           {/* Source Type Selector */}
-          <div className="grid grid-cols-2 gap-2 p-1 bg-white/[0.04] rounded-xl border border-white/[0.08]">
+          <div className="grid grid-cols-2 gap-2 p-1 bg-muted/50 rounded-lg border border-border">
             <button
               type="button"
               onClick={() => setSourceTab('youtube')}
-              className={`flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-bold transition-all ${
-                sourceTab === 'youtube' ? 'bg-red-500/20 text-red-400' : 'text-muted-foreground hover:text-foreground'
+              className={`flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-semibold transition-colors ${
+                sourceTab === 'youtube' ? 'bg-danger-soft text-danger' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <Youtube className="w-4 h-4" /> YouTube / Vimeo
@@ -161,8 +161,8 @@ export function MediaUploadModal({ open, onOpenChange, suggestedMediaDate, defau
             <button
               type="button"
               onClick={() => setSourceTab('url')}
-              className={`flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-bold transition-all ${
-                sourceTab === 'url' ? 'bg-primary/20 text-primary' : 'text-muted-foreground hover:text-foreground'
+              className={`flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-semibold transition-colors ${
+                sourceTab === 'url' ? 'bg-primary-soft text-primary' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <Link2 className="w-4 h-4" /> URL Externa
@@ -172,14 +172,14 @@ export function MediaUploadModal({ open, onOpenChange, suggestedMediaDate, defau
           {/* YouTube/Vimeo Input */}
           {sourceTab === 'youtube' && (
             <div className="space-y-2">
-              <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">URL del Video *</Label>
+              <Label className="text-xs font-semibold text-muted-foreground">URL del Video *</Label>
               <Input
                 placeholder="https://youtube.com/watch?v=... o https://vimeo.com/..."
                 value={form.url}
                 onChange={(e) => set('url', e.target.value)}
-                className="bg-white/[0.02] border-white/[0.08] h-11"
+                className="bg-muted/50 border-border h-11"
               />
-              <p className="text-[11px] text-muted-foreground/60">Pega el enlace de YouTube o Vimeo. El thumbnail se generar\u00E1 autom\u00E1ticamente.</p>
+              <p className="text-xs text-muted-foreground">Pega el enlace de YouTube o Vimeo. El thumbnail se generar\u00E1 autom\u00E1ticamente.</p>
             </div>
           )}
 
@@ -188,11 +188,11 @@ export function MediaUploadModal({ open, onOpenChange, suggestedMediaDate, defau
             <div className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Tipo de Archivo</Label>
+                  <Label className="text-xs font-semibold text-muted-foreground">Tipo de Archivo</Label>
                   <select
                     value={form.type}
                     onChange={(e) => set('type', e.target.value as 'video' | 'photo' | 'document')}
-                    className="w-full h-11 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                    className="field w-full"
                   >
                     <option value="video">{'\uD83C\uDFAC'} Video</option>
                     <option value="photo">{'\uD83D\uDCF7'} Imagen</option>
@@ -200,22 +200,22 @@ export function MediaUploadModal({ open, onOpenChange, suggestedMediaDate, defau
                   </select>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">URL del Archivo *</Label>
+                  <Label className="text-xs font-semibold text-muted-foreground">URL del Archivo *</Label>
                   <Input
                     placeholder="https://..."
                     value={form.url}
                     onChange={(e) => set('url', e.target.value)}
-                    className="bg-white/[0.02] border-white/[0.08] h-11"
+                    className="bg-muted/50 border-border h-11"
                   />
                 </div>
               </div>
               <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Thumbnail URL (opcional)</Label>
+                <Label className="text-xs font-semibold text-muted-foreground">Thumbnail URL (opcional)</Label>
                 <Input
                   placeholder="https://... imagen de preview"
                   value={form.thumbnail_url}
                   onChange={(e) => set('thumbnail_url', e.target.value)}
-                  className="bg-white/[0.02] border-white/[0.08] h-11"
+                  className="bg-muted/50 border-border h-11"
                 />
               </div>
             </div>
@@ -223,32 +223,32 @@ export function MediaUploadModal({ open, onOpenChange, suggestedMediaDate, defau
 
           {/* Title */}
           <div className="space-y-2">
-            <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">T\u00EDtulo *</Label>
+            <Label className="text-xs font-semibold text-muted-foreground">T\u00EDtulo *</Label>
             <Input
               placeholder="Ej: Partido vs Club Rival - Semifinal 2024"
               value={form.title}
               onChange={(e) => set('title', e.target.value)}
-              className="bg-white/[0.02] border-white/[0.08] h-11 text-base font-medium"
+              className="bg-muted/50 border-border h-11 text-base font-medium"
             />
           </div>
 
           {/* Category Grid */}
           <div className="space-y-2">
-            <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Categor\u00EDa</Label>
+            <Label className="text-xs font-semibold text-muted-foreground">Categor\u00EDa</Label>
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
               {CATEGORIES.map((cat) => (
                 <button
                   key={cat.value}
                   type="button"
                   onClick={() => set('category', cat.value)}
-                  className={`p-3 rounded-xl border text-center transition-all ${
+                  className={`p-3 rounded-lg border text-center transition-colors ${
                     form.category === cat.value
-                      ? 'bg-primary/10 border-primary/50 text-primary'
-                      : 'bg-white/[0.02] border-white/[0.06] hover:border-white/[0.15] text-muted-foreground'
+                      ? 'bg-primary-soft border-primary/30 text-primary'
+                      : 'bg-muted/50 border-border hover:border-border text-muted-foreground'
                   }`}
                 >
-                  <span className="text-lg block mb-1">{cat.emoji}</span>
-                  <span className="text-[11px] font-bold uppercase tracking-wide block">{cat.label}</span>
+                  <span className="text-base block mb-1">{cat.emoji}</span>
+                  <span className="text-xs font-semibold block">{cat.label}</span>
                 </button>
               ))}
             </div>
@@ -257,24 +257,24 @@ export function MediaUploadModal({ open, onOpenChange, suggestedMediaDate, defau
           {/* Date & Visibility Row */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
+              <Label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5" /> Fecha del Contenido
               </Label>
               <Input
                 type="date"
                 value={form.media_date}
                 onChange={(e) => set('media_date', e.target.value)}
-                className="bg-white/[0.02] border-white/[0.08] h-11"
+                className="bg-muted/50 border-border h-11"
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
+              <Label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
                 <Eye className="w-3.5 h-3.5" /> Visibilidad
               </Label>
               <select
                 value={form.visibility}
                 onChange={(e) => set('visibility', e.target.value as typeof form.visibility)}
-                className="w-full h-11 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className="field w-full"
               >
                 {VISIBILITY_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>{opt.label} {'\u2014'} {opt.desc}</option>
@@ -285,18 +285,18 @@ export function MediaUploadModal({ open, onOpenChange, suggestedMediaDate, defau
 
           {/* Description */}
           <div className="space-y-2">
-            <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Descripci\u00F3n (opcional)</Label>
+            <Label className="text-xs font-semibold text-muted-foreground">Descripci\u00F3n (opcional)</Label>
             <Textarea
               placeholder="Describe el contenido brevemente..."
               value={form.description}
               onChange={(e) => set('description', e.target.value)}
-              className="bg-white/[0.02] border-white/[0.08] min-h-[80px] resize-none"
+              className="bg-muted/50 border-border min-h-[80px] resize-none"
             />
           </div>
 
           {/* Tags */}
           <div className="space-y-2">
-            <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
+            <Label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
               <Tag className="w-3.5 h-3.5" /> Etiquetas
             </Label>
             <div className="flex gap-2">
@@ -305,9 +305,9 @@ export function MediaUploadModal({ open, onOpenChange, suggestedMediaDate, defau
                 value={tagInput}
                 onChange={(e) => setTagInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
-                className="bg-white/[0.02] border-white/[0.08] h-9 flex-1"
+                className="bg-muted/50 border-border h-9 flex-1"
               />
-              <Button type="button" size="sm" variant="outline" onClick={addTag} className="h-9">
+              <Button type="button" size="sm" variant="outline" onClick={addTag}>
                 Agregar
               </Button>
             </div>
@@ -316,10 +316,10 @@ export function MediaUploadModal({ open, onOpenChange, suggestedMediaDate, defau
                 {form.tags.map((tag) => (
                   <span
                     key={tag}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-soft text-primary text-xs font-medium"
                   >
                     {tag}
-                    <button type="button" onClick={() => removeTag(tag)} className="hover:text-red-400 transition-colors">{'\u00D7'}</button>
+                    <button type="button" onClick={() => removeTag(tag)} className="hover:text-danger transition-colors">{'\u00D7'}</button>
                   </span>
                 ))}
               </div>
@@ -327,18 +327,18 @@ export function MediaUploadModal({ open, onOpenChange, suggestedMediaDate, defau
           </div>
 
           {/* Featured Toggle */}
-          <label className="flex items-center gap-3 p-4 rounded-xl bg-white/[0.02] border border-white/[0.06] cursor-pointer hover:border-primary/30 transition-colors">
+          <label className="flex items-center gap-3 p-4 rounded-lg bg-muted/50 border border-border cursor-pointer hover:border-input transition-colors">
             <input
               type="checkbox"
               checked={form.is_featured}
               onChange={(e) => set('is_featured', e.target.checked)}
-              className="w-5 h-5 rounded border-white/20 bg-white/[0.04] text-primary focus:ring-primary/50"
+              className="w-5 h-5 rounded border-border bg-muted/50 text-primary focus:ring-primary/50"
             />
             <div className="flex-1">
-              <p className="text-sm font-bold flex items-center gap-2">
-                <Star className="w-4 h-4 text-amber-400" /> Marcar como Destacado
+              <p className="text-sm font-semibold flex items-center gap-2">
+                <Star className="w-4 h-4 text-warning" /> Marcar como Destacado
               </p>
-              <p className="text-[11px] text-muted-foreground/60 mt-0.5">Aparecer\u00E1 en la secci\u00F3n destacados del Media Hub</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Aparecer\u00E1 en la secci\u00F3n destacados del Media Hub</p>
             </div>
           </label>
         </div>
@@ -347,7 +347,7 @@ export function MediaUploadModal({ open, onOpenChange, suggestedMediaDate, defau
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={loading}>
             Cancelar
           </Button>
-          <Button onClick={handleSave} disabled={loading || !form.title || !form.url} className="gap-2">
+          <Button onClick={handleSave} disabled={loading || !form.title || !form.url}>
             {loading ? 'Guardando...' : <><Upload className="w-4 h-4" /> Publicar</>}
           </Button>
         </DialogFooter>
@@ -361,7 +361,7 @@ export function MediaUploadButton({ suggestedMediaDate, defaultType, defaultCate
 
   return (
     <>
-      <Button size="sm" className="gap-2 h-10 px-5" onClick={() => setOpen(true)}>
+      <Button size="sm" onClick={() => setOpen(true)}>
         <Plus className="w-4 h-4" /> Agregar Contenido
       </Button>
       <MediaUploadModal open={open} onOpenChange={setOpen} suggestedMediaDate={suggestedMediaDate} defaultType={defaultType} defaultCategory={defaultCategory} />

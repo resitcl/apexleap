@@ -82,8 +82,8 @@ export default async function MatchDetailPage({ params }: PageProps) {
     const lost = hasScore && ourScore! < theirScore!
     const drew = hasScore && ourScore === theirScore
 
-    const resultColor = won ? "text-green-600" : lost ? "text-red-600" : drew ? "text-yellow-600" : ""
-    const resultBg = won ? "bg-green-100" : lost ? "bg-red-100" : drew ? "bg-yellow-100" : "bg-muted"
+    const resultColor = won ? "text-success" : lost ? "text-danger" : drew ? "text-warning" : ""
+    const resultBg = won ? "bg-success-soft" : lost ? "bg-danger-soft" : drew ? "bg-warning-soft" : "bg-muted"
     const resultLabel = won ? "Victoria" : lost ? "Derrota" : drew ? "Empate" : "—"
 
     return (
@@ -91,7 +91,7 @@ export default async function MatchDetailPage({ params }: PageProps) {
         {/* Header */}
         <div className="flex items-center justify-between gap-3 flex-wrap w-full">
           <Link href={comp ? `/dashboard/competitions/${comp.id}` : "/dashboard/matches"}>
-            <Button variant="ghost" size="sm" className="gap-2">
+            <Button variant="ghost" size="sm">
               <ChevronLeft className="w-4 h-4" />
               {comp ? comp.name : "Partidos"}
             </Button>
@@ -127,10 +127,10 @@ export default async function MatchDetailPage({ params }: PageProps) {
           <CardContent className="pt-6">
             <div className="flex items-start gap-4">
               {/* Result badge */}
-              <div className={`w-16 h-16 rounded-xl flex flex-col items-center justify-center shrink-0 ${resultBg}`}>
+              <div className={`w-16 h-16 rounded-lg flex flex-col items-center justify-center shrink-0 ${resultBg}`}>
                 {hasScore ? (
                   <>
-                    <span className={`text-2xl font-bold ${resultColor}`}>{ourScore}</span>
+                    <span className={`text-2xl font-semibold ${resultColor}`}>{ourScore}</span>
                     <span className="text-xs text-muted-foreground">– {theirScore}</span>
                   </>
                 ) : (
@@ -140,7 +140,7 @@ export default async function MatchDetailPage({ params }: PageProps) {
 
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap mb-2">
-                  <h1 className="text-2xl font-bold">vs. {match.opponent ?? "Por definir"}</h1>
+                  <h1 className="text-2xl font-semibold">vs. {match.opponent ?? "Por definir"}</h1>
                   <Badge variant={match.status === "in_progress" ? "default" : "outline"} className={match.status === "in_progress" ? "animate-pulse" : ""}>
                     {STATUS_LABEL[match.status] ?? match.status}
                   </Badge>
@@ -169,7 +169,7 @@ export default async function MatchDetailPage({ params }: PageProps) {
                     </span>
                   </div>
                   <div className="flex items-center gap-4">
-                    <Badge variant="outline" className={match.is_home ? "border-green-300 text-green-700" : "border-orange-300 text-orange-700"}>
+                    <Badge variant="outline" className={match.is_home ? "border-success/30 text-success" : "border-warning/30 text-warning"}>
                       {match.is_home ? "Local" : "Visita"}
                     </Badge>
                     {match.location && (
@@ -193,7 +193,7 @@ export default async function MatchDetailPage({ params }: PageProps) {
             </div>
 
             {match.notes && (
-              <div className="mt-4 p-3 rounded-lg bg-muted/50 text-sm">
+              <div className="mt-4 p-3 rounded-lg bg-muted text-sm">
                 <p className="text-muted-foreground">{match.notes}</p>
               </div>
             )}
@@ -218,7 +218,7 @@ export default async function MatchDetailPage({ params }: PageProps) {
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold flex items-center gap-2">
+              <h2 className="text-base font-semibold flex items-center gap-2">
                 <Users className="w-5 h-5" />
                 Estadísticas del partido
               </h2>
@@ -246,7 +246,7 @@ export default async function MatchDetailPage({ params }: PageProps) {
             ) : (
               <div className="space-y-2">
                 {events.map((ev, i) => (
-                  <div key={i} className="flex items-center justify-between py-2 border-b border-border/50 last:border-0">
+                  <div key={i} className="flex items-center justify-between py-2 border-b border-border last:border-0">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium">
                         {(ev as { athletes?: { name: string } | null }).athletes?.name ?? "Equipo"}
@@ -256,7 +256,7 @@ export default async function MatchDetailPage({ params }: PageProps) {
                       <Badge variant="outline" className="text-xs">
                         {(ev as { event_type: string }).event_type.replace(/_/g, " ")}
                       </Badge>
-                      <span className="font-bold text-sm">{(ev as { event_value: number }).event_value}</span>
+                      <span className="font-semibold text-sm">{(ev as { event_value: number }).event_value}</span>
                     </div>
                   </div>
                 ))}

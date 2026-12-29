@@ -68,7 +68,7 @@ export function AssignDocumentAthleteButton({
               <strong>{documentName}</strong>
             </p>
             {currentAthleteName && (
-              <div className="flex items-center justify-between text-sm bg-muted/50 rounded px-2.5 py-1.5">
+              <div className="flex items-center justify-between text-sm bg-muted rounded px-2.5 py-1.5">
                 <span>Actual: <strong>{currentAthleteName}</strong></span>
                 <Button
                   variant="ghost" size="sm"
@@ -92,7 +92,7 @@ export function AssignDocumentAthleteButton({
               <select
                 value={selected}
                 onChange={(e) => setSelected(e.target.value)}
-                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field w-full"
               >
                 <option value="">Sin alumno asignado</option>
                 {athletes.map((a) => (

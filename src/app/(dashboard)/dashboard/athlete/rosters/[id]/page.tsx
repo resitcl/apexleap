@@ -32,17 +32,17 @@ const TYPE_LABELS: Record<string, string> = {
 const STATUS_META: Record<string, { label: string; color: string; icon: ReactNode }> = {
   confirmed: {
     label: "Confirmado",
-    color: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+    color: "bg-success-soft text-success border-success/30",
     icon: <CheckCircle2 className="w-4 h-4" />,
   },
   pending: {
     label: "Pendiente",
-    color: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+    color: "bg-warning-soft text-warning border-warning/30",
     icon: <Clock className="w-4 h-4" />,
   },
   declined: {
     label: "No disponible",
-    color: "bg-destructive/10 text-destructive border-destructive/20",
+    color: "bg-danger-soft text-destructive border-danger/30",
     icon: <XCircle className="w-4 h-4" />,
   },
 }
@@ -111,11 +111,11 @@ export default async function AthleteRosterDetailPage({ params }: PageProps) {
       </div>
 
       {/* Match Info Card */}
-      <Card className={`rounded-2xl border border-white/[0.04] bg-card shadow-sm overflow-hidden ${isToday ? "ring-2 ring-primary/40" : ""}`}>
+      <Card className={`border border-border bg-card overflow-hidden ${isToday ? "ring-2 ring-primary/40" : ""}`}>
         {isToday && <div className="h-1 bg-gradient-to-r from-primary to-primary/60" />}
         <CardHeader className="pb-4">
           <div className="flex items-center justify-between">
-            <CardTitle className="text-xl">{roster.name}</CardTitle>
+            <CardTitle className="text-base">{roster.name}</CardTitle>
             {isToday && <Badge variant="default">Hoy</Badge>}
           </div>
           {roster.competitions && (
@@ -129,7 +129,7 @@ export default async function AthleteRosterDetailPage({ params }: PageProps) {
           {/* Date & Venue */}
           <div className="grid gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-lg bg-primary-soft flex items-center justify-center shrink-0">
                 <Calendar className="w-5 h-5 text-primary" />
               </div>
               <div>
@@ -146,7 +146,7 @@ export default async function AthleteRosterDetailPage({ params }: PageProps) {
 
             {roster.opponent && (
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-muted/40 border border-white/[0.04] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-lg bg-muted/50 border border-border flex items-center justify-center shrink-0">
                   <Shield className="w-5 h-5 text-primary" />
                 </div>
                 <div>
@@ -158,7 +158,7 @@ export default async function AthleteRosterDetailPage({ params }: PageProps) {
 
             {roster.venue && (
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/15 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-lg bg-primary-soft border border-primary/30 flex items-center justify-center shrink-0">
                   <MapPin className="w-5 h-5 text-primary" />
                 </div>
                 <div>
@@ -176,12 +176,12 @@ export default async function AthleteRosterDetailPage({ params }: PageProps) {
               <div className="flex items-center gap-4">
                 <div className="flex-1 text-center">
                   <p className="text-sm text-muted-foreground">Local</p>
-                  <p className="text-2xl font-bold">{score?.home ?? match?.home_score ?? "—"}</p>
+                  <p className="text-2xl font-semibold">{score?.home ?? match?.home_score ?? "—"}</p>
                 </div>
                 <div className="text-muted-foreground">vs</div>
                 <div className="flex-1 text-center">
                   <p className="text-sm text-muted-foreground">Visita</p>
-                  <p className="text-2xl font-bold">{score?.away ?? match?.away_score ?? "—"}</p>
+                  <p className="text-2xl font-semibold">{score?.away ?? match?.away_score ?? "—"}</p>
                 </div>
               </div>
             </div>
@@ -190,18 +190,18 @@ export default async function AthleteRosterDetailPage({ params }: PageProps) {
       </Card>
 
       {/* My Assignment Card */}
-      <Card className="rounded-2xl border border-white/[0.04] bg-card shadow-sm">
+      <Card className="border border-border bg-card">
         <CardHeader>
-          <CardTitle className="text-lg flex items-center gap-2">
+          <CardTitle className="text-base flex items-center gap-2">
             <Shirt className="w-5 h-5" /> Tu Asignación
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center gap-4">
             {/* Jersey Number */}
-            <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary to-primary/80 flex flex-col items-center justify-center text-white shrink-0">
+            <div className="w-20 h-20 rounded-xl bg-gradient-to-br from-primary to-primary/80 flex flex-col items-center justify-center text-white shrink-0">
               <Shirt className="w-6 h-6 opacity-80" />
-              <span className="text-3xl font-bold">{rosterData.number ?? "—"}</span>
+              <span className="text-2xl font-semibold">{rosterData.number ?? "—"}</span>
             </div>
 
             <div className="flex-1 space-y-1">
@@ -212,7 +212,7 @@ export default async function AthleteRosterDetailPage({ params }: PageProps) {
                 <p className="text-sm text-muted-foreground">Posición: <span className="font-medium text-foreground">{rosterData.position}</span></p>
               )}
               {rosterData.is_captain && (
-                <Badge className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 font-bold">
+                <Badge className="bg-warning-soft text-warning border-warning/30 font-semibold">
                   © Capitán
                 </Badge>
               )}
@@ -237,7 +237,7 @@ export default async function AthleteRosterDetailPage({ params }: PageProps) {
       </Card>
 
       {/* Instructions */}
-      <Card className="rounded-2xl border border-white/[0.04] bg-muted/20 shadow-sm">
+      <Card className="border border-border bg-muted/50">
         <CardContent className="py-5">
           <p className="text-sm text-muted-foreground text-center">
             Presentate 30 minutos antes del partido. Trae tu equipamiento completo.

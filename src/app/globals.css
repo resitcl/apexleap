@@ -92,6 +92,50 @@
   }
 }
 
+/*
+ * Campos nativos (input, select y textarea) sin componente propio. En celular miden 44 px y usan letra
+ * de 16 px: con menos, el iPhone acerca la pantalla al escribir.
+ */
+@utility field {
+  height: --spacing(11);
+  min-width: 0;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background-color: var(--background);
+  padding-inline: --spacing(3);
+  font-size: 1rem;
+  line-height: 1.5rem;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  &::placeholder {
+    color: var(--subtle-foreground);
+  }
+  &:focus-visible {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 40%, transparent);
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  @variant md {
+    height: --spacing(9);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+}
+
+/* Junto a `field`, para los de varias líneas. */
+@utility field-area {
+  height: auto;
+  padding-block: --spacing(2);
+
+  @variant md {
+    height: auto;
+  }
+}
+
 :root {
   color-scheme: light;
 

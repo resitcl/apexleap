@@ -32,7 +32,7 @@ export function VenueToggleButton({ venueId, isActive }: Props) {
       size="sm"
       onClick={handle}
       disabled={loading}
-      className={`h-7 px-2 text-xs ${isActive ? 'text-muted-foreground hover:text-destructive' : 'text-green-600 hover:text-green-700'}`}
+      className={`h-7 ${isActive ? 'text-muted-foreground hover:text-destructive' : 'text-success hover:text-success'}`}
     >
       <Power className="w-3.5 h-3.5 mr-1" />
       {isActive ? 'Desactivar' : 'Activar'}

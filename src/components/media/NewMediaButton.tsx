@@ -45,7 +45,7 @@ export function NewMediaButton() {
 
   return (
     <>
-      <Button size="sm" className="gap-1.5" onClick={() => setOpen(true)}>
+      <Button size="sm" onClick={() => setOpen(true)}>
         <Plus className="w-4 h-4" /> Agregar Contenido
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
@@ -56,7 +56,7 @@ export function NewMediaButton() {
               <div className="space-y-1">
                 <Label>Tipo</Label>
                 <select value={form.type} onChange={(e) => set('type', e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                  className="field w-full">
                   <option value="video">Video</option>
                   <option value="photo">Foto</option>
                   <option value="document">Documento</option>
@@ -65,7 +65,7 @@ export function NewMediaButton() {
               <div className="space-y-1">
                 <Label>Categoría</Label>
                 <select value={form.category} onChange={(e) => set('category', e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                  className="field w-full">
                   {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </select>
               </div>

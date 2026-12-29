@@ -52,7 +52,7 @@ function MediaHubCard({ item }: { item: MediaItemRow }) {
   })
 
   return (
-    <div className="group overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all hover:border-primary/30">
+    <div className="group overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-input">
       <MediaPlayerDialog title={item.title as string} url={item.url as string}>
         <button type="button" className="relative aspect-video bg-black/50 overflow-hidden w-full text-left cursor-pointer">
           {thumb ? (
@@ -60,31 +60,31 @@ function MediaHubCard({ item }: { item: MediaItemRow }) {
             <img
               src={thumb}
               alt={item.title as string}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              className="w-full h-full object-cover transition-transform duration-500"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-muted/30 to-muted/50">
-              <TypeIcon className="w-12 h-12 text-muted-foreground/20" />
+              <TypeIcon className="w-12 h-12 text-muted-foreground" />
             </div>
           )}
           {item.type === 'video' && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/40 transition-colors">
-              <PlayCircle className="w-14 h-14 text-white/80 drop-shadow-lg group-hover:scale-110 transition-transform" />
+            <div className="absolute inset-0 flex items-center justify-center bg-muted group-hover:bg-black/40 transition-colors">
+              <PlayCircle className="w-14 h-14 text-white/80 transition-transform" />
             </div>
           )}
           <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-            <Badge className="text-[11px] uppercase font-black tracking-wider bg-black/70 text-white border-0 backdrop-blur-md px-2 py-1">
+            <Badge className="text-xs font-semibold bg-black/70 text-white border-0 backdrop-blur-md px-2 py-1">
               {catMeta.emoji} {catMeta.label}
             </Badge>
             {isFeatured && (
-              <Badge className="text-[11px] uppercase font-black tracking-wider bg-amber-500/90 text-black border-0 px-2 py-1">
+              <Badge className="text-xs font-semibold bg-warning text-background border-0 px-2 py-1">
                 <Star className="w-3 h-3 mr-1" /> Destacado
               </Badge>
             )}
           </div>
           {mediaDate && (
             <div className="absolute bottom-3 right-3">
-              <span className="text-[11px] font-bold bg-black/70 text-white/80 backdrop-blur-md px-2 py-1 rounded">
+              <span className="text-xs font-semibold bg-black/70 text-white/80 backdrop-blur-md px-2 py-1 rounded">
                 {new Date(mediaDate + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}
               </span>
             </div>
@@ -94,9 +94,9 @@ function MediaHubCard({ item }: { item: MediaItemRow }) {
       <div className="p-4">
         <div className="flex items-start justify-between gap-2 mb-2">
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold truncate group-hover:text-primary transition-colors">{item.title as string}</p>
+            <p className="text-sm font-semibold truncate group-hover:text-primary transition-colors">{item.title as string}</p>
             {(item.description as string | null) && (
-              <p className="text-xs text-muted-foreground/60 truncate mt-1">{item.description as string}</p>
+              <p className="text-xs text-muted-foreground truncate mt-1">{item.description as string}</p>
             )}
           </div>
         </div>
@@ -238,9 +238,9 @@ export default async function MediaPage({ searchParams }: PageProps) {
       />
 
       {!tableExists ? (
-        <div className="rounded-2xl border border-dashed border-border bg-muted/20 p-12 text-center">
-          <Film className="w-16 h-16 mx-auto mb-4 text-muted-foreground/30" />
-          <h3 className="text-xl font-black tracking-tight mb-2">Tabla no configurada</h3>
+        <div className="rounded-xl border border-dashed border-border bg-muted/50 p-12 text-center">
+          <Film className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
+          <h3 className="text-base font-semibold mb-2">Tabla no configurada</h3>
           <p className="text-muted-foreground text-sm max-w-md mx-auto">
             Ejecuta la migración <code className="bg-muted px-1.5 py-0.5 rounded text-xs font-mono">030_media_hub_enhanced.sql</code> para habilitar el Media Hub.
           </p>
@@ -250,58 +250,58 @@ export default async function MediaPage({ searchParams }: PageProps) {
           {/* ── KPI ROW ── */}
           {stats && (
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
-              <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
-                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50 mb-1">Total</p>
-                <p className="text-2xl font-black text-foreground">{stats.total}</p>
+              <div className="rounded-lg border border-border bg-card p-4">
+                <p className="text-xs font-semibold text-muted-foreground mb-1">Total</p>
+                <p className="text-2xl font-semibold text-foreground">{stats.total}</p>
               </div>
-              <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
-                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50 mb-1 flex items-center gap-1">
+              <div className="rounded-lg border border-border bg-card p-4">
+                <p className="text-xs font-semibold text-muted-foreground mb-1 flex items-center gap-1">
                   <PlayCircle className="w-3 h-3" /> Videos
                 </p>
-                <p className="text-2xl font-black text-violet-400">{stats.videos}</p>
+                <p className="text-2xl font-semibold text-foreground">{stats.videos}</p>
               </div>
-              <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
-                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50 mb-1 flex items-center gap-1">
+              <div className="rounded-lg border border-border bg-card p-4">
+                <p className="text-xs font-semibold text-muted-foreground mb-1 flex items-center gap-1">
                   <Image className="w-3 h-3" /> Fotos
                 </p>
-                <p className="text-2xl font-black text-emerald-400">{stats.photos}</p>
+                <p className="text-2xl font-semibold text-success">{stats.photos}</p>
               </div>
-              <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
-                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50 mb-1 flex items-center gap-1">
+              <div className="rounded-lg border border-border bg-card p-4">
+                <p className="text-xs font-semibold text-muted-foreground mb-1 flex items-center gap-1">
                   <Star className="w-3 h-3" /> Destacados
                 </p>
-                <p className="text-2xl font-black text-amber-400">{stats.featured}</p>
+                <p className="text-2xl font-semibold text-warning">{stats.featured}</p>
               </div>
-              <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
-                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50 mb-1 flex items-center gap-1">
+              <div className="rounded-lg border border-border bg-card p-4">
+                <p className="text-xs font-semibold text-muted-foreground mb-1 flex items-center gap-1">
                   <Eye className="w-3 h-3" /> Públicos
                 </p>
-                <p className="text-2xl font-black text-cyan-400">{stats.public}</p>
+                <p className="text-2xl font-semibold text-info">{stats.public}</p>
               </div>
-              <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
-                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50 mb-1">Partidos</p>
-                <p className="text-2xl font-black text-primary">{stats.matches}</p>
+              <div className="rounded-lg border border-border bg-card p-4">
+                <p className="text-xs font-semibold text-muted-foreground mb-1">Partidos</p>
+                <p className="text-2xl font-semibold text-primary">{stats.matches}</p>
               </div>
             </div>
           )}
 
           {/* ── AÑO + CALENDARIO MENSUAL ── */}
-          <div className="space-y-4 rounded-xl border border-border bg-card p-4 shadow-sm">
+          <div className="space-y-4 rounded-lg border border-border bg-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs font-black uppercase tracking-widest text-muted-foreground/50 flex items-center gap-2">
+              <p className="text-xs font-semibold text-muted-foreground flex items-center gap-2">
                 <Calendar className="w-3.5 h-3.5" /> Archivo por mes
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Año</span>
+                <span className="text-xs font-semibold text-muted-foreground">Año</span>
                 <div className="flex flex-wrap gap-1">
                   {mediaYears.map((y) => (
                     <Link
                       key={y}
                       href={buildHref({ year: String(y), month: undefined, week: undefined, page: undefined })}
-                      className={`h-8 min-w-[2.5rem] px-2 rounded-lg text-xs font-black flex items-center justify-center transition-colors ${
+                      className={`h-8 min-w-[2.5rem] px-2 rounded-lg text-xs font-semibold flex items-center justify-center transition-colors ${
                         selectedYear === y
                           ? 'bg-primary text-primary-foreground'
-                          : 'border border-border bg-muted/50 text-muted-foreground hover:bg-muted'
+                          : 'border border-border bg-muted text-muted-foreground hover:bg-muted'
                       }`}
                     >
                       {y}
@@ -309,7 +309,7 @@ export default async function MediaPage({ searchParams }: PageProps) {
                   ))}
                 </div>
                 {month && (
-                  <Link href={buildHref({ month: undefined, week: undefined, page: '1' })} className="text-[11px] font-bold text-primary hover:underline">
+                  <Link href={buildHref({ month: undefined, week: undefined, page: '1' })} className="text-xs font-semibold text-primary hover:underline">
                     Ver año completo
                   </Link>
                 )}
@@ -325,17 +325,17 @@ export default async function MediaPage({ searchParams }: PageProps) {
                 return (
                   <Link key={monthKey} href={buildHref({ month: isActive ? undefined : monthKey, week: undefined, page: '1' })}>
                     <div
-                      className={`p-2 rounded-lg text-center transition-all cursor-pointer ${
+                      className={`p-2 rounded-lg text-center transition-colors cursor-pointer ${
                         isActive
                           ? 'bg-primary text-primary-foreground'
                           : hasContent
-                            ? 'border border-border bg-muted/40 hover:bg-muted/70'
-                            : 'bg-muted/15 text-muted-foreground/40'
+                            ? 'border border-border bg-muted/50 hover:bg-accent'
+                            : 'bg-muted/50 text-muted-foreground'
                       }`}
                     >
-                      <p className="text-[11px] font-bold uppercase">{m}</p>
+                      <p className="text-xs font-semibold">{m}</p>
                       {hasContent && (
-                        <p className={`text-xs font-black mt-0.5 ${isActive ? '' : 'text-primary'}`}>{data.total}</p>
+                        <p className={`text-xs font-semibold mt-0.5 ${isActive ? '' : 'text-primary'}`}>{data.total}</p>
                       )}
                     </div>
                   </Link>
@@ -346,7 +346,7 @@ export default async function MediaPage({ searchParams }: PageProps) {
             {/* Semanas del mes (1–5) */}
             {month && (
               <div className="border-t border-border pt-2">
-                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50 mb-2">
+                <p className="text-xs font-semibold text-muted-foreground mb-2">
                   {monthLabelEs(month)} — por semana
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -356,10 +356,10 @@ export default async function MediaPage({ searchParams }: PageProps) {
                     return (
                       <Link key={w} href={buildHref({ week: isWeek ? undefined : String(w), page: '1' })}>
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold transition-all ${
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                             isWeek
                               ? 'bg-primary text-primary-foreground'
-                              : 'border border-border bg-muted/50 text-muted-foreground hover:bg-muted'
+                              : 'border border-border bg-muted text-muted-foreground hover:bg-muted'
                           }`}
                         >
                           {weekLabelEs(month, w)}
@@ -369,7 +369,7 @@ export default async function MediaPage({ searchParams }: PageProps) {
                     )
                   })}
                 </div>
-                <p className="text-[11px] text-muted-foreground/50 mt-2">
+                <p className="text-xs text-muted-foreground mt-2">
                   Sin filtro de semana se agrupa todo el mes por bloques del 1–7, 8–14, etc.
                 </p>
               </div>
@@ -377,7 +377,7 @@ export default async function MediaPage({ searchParams }: PageProps) {
           </div>
 
           {/* ── FILTERS ── */}
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-muted/20 p-4">
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/50 p-4">
             {/* Search */}
             <form method="get" action="/dashboard/media" className="flex items-center gap-2 flex-wrap">
               <input type="hidden" name="year" value={String(selectedYear)} />
@@ -386,16 +386,16 @@ export default async function MediaPage({ searchParams }: PageProps) {
               {month    && <input type="hidden" name="month"    value={month}    />}
               {weekNum  && <input type="hidden" name="week"     value={String(weekNum)} />}
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <input 
                   type="text" 
                   name="search" 
                   defaultValue={search}
                   placeholder="Buscar contenido..."
-                  className="h-10 min-h-10 w-full min-w-[12rem] max-w-sm rounded-lg border border-input bg-background pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-ring" 
+                  className="field w-full min-w-[12rem] max-w-sm pl-10 pr-4" 
                 />
               </div>
-              <button type="submit" className="h-10 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors">
+              <button type="submit" className="h-10 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors">
                 Buscar
               </button>
             </form>
@@ -406,10 +406,10 @@ export default async function MediaPage({ searchParams }: PageProps) {
             <div className="flex items-center gap-1.5">
               {[["", "Todo"], ["video", "Videos"], ["photo", "Fotos"]].map(([val, lbl]) => (
                 <Link key={val || 'all'} href={buildHref({ type: val || undefined, page: '1' })}>
-                  <button className={`h-9 px-4 rounded-full text-[11px] uppercase tracking-widest font-black transition-all ${
+                  <button className={`h-9 px-4 rounded-full text-xs font-semibold transition-colors ${
                     (val === "" && !type) || type === val
                       ? "bg-primary text-primary-foreground"
-                      : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground"
+                      : "bg-muted text-muted-foreground hover:bg-muted hover:text-foreground"
                   }`}>{lbl}</button>
                 </Link>
               ))}
@@ -421,10 +421,10 @@ export default async function MediaPage({ searchParams }: PageProps) {
             <div className="flex items-center gap-1.5 flex-wrap">
               {Object.entries(CATEGORY_META).slice(0, 5).map(([val, meta]) => (
                 <Link key={val} href={buildHref({ category: category === val ? undefined : val, page: '1' })}>
-                  <button className={`h-9 px-3 rounded-full text-[11px] font-bold transition-all flex items-center gap-1.5 ${
+                  <button className={`h-9 px-3 rounded-full text-xs font-semibold transition-colors flex items-center gap-1.5 ${
                     category === val 
-                      ? "border border-primary/30 bg-primary/10 text-primary" 
-                      : "border border-transparent bg-muted/30 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                      ? "border border-primary/30 bg-primary-soft text-primary" 
+                      : "border border-transparent bg-muted/50 text-muted-foreground hover:bg-accent hover:text-foreground"
                   }`}>
                     <span>{meta.emoji}</span> {meta.label}
                   </button>
@@ -433,7 +433,7 @@ export default async function MediaPage({ searchParams }: PageProps) {
             </div>
 
             {(type || category || search || month || weekNum || selectedYear !== currentYear) && (
-              <Link href="/dashboard/media" className="ml-auto text-xs text-red-400 hover:text-red-300 font-bold flex items-center gap-1">
+              <Link href="/dashboard/media" className="ml-auto text-xs text-danger hover:text-danger font-semibold flex items-center gap-1">
                 <Filter className="w-3.5 h-3.5" /> Limpiar
               </Link>
             )}
@@ -441,19 +441,19 @@ export default async function MediaPage({ searchParams }: PageProps) {
 
           {/* ── CONTENT GRID ── */}
           {items.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border bg-muted/20 p-16 text-center">
-              <Sparkles className="w-16 h-16 mx-auto mb-4 text-muted-foreground/20" />
-              <h3 className="text-xl font-black tracking-tight mb-2">Sin contenido</h3>
+            <div className="rounded-xl border border-dashed border-border bg-muted/50 p-16 text-center">
+              <Sparkles className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
+              <h3 className="text-base font-semibold mb-2">Sin contenido</h3>
               <p className="text-muted-foreground text-sm mb-6">Agrega videos, fotos e highlights del club</p>
               <MediaUploadButton suggestedMediaDate={suggestedUploadDate} defaultType={(type || undefined) as 'video' | 'photo' | 'document' | undefined} defaultCategory={(category || undefined) as 'match' | 'highlight' | 'training' | 'technique' | 'analysis' | 'event' | 'promo' | 'photo' | 'other' | undefined} />
             </div>
           ) : (
             <>
-              <p className="text-sm text-muted-foreground/60 font-medium">
+              <p className="text-sm text-muted-foreground font-medium">
                 {total} archivo{total !== 1 ? 's' : ''}{' '}
                 {month && `en ${MONTHS_ES[parseInt(month.split('-')[1] ?? '1', 10) - 1]} ${month.split('-')[0]}`}
                 {archiveMonthNoWeek && total > 500 && (
-                  <span className="text-amber-400/90"> — Mostrando los primeros 500; acota por semana o busca.</span>
+                  <span className="text-warning"> — Mostrando los primeros 500; acota por semana o busca.</span>
                 )}
               </p>
 
@@ -464,7 +464,7 @@ export default async function MediaPage({ searchParams }: PageProps) {
                     if (!list.length) return null
                     return (
                       <section key={w} className="space-y-3">
-                        <h3 className="border-b border-border pb-2 text-sm font-black uppercase tracking-widest text-primary/90">
+                        <h3 className="border-b border-border pb-2 text-sm font-semibold text-primary">
                           {weekLabelEs(month, w)}
                         </h3>
                         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -477,7 +477,7 @@ export default async function MediaPage({ searchParams }: PageProps) {
                   })}
                   {itemsNoDate.length > 0 && (
                     <section className="space-y-3">
-                      <h3 className="border-b border-border pb-2 text-sm font-black uppercase tracking-widest text-muted-foreground">
+                      <h3 className="border-b border-border pb-2 text-sm font-semibold text-muted-foreground">
                         Sin fecha en el archivo
                       </h3>
                       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -503,17 +503,17 @@ export default async function MediaPage({ searchParams }: PageProps) {
             <div className="flex items-center justify-center gap-3">
               {page > 1 && (
                 <Link href={buildHref({ page: String(page - 1) })}>
-                  <button type="button" className="flex h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-xs font-bold transition-colors hover:bg-muted">
+                  <button type="button" className="flex h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-xs font-semibold transition-colors hover:bg-muted">
                     <ChevronLeft className="w-4 h-4" /> Anterior
                   </button>
                 </Link>
               )}
-              <span className="text-sm text-muted-foreground/60 font-medium px-4">
+              <span className="text-sm text-muted-foreground font-medium px-4">
                 Página {page} de {totalPages}
               </span>
               {page < totalPages && (
                 <Link href={buildHref({ page: String(page + 1) })}>
-                  <button type="button" className="flex h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-xs font-bold transition-colors hover:bg-muted">
+                  <button type="button" className="flex h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-xs font-semibold transition-colors hover:bg-muted">
                     Siguiente <ChevronRight className="w-4 h-4" />
                   </button>
                 </Link>

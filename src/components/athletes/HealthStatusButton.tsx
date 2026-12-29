@@ -15,9 +15,9 @@ import { ChevronDown } from 'lucide-react'
 type HealthStatus = 'healthy' | 'injured' | 'observation'
 
 const STATUS_META: Record<HealthStatus, { label: string; emoji: string; color: string }> = {
-  healthy:     { label: 'Saludable',   emoji: '🟢', color: 'text-green-700' },
-  observation: { label: 'Observación', emoji: '🟡', color: 'text-yellow-700' },
-  injured:     { label: 'Lesionado',   emoji: '🔴', color: 'text-red-700' },
+  healthy:     { label: 'Saludable',   emoji: '🟢', color: 'text-success' },
+  observation: { label: 'Observación', emoji: '🟡', color: 'text-warning' },
+  injured:     { label: 'Lesionado',   emoji: '🔴', color: 'text-danger' },
 }
 
 interface Props {
@@ -48,7 +48,7 @@ export function HealthStatusButton({ athleteId, current }: Props) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" disabled={loading}
-          className={`gap-2 text-xs h-7 ${meta.color}`}>
+          className={`h-7 ${meta.color}`}>
           <span>{meta.emoji}</span>
           {meta.label}
           <ChevronDown className="w-3 h-3 ml-0.5" />

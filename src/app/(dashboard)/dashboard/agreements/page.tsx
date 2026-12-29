@@ -27,7 +27,7 @@ export default async function AgreementsPage() {
       {/* Header */}
       <div className="text-center space-y-2">
         <Shield className="w-14 h-14 mx-auto text-primary" />
-        <h1 className="text-2xl font-bold">
+        <h1 className="text-2xl font-semibold">
           {agreements.length === 1 ? "Un documento por aceptar" : `${agreements.length} documentos por aceptar`}
         </h1>
         <p className="text-muted-foreground">
@@ -43,8 +43,8 @@ export default async function AgreementsPage() {
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3 min-w-0">
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                    <span className="text-sm font-bold text-primary">{index + 1}</span>
+                  <div className="w-8 h-8 rounded-full bg-primary-soft flex items-center justify-center shrink-0">
+                    <span className="text-sm font-semibold text-primary">{index + 1}</span>
                   </div>
                   <div className="min-w-0">
                     <CardTitle className="text-base">{agreement.templateName}</CardTitle>

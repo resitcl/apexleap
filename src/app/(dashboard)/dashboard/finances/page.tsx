@@ -264,10 +264,10 @@ export default async function FinancesPage({ searchParams }: PageProps) {
                   <CardTitle className="text-sm font-medium text-muted-foreground">Mayor Egreso</CardTitle>
                   <InfoTooltip text="El gasto individual más alto registrado en el período. Útil para detectar gastos extraordinarios." />
                 </div>
-                <TrendingDown className="h-4 w-4 text-red-400" />
+                <TrendingDown className="h-4 w-4 text-danger" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-red-600">${Number(maxExp.amount).toLocaleString('es-CL')}</div>
+                <div className="text-2xl font-semibold text-danger">${Number(maxExp.amount).toLocaleString('es-CL')}</div>
                 <p className="text-xs text-muted-foreground truncate">{maxExp.concept ?? CAT_LABEL[maxExp.category] ?? maxExp.category}</p>
               </CardContent>
             </Card>
@@ -283,10 +283,10 @@ export default async function FinancesPage({ searchParams }: PageProps) {
                   <CardTitle className="text-sm font-medium text-muted-foreground">Ratio I/E</CardTitle>
                   <InfoTooltip text="Ingresos dividido Egresos. Mayor a 1.5x es saludable. Por debajo de 1x significa déficit." />
                 </div>
-                <TrendingUp className="h-4 w-4 text-teal-500" />
+                <TrendingUp className="h-4 w-4 text-success" />
               </CardHeader>
               <CardContent>
-                <div className={`text-2xl font-bold ${ratio >= 1.5 ? 'text-green-600' : ratio >= 1 ? 'text-yellow-600' : 'text-red-600'}`}>
+                <div className={`text-2xl font-semibold ${ratio >= 1.5 ? 'text-success' : ratio >= 1 ? 'text-warning' : 'text-danger'}`}>
                   {ratio.toFixed(2)}x
                 </div>
                 <p className="text-xs text-muted-foreground">
@@ -312,10 +312,10 @@ export default async function FinancesPage({ searchParams }: PageProps) {
                   <CardTitle className="text-sm font-medium text-muted-foreground">Nómina Mensual</CardTitle>
                   <InfoTooltip text="Costo total de entrenadores: suma de salarios fijos más valor por sesión de los coaches activos." />
                 </div>
-                <Users className="h-4 w-4 text-violet-500" />
+                <Users className="h-4 w-4 text-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-violet-600">${total.toLocaleString('es-CL')}</div>
+                <div className="text-2xl font-semibold text-foreground">${total.toLocaleString('es-CL')}</div>
                 <p className="text-xs text-muted-foreground">{coaches.length} coach{coaches.length !== 1 ? 'es' : ''} · fijo + sesiones</p>
               </CardContent>
             </Card>
@@ -325,11 +325,11 @@ export default async function FinancesPage({ searchParams }: PageProps) {
 
       {/* Alert if expenses exceed income */}
       {summary.totalExpenses > 0 && summary.totalIncome > 0 && summary.totalExpenses > summary.totalIncome && (
-        <Card className="border-red-200 bg-red-50">
+        <Card className="border-danger/30 bg-danger-soft">
           <CardContent className="py-3">
             <div className="flex items-center gap-3">
-              <TrendingDown className="w-5 h-5 text-red-600 shrink-0" />
-              <p className="text-sm text-red-800 font-medium">
+              <TrendingDown className="w-5 h-5 text-danger shrink-0" />
+              <p className="text-sm text-danger font-medium">
                 ⚠ Los egresos (${summary.totalExpenses.toLocaleString('es-CL')}) superan los ingresos (${summary.totalIncome.toLocaleString('es-CL')}) este mes
                 <span className="ml-1 font-normal">— déficit de ${(summary.totalExpenses - summary.totalIncome).toLocaleString('es-CL')}</span>
               </p>
@@ -339,14 +339,14 @@ export default async function FinancesPage({ searchParams }: PageProps) {
       )}
 
       {summary.overdueIncome > 0 && (
-        <Card className="border-amber-200 bg-amber-50/80">
+        <Card className="border-warning/30 bg-warning">
           <CardContent className="py-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-amber-950">
+            <p className="text-sm text-warning">
               Hay <span className="font-semibold">${summary.overdueIncome.toLocaleString("es-CL")}</span> en cuotas vencidas con fecha de vencimiento este mes.
             </p>
             <Link
               href="/dashboard/payments?status=overdue"
-              className="text-sm font-medium text-amber-900 underline underline-offset-2 hover:text-amber-950"
+              className="text-sm font-medium text-warning underline underline-offset-2 hover:text-warning"
             >
               Ver en pagos
             </Link>
@@ -361,7 +361,7 @@ export default async function FinancesPage({ searchParams }: PageProps) {
         const avg = Math.round(months.reduce((s, m) => s + m.expenses, 0) / months.length)
         const cur = chartData[chartData.length - 1]?.expenses ?? 0
         const diff = cur - avg
-        const color = diff <= 0 ? 'text-green-600' : 'text-red-600'
+        const color = diff <= 0 ? 'text-success' : 'text-danger'
         return (
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -369,10 +369,10 @@ export default async function FinancesPage({ searchParams }: PageProps) {
                 <CardTitle className="text-sm font-medium text-muted-foreground">Prom. Egreso Mensual</CardTitle>
                 <InfoTooltip text="Promedio de gastos mensuales basado en los meses con datos. Compara con el mes actual para detectar anomalías." />
               </div>
-              <TrendingDown className="h-4 w-4 text-red-400" />
+              <TrendingDown className="h-4 w-4 text-danger" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">${avg.toLocaleString('es-CL')}</div>
+              <div className="text-2xl font-semibold">${avg.toLocaleString('es-CL')}</div>
               <p className={`text-xs font-medium mt-0.5 ${color}`}>
                 Este mes: ${cur.toLocaleString('es-CL')} ({diff >= 0 ? '+' : ''}{Math.round((diff / avg) * 100)}%)
               </p>
@@ -394,7 +394,7 @@ export default async function FinancesPage({ searchParams }: PageProps) {
         return (
           <div className="flex flex-wrap gap-3">
             {cats.map(([cat, { sum, count }]) => (
-              <div key={cat} className="flex items-center gap-2 px-3 py-2 rounded-lg border bg-muted/40 text-sm">
+              <div key={cat} className="flex items-center gap-2 px-3 py-2 rounded-lg border bg-muted/50 text-sm">
                 <span className="text-muted-foreground">{CATEGORY_LABELS[cat] ?? cat}</span>
                 <span className="font-semibold">${Math.round(sum / count).toLocaleString('es-CL')}</span>
                 <span className="text-xs text-muted-foreground">prom. ({count})</span>
@@ -411,13 +411,13 @@ export default async function FinancesPage({ searchParams }: PageProps) {
         const totalPayroll = activeFixed.reduce((sum, c) => sum + (c.salary_amount ?? 0), 0)
         if (totalPayroll === 0) return null
         return (
-          <div className="flex items-center gap-3 px-4 py-3 rounded-lg border bg-muted/40">
-            <Users className="w-5 h-5 text-purple-500 shrink-0" />
+          <div className="flex items-center gap-3 px-4 py-3 rounded-lg border bg-muted/50">
+            <Users className="w-5 h-5 text-foreground shrink-0" />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium">Nómina mensual fija</p>
               <p className="text-xs text-muted-foreground">{activeFixed.length} coach{activeFixed.length !== 1 ? 'es' : ''} con salario fijo activos</p>
             </div>
-            <span className="text-xl font-bold text-purple-700">${totalPayroll.toLocaleString('es-CL')}</span>
+            <span className="text-2xl font-semibold text-foreground">${totalPayroll.toLocaleString('es-CL')}</span>
           </div>
         )
       })()}
@@ -429,8 +429,8 @@ export default async function FinancesPage({ searchParams }: PageProps) {
             <CardTitle className="text-base flex items-center justify-between">
               <span>Ingresos vs Egresos — Últimos 6 Meses</span>
               <div className="flex items-center gap-4 text-xs font-normal text-muted-foreground">
-                <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-green-500 inline-block" />Ingresos</span>
-                <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-red-400 inline-block" />Egresos</span>
+                <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-success inline-block" />Ingresos</span>
+                <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-danger inline-block" />Egresos</span>
               </div>
             </CardTitle>
           </CardHeader>
@@ -444,12 +444,12 @@ export default async function FinancesPage({ searchParams }: PageProps) {
                   <div key={m.label} className="flex-1 h-full flex flex-col items-center gap-1">
                     <div className="w-full flex items-end justify-center gap-0.5 flex-1">
                       <div
-                        className={`w-5/12 rounded-t-sm ${isCurrentMonth ? 'bg-green-500' : 'bg-green-400/60'}`}
+                        className={`w-5/12 rounded-t-sm ${isCurrentMonth ? 'bg-success' : 'bg-success'}`}
                         style={{ height: `${incomePct}%` }}
                         title={`Ingresos ${m.label}: $${m.income.toLocaleString('es-CL')}`}
                       />
                       <div
-                        className={`w-5/12 rounded-t-sm ${isCurrentMonth ? 'bg-red-400' : 'bg-red-300/60'}`}
+                        className={`w-5/12 rounded-t-sm ${isCurrentMonth ? 'bg-danger' : 'bg-danger'}`}
                         style={{ height: `${expensesPct}%` }}
                         title={`Egresos ${m.label}: $${m.expenses.toLocaleString('es-CL')}`}
                       />
@@ -487,7 +487,7 @@ export default async function FinancesPage({ searchParams }: PageProps) {
                       </div>
                       <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-red-400"
+                          className="h-full rounded-full bg-danger"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -505,10 +505,10 @@ export default async function FinancesPage({ searchParams }: PageProps) {
           <Link
             key={t.key}
             href={`/dashboard/finances?tab=${t.key}&month=${month}`}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap ${
               tab === t.key
-                ? "bg-primary/10 text-primary border border-primary/20"
-                : "bg-white/[0.02] text-muted-foreground hover:text-foreground hover:bg-white/[0.04] border border-transparent"
+                ? "bg-primary-soft text-primary border border-primary/30"
+                : "bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-accent border border-transparent"
             }`}
           >
             {t.icon}
@@ -584,10 +584,10 @@ export default async function FinancesPage({ searchParams }: PageProps) {
             </CardHeader>
             <CardContent className="space-y-4">
               {[
-                { label: "Ingresos cobrados", amount: summary.totalIncome, color: "text-green-600" },
-                { label: "Ingresos pendientes", amount: summary.pendingIncome, color: "text-yellow-600" },
-                { label: "Egresos totales", amount: -summary.totalExpenses, color: "text-red-600" },
-                { label: "Balance neto", amount: summary.netBalance, color: summary.netBalance >= 0 ? "text-green-700 font-bold" : "text-red-700 font-bold" },
+                { label: "Ingresos cobrados", amount: summary.totalIncome, color: "text-success" },
+                { label: "Ingresos pendientes", amount: summary.pendingIncome, color: "text-warning" },
+                { label: "Egresos totales", amount: -summary.totalExpenses, color: "text-danger" },
+                { label: "Balance neto", amount: summary.netBalance, color: summary.netBalance >= 0 ? "text-success font-semibold" : "text-danger font-semibold" },
               ].map((row) => (
                 <div key={row.label} className="flex items-center justify-between text-sm border-b border-border pb-2 last:border-0 last:pb-0">
                   <span className="text-muted-foreground">{row.label}</span>
@@ -610,11 +610,11 @@ export default async function FinancesPage({ searchParams }: PageProps) {
                   .map((exp, i) => (
                     <div key={exp.id} className="flex items-center justify-between gap-3 text-sm border-b border-border pb-2 last:border-0 last:pb-0">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-bold text-muted-foreground w-5 shrink-0">{i + 1}.</span>
+                        <span className="font-semibold text-muted-foreground w-5 shrink-0">{i + 1}.</span>
                         <span className="truncate">{exp.concept}</span>
                         <span className="text-xs text-muted-foreground shrink-0">{exp.category}</span>
                       </div>
-                      <span className="font-bold text-red-600 shrink-0">−${Number(exp.amount).toLocaleString('es-CL')}</span>
+                      <span className="font-semibold text-danger shrink-0">−${Number(exp.amount).toLocaleString('es-CL')}</span>
                       <EditExpenseButton expense={exp} />
                       <DeleteExpenseButton expenseId={exp.id} />
                     </div>
@@ -661,12 +661,12 @@ export default async function FinancesPage({ searchParams }: PageProps) {
         }
         const cats = Object.keys(CAT_LABEL)
         const CAT_COLOR: Record<string, string> = {
-          rent: "bg-blue-400",
+          rent: "bg-info",
           salary: "bg-violet-400",
-          supplies: "bg-orange-400",
-          maintenance: "bg-yellow-400",
+          supplies: "bg-warning",
+          maintenance: "bg-warning",
           marketing: "bg-pink-400",
-          other: "bg-gray-400",
+          other: "bg-muted",
         }
         return (
         <div className="space-y-4">
@@ -693,7 +693,7 @@ export default async function FinancesPage({ searchParams }: PageProps) {
                         <span className="text-xs text-muted-foreground w-32 shrink-0">{CAT_LABEL[cat] ?? cat}</span>
                         <div className="flex-1 bg-muted rounded-full overflow-hidden h-3">
                           <div
-                            className={`h-3 rounded-full ${CAT_COLOR[cat] ?? "bg-primary"} transition-all`}
+                            className={`h-3 rounded-full ${CAT_COLOR[cat] ?? "bg-primary"} transition-colors`}
                             style={{ width: `${Math.max(2, Math.round((amt / maxAmt) * 100))}%` }}
                           />
                         </div>
@@ -748,7 +748,7 @@ export default async function FinancesPage({ searchParams }: PageProps) {
                   type="date"
                   name="dateFrom"
                   defaultValue={dateFrom}
-                  className="h-8 px-2 rounded-md border border-input bg-background text-xs focus:outline-none focus:ring-2 focus:ring-ring w-32"
+                  className="field w-32"
                 />
               </div>
               <div className="flex flex-col gap-0.5">
@@ -757,7 +757,7 @@ export default async function FinancesPage({ searchParams }: PageProps) {
                   type="date"
                   name="dateTo"
                   defaultValue={dateTo}
-                  className="h-8 px-2 rounded-md border border-input bg-background text-xs focus:outline-none focus:ring-2 focus:ring-ring w-32"
+                  className="field w-32"
                 />
               </div>
               <div className="flex flex-col gap-0.5">
@@ -768,7 +768,7 @@ export default async function FinancesPage({ searchParams }: PageProps) {
                   defaultValue={amountMin ?? ""}
                   min={0}
                   placeholder="0"
-                  className="h-8 px-2 rounded-md border border-input bg-background text-xs focus:outline-none focus:ring-2 focus:ring-ring w-24"
+                  className="field w-24"
                 />
               </div>
               <div className="flex flex-col gap-0.5">
@@ -779,7 +779,7 @@ export default async function FinancesPage({ searchParams }: PageProps) {
                   defaultValue={amountMax ?? ""}
                   min={0}
                   placeholder="∞"
-                  className="h-8 px-2 rounded-md border border-input bg-background text-xs focus:outline-none focus:ring-2 focus:ring-ring w-24"
+                  className="field w-24"
                 />
               </div>
               <button
@@ -851,7 +851,7 @@ export default async function FinancesPage({ searchParams }: PageProps) {
                               )}
                             </div>
                           </div>
-                          <span className="font-bold text-red-600 shrink-0">
+                          <span className="font-semibold text-danger shrink-0">
                             −${Number(exp.amount).toLocaleString("es-CL")}
                           </span>
                           <EditExpenseButton expense={exp} />
@@ -916,7 +916,7 @@ export default async function FinancesPage({ searchParams }: PageProps) {
           </div>
 
           {suppliers.length === 0 ? (
-            <div className="py-16 text-center text-muted-foreground border border-dashed rounded-xl">
+            <div className="py-16 text-center text-muted-foreground border border-dashed rounded-lg">
               <Building2 className="w-10 h-10 mx-auto mb-2 opacity-30" />
               <p className="font-medium">Sin proveedores registrados</p>
               <p className="text-xs mt-1">Agrega canchas, equipamiento, ligas y más</p>
@@ -933,16 +933,16 @@ export default async function FinancesPage({ searchParams }: PageProps) {
                 }, {})
                 return Object.entries(grouped).map(([cat, list]) => (
                   <div key={cat}>
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide px-1 mb-1.5">
+                    <p className="text-xs font-semibold text-muted-foreground px-1 mb-1.5">
                       {catMap[cat] ?? cat}
                     </p>
                     <div className="space-y-2">
                       {list.map((sup) => (
-                        <div key={sup.id} className={`rounded-xl border bg-card p-4 flex items-start gap-4 ${
+                        <div key={sup.id} className={`rounded-lg border bg-card p-4 flex items-start gap-4 ${
                           !sup.is_active ? 'opacity-50' : ''
                         }`}>
-                          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                            <span className="text-sm font-bold text-primary">{sup.name.slice(0, 2).toUpperCase()}</span>
+                          <div className="w-10 h-10 rounded-full bg-primary-soft flex items-center justify-center shrink-0">
+                            <span className="text-sm font-semibold text-primary">{sup.name.slice(0, 2).toUpperCase()}</span>
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
@@ -956,7 +956,7 @@ export default async function FinancesPage({ searchParams }: PageProps) {
                               {sup.phone && <span>{sup.phone}</span>}
                               {sup.email && <span>{sup.email}</span>}
                               {sup.bank_name && (
-                                <span className="text-blue-600">
+                                <span className="text-info">
                                   🏦 {sup.bank_name}{sup.account_type ? ` · ${sup.account_type}` : ''}{sup.account_number ? ` · ${sup.account_number}` : ''}
                                 </span>
                               )}
@@ -1002,8 +1002,8 @@ export default async function FinancesPage({ searchParams }: PageProps) {
                 <Card key={coach.id} className={coach.is_active ? "" : "opacity-60"}>
                   <CardContent className="py-4">
                     <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                        <span className="text-sm font-bold text-primary">{coach.name.slice(0, 2).toUpperCase()}</span>
+                      <div className="w-10 h-10 rounded-full bg-primary-soft flex items-center justify-center shrink-0">
+                        <span className="text-sm font-semibold text-primary">{coach.name.slice(0, 2).toUpperCase()}</span>
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
@@ -1024,7 +1024,7 @@ export default async function FinancesPage({ searchParams }: PageProps) {
                             )
                             if (coachExpenses.length === 0) return null
                             const total = coachExpenses.reduce((s, e) => s + Number(e.amount), 0)
-                            return <span className="text-violet-600 font-medium">· ${total.toLocaleString('es-CL')} egresos este mes</span>
+                            return <span className="text-foreground font-medium">· ${total.toLocaleString('es-CL')} egresos este mes</span>
                           })()}
                         </div>
                       </div>

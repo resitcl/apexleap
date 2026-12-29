@@ -66,7 +66,7 @@ function FederationField({
           if (v === MARTIAL_ARTS_FEDERATION_OTHER) onChange('')
           else onChange(v)
         }}
-        className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+        className="field w-full"
       >
         <option value="">Seleccionar…</option>
         {options.map((opt) => (
@@ -98,7 +98,7 @@ function BjjResultForm({
   const showWeight = fmt === 'gi' || fmt === 'nogi'
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 rounded-lg border border-border/60 bg-background/40 p-3">
+    <div className="grid gap-3 sm:grid-cols-2 rounded-lg border border-border bg-background p-3">
       <div className="space-y-1.5 sm:col-span-2">
         <Label className="text-xs text-muted-foreground">Resultado</Label>
         <select
@@ -181,8 +181,8 @@ function BjjResultForm({
         </select>
       </div>
 
-      <p className="sm:col-span-2 text-xs text-muted-foreground rounded-md bg-muted/30 px-3 py-2 border border-border/50">
-        <span className="font-semibold text-foreground/90">Vista previa:</span>{' '}
+      <p className="sm:col-span-2 text-xs text-muted-foreground rounded-md bg-muted/50 px-3 py-2 border border-border">
+        <span className="font-semibold text-foreground">Vista previa:</span>{' '}
         {formatTournamentPlacingLine('Jiu-Jitsu', { ...placing, variant: 'bjj' })}
       </p>
     </div>
@@ -200,7 +200,7 @@ function GenericResultForm({
 }) {
   const cats = getGenericCategoryOptions(sportType)
   return (
-    <div className="grid gap-3 sm:grid-cols-2 rounded-lg border border-border/60 bg-background/40 p-3">
+    <div className="grid gap-3 sm:grid-cols-2 rounded-lg border border-border bg-background p-3">
       <div className="space-y-1.5">
         <Label className="text-xs text-muted-foreground">Resultado</Label>
         <select
@@ -229,8 +229,8 @@ function GenericResultForm({
           ))}
         </select>
       </div>
-      <p className="sm:col-span-2 text-xs text-muted-foreground rounded-md bg-muted/30 px-3 py-2 border border-border/50">
-        <span className="font-semibold text-foreground/90">Vista previa:</span>{' '}
+      <p className="sm:col-span-2 text-xs text-muted-foreground rounded-md bg-muted/50 px-3 py-2 border border-border">
+        <span className="font-semibold text-foreground">Vista previa:</span>{' '}
         {formatTournamentPlacingLine(sportType, { ...placing, variant: 'generic' })}
       </p>
     </div>
@@ -287,7 +287,7 @@ export function MartialArtsTournamentHistory({ sportType, entries, onChange }: P
       <p className="text-sm text-muted-foreground">
         Registra cada torneo con federación, nombre y fecha. Añade uno o más resultados con los selectores (medalla,
         modalidad, peso, edad y cinturón en BJJ). Así se construyen líneas claras tipo:{' '}
-        <span className="text-foreground/90 font-medium">
+        <span className="text-foreground font-medium">
           🥇 Campeón Kimono Medio / Middle Master 1 Cinturón Café
         </span>
         .
@@ -297,7 +297,7 @@ export function MartialArtsTournamentHistory({ sportType, entries, onChange }: P
 
       <div className="space-y-4">
         {entries.map((row) => (
-          <div key={row.id} className="rounded-lg border border-border/80 bg-muted/20 p-4 space-y-4">
+          <div key={row.id} className="rounded-lg border border-border bg-muted/50 p-4 space-y-4">
             <div className="flex justify-end">
               <Button
                 type="button"
@@ -345,10 +345,10 @@ export function MartialArtsTournamentHistory({ sportType, entries, onChange }: P
               </div>
             </div>
 
-            <div className="border-t border-border/50 pt-4 space-y-3">
+            <div className="border-t border-border pt-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-sm font-semibold text-foreground">Resultados en este torneo</p>
-                <Button type="button" variant="secondary" size="sm" className="gap-1.5" onClick={() => addResult(row.id)}>
+                <Button type="button" variant="secondary" size="sm" onClick={() => addResult(row.id)}>
                   <Plus className="h-3.5 w-3.5" />
                   Añadir resultado
                 </Button>
@@ -392,7 +392,7 @@ export function MartialArtsTournamentHistory({ sportType, entries, onChange }: P
               ))}
 
               {row.achievements && row.achievements.trim() && (
-                <div className="rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-200/90">
+                <div className="rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-warning">
                   <span className="font-semibold">Registro anterior (texto): </span>
                   {row.achievements}
                 </div>
@@ -414,7 +414,7 @@ export function MartialArtsTournamentHistory({ sportType, entries, onChange }: P
         ))}
       </div>
 
-      <Button type="button" variant="outline" size="sm" onClick={addRow} className="gap-2">
+      <Button type="button" variant="outline" size="sm" onClick={addRow}>
         <Plus className="h-4 w-4" />
         Agregar torneo
       </Button>

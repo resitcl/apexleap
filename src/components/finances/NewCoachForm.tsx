@@ -46,7 +46,7 @@ export function NewCoachForm() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="gap-2"><UserPlus className="w-4 h-4" />Agregar Entrenador</Button>
+        <Button><UserPlus className="w-4 h-4" />Agregar Entrenador</Button>
       </DialogTrigger>
       <DialogContent className="max-w-md">
         <DialogHeader>
@@ -73,7 +73,7 @@ export function NewCoachForm() {
             <div className="space-y-1.5">
               <Label htmlFor="salary_type">Tipo de remuneración</Label>
               <select id="salary_type" value={form.salary_type} onChange={(e) => set('salary_type', e.target.value)}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                className="field w-full">
                 <option value="fixed">Fijo mensual</option>
                 <option value="per_session">Por sesión</option>
                 <option value="percentage">% de ingresos</option>

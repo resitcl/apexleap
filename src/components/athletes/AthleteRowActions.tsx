@@ -227,7 +227,7 @@ export function AthleteRowActions({
                 // popover, si no el foco vuelve al trigger y cierra el modal recién abierto.
                 setTimeout(() => setTransferOpen(true), 0)
               }}
-              className="text-emerald-600 focus:text-emerald-600 dark:text-emerald-400 dark:focus:text-emerald-400"
+              className="text-success focus:text-success"
             >
               <CheckCircle className="h-4 w-4" />
               Confirmar transferencia
@@ -283,8 +283,8 @@ export function AthleteRowActions({
 
           <div className="space-y-3 py-1">
             {debt > 0 ? (
-              <div className="rounded-lg border border-red-500/25 bg-red-500/10 px-3 py-2 text-sm">
-                <span className="font-bold text-red-600 dark:text-red-400">
+              <div className="rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm">
+                <span className="font-semibold text-danger">
                   ${debt.toLocaleString('es-CL')}
                 </span>{' '}
                 <span className="text-muted-foreground">en cuotas vencidas</span>
@@ -295,8 +295,8 @@ export function AthleteRowActions({
               <div
                 className={`flex items-start gap-2.5 rounded-lg border px-3 py-2 text-xs ${
                   sentRecently
-                    ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                    : 'border-border bg-muted/40 text-muted-foreground'
+                    ? 'border-warning/30 bg-warning-soft text-warning'
+                    : 'border-border bg-muted/50 text-muted-foreground'
                 }`}
               >
                 <MailCheck className="mt-0.5 h-4 w-4 shrink-0" />
@@ -339,7 +339,7 @@ export function AthleteRowActions({
               type="button"
               onClick={() => void sendReminder()}
               disabled={loading}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <BellRing className="h-4 w-4" />}
               {loading ? 'Enviando…' : 'Enviar cobro'}

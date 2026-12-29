@@ -39,7 +39,6 @@ export function AthleteNotesButton({ athleteId, currentNotes }: Props) {
         variant="outline"
         size="sm"
         onClick={() => setOpen(true)}
-        className="gap-1.5"
       >
         <StickyNote className="w-3.5 h-3.5" />
         {currentNotes ? 'Editar notas' : 'Agregar notas'}
@@ -56,7 +55,7 @@ export function AthleteNotesButton({ athleteId, currentNotes }: Props) {
               onChange={(e) => setNotes(e.target.value)}
               rows={6}
               placeholder="Observaciones, indicaciones técnicas, información relevante..."
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+              className="field field-area w-full resize-none"
               autoFocus
             />
             <p className="text-xs text-muted-foreground mt-1">{notes.length} caracteres</p>

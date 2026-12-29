@@ -94,10 +94,10 @@ export function AthleteMatchStats({
         {/* Resumen: total grande + promedio por partido */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {summary.map((m) => (
-            <div key={m.label} className="rounded-lg border border-border bg-muted/20 p-3 text-center">
-              <p className="text-2xl font-black leading-none">{fmt(m.total)}</p>
-              <p className="text-[11px] text-muted-foreground mt-1">{m.label}</p>
-              <p className="text-[11px] text-primary font-medium mt-0.5">{fmt(m.avg)} /partido</p>
+            <div key={m.label} className="rounded-lg border border-border bg-muted/50 p-3 text-center">
+              <p className="text-2xl font-semibold leading-tight">{fmt(m.total)}</p>
+              <p className="text-xs text-muted-foreground mt-1">{m.label}</p>
+              <p className="text-xs text-primary font-medium mt-0.5">{fmt(m.avg)} /partido</p>
             </div>
           ))}
         </div>
@@ -111,7 +111,7 @@ export function AthleteMatchStats({
                 <th className="text-left px-2 py-2 font-medium text-muted-foreground text-xs">Rival</th>
                 <th className="text-center px-2 py-2 font-medium text-muted-foreground text-xs">Marcador</th>
                 {cols.map((c) => (
-                  <th key={c.key} className="text-center px-2 py-2 font-medium text-muted-foreground text-xs uppercase">
+                  <th key={c.key} className="text-center px-2 py-2 font-medium text-muted-foreground text-xs">
                     {colLabel(c.key)}
                   </th>
                 ))}
@@ -124,7 +124,7 @@ export function AthleteMatchStats({
                     ? g.ourScore > g.theirScore
                     : null
                 return (
-                  <tr key={g.matchId} className={`border-b border-border/50 ${i % 2 === 0 ? "" : "bg-muted/20"}`}>
+                  <tr key={g.matchId} className={`border-b border-border ${i % 2 === 0 ? "" : "bg-muted/50"}`}>
                     <td className="px-2 py-2 whitespace-nowrap text-muted-foreground">
                       {new Date(g.date + "T12:00:00").toLocaleDateString("es-CL", { day: "numeric", month: "short" })}
                     </td>
@@ -133,7 +133,7 @@ export function AthleteMatchStats({
                       {g.ourScore == null ? (
                         <span className="text-muted-foreground">—</span>
                       ) : (
-                        <span className={win === true ? "text-green-600 font-semibold" : win === false ? "text-red-500 font-semibold" : ""}>
+                        <span className={win === true ? "text-success font-semibold" : win === false ? "text-danger font-semibold" : ""}>
                           {g.ourScore}{g.theirScore != null ? `-${g.theirScore}` : ""}
                         </span>
                       )}

@@ -45,10 +45,10 @@ export default async function AthleteStatsPage() {
       />
 
       {matchCount === 0 || statKeys.length === 0 ? (
-        <Card className="rounded-2xl border-dashed border-white/[0.05] bg-muted/5">
+        <Card className="border-dashed border-border bg-muted/50">
           <CardContent className="py-16 text-center">
-            <BarChart3 className="w-12 h-12 mx-auto mb-3 text-muted-foreground/30" />
-            <h3 className="text-xl font-black tracking-tight text-foreground mb-2 uppercase">Sin estadísticas registradas</h3>
+            <BarChart3 className="w-12 h-12 mx-auto mb-3 text-muted-foreground" />
+            <h3 className="text-base font-semibold text-foreground mb-2">Sin estadísticas registradas</h3>
             <p className="text-muted-foreground text-sm font-medium">
               Cuando el cuerpo técnico registre estadísticas en los partidos, aparecerán aquí.
             </p>
@@ -58,19 +58,19 @@ export default async function AthleteStatsPage() {
         <>
           {/* Summary KPIs */}
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            <Card className="rounded-2xl border border-white/[0.04] bg-card shadow-sm hover:border-primary/20 transition-colors">
+            <Card className="border border-border bg-card hover:border-input transition-colors">
               <CardContent className="py-6 flex flex-col items-center justify-center text-center h-full">
-                <div className="text-4xl font-black text-primary drop-shadow-[0_0_8px_rgba(var(--primary),0.3)]">{matchCount}</div>
-                <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mt-2">Partidos Computados</p>
+                <div className="text-2xl font-semibold text-primary">{matchCount}</div>
+                <p className="text-xs font-semibold text-muted-foreground mt-2">Partidos Computados</p>
               </CardContent>
             </Card>
 
             {topStat && (
-              <Card className="rounded-2xl border border-white/[0.04] bg-card shadow-sm hover:border-primary/20 transition-colors">
+              <Card className="border border-border bg-card hover:border-input transition-colors">
                 <CardContent className="py-6 flex flex-col items-center justify-center text-center h-full relative overflow-hidden">
                   <div className="absolute top-0 w-full h-1 bg-gradient-to-r from-primary/50 to-primary/10" />
-                  <div className="text-4xl font-black text-foreground">{totals[topStat]}</div>
-                  <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mt-2 flex items-center gap-1">
+                  <div className="text-2xl font-semibold text-foreground">{totals[topStat]}</div>
+                  <p className="text-xs font-semibold text-muted-foreground mt-2 flex items-center gap-1">
                     {STAT_ICONS[topStat.toLowerCase()] ?? "🎯"} {statLabel(topStat)} Totales
                   </p>
                 </CardContent>
@@ -78,13 +78,13 @@ export default async function AthleteStatsPage() {
             )}
 
             {topStat && matchCount > 0 && (
-              <Card className="rounded-2xl border border-white/[0.04] bg-card shadow-sm hover:border-primary/20 transition-colors">
+              <Card className="border border-border bg-card hover:border-input transition-colors">
                 <CardContent className="py-6 flex flex-col items-center justify-center text-center h-full">
-                  <div className="text-4xl font-black text-amber-500 drop-shadow-[0_0_8px_rgba(245,158,11,0.3)]">
+                  <div className="text-2xl font-semibold text-warning">
                     {(totals[topStat] / matchCount).toFixed(1)}
                   </div>
-                  <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mt-2 flex items-center gap-1">
-                    {statLabel(topStat)} / Partido <TrendingUp className="w-3 h-3 text-amber-500" />
+                  <p className="text-xs font-semibold text-muted-foreground mt-2 flex items-center gap-1">
+                    {statLabel(topStat)} / Partido <TrendingUp className="w-3 h-3 text-warning" />
                   </p>
                 </CardContent>
               </Card>
@@ -92,9 +92,9 @@ export default async function AthleteStatsPage() {
           </div>
 
           {/* All-time totals */}
-          <Card className="rounded-2xl border border-white/[0.04] shadow-sm overflow-hidden">
-            <CardHeader className="pb-4 border-b border-border/30 bg-muted/10 px-6 pt-6">
-              <CardTitle className="text-lg font-black tracking-tight uppercase flex items-center gap-2">
+          <Card className="border border-border overflow-hidden">
+            <CardHeader className="pb-4 border-b border-border px-6 pt-6">
+              <CardTitle className="text-base font-semibold flex items-center gap-2">
                 <Trophy className="w-5 h-5 text-primary" /> Totales Acumulados
               </CardTitle>
             </CardHeader>
@@ -106,14 +106,14 @@ export default async function AthleteStatsPage() {
                   const maxInMatch = Math.max(...byMatch.map((m) => m.stats[key] ?? 0))
 
                   return (
-                    <div key={key} className="rounded-xl border border-white/[0.04] bg-muted/5 p-4 text-center hover:bg-muted/20 transition-colors hover:border-primary/20 group">
-                      <span className="text-3xl drop-shadow-sm group-hover:scale-110 transition-transform inline-block">{icon}</span>
-                      <p className="text-2xl font-black mt-2 tracking-tight text-foreground">{totals[key]}</p>
-                      <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mt-1">{statLabel(key)}</p>
-                      <div className="flex items-center justify-center gap-3 mt-3 text-[11px] text-muted-foreground/60 p-2 bg-background/50 rounded flex-wrap">
-                        <span className="font-medium whitespace-nowrap">Prom: <span className="text-primary font-bold ml-1">{avg}</span></span>
-                        <span className="w-1 h-1 rounded-full bg-muted-foreground/30"></span>
-                        <span className="font-medium whitespace-nowrap">Máx: <span className="text-foreground font-bold ml-1">{maxInMatch}</span></span>
+                    <div key={key} className="rounded-lg border border-border bg-muted/50 p-4 text-center hover:bg-accent transition-colors hover:border-input group">
+                      <span className="text-2xl transition-transform inline-block">{icon}</span>
+                      <p className="text-2xl font-semibold mt-2 text-foreground">{totals[key]}</p>
+                      <p className="text-xs font-semibold text-muted-foreground mt-1">{statLabel(key)}</p>
+                      <div className="flex items-center justify-center gap-3 mt-3 text-xs text-muted-foreground p-2 bg-background rounded flex-wrap">
+                        <span className="font-medium whitespace-nowrap">Prom: <span className="text-primary font-semibold ml-1">{avg}</span></span>
+                        <span className="w-1 h-1 rounded-full bg-muted"></span>
+                        <span className="font-medium whitespace-nowrap">Máx: <span className="text-foreground font-semibold ml-1">{maxInMatch}</span></span>
                       </div>
                     </div>
                   )
@@ -124,15 +124,15 @@ export default async function AthleteStatsPage() {
 
           {/* Per-match breakdown */}
           {byMatch.length > 0 && (
-            <Card className="rounded-2xl border border-white/[0.04] shadow-sm overflow-hidden">
-              <CardHeader className="pb-4 border-b border-border/30 bg-muted/10 px-6 pt-6">
-                <CardTitle className="text-lg font-black tracking-tight uppercase flex items-center gap-2">
+            <Card className="border border-border overflow-hidden">
+              <CardHeader className="pb-4 border-b border-border px-6 pt-6">
+                <CardTitle className="text-base font-semibold flex items-center gap-2">
                   <CalendarDays className="w-5 h-5 text-primary" /> Detalle por Partido
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0 overflow-x-auto">
                 <table className="w-full text-sm text-left whitespace-nowrap">
-                  <thead className="bg-muted/5 text-[11px] uppercase font-black tracking-widest text-muted-foreground/60 border-b border-border/30">
+                  <thead className="bg-muted/50 text-xs font-semibold text-muted-foreground border-b border-border">
                     <tr>
                       <th className="px-6 py-4">Fecha</th>
                       <th className="px-6 py-4">Rival</th>
@@ -144,20 +144,20 @@ export default async function AthleteStatsPage() {
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border/20">
+                  <tbody className="divide-y divide-row">
                     {byMatch.map((m, i) => (
-                      <tr key={i} className="hover:bg-muted/5 transition-colors">
-                        <td className="px-6 py-4 font-medium text-foreground text-xs uppercase tracking-wider">
+                      <tr key={i} className="hover:bg-accent transition-colors">
+                        <td className="px-6 py-4 font-medium text-foreground text-xs">
                           {m.match_date ? new Date(m.match_date + "T12:00:00").toLocaleDateString("es-CL", { day: "numeric", month: "short" }) : "—"}
                         </td>
-                        <td className="px-6 py-4 text-sm font-bold tracking-tight text-foreground">{m.opponent}</td>
-                        <td className="px-6 py-4 text-xs font-semibold text-muted-foreground/80">{m.competition || "—"}</td>
+                        <td className="px-6 py-4 text-sm font-semibold text-foreground">{m.opponent}</td>
+                        <td className="px-6 py-4 text-xs font-semibold text-muted-foreground">{m.competition || "—"}</td>
                         {statKeys.map((k) => (
                           <td key={k} className="px-4 py-4 text-center">
                             {m.stats[k] ? (
-                              <span className="font-mono font-bold text-primary text-sm bg-primary/10 px-2 py-0.5 rounded">{m.stats[k]}</span>
+                              <span className="font-mono font-semibold text-primary text-sm bg-primary-soft px-2 py-0.5 rounded">{m.stats[k]}</span>
                             ) : (
-                              <span className="text-muted-foreground/30">—</span>
+                              <span className="text-muted-foreground">—</span>
                             )}
                           </td>
                         ))}

@@ -132,7 +132,7 @@ export function ClubSettingsForm({ defaultValues }: Props) {
           <CardTitle className="text-base">Identidad del Club</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-6">
-          <div className="rounded-xl border border-border bg-muted/30 px-4 py-4 space-y-4">
+          <div className="rounded-lg border border-border bg-muted/50 px-4 py-4 space-y-4">
             <div>
               <p className="text-sm font-semibold">Marca del club</p>
               <p className="text-xs text-muted-foreground mt-1">
@@ -143,7 +143,7 @@ export function ClubSettingsForm({ defaultValues }: Props) {
               <div className="sm:col-span-2 space-y-3">
                 <Label>Logo</Label>
                 <div className="flex flex-wrap items-center gap-4">
-                  <div className="w-16 h-16 rounded-xl border border-border bg-card overflow-hidden flex items-center justify-center shrink-0">
+                  <div className="w-16 h-16 rounded-lg border border-border bg-card overflow-hidden flex items-center justify-center shrink-0">
                     {form.logo_url ? (
                       <Image
                         src={form.logo_url}
@@ -154,7 +154,7 @@ export function ClubSettingsForm({ defaultValues }: Props) {
                         unoptimized
                       />
                     ) : (
-                      <span className="text-[11px] text-muted-foreground text-center px-1">Sin logo</span>
+                      <span className="text-xs text-muted-foreground text-center px-1">Sin logo</span>
                     )}
                   </div>
                   <div className="flex flex-col gap-2 min-w-[200px]">
@@ -169,7 +169,7 @@ export function ClubSettingsForm({ defaultValues }: Props) {
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="w-fit gap-2"
+                      className="w-fit"
                       disabled={logoUploading}
                       onClick={() => logoInputRef.current?.click()}
                     >
@@ -207,10 +207,10 @@ export function ClubSettingsForm({ defaultValues }: Props) {
                       <Input value={form.primary_color} onChange={(e) => set('primary_color', e.target.value)} className="flex-1 font-mono" />
                     </div>
                   </div>
-                  <div className="rounded-xl border border-border bg-background/80 px-3 py-3 flex flex-row items-center justify-between gap-4 sm:min-w-[280px]">
+                  <div className="rounded-lg border border-border bg-background px-3 py-3 flex flex-row items-center justify-between gap-4 sm:min-w-[280px]">
                     <div className="space-y-0.5 min-w-0">
                       <p className="text-sm font-semibold leading-tight">Color en la interfaz</p>
-                      <p className="text-[11px] text-muted-foreground leading-snug">
+                      <p className="text-xs text-muted-foreground leading-snug">
                         Actívalo para usar este color (y su degradado en el menú) en lugar del verde estándar.
                       </p>
                     </div>
@@ -244,7 +244,7 @@ export function ClubSettingsForm({ defaultValues }: Props) {
               value={form.description}
               onChange={(e) => set('description', e.target.value)}
               rows={3}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+              className="field field-area w-full resize-none"
               placeholder="Breve descripción del club..."
             />
           </div>
@@ -255,7 +255,7 @@ export function ClubSettingsForm({ defaultValues }: Props) {
               id="sport_type"
               value={form.sport_type}
               onChange={(e) => set('sport_type', e.target.value)}
-              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="field w-full"
             >
               <option value="">Seleccionar...</option>
               {SPORT_TYPES.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -309,7 +309,7 @@ export function ClubSettingsForm({ defaultValues }: Props) {
               id="timezone"
               value={form.timezone}
               onChange={(e) => set('timezone', e.target.value)}
-              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="field w-full"
             >
               {TIMEZONES.map((tz) => <option key={tz} value={tz}>{tz}</option>)}
             </select>

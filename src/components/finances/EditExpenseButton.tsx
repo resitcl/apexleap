@@ -91,7 +91,7 @@ export function EditExpenseButton({ expense }: Props) {
               <input
                 value={form.concept}
                 onChange={(e) => set('concept', e.target.value)}
-                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field w-full"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -100,7 +100,7 @@ export function EditExpenseButton({ expense }: Props) {
                 <select
                   value={form.category}
                   onChange={(e) => set('category', e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-full"
                 >
                   {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </select>
@@ -111,7 +111,7 @@ export function EditExpenseButton({ expense }: Props) {
                   type="number" min="0" step="1"
                   value={form.amount}
                   onChange={(e) => set('amount', e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-full"
                 />
               </div>
             </div>
@@ -122,7 +122,7 @@ export function EditExpenseButton({ expense }: Props) {
                   type="date"
                   value={form.date}
                   onChange={(e) => set('date', e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-full"
                 />
               </div>
               <div className="space-y-1">
@@ -131,7 +131,7 @@ export function EditExpenseButton({ expense }: Props) {
                   value={form.paid_to}
                   onChange={(e) => set('paid_to', e.target.value)}
                   placeholder="Proveedor / Persona"
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-full"
                 />
               </div>
             </div>
@@ -142,7 +142,7 @@ export function EditExpenseButton({ expense }: Props) {
                 onChange={(e) => set('notes', e.target.value)}
                 rows={2}
                 placeholder="Opcional"
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+                className="field field-area w-full resize-none"
               />
             </div>
           </div>

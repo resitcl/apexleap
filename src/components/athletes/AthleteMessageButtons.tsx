@@ -59,10 +59,10 @@ export function AthleteMessageButtons({ athleteId, hasEmail }: { athleteId: stri
 
   return (
     <>
-      <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setMsgOpen(true)} disabled={!hasEmail} title={noEmailTitle}>
+      <Button variant="outline" size="sm" onClick={() => setMsgOpen(true)} disabled={!hasEmail} title={noEmailTitle}>
         <MessageSquare className="w-3.5 h-3.5" /> Enviar mensaje
       </Button>
-      <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setPayOpen(true)} disabled={!hasEmail} title={noEmailTitle}>
+      <Button variant="outline" size="sm" onClick={() => setPayOpen(true)} disabled={!hasEmail} title={noEmailTitle}>
         <DollarSign className="w-3.5 h-3.5" /> Solicitar pago
       </Button>
 
@@ -86,7 +86,7 @@ export function AthleteMessageButtons({ athleteId, hasEmail }: { athleteId: stri
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setMsgOpen(false)} disabled={loading}>Cancelar</Button>
-            <Button onClick={sendMsg} disabled={loading || !subject.trim() || !body.trim()} className="gap-1.5">
+            <Button onClick={sendMsg} disabled={loading || !subject.trim() || !body.trim()}>
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageSquare className="w-4 h-4" />} Enviar
             </Button>
           </DialogFooter>

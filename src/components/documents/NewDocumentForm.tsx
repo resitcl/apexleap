@@ -61,7 +61,7 @@ export function NewDocumentForm({ athletes }: Props) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="gap-2"><Upload className="w-4 h-4" />Subir Documento</Button>
+        <Button><Upload className="w-4 h-4" />Subir Documento</Button>
       </DialogTrigger>
       <DialogContent className="max-w-md">
         <DialogHeader>
@@ -77,7 +77,7 @@ export function NewDocumentForm({ athletes }: Props) {
             <div className="space-y-1.5">
               <Label htmlFor="category">Categoría</Label>
               <select id="category" value={form.category} onChange={(e) => set('category', e.target.value)}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                className="field w-full">
                 {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
               </select>
             </div>
@@ -91,7 +91,7 @@ export function NewDocumentForm({ athletes }: Props) {
             <div className="space-y-1.5">
               <Label htmlFor="athlete_id">Alumno (opcional)</Label>
               <select id="athlete_id" value={form.athlete_id} onChange={(e) => set('athlete_id', e.target.value)}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                className="field w-full">
                 <option value="">— General del club —</option>
                 {athletes.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
@@ -106,7 +106,7 @@ export function NewDocumentForm({ athletes }: Props) {
           <div className="space-y-1.5">
             <Label htmlFor="notes">Notas</Label>
             <textarea id="notes" value={form.notes} onChange={(e) => set('notes', e.target.value)} rows={2}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+              className="field field-area w-full resize-none"
               placeholder="Observaciones opcionales..." />
           </div>
 

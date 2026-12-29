@@ -90,7 +90,7 @@ export function EditCoachButton({ coach }: Props) {
               <input
                 value={form.name}
                 onChange={(e) => set('name', e.target.value)}
-                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field w-full"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -98,26 +98,26 @@ export function EditCoachButton({ coach }: Props) {
                 <Label>Email</Label>
                 <input type="email" value={form.email} onChange={(e) => set('email', e.target.value)}
                   placeholder="Opcional"
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                  className="field w-full" />
               </div>
               <div className="space-y-1">
                 <Label>Teléfono</Label>
                 <input value={form.phone} onChange={(e) => set('phone', e.target.value)}
                   placeholder="Opcional"
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                  className="field w-full" />
               </div>
             </div>
             <div className="space-y-1">
               <Label>Especialidad</Label>
               <input value={form.specialty} onChange={(e) => set('specialty', e.target.value)}
                 placeholder="Ej: Jiu-Jitsu, Defensa personal..."
-                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                className="field w-full" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label>Tipo salario</Label>
                 <select value={form.salary_type} onChange={(e) => set('salary_type', e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                  className="field w-full">
                   {SALARY_TYPES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </select>
               </div>
@@ -125,7 +125,7 @@ export function EditCoachButton({ coach }: Props) {
                 <Label>Monto</Label>
                 <input type="number" min="0" value={form.salary_amount} onChange={(e) => set('salary_amount', e.target.value)}
                   placeholder="0"
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                  className="field w-full" />
               </div>
             </div>
             <label className="flex items-center gap-2 cursor-pointer text-sm">

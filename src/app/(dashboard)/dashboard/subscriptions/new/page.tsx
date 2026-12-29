@@ -22,13 +22,13 @@ export default async function NewSubscriptionPage({ searchParams }: Props) {
     <div className="max-w-xl mx-auto space-y-6">
       <div className="flex items-center gap-4">
         <Link href="/dashboard/subscriptions">
-          <Button variant="ghost" size="sm" className="gap-2">
+          <Button variant="ghost" size="sm">
             <ChevronLeft className="w-4 h-4" />
             Volver
           </Button>
         </Link>
         <div>
-          <h1 className="text-2xl font-bold">Asignar Plan</h1>
+          <h1 className="text-2xl font-semibold">Asignar Plan</h1>
           <p className="text-muted-foreground text-sm">Vincula un alumno a un plan de membresía</p>
         </div>
       </div>

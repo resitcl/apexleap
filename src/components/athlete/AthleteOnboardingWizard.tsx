@@ -245,23 +245,23 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
             <div key={label} className="flex items-center gap-1">
               <div className="flex flex-col items-center gap-1">
                 <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-colors ${
                     isCompleted
-                      ? 'bg-green-500 text-white'
+                      ? 'bg-success text-background'
                       : isActive
-                        ? 'text-white shadow-lg'
+                        ? 'text-white'
                         : 'bg-muted text-muted-foreground'
                   }`}
                   style={isActive ? { backgroundColor: primaryColor } : undefined}
                 >
                   {isCompleted ? <CheckCircle className="w-4 h-4" /> : i + 1}
                 </div>
-                <span className={`text-[11px] font-medium ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>
+                <span className={`text-xs font-medium ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>
                   {label}
                 </span>
               </div>
               {i < labels.length - 1 && (
-                <div className={`w-10 h-0.5 mb-4 ${i < currentIndex ? 'bg-green-500' : 'bg-muted'}`} />
+                <div className={`w-10 h-0.5 mb-4 ${i < currentIndex ? 'bg-success' : 'bg-muted'}`} />
               )}
             </div>
           )
@@ -277,13 +277,13 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
           <Image src={data.club.logo_url} alt={clubName} width={40} height={40} className="rounded-lg object-contain" />
         ) : (
           <div
-            className="w-10 h-10 rounded-lg flex items-center justify-center text-white text-lg font-bold"
+            className="w-10 h-10 rounded-lg flex items-center justify-center text-white text-base font-semibold"
             style={{ backgroundColor: primaryColor }}
           >
             {clubName.charAt(0)}
           </div>
         )}
-        <span className="font-semibold text-lg">{clubName}</span>
+        <span className="font-semibold text-base">{clubName}</span>
       </div>
     )
   }
@@ -295,10 +295,10 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
       <div className="max-w-lg mx-auto space-y-6">
         {renderClubHeader()}
         <div className="text-center space-y-2">
-          <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center bg-primary/10">
+          <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center bg-primary-soft">
             <User className="w-8 h-8" style={{ color: primaryColor }} />
           </div>
-          <h2 className="text-2xl font-bold">Tus Datos</h2>
+          <h2 className="text-2xl font-semibold">Tus Datos</h2>
           <p className="text-sm text-muted-foreground">
             Antes de elegir tu plan, déjanos cómo contactarte y a quién avisar ante una emergencia.
           </p>
@@ -396,7 +396,7 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
       <div className="max-w-3xl mx-auto space-y-6">
         {renderClubHeader()}
         <div className="text-center space-y-1">
-          <h2 className="text-2xl font-bold">Elige tu Plan</h2>
+          <h2 className="text-2xl font-semibold">Elige tu Plan</h2>
           <p className="text-sm text-muted-foreground">
             Selecciona un plan para activar tu cuenta y acceder a todas las funcionalidades
           </p>
@@ -417,9 +417,9 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
               return (
                 <Card
                   key={plan.id}
-                  className={`relative cursor-pointer transition-all hover:shadow-md ${
+                  className={`relative cursor-pointer transition-colors ${
                     isSelected
-                      ? 'ring-2 shadow-md'
+                      ? 'ring-2'
                       : isPopular
                         ? 'border-primary/30'
                         : ''
@@ -444,12 +444,12 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
 
                   <CardContent className="pt-6 space-y-4">
                     <div>
-                      <h3 className="font-bold text-lg">{plan.name}</h3>
+                      <h3 className="font-semibold text-base">{plan.name}</h3>
                       {plan.description && <p className="text-xs text-muted-foreground mt-1">{plan.description}</p>}
                     </div>
 
                     <div>
-                      <span className="text-3xl font-bold">${plan.price.toLocaleString('es-CL')}</span>
+                      <span className="text-2xl font-semibold">${plan.price.toLocaleString('es-CL')}</span>
                       <span className="text-muted-foreground text-sm ml-1">
                         / {BILLING_LABEL[plan.billing_cycle] ?? plan.billing_cycle}
                       </span>
@@ -463,15 +463,15 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
 
                     <ul className="space-y-1.5 text-sm">
                       <li className="flex items-center gap-2">
-                        <CheckCircle className="w-3.5 h-3.5 text-green-500 shrink-0" />
+                        <CheckCircle className="w-3.5 h-3.5 text-success shrink-0" />
                         Acceso a entrenamientos
                       </li>
                       <li className="flex items-center gap-2">
-                        <CheckCircle className="w-3.5 h-3.5 text-green-500 shrink-0" />
+                        <CheckCircle className="w-3.5 h-3.5 text-success shrink-0" />
                         Check-in QR
                       </li>
                       <li className="flex items-center gap-2">
-                        <CheckCircle className="w-3.5 h-3.5 text-green-500 shrink-0" />
+                        <CheckCircle className="w-3.5 h-3.5 text-success shrink-0" />
                         {plan.session_limit ? `${plan.session_limit} sesiones/ciclo` : 'Sesiones ilimitadas'}
                       </li>
                     </ul>
@@ -527,7 +527,7 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
       <div className="max-w-lg mx-auto space-y-6">
         {renderClubHeader()}
         <div className="text-center space-y-1">
-          <h2 className="text-2xl font-bold">Confirma tu Pago</h2>
+          <h2 className="text-2xl font-semibold">Confirma tu Pago</h2>
           <p className="text-sm text-muted-foreground">Revisa el resumen y elige tu medio de pago</p>
         </div>
 
@@ -547,7 +547,7 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
                 <span className="font-medium">${selectedPlan.enrollment_fee.toLocaleString('es-CL')}</span>
               </div>
             )}
-            <div className="border-t pt-3 flex justify-between font-bold text-lg">
+            <div className="border-t pt-3 flex justify-between font-semibold text-base">
               <span>Total</span>
               <span style={{ color: primaryColor }}>${total.toLocaleString('es-CL')}</span>
             </div>
@@ -575,13 +575,13 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
                 return (
                   <div
                     key={pm.id}
-                    className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
-                      selected ? 'ring-2 bg-accent' : 'hover:bg-accent/50'
+                    className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                      selected ? 'ring-2 bg-accent' : 'hover:bg-accent'
                     }`}
                     style={selected ? { borderColor: primaryColor } : undefined}
                     onClick={() => setPaymentMethod(pm.id)}
                   >
-                    <span className="text-xl">{pm.icon}</span>
+                    <span className="text-base">{pm.icon}</span>
                     <div className="flex-1">
                       <p className="text-sm font-medium">{pm.label}</p>
                       <p className="text-xs text-muted-foreground">{pm.description}</p>
@@ -596,9 +596,9 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
 
         {/* Transfer: bank account info + upload receipt */}
         {isTransfer && (
-          <Card className="border-amber-200 bg-amber-50/50 dark:bg-amber-500/10 dark:border-amber-500/30">
+          <Card className="border-warning/30 bg-warning">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2 text-amber-700 dark:text-amber-400">
+              <CardTitle className="text-base flex items-center gap-2 text-warning">
                 <CreditCard className="w-4 h-4" /> Datos para Transferencia
               </CardTitle>
             </CardHeader>
@@ -651,7 +651,7 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
               )}
 
               {waLink && (
-                <div className="flex rounded-xl border bg-background/80 p-1 gap-1">
+                <div className="flex rounded-lg border bg-background p-1 gap-1">
                   <button
                     type="button"
                     onClick={() => {
@@ -659,7 +659,7 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
                     }}
                     className={`flex-1 flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium transition-colors ${
                       transferDelivery === 'upload'
-                        ? 'bg-background shadow-sm text-foreground'
+                        ? 'bg-background text-foreground'
                         : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
@@ -675,7 +675,7 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
                     }}
                     className={`flex-1 flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium transition-colors ${
                       transferDelivery === 'whatsapp'
-                        ? 'bg-background shadow-sm text-foreground'
+                        ? 'bg-background text-foreground'
                         : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
@@ -719,7 +719,7 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="text-xs h-7 shrink-0"
+                          className="h-7 shrink-0"
                           onClick={() => fileInputRef.current?.click()}
                         >
                           Cambiar
@@ -729,7 +729,7 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
                   ) : (
                     <Button
                       variant="outline"
-                      className="w-full h-24 border-dashed flex flex-col gap-2"
+                      className="w-full h-24 border-dashed flex flex-col"
                       onClick={() => fileInputRef.current?.click()}
                     >
                       <Upload className="w-6 h-6 text-muted-foreground" />
@@ -747,7 +747,7 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
                   <Button
                     type="button"
                     variant="outline"
-                    className="w-full gap-2 border-green-600/40 text-green-700 dark:text-green-400 hover:bg-green-500/10"
+                    className="w-full border-success/30 text-success hover:bg-success-soft"
                     asChild
                   >
                     <a href={waLink} target="_blank" rel="noopener noreferrer">
@@ -799,12 +799,12 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
       <div className="text-center space-y-6 max-w-lg mx-auto">
         {renderClubHeader()}
 
-        <div className="w-20 h-20 rounded-full mx-auto flex items-center justify-center bg-amber-100 dark:bg-amber-500/20">
-          <Clock className="w-10 h-10 text-amber-600 dark:text-amber-400" />
+        <div className="w-20 h-20 rounded-full mx-auto flex items-center justify-center bg-warning-soft">
+          <Clock className="w-10 h-10 text-warning" />
         </div>
 
         <div className="space-y-2">
-          <h2 className="text-2xl font-bold">
+          <h2 className="text-2xl font-semibold">
             {paymentMethod === 'cash' ? 'Inscripción registrada' : 'Comprobante Enviado'}
           </h2>
           <p className="text-muted-foreground">
@@ -819,8 +819,8 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
         <Card className="text-left">
           <CardContent className="pt-6 space-y-4">
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-full bg-amber-100 dark:bg-amber-500/20 flex items-center justify-center shrink-0 mt-0.5">
-                <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              <div className="w-8 h-8 rounded-full bg-warning-soft flex items-center justify-center shrink-0 mt-0.5">
+                <Clock className="w-4 h-4 text-warning" />
               </div>
               <div>
                 <p className="font-medium text-sm">Pendiente de Confirmación</p>
@@ -830,8 +830,8 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
               </div>
             </div>
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-500/20 flex items-center justify-center shrink-0 mt-0.5">
-                <CreditCard className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <div className="w-8 h-8 rounded-full bg-info-soft flex items-center justify-center shrink-0 mt-0.5">
+                <CreditCard className="w-4 h-4 text-info" />
               </div>
               <div>
                 <p className="font-medium text-sm">Plan: {selectedPlan?.name}</p>
@@ -857,18 +857,18 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
       <div className="text-center space-y-6 max-w-lg mx-auto">
         {renderClubHeader()}
 
-        <div className="w-20 h-20 rounded-full mx-auto flex items-center justify-center bg-green-100 dark:bg-green-500/20">
-          <PartyPopper className="w-10 h-10 text-green-600 dark:text-green-400" />
+        <div className="w-20 h-20 rounded-full mx-auto flex items-center justify-center bg-success-soft">
+          <PartyPopper className="w-10 h-10 text-success" />
         </div>
 
         <div className="space-y-2">
-          <h2 className="text-3xl font-bold">¡Todo listo!</h2>
+          <h2 className="text-2xl font-semibold">¡Todo listo!</h2>
           <p className="text-muted-foreground">
             Tu cuenta en <strong style={{ color: primaryColor }}>{clubName}</strong> ha sido activada.
           </p>
         </div>
 
-        <div className="bg-muted/50 rounded-xl p-6 text-left space-y-2">
+        <div className="bg-muted rounded-lg p-6 text-left space-y-2">
           <p className="text-sm font-medium mb-3">Ahora puedes:</p>
           {[
             'Ver los horarios y calendario de clases',
@@ -877,7 +877,7 @@ export function AthleteOnboardingWizard({ data, sportConfig: _sportConfig }: Pro
             'Gestionar tus pagos y suscripción',
           ].map((text) => (
             <div key={text} className="flex items-center gap-2 text-sm">
-              <CheckCircle className="w-4 h-4 text-green-500 shrink-0" />
+              <CheckCircle className="w-4 h-4 text-success shrink-0" />
               {text}
             </div>
           ))}

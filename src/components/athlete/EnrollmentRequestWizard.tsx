@@ -38,7 +38,7 @@ function SportFieldInput({ field, value, onChange }: {
           id={field.key}
           value={String(value ?? '')}
           onChange={(e) => onChange(e.target.value || null)}
-          className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          className="field w-full"
         >
           <option value="">Seleccionar...</option>
           {field.options?.map((o) => (
@@ -166,17 +166,17 @@ export function EnrollmentRequestWizard({ data, sportConfig }: Props) {
     return (
       <div className="flex items-center justify-center gap-3 mb-4">
         {data.club.logo_url ? (
-          <Image src={data.club.logo_url} alt={clubName} width={48} height={48} className="rounded-xl object-contain" />
+          <Image src={data.club.logo_url} alt={clubName} width={48} height={48} className="rounded-lg object-contain" />
         ) : (
           <div
-            className="w-12 h-12 rounded-xl flex items-center justify-center text-white text-xl font-bold"
+            className="w-12 h-12 rounded-lg flex items-center justify-center text-white text-2xl font-semibold"
             style={{ backgroundColor: primaryColor }}
           >
             {clubName.charAt(0)}
           </div>
         )}
         <div className="text-left">
-          <span className="font-semibold text-lg block">{clubName}</span>
+          <span className="font-semibold text-base block">{clubName}</span>
           <span className="text-sm text-muted-foreground">{data.club.sport_type}</span>
         </div>
       </div>
@@ -191,10 +191,10 @@ export function EnrollmentRequestWizard({ data, sportConfig }: Props) {
           {renderClubHeader()}
 
           <div className="text-center space-y-2">
-            <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center bg-blue-100">
-              <Users className="w-8 h-8 text-blue-600" />
+            <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center bg-info-soft">
+              <Users className="w-8 h-8 text-info" />
             </div>
-            <h2 className="text-2xl font-bold">Solicitud de Inscripción</h2>
+            <h2 className="text-2xl font-semibold">Solicitud de Inscripción</h2>
             <p className="text-sm text-muted-foreground">
               Completa tus datos para solicitar unirte a <strong>{clubName}</strong>. 
               Tu solicitud será revisada por el equipo técnico.
@@ -320,7 +320,7 @@ export function EnrollmentRequestWizard({ data, sportConfig }: Props) {
           </Card>
 
           {/* Info box */}
-          <Card className="bg-muted/50 border-border">
+          <Card className="bg-muted border-border">
             <CardContent className="pt-4">
               <div className="flex items-start gap-3">
                 <Clock className="w-5 h-5 text-primary mt-0.5 shrink-0" />
@@ -369,24 +369,24 @@ export function PendingApprovalScreen({ data }: { data: OnboardingData }) {
         <div className="max-w-md mx-auto text-center space-y-6">
           <div className="flex items-center justify-center gap-3 mb-4">
             {data.club.logo_url ? (
-              <Image src={data.club.logo_url} alt={clubName} width={48} height={48} className="rounded-xl object-contain" />
+              <Image src={data.club.logo_url} alt={clubName} width={48} height={48} className="rounded-lg object-contain" />
             ) : (
               <div
-                className="w-12 h-12 rounded-xl flex items-center justify-center text-white text-xl font-bold"
+                className="w-12 h-12 rounded-lg flex items-center justify-center text-white text-2xl font-semibold"
                 style={{ backgroundColor: primaryColor }}
               >
                 {clubName.charAt(0)}
               </div>
             )}
-            <span className="font-semibold text-lg">{clubName}</span>
+            <span className="font-semibold text-base">{clubName}</span>
           </div>
 
-          <div className="w-20 h-20 rounded-full mx-auto flex items-center justify-center bg-amber-100">
-            <Clock className="w-10 h-10 text-amber-600" />
+          <div className="w-20 h-20 rounded-full mx-auto flex items-center justify-center bg-warning-soft">
+            <Clock className="w-10 h-10 text-warning" />
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-2xl font-bold">Solicitud en Revisión</h2>
+            <h2 className="text-2xl font-semibold">Solicitud en Revisión</h2>
             <p className="text-muted-foreground">
               Tu solicitud de inscripción está siendo revisada por el equipo de <strong style={{ color: primaryColor }}>{clubName}</strong>.
             </p>
@@ -395,8 +395,8 @@ export function PendingApprovalScreen({ data }: { data: OnboardingData }) {
           <Card className="text-left">
             <CardContent className="pt-6 space-y-4">
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center shrink-0 mt-0.5">
-                  <Clock className="w-4 h-4 text-amber-600" />
+                <div className="w-8 h-8 rounded-full bg-warning-soft flex items-center justify-center shrink-0 mt-0.5">
+                  <Clock className="w-4 h-4 text-warning" />
                 </div>
                 <div>
                   <p className="font-medium text-sm">Esperando Aprobación</p>
@@ -406,8 +406,8 @@ export function PendingApprovalScreen({ data }: { data: OnboardingData }) {
                 </div>
               </div>
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center shrink-0 mt-0.5">
-                  <CheckCircle className="w-4 h-4 text-blue-600" />
+                <div className="w-8 h-8 rounded-full bg-info-soft flex items-center justify-center shrink-0 mt-0.5">
+                  <CheckCircle className="w-4 h-4 text-info" />
                 </div>
                 <div>
                   <p className="font-medium text-sm">Próximo paso</p>
@@ -439,24 +439,24 @@ export function RejectedScreen({ data }: { data: OnboardingData }) {
         <div className="max-w-md mx-auto text-center space-y-6">
           <div className="flex items-center justify-center gap-3 mb-4">
             {data.club.logo_url ? (
-              <Image src={data.club.logo_url} alt={clubName} width={48} height={48} className="rounded-xl object-contain" />
+              <Image src={data.club.logo_url} alt={clubName} width={48} height={48} className="rounded-lg object-contain" />
             ) : (
               <div
-                className="w-12 h-12 rounded-xl flex items-center justify-center text-white text-xl font-bold"
+                className="w-12 h-12 rounded-lg flex items-center justify-center text-white text-2xl font-semibold"
                 style={{ backgroundColor: primaryColor }}
               >
                 {clubName.charAt(0)}
               </div>
             )}
-            <span className="font-semibold text-lg">{clubName}</span>
+            <span className="font-semibold text-base">{clubName}</span>
           </div>
 
-          <div className="w-20 h-20 rounded-full mx-auto flex items-center justify-center bg-red-100">
-            <User className="w-10 h-10 text-red-600" />
+          <div className="w-20 h-20 rounded-full mx-auto flex items-center justify-center bg-danger-soft">
+            <User className="w-10 h-10 text-danger" />
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-2xl font-bold">Solicitud No Aprobada</h2>
+            <h2 className="text-2xl font-semibold">Solicitud No Aprobada</h2>
             <p className="text-muted-foreground">
               Lamentablemente, tu solicitud de inscripción en <strong style={{ color: primaryColor }}>{clubName}</strong> no fue aprobada en esta oportunidad.
             </p>

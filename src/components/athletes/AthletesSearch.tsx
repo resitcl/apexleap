@@ -11,9 +11,9 @@ const STATUS_FILTERS = [
 ]
 
 const HEALTH_FILTERS = [
-  { value: 'healthy',     label: 'Aptos',       dot: 'bg-emerald-400' },
-  { value: 'observation', label: 'Observación', dot: 'bg-amber-400' },
-  { value: 'injured',     label: 'Lesionados',  dot: 'bg-red-500' },
+  { value: 'healthy',     label: 'Aptos',       dot: 'bg-success' },
+  { value: 'observation', label: 'Observación', dot: 'bg-warning' },
+  { value: 'injured',     label: 'Lesionados',  dot: 'bg-danger' },
 ]
 
 export function AthletesSearch() {
@@ -40,11 +40,11 @@ export function AthletesSearch() {
     <div className="space-y-4">
       {/* Search input */}
       <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40 pointer-events-none" />
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
         <input
           type="text"
           placeholder="Buscar por nombre, email o RUT..."
-          className="h-11 w-full rounded-xl border border-input bg-background pl-11 pr-10 text-sm font-medium text-foreground placeholder:text-muted-foreground/50 transition-all focus:border-primary/40 focus:outline-none focus:ring-2 focus:ring-ring"
+          className="field w-full pl-11 pr-10"
           defaultValue={currentSearch}
           onChange={(e) => {
             const val = e.target.value
@@ -55,7 +55,7 @@ export function AthletesSearch() {
           }}
         />
         {currentSearch && (
-          <button className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 rounded-md flex items-center justify-center text-muted-foreground/50 hover:text-foreground hover:bg-muted/30 transition-all" onClick={() => updateParams('search', null)}>
+          <button className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent transition-colors" onClick={() => updateParams('search', null)}>
             <X className="w-3.5 h-3.5" />
           </button>
         )}
@@ -65,16 +65,16 @@ export function AthletesSearch() {
       <div className="flex flex-wrap gap-x-6 gap-y-3 items-center">
         {/* Estado */}
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/40">Estado</span>
+          <span className="text-xs font-semibold text-muted-foreground">Estado</span>
           <div className="flex gap-1">
             {STATUS_FILTERS.map((f) => (
               <button
                 key={f.value}
                 onClick={() => updateParams('status', currentStatus === f.value ? null : f.value)}
-                className={`inline-flex items-center h-7 px-3 rounded-lg text-[11px] font-bold uppercase tracking-widest border transition-all ${
+                className={`inline-flex items-center h-7 px-3 rounded-lg text-xs font-semibold border transition-colors ${
                   currentStatus === f.value
                     ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-input bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground'
+                    : 'border-input bg-background text-muted-foreground hover:border-input hover:text-foreground'
                 }`}
               >
                 {f.label}
@@ -88,16 +88,16 @@ export function AthletesSearch() {
 
         {/* Salud */}
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/40">Salud</span>
+          <span className="text-xs font-semibold text-muted-foreground">Salud</span>
           <div className="flex gap-1">
             {HEALTH_FILTERS.map((f) => (
               <button
                 key={f.value}
                 onClick={() => updateParams('health', currentHealth === f.value ? null : f.value)}
-                className={`inline-flex items-center gap-1.5 h-7 px-3 rounded-lg text-[11px] font-bold uppercase tracking-widest border transition-all ${
+                className={`inline-flex items-center gap-1.5 h-7 px-3 rounded-lg text-xs font-semibold border transition-colors ${
                   currentHealth === f.value
                     ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-input bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground'
+                    : 'border-input bg-background text-muted-foreground hover:border-input hover:text-foreground'
                 }`}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${currentHealth === f.value ? 'bg-primary-foreground' : f.dot}`} />

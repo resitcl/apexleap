@@ -13,9 +13,9 @@ const ATHLETE_STATUS: { value: string | null; label: string }[] = [
 ]
 
 const HEALTH_FILTERS: { value: string; label: string; dot: string }[] = [
-  { value: 'healthy', label: 'Aptos', dot: 'bg-emerald-500' },
-  { value: 'observation', label: 'Observación', dot: 'bg-amber-500' },
-  { value: 'injured', label: 'Lesionados', dot: 'bg-red-500' },
+  { value: 'healthy', label: 'Aptos', dot: 'bg-success' },
+  { value: 'observation', label: 'Observación', dot: 'bg-warning' },
+  { value: 'injured', label: 'Lesionados', dot: 'bg-danger' },
 ]
 
 const SUB_STATUS: { value: string | null; label: string }[] = [
@@ -52,7 +52,7 @@ function ScrollRow({ label, children }: { label?: string; children: React.ReactN
   return (
     <div className="sm:flex sm:items-start sm:gap-2">
       {label ? (
-        <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-muted-foreground/70 sm:mb-0 sm:w-28 sm:shrink-0 sm:pt-2 sm:text-xs sm:font-medium sm:normal-case sm:tracking-normal">
+        <span className="mb-1 block text-xs font-semibold text-muted-foreground sm:mb-0 sm:w-28 sm:shrink-0 sm:pt-2 sm:text-xs sm:font-medium sm:normal-case">
           {label}
         </span>
       ) : null}
@@ -162,10 +162,10 @@ export function AthletesFilter({ plans, categories }: Props) {
     )
 
   const pillBase =
-    'h-10 shrink-0 rounded-lg border px-3.5 text-sm font-medium transition-colors active:scale-[0.98]'
+    'h-10 shrink-0 rounded-lg border px-3.5 text-sm font-medium transition-colors'
   const pillIdle =
-    'border-input bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground'
-  const smallPill = 'h-9 shrink-0 rounded-lg border px-3 text-[13px] font-medium transition-colors'
+    'border-input bg-background text-muted-foreground hover:border-border hover:text-foreground'
+  const smallPill = 'h-9 shrink-0 rounded-lg border px-3 text-sm font-medium transition-colors'
 
   return (
     <div className="space-y-3">
@@ -176,7 +176,7 @@ export function AthletesFilter({ plans, categories }: Props) {
           type="text"
           data-athletes-filter-search
           placeholder="Buscar por nombre, email o RUT..."
-          className="h-11 w-full rounded-lg border border-input bg-background pl-9 pr-[5.5rem] text-[15px] text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-ring sm:text-sm"
+          className="field w-full pl-9 pr-[5.5rem]"
           defaultValue={currentSearch}
           onChange={(e) => {
             const val = e.target.value
@@ -198,7 +198,7 @@ export function AthletesFilter({ plans, categories }: Props) {
           ) : null}
           <button
             type="button"
-            className="h-8 shrink-0 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:bg-primary/90"
+            className="h-8 shrink-0 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
             onClick={() => {
               const el = document.querySelector<HTMLInputElement>('input[data-athletes-filter-search]')
               updateParam('search', el?.value?.trim() || null)
@@ -216,7 +216,7 @@ export function AthletesFilter({ plans, categories }: Props) {
             type="button"
             onClick={() => updateParam('payStatus', null)}
             className={`${pillBase} ${
-              !currentPayStatus ? 'border-foreground/40 bg-foreground text-background' : pillIdle
+              !currentPayStatus ? 'border-border bg-foreground text-background' : pillIdle
             }`}
           >
             Todos
@@ -270,13 +270,13 @@ export function AthletesFilter({ plans, categories }: Props) {
           type="button"
           onClick={() => setExpanded(!expanded)}
           className={`${pillBase} order-first inline-flex items-center gap-1.5 sm:order-none ${
-            expanded || advancedCount > 0 ? 'border-primary/30 bg-primary/10 text-primary' : pillIdle
+            expanded || advancedCount > 0 ? 'border-primary/30 bg-primary-soft text-primary' : pillIdle
           }`}
         >
           <SlidersHorizontal className="h-4 w-4" />
           Más filtros
           {advancedCount > 0 ? (
-            <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
+            <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
               {advancedCount}
             </span>
           ) : null}
@@ -296,7 +296,7 @@ export function AthletesFilter({ plans, categories }: Props) {
 
       {/* Panel — Salud, plan y filtros avanzados */}
       {expanded ? (
-        <div className="space-y-4 rounded-lg border border-border bg-muted/30 p-3 sm:p-4">
+        <div className="space-y-4 rounded-lg border border-border bg-muted/50 p-3 sm:p-4">
           {/* Salud */}
           <ScrollRow label="Salud">
             {HEALTH_FILTERS.map((f) => {
@@ -428,7 +428,7 @@ export function AthletesFilter({ plans, categories }: Props) {
               type="button"
               onClick={() => router.push(buildUrl({ inactive: inactiveOn ? null : '1' }))}
               className={`${smallPill} ${
-                inactiveOn ? 'border-amber-500 bg-amber-500/15 text-amber-600 dark:text-amber-400' : pillIdle
+                inactiveOn ? 'border-warning bg-warning-soft text-warning' : pillIdle
               }`}
             >
               Sin check-in 30d
@@ -437,7 +437,7 @@ export function AthletesFilter({ plans, categories }: Props) {
               type="button"
               onClick={() => router.push(buildUrl({ expiredDocs: expiredDocsOn ? null : '1' }))}
               className={`${smallPill} ${
-                expiredDocsOn ? 'border-primary bg-primary/10 text-primary' : pillIdle
+                expiredDocsOn ? 'border-primary bg-primary-soft text-primary' : pillIdle
               }`}
             >
               Doc. vencidos
@@ -446,7 +446,7 @@ export function AthletesFilter({ plans, categories }: Props) {
               type="button"
               onClick={() => router.push(buildUrl({ debtOld60: debtOld60On ? null : '1' }))}
               className={`${smallPill} ${
-                debtOld60On ? 'border-red-500/60 bg-red-500/10 text-red-600 dark:text-red-400' : pillIdle
+                debtOld60On ? 'border-danger/30 bg-danger-soft text-danger' : pillIdle
               }`}
             >
               Deuda +60 días
@@ -474,7 +474,7 @@ export function AthletesFilter({ plans, categories }: Props) {
                   max={120}
                   placeholder="Mín."
                   defaultValue={ageMin}
-                  className="h-9 w-20 rounded-md border border-input bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-20"
                 />
                 <span className="text-xs text-muted-foreground">—</span>
                 <input
@@ -485,11 +485,11 @@ export function AthletesFilter({ plans, categories }: Props) {
                   max={120}
                   placeholder="Máx."
                   defaultValue={ageMax}
-                  className="h-9 w-20 rounded-md border border-input bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-20"
                 />
                 <button
                   type="submit"
-                  className="h-9 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:bg-primary/90"
+                  className="h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
                 >
                   Aplicar
                 </button>
@@ -524,7 +524,7 @@ export function AthletesFilter({ plans, categories }: Props) {
                   min={0}
                   placeholder="Mín."
                   defaultValue={debtMin}
-                  className="h-9 w-24 rounded-md border border-input bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-24"
                 />
                 <span className="text-xs text-muted-foreground">—</span>
                 <input
@@ -534,11 +534,11 @@ export function AthletesFilter({ plans, categories }: Props) {
                   min={0}
                   placeholder="Máx."
                   defaultValue={debtMax}
-                  className="h-9 w-24 rounded-md border border-input bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-24"
                 />
                 <button
                   type="submit"
-                  className="h-9 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:bg-primary/90"
+                  className="h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
                 >
                   Aplicar
                 </button>
@@ -573,11 +573,11 @@ export function AthletesFilter({ plans, categories }: Props) {
                   min={0}
                   placeholder="Ej. 10"
                   defaultValue={minAtt}
-                  className="h-9 w-24 rounded-md border border-input bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-24"
                 />
                 <button
                   type="submit"
-                  className="h-9 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:bg-primary/90"
+                  className="h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
                 >
                   Aplicar
                 </button>

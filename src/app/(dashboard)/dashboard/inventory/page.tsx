@@ -130,17 +130,17 @@ export default async function InventoryPage({ searchParams }: PageProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Inventario</h1>
+          <h1 className="text-2xl font-semibold">Inventario</h1>
           <p className="text-sm text-muted-foreground flex flex-wrap items-center gap-x-2">
             <span>{total} ítem{total !== 1 ? 's' : ''}</span>
             {totalValue > 0 && <span className="font-medium">· ${totalValue.toLocaleString('es-CL')} total</span>}
             {allItems.length > 0 && (
-              <span className={goodPct >= 70 ? 'text-green-600 font-medium' : goodPct >= 40 ? 'text-yellow-600 font-medium' : 'text-red-600 font-medium'}>
+              <span className={goodPct >= 70 ? 'text-success font-medium' : goodPct >= 40 ? 'text-warning font-medium' : 'text-danger font-medium'}>
                 · {goodPct}% buen estado
               </span>
             )}
-            {lowStockItems.length > 0 && <span className="text-yellow-600 font-medium">· {lowStockItems.length} bajo stock</span>}
-            {criticalCount > 0 && <span className="text-red-600 font-medium">· {criticalCount} en mal estado</span>}
+            {lowStockItems.length > 0 && <span className="text-warning font-medium">· {lowStockItems.length} bajo stock</span>}
+            {criticalCount > 0 && <span className="text-danger font-medium">· {criticalCount} en mal estado</span>}
           </p>
         </div>
         <div className="flex gap-2">
@@ -156,10 +156,10 @@ export default async function InventoryPage({ searchParams }: PageProps) {
         const pct = Math.round((unassigned / assignable.length) * 100)
         if (pct < 20) return null
         return (
-          <Card className="border-slate-200 bg-slate-50">
+          <Card className="border-border bg-muted">
             <CardContent className="py-3 flex items-center gap-3">
-              <Package className="w-5 h-5 text-slate-600 shrink-0" />
-              <p className="text-sm text-slate-800 font-medium">
+              <Package className="w-5 h-5 text-muted-foreground shrink-0" />
+              <p className="text-sm text-foreground font-medium">
                 {pct}% del inventario asignable ({unassigned}/{assignable.length} ítems) no tiene asignación
               </p>
             </CardContent>
@@ -175,10 +175,10 @@ export default async function InventoryPage({ searchParams }: PageProps) {
         const withDates = allItems.filter((i) => i.purchase_date).length
         if (withDates < 3) return null
         return (
-          <Card className="border-slate-100 bg-slate-50/60">
+          <Card className="border-border bg-muted">
             <CardContent className="py-2.5 flex items-center gap-3">
-              <Package className="w-4 h-4 text-slate-400 shrink-0" />
-              <p className="text-xs text-slate-600">Sin compras de inventario registradas este mes</p>
+              <Package className="w-4 h-4 text-muted-foreground shrink-0" />
+              <p className="text-xs text-muted-foreground">Sin compras de inventario registradas este mes</p>
             </CardContent>
           </Card>
         )
@@ -190,10 +190,10 @@ export default async function InventoryPage({ searchParams }: PageProps) {
         if (dupes.length === 0) return null
         const dupeItems = allItems.filter((i) => dupes.includes((i as { serial_number?: string | null }).serial_number ?? ''))
         return (
-          <Card className="border-orange-200 bg-orange-50">
+          <Card className="border-warning/30 bg-warning-soft">
             <CardContent className="py-3 flex items-center gap-3">
-              <AlertTriangle className="w-5 h-5 text-orange-600 shrink-0" />
-              <p className="text-sm text-orange-800 font-medium">
+              <AlertTriangle className="w-5 h-5 text-warning shrink-0" />
+              <p className="text-sm text-warning font-medium">
                 {[...new Set(dupes)].length} número{[...new Set(dupes)].length !== 1 ? 's' : ''} de serie duplicado{[...new Set(dupes)].length !== 1 ? 's' : ''}: {dupeItems.slice(0, 3).map((i) => i.name).join(', ')}{dupeItems.length > 3 ? '…' : ''}
               </p>
             </CardContent>
@@ -205,10 +205,10 @@ export default async function InventoryPage({ searchParams }: PageProps) {
         const noPrice = allItems.filter((i) => !i.purchase_price && i.is_active !== false)
         if (noPrice.length < 3) return null
         return (
-          <Card className="border-slate-200 bg-slate-50">
+          <Card className="border-border bg-muted">
             <CardContent className="py-3 flex items-center gap-3">
-              <AlertTriangle className="w-5 h-5 text-slate-500 shrink-0" />
-              <p className="text-sm text-slate-700 font-medium">
+              <AlertTriangle className="w-5 h-5 text-muted-foreground shrink-0" />
+              <p className="text-sm text-foreground font-medium">
                 {noPrice.length} ítem{noPrice.length !== 1 ? 's' : ''} sin precio de compra registrado:{' '}
                 {noPrice.slice(0, 3).map((i) => i.name).join(', ')}{noPrice.length > 3 ? `… +${noPrice.length - 3}` : ''}
               </p>
@@ -221,10 +221,10 @@ export default async function InventoryPage({ searchParams }: PageProps) {
         const zeroStock = allItems.filter((i) => i.quantity === 0)
         if (zeroStock.length === 0) return null
         return (
-          <Card className="border-red-200 bg-red-50">
+          <Card className="border-danger/30 bg-danger-soft">
             <CardContent className="py-3 flex items-center gap-3">
-              <AlertTriangle className="w-5 h-5 text-red-600 shrink-0" />
-              <p className="text-sm text-red-800 font-medium">
+              <AlertTriangle className="w-5 h-5 text-danger shrink-0" />
+              <p className="text-sm text-danger font-medium">
                 {zeroStock.length} ítem{zeroStock.length > 1 ? 's' : ''} sin stock (0 unidades):{' '}
                 {zeroStock.slice(0, 3).map((i: { name: string }) => i.name).join(', ')}{zeroStock.length > 3 ? '…' : ''}
               </p>
@@ -240,10 +240,10 @@ export default async function InventoryPage({ searchParams }: PageProps) {
         })
         if (inactiveAssigned.length === 0) return null
         return (
-          <Card className="border-orange-200 bg-orange-50">
+          <Card className="border-warning/30 bg-warning-soft">
             <CardContent className="py-3 flex items-center gap-3">
-              <AlertTriangle className="w-5 h-5 text-orange-600 shrink-0" />
-              <p className="text-sm text-orange-800 font-medium">
+              <AlertTriangle className="w-5 h-5 text-warning shrink-0" />
+              <p className="text-sm text-warning font-medium">
                 {inactiveAssigned.length} ítem{inactiveAssigned.length !== 1 ? 's' : ''} asignado{inactiveAssigned.length !== 1 ? 's' : ''} a atleta{inactiveAssigned.length !== 1 ? 's' : ''} dado{inactiveAssigned.length !== 1 ? 's' : ''} de baja:{' '}
                 {inactiveAssigned.slice(0, 3).map((i) => i.name).join(', ')}{inactiveAssigned.length > 3 ? '…' : ''}
               </p>
@@ -253,10 +253,10 @@ export default async function InventoryPage({ searchParams }: PageProps) {
       })()}
 
       {lowStockItems.length > 0 && (
-        <Card className="border-yellow-200 bg-yellow-50">
+        <Card className="border-warning/30 bg-warning-soft">
           <CardContent className="py-3 flex items-center gap-3">
-            <AlertTriangle className="w-5 h-5 text-yellow-600 shrink-0" />
-            <p className="text-sm text-yellow-800 font-medium">
+            <AlertTriangle className="w-5 h-5 text-warning shrink-0" />
+            <p className="text-sm text-warning font-medium">
               {lowStockItems.length} ítem{lowStockItems.length > 1 ? "s" : ""} bajo stock mínimo:{" "}
               {lowStockItems.map((i: { name: string }) => i.name).join(", ")}
             </p>
@@ -273,10 +273,10 @@ export default async function InventoryPage({ searchParams }: PageProps) {
         return (
           <>
             {oldBroken.length > 0 && (
-              <Card className="border-red-300 bg-red-100">
+              <Card className="border-danger/30 bg-danger-soft">
                 <CardContent className="py-3 flex items-center gap-3">
-                  <Package className="w-5 h-5 text-red-700 shrink-0" />
-                  <p className="text-sm text-red-900 font-medium">
+                  <Package className="w-5 h-5 text-danger shrink-0" />
+                  <p className="text-sm text-danger font-medium">
                     ⚠ {oldBroken.length} ítem{oldBroken.length > 1 ? 's' : ''} roto{oldBroken.length > 1 ? 's' : ''} sin reparar hace +30 días:{' '}
                     {oldBroken.map((i) => i.name).join(', ')}
                   </p>
@@ -284,10 +284,10 @@ export default async function InventoryPage({ searchParams }: PageProps) {
               </Card>
             )}
             {recentBroken.length > 0 && (
-              <Card className="border-red-200 bg-red-50">
+              <Card className="border-danger/30 bg-danger-soft">
                 <CardContent className="py-3 flex items-center gap-3">
-                  <Package className="w-5 h-5 text-red-600 shrink-0" />
-                  <p className="text-sm text-red-800 font-medium">
+                  <Package className="w-5 h-5 text-danger shrink-0" />
+                  <p className="text-sm text-danger font-medium">
                     {recentBroken.length} ítem{recentBroken.length > 1 ? 's' : ''} roto{recentBroken.length > 1 ? 's' : ''}:{' '}
                     {recentBroken.map((i) => i.name).join(', ')}
                   </p>
@@ -311,10 +311,10 @@ export default async function InventoryPage({ searchParams }: PageProps) {
         if (prev === 0 || cur >= prev) return null
         const drop = Math.round(((prev - cur) / prev) * 100)
         return (
-          <Card className="border-orange-200 bg-orange-50">
+          <Card className="border-warning/30 bg-warning-soft">
             <CardContent className="py-3 flex items-center gap-3">
-              <AlertTriangle className="w-5 h-5 text-orange-600 shrink-0" />
-              <p className="text-sm text-orange-800 font-medium">
+              <AlertTriangle className="w-5 h-5 text-warning shrink-0" />
+              <p className="text-sm text-warning font-medium">
                 Adquisiciones este mes (${cur.toLocaleString('es-CL')}) son {drop}% menores al mes anterior (${prev.toLocaleString('es-CL')})
               </p>
             </CardContent>
@@ -332,11 +332,11 @@ export default async function InventoryPage({ searchParams }: PageProps) {
         const highValue = sorted.filter((i) => (i.purchase_price ?? 0) >= threshold)
         if (highValue.length === 0) return null
         return (
-          <Card className="border-yellow-200 bg-yellow-50">
+          <Card className="border-warning/30 bg-warning-soft">
             <CardContent className="py-3">
               <div className="flex items-center gap-3">
-                <span className="text-yellow-600 text-lg">⚠</span>
-                <p className="text-sm text-yellow-800 font-medium">
+                <span className="text-warning text-base">⚠</span>
+                <p className="text-sm text-warning font-medium">
                   {highValue.length} ítem{highValue.length !== 1 ? 's' : ''} de alto valor sin asignar
                   {highValue.length <= 2 && <span className="ml-1 font-normal">— {highValue.map((i) => `${i.name} ($${Number(i.purchase_price).toLocaleString('es-CL')})`).join(', ')}</span>}
                 </p>
@@ -355,10 +355,10 @@ export default async function InventoryPage({ searchParams }: PageProps) {
         {dateFrom && <input type="hidden" name="dateFrom" value={dateFrom} />}
         {dateTo && <input type="hidden" name="dateTo" value={dateTo} />}
         <input type="text" name="search" defaultValue={search ?? ''} placeholder="Buscar ítem..."
-          className="h-9 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring w-52" />
+          className="field w-52" />
         {athleteList.length > 0 && (
           <select name="athleteId" defaultValue={athleteId ?? ''}
-            className="h-9 px-2 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+            className="field">
             <option value="">Todos los atletas</option>
             {athleteList.map((a) => (
               <option key={a.id} value={a.id}>{a.name}</option>
@@ -366,15 +366,15 @@ export default async function InventoryPage({ searchParams }: PageProps) {
           </select>
         )}
         <input type="date" name="dateFrom" defaultValue={dateFrom ?? ''}
-          className="h-9 px-2 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring w-34" title="Fecha compra desde" />
+          className="field w-34" title="Fecha compra desde" />
         <input type="date" name="dateTo" defaultValue={dateTo ?? ''}
-          className="h-9 px-2 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring w-34" title="Fecha compra hasta" />
+          className="field w-34" title="Fecha compra hasta" />
         <input type="text" name="serialSearch" defaultValue={serialSearch ?? ''} placeholder="N° serie..."
-          className="h-9 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring w-32" />
+          className="field w-32" />
         <input type="number" name="priceMin" defaultValue={priceMinStr ?? ''} min={0} placeholder="Precio mín."
-          className="h-9 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring w-28" />
+          className="field w-28" />
         <input type="number" name="priceMax" defaultValue={priceMaxStr ?? ''} min={0} placeholder="Precio máx."
-          className="h-9 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring w-28" />
+          className="field w-28" />
         <button type="submit" className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors">Buscar</button>
         {(search || athleteId || priceMinStr || priceMaxStr || dateFrom || dateTo || serialSearch) && (
           <Link href={`/dashboard/inventory?${new URLSearchParams({ ...(category ? { category } : {}), ...(condition ? { condition } : {}), ...(isLowStock ? { lowStock: '1' } : {}) }).toString()}`}
@@ -386,7 +386,7 @@ export default async function InventoryPage({ searchParams }: PageProps) {
       <div className="flex flex-wrap gap-2">
         <Link href={`/dashboard/inventory?${new URLSearchParams({ ...(category ? { category } : {}), ...(condition ? { condition } : {}), ...(search ? { search } : {}), ...(isLowStock ? {} : { lowStock: '1' }), ...(sortBy ? { sortBy } : {}) }).toString()}`}>
           <button className={`h-8 px-3 rounded-md border text-xs font-medium transition-colors ${
-            isLowStock ? 'bg-yellow-500 text-white border-yellow-500' : 'bg-background border-input hover:bg-accent'
+            isLowStock ? 'bg-warning text-background border-warning' : 'bg-background border-input hover:bg-accent'
           }`}>Stock bajo</button>
         </Link>
         <Link href={`/dashboard/inventory?${new URLSearchParams({ ...(category ? { category } : {}), ...(condition ? { condition } : {}), ...(search ? { search } : {}), ...(isLowStock ? { lowStock: '1' } : {}), ...(sortBy === 'value' ? {} : { sortBy: 'value' }) }).toString()}`}>
@@ -424,7 +424,7 @@ export default async function InventoryPage({ searchParams }: PageProps) {
               }`}>
                 {lbl}
                 {cnt !== null && cnt > 0 && (
-                  <span className={`rounded-full text-xs font-bold px-1.5 leading-4 ${isActive ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>{cnt}</span>
+                  <span className={`rounded-full text-xs font-semibold px-1.5 leading-4 ${isActive ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>{cnt}</span>
                 )}
               </button>
             </Link>
@@ -441,11 +441,11 @@ export default async function InventoryPage({ searchParams }: PageProps) {
       <div className="grid gap-3 sm:grid-cols-4">
         {Object.entries(CATEGORY_META).map(([key, meta]) => (
           <Link key={key} href={`/dashboard/inventory?${new URLSearchParams({ ...(category === key ? {} : { category: key }), ...(condition ? { condition } : {}), ...(search ? { search } : {}), ...(isLowStock ? { lowStock: '1' } : {}) }).toString()}`}>
-            <Card className={`cursor-pointer transition-colors hover:bg-accent/50 ${category === key ? "border-primary bg-primary/5" : ""}`}>
+            <Card className={`cursor-pointer transition-colors hover:bg-accent ${category === key ? "border-primary bg-primary-soft" : ""}`}>
               <CardContent className="py-4 text-center">
-                <span className="text-3xl">{meta.icon}</span>
+                <span className="text-2xl">{meta.icon}</span>
                 <p className="font-semibold text-sm mt-1">{meta.label}</p>
-                <p className="text-2xl font-bold">{counts[key] ?? 0}</p>
+                <p className="text-2xl font-semibold">{counts[key] ?? 0}</p>
               </CardContent>
             </Card>
           </Link>
@@ -456,7 +456,7 @@ export default async function InventoryPage({ searchParams }: PageProps) {
         <Card>
           <CardContent className="py-16 text-center">
             <Package className="w-14 h-14 mx-auto mb-3 text-muted-foreground opacity-40" />
-            <h3 className="font-semibold text-lg mb-1">Sin ítems en inventario</h3>
+            <h3 className="font-semibold text-base mb-1">Sin ítems en inventario</h3>
             <p className="text-muted-foreground text-sm mb-4">Agrega equipamiento, uniformes o infraestructura del club</p>
             <NewItemForm athletes={athleteList} />
           </CardContent>
@@ -468,7 +468,7 @@ export default async function InventoryPage({ searchParams }: PageProps) {
             const assigned = item.athletes as unknown as { id: string; name: string } | null
             const isLow = item.quantity <= item.quantity_min && item.quantity_min > 0
             return (
-              <Card key={item.id} className={isLow ? "border-yellow-300" : ""}>
+              <Card key={item.id} className={isLow ? "border-warning/30" : ""}>
                 <CardContent className="py-3">
                   <div className="flex items-center gap-4">
                     <span className="text-2xl shrink-0">{meta?.icon ?? "📦"}</span>
@@ -478,27 +478,27 @@ export default async function InventoryPage({ searchParams }: PageProps) {
                         <Badge variant={CONDITION_VARIANT[item.condition] ?? "secondary"} className="text-xs">
                           {CONDITION_LABEL[item.condition] ?? item.condition}
                         </Badge>
-                        {isLow && <Badge variant="secondary" className="text-xs text-yellow-700 bg-yellow-100">⚠ Stock bajo</Badge>}
+                        {isLow && <Badge variant="secondary" className="text-xs text-warning bg-warning-soft">⚠ Stock bajo</Badge>}
                         {(item as { notes?: string | null }).notes && (
-                          <Badge className="text-xs bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-100" title={(item as { notes?: string | null }).notes ?? ''}>📝 Nota</Badge>
+                          <Badge className="text-xs bg-muted text-muted-foreground border-border hover:bg-accent" title={(item as { notes?: string | null }).notes ?? ''}>📝 Nota</Badge>
                         )}
                         {item.purchase_date && (() => {
                           const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 7)
                           return new Date(item.purchase_date) >= weekAgo ? (
-                            <Badge className="text-xs bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-100">🛒 Compra reciente</Badge>
+                            <Badge className="text-xs bg-success-soft text-success border-success/30 hover:bg-success-soft">🛒 Compra reciente</Badge>
                           ) : null
                         })()}
                         {assigned && item.updated_at && (() => {
                           const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 7)
                           return new Date(item.updated_at) >= weekAgo ? (
-                            <Badge className="text-xs bg-blue-100 text-blue-700 border-blue-200 hover:bg-blue-100">🆕 Esta semana</Badge>
+                            <Badge className="text-xs bg-info-soft text-info border-info/30 hover:bg-info-soft">🆕 Esta semana</Badge>
                           ) : null
                         })()}
                       </div>
                       <div className="flex gap-3 text-xs text-muted-foreground mt-0.5 flex-wrap">
                         <span>{meta?.label ?? item.category}</span>
                         {item.purchase_price && item.purchase_price > 0 && (
-                          <span className="text-muted-foreground/80">${Number(item.purchase_price).toLocaleString('es-CL')}</span>
+                          <span className="text-muted-foreground">${Number(item.purchase_price).toLocaleString('es-CL')}</span>
                         )}
                         {item.serial_number && <span>S/N: {item.serial_number}</span>}
                         {assigned && (
@@ -515,7 +515,7 @@ export default async function InventoryPage({ searchParams }: PageProps) {
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <div className="text-right mr-1">
-                        <div className={`text-lg font-bold ${isLow ? "text-yellow-600" : ""}`}>{item.quantity}</div>
+                        <div className={`text-base font-semibold ${isLow ? "text-warning" : ""}`}>{item.quantity}</div>
                         <div className="text-xs text-muted-foreground">unidades</div>
                       </div>
                       <EditItemButton item={item} />

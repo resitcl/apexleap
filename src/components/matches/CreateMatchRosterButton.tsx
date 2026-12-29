@@ -41,7 +41,7 @@ export function CreateMatchRosterButton({ matchId, competitionId, opponent, matc
   }
 
   return (
-    <Button type="button" onClick={onClick} disabled={pending} size="sm" className="gap-1.5">
+    <Button type="button" onClick={onClick} disabled={pending} size="sm">
       {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
       Crear convocatoria / nómina
     </Button>

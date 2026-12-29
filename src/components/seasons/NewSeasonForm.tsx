@@ -77,7 +77,7 @@ export function NewSeasonForm() {
           <select
             value={form.type}
             onChange={(e) => set('type', e.target.value)}
-            className="mt-1 w-full h-9 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            className="field mt-1 w-full"
           >
             {SEASON_TYPES.map((t) => (
               <option key={t.value} value={t.value}>{t.label}</option>
@@ -91,7 +91,7 @@ export function NewSeasonForm() {
             value={form.year}
             min={2020} max={2035}
             onChange={(e) => set('year', e.target.value)}
-            className="mt-1 w-full h-9 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            className="field mt-1 w-full"
           />
         </div>
       </div>
@@ -104,7 +104,7 @@ export function NewSeasonForm() {
           onChange={(e) => set('name', e.target.value)}
           placeholder="Ej: Apertura 2025"
           required
-          className="mt-1 w-full h-9 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          className="field mt-1 w-full"
         />
       </div>
 
@@ -116,7 +116,7 @@ export function NewSeasonForm() {
             value={form.start_date}
             onChange={(e) => set('start_date', e.target.value)}
             required
-            className="mt-1 w-full h-9 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            className="field mt-1 w-full"
           />
         </div>
         <div>
@@ -126,7 +126,7 @@ export function NewSeasonForm() {
             value={form.end_date}
             onChange={(e) => set('end_date', e.target.value)}
             required
-            className="mt-1 w-full h-9 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            className="field mt-1 w-full"
           />
         </div>
       </div>
@@ -138,7 +138,7 @@ export function NewSeasonForm() {
           value={form.description}
           onChange={(e) => set('description', e.target.value)}
           placeholder="Ej: Temporada regular de la liga regional"
-          className="mt-1 w-full h-9 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          className="field mt-1 w-full"
         />
       </div>
 

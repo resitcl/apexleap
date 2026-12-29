@@ -257,7 +257,7 @@ export function MatchStatsEditor({ match, competitionId, sport, athletes, initia
     <>
       <button
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+        className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium bg-primary-soft text-primary hover:bg-primary-soft transition-colors"
       >
         <BarChart3 className="w-3.5 h-3.5" />
         Estadísticas
@@ -265,17 +265,17 @@ export function MatchStatsEditor({ match, competitionId, sport, athletes, initia
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-card border border-border rounded-t-2xl sm:rounded-2xl shadow-2xl w-full sm:max-w-3xl max-h-[90vh] flex flex-col">
+          <div className="bg-card border border-border rounded-t-xl sm:rounded-xl w-full sm:max-w-3xl max-h-[90vh] flex flex-col">
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${won ? 'bg-green-100 text-green-700' : lost ? 'bg-red-100 text-red-700' : drew ? 'bg-yellow-100 text-yellow-700' : 'bg-muted text-muted-foreground'}`}>
+                  <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${won ? 'bg-success-soft text-success' : lost ? 'bg-danger-soft text-danger' : drew ? 'bg-warning-soft text-warning' : 'bg-muted text-muted-foreground'}`}>
                     {won ? 'Victoria' : lost ? 'Derrota' : drew ? 'Empate' : match.status === 'scheduled' ? 'Programado' : 'En juego'}
                   </span>
                   <p className="text-sm font-semibold">
                     vs. {match.opponent ?? '—'}
-                    {hasScore && <span className="ml-2 font-bold text-primary">{ourScore} – {theirScore}</span>}
+                    {hasScore && <span className="ml-2 font-semibold text-primary">{ourScore} – {theirScore}</span>}
                   </p>
                 </div>
                 <p className="text-xs text-muted-foreground mt-0.5">
@@ -304,7 +304,7 @@ export function MatchStatsEditor({ match, competitionId, sport, athletes, initia
                   <button
                     onClick={() => fileInputRef.current?.click()}
                     disabled={aiLoading}
-                    className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium bg-violet-100 text-violet-700 hover:bg-violet-200 transition-colors disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium bg-muted text-foreground hover:bg-accent transition-colors disabled:opacity-50"
                     title="Importar estadísticas desde una captura de pantalla usando IA"
                   >
                     {aiLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
@@ -316,8 +316,8 @@ export function MatchStatsEditor({ match, competitionId, sport, athletes, initia
 
             {/* AI Result preview */}
             {(aiResult || aiError) && tab === 'stats' && (
-              <div className={`mx-5 mt-3 rounded-xl border p-3 text-sm ${
-                aiError ? 'border-destructive/40 bg-destructive/5' : 'border-violet-200 bg-violet-50'
+              <div className={`mx-5 mt-3 rounded-lg border p-3 text-sm ${
+                aiError ? 'border-danger/30 bg-danger-soft' : 'border-border bg-muted'
               }`}>
                 {aiError ? (
                   <div className="flex items-start gap-2">
@@ -329,8 +329,8 @@ export function MatchStatsEditor({ match, competitionId, sport, athletes, initia
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
-                        <CheckCircle2 className="w-4 h-4 text-violet-600" />
-                        <span className="font-medium text-violet-800 text-xs">
+                        <CheckCircle2 className="w-4 h-4 text-foreground" />
+                        <span className="font-medium text-foreground text-xs">
                           IA encontró {aiResult.matched.length} jugador{aiResult.matched.length !== 1 ? 'es' : ''}
                           {aiResult.unmatched.length > 0 && ` · ${aiResult.unmatched.length} sin mapear`}
                         </span>
@@ -339,18 +339,18 @@ export function MatchStatsEditor({ match, competitionId, sport, athletes, initia
                     </div>
                     <div className="flex flex-wrap gap-1">
                       {aiResult.matched.map((r) => (
-                        <span key={r.athlete_id} className="text-[11px] bg-violet-100 text-violet-700 rounded px-1.5 py-0.5">
+                        <span key={r.athlete_id} className="text-xs bg-muted text-foreground rounded px-1.5 py-0.5">
                           {r.name}
                         </span>
                       ))}
                       {aiResult.unmatched.map((n, i) => (
-                        <span key={i} className="text-[11px] bg-muted text-muted-foreground rounded px-1.5 py-0.5 line-through">{n}</span>
+                        <span key={i} className="text-xs bg-muted text-muted-foreground rounded px-1.5 py-0.5 line-through">{n}</span>
                       ))}
                     </div>
-                    {aiResult.notes && <p className="text-[11px] text-muted-foreground italic">{aiResult.notes}</p>}
+                    {aiResult.notes && <p className="text-xs text-muted-foreground italic">{aiResult.notes}</p>}
                     <button
                       onClick={applyAiStats}
-                      className="w-full h-7 rounded-lg bg-violet-600 text-white text-xs font-medium hover:bg-violet-700 transition-colors"
+                      className="w-full h-7 rounded-lg bg-violet-600 text-background text-xs font-medium hover:bg-violet-700 transition-colors"
                     >
                       Aplicar estadísticas a la tabla
                     </button>
@@ -380,7 +380,7 @@ export function MatchStatsEditor({ match, competitionId, sport, athletes, initia
                       </thead>
                       <tbody>
                         {athletes.map((a, i) => (
-                          <tr key={a.id} className={`border-b border-border/50 ${i % 2 === 0 ? '' : 'bg-muted/30'}`}>
+                          <tr key={a.id} className={`border-b border-border ${i % 2 === 0 ? '' : 'bg-muted/50'}`}>
                             <td className="px-4 py-1.5 font-medium text-sm truncate max-w-[140px]">{a.name}</td>
                             {cols.map(c => (
                               <td key={c.key} className="px-1 py-1">
@@ -393,7 +393,7 @@ export function MatchStatsEditor({ match, competitionId, sport, athletes, initia
                                 />
                               </td>
                             ))}
-                            <td className="px-2 py-1 text-center font-bold text-primary text-sm">
+                            <td className="px-2 py-1 text-center font-semibold text-primary text-sm">
                               {totalForAthlete(a.id) || '—'}
                             </td>
                           </tr>
@@ -413,7 +413,7 @@ export function MatchStatsEditor({ match, competitionId, sport, athletes, initia
                         type="number" min="0"
                         value={score.home}
                         onChange={e => setScore(s => ({ ...s, home: e.target.value }))}
-                        className="mt-1 w-full h-12 text-center text-2xl font-bold rounded-xl border border-input bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+                        className="mt-1 w-full h-12 text-center text-2xl font-semibold rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-ring"
                         placeholder="0"
                       />
                     </div>
@@ -423,7 +423,7 @@ export function MatchStatsEditor({ match, competitionId, sport, athletes, initia
                         type="number" min="0"
                         value={score.away}
                         onChange={e => setScore(s => ({ ...s, away: e.target.value }))}
-                        className="mt-1 w-full h-12 text-center text-2xl font-bold rounded-xl border border-input bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+                        className="mt-1 w-full h-12 text-center text-2xl font-semibold rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-ring"
                         placeholder="0"
                       />
                     </div>
@@ -433,7 +433,7 @@ export function MatchStatsEditor({ match, competitionId, sport, athletes, initia
                     <select
                       value={score.status}
                       onChange={e => setScore(s => ({ ...s, status: e.target.value }))}
-                      className="mt-1 w-full h-9 px-3 rounded-lg border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                      className="field mt-1 w-full"
                     >
                       <option value="scheduled">Programado</option>
                       <option value="in_progress">En juego</option>
@@ -447,12 +447,12 @@ export function MatchStatsEditor({ match, competitionId, sport, athletes, initia
             {/* Footer */}
             <div className="px-5 py-3 border-t border-border flex items-center gap-2 shrink-0">
               {error && <p className="text-xs text-destructive flex-1">{error}</p>}
-              {saved && <p className="text-xs text-green-600 flex-1 font-medium">✓ Guardado</p>}
+              {saved && <p className="text-xs text-success flex-1 font-medium">✓ Guardado</p>}
               {!error && !saved && <div className="flex-1" />}
               <button
                 onClick={handleDelete}
                 disabled={isDeleting}
-                className="h-8 px-3 rounded-lg text-xs font-medium text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50"
+                className="h-8 px-3 rounded-lg text-xs font-medium text-destructive hover:bg-danger-soft transition-colors disabled:opacity-50"
               >
                 {isDeleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Eliminar'}
               </button>

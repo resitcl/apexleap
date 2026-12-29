@@ -73,16 +73,16 @@ export function PastSessionsList({ groups }: Props) {
         const open = expanded.has(key)
         const pct = g.total > 0 ? Math.round((g.valid / g.total) * 100) : 0
         const pctClass =
-          pct >= 80 ? 'bg-green-100 text-green-700' :
-          pct >= 50 ? 'bg-yellow-100 text-yellow-700' :
-          'bg-red-100 text-red-700'
+          pct >= 80 ? 'bg-success-soft text-success' :
+          pct >= 50 ? 'bg-warning-soft text-warning' :
+          'bg-danger-soft text-danger'
         return (
           <Card key={key}>
             <CardContent className="p-0">
               <button
                 type="button"
                 onClick={() => toggle(key)}
-                className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-muted/30 transition-colors"
+                className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-accent transition-colors"
               >
                 {open ? (
                   <ChevronDown className="w-4 h-4 shrink-0 text-muted-foreground" />
@@ -113,7 +113,7 @@ export function PastSessionsList({ groups }: Props) {
                       return (
                         <div key={r.id} className="flex items-center gap-3 px-4 py-2">
                           <Avatar className="w-8 h-8">
-                            <AvatarFallback className="text-[11px] font-semibold">
+                            <AvatarFallback className="text-xs font-semibold">
                               {(a?.name ?? '??').slice(0, 2).toUpperCase()}
                             </AvatarFallback>
                           </Avatar>

@@ -66,9 +66,9 @@ export function ExportInventoryButton({ items }: Props) {
   }
 
   return (
-    <Button variant="outline" size="sm" onClick={handleExport} className="gap-1.5">
+    <Button variant="outline" size="sm" onClick={handleExport}>
       <Download className="w-4 h-4" />
-      Exportar CSV
+      Exportar
     </Button>
   )
 }

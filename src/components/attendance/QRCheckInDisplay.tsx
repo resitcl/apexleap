@@ -138,7 +138,7 @@ export function QRCheckInDisplay({ venues: initialVenues }: Props) {
                   <select
                     value={selectedVenueId ?? ""}
                     onChange={(e) => setSelectedVenueId(e.target.value)}
-                    className="w-full h-9 px-3 pr-8 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring appearance-none"
+                    className="field w-full pr-8"
                   >
                     {venues.map((v) => (
                       <option key={v.id} value={v.id}>{v.name}</option>
@@ -151,11 +151,11 @@ export function QRCheckInDisplay({ venues: initialVenues }: Props) {
 
             {/* QR Code */}
             {selectedVenue?.qr_token ? (
-              <div ref={printRef} className="p-4 bg-white rounded-xl border-2 border-dashed">
+              <div ref={printRef} className="p-4 bg-white rounded-lg border-2 border-dashed">
                 <QRCodeCanvas value={checkInUrl || ' '} size={200} level="M" marginSize={1} />
               </div>
             ) : (
-              <div className="w-[200px] h-[200px] flex items-center justify-center border-2 border-dashed rounded-xl text-muted-foreground">
+              <div className="w-[200px] h-[200px] flex items-center justify-center border-2 border-dashed rounded-lg text-muted-foreground">
                 <p className="text-xs text-center px-4">Sin token QR. Haz clic en regenerar.</p>
               </div>
             )}
@@ -172,26 +172,25 @@ export function QRCheckInDisplay({ venues: initialVenues }: Props) {
                 Los alumnos escanean este código con su celular para registrar asistencia
               </p>
               {selectedVenue?.lat && selectedVenue?.geofence_radius && (
-                <p className="text-xs text-green-600 mt-1">
+                <p className="text-xs text-success mt-1">
                   📍 Geofencing activo · Radio: {selectedVenue.geofence_radius}m
                 </p>
               )}
               <div className="flex items-center justify-center gap-1.5 mt-2">
-                <div className="w-2 h-2 rounded-full bg-green-500" />
+                <div className="w-2 h-2 rounded-full bg-success" />
                 <span className="text-xs text-muted-foreground">QR fijo — no expira</span>
               </div>
             </div>
 
             {/* Action buttons */}
             <div className="flex gap-2">
-              <Button variant="outline" size="sm" className="gap-2" onClick={handlePrint}>
+              <Button variant="outline" size="sm" onClick={handlePrint}>
                 <Printer className="w-4 h-4" />
                 Imprimir
               </Button>
               <Button
                 variant="outline"
                 size="sm"
-                className="gap-2"
                 onClick={regenerateQR}
                 disabled={regenerating}
               >

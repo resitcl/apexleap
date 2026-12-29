@@ -20,24 +20,24 @@ export function PendingAdminPaymentScreen({ clubName, primaryColor, logoUrl, pla
       <div className="text-center space-y-6 max-w-lg w-full">
         <div className="flex items-center justify-center gap-3 mb-2">
           {logoUrl ? (
-            <Image src={logoUrl} alt={clubName} width={48} height={48} className="rounded-xl object-contain" />
+            <Image src={logoUrl} alt={clubName} width={48} height={48} className="rounded-lg object-contain" />
           ) : (
             <div
-              className="w-12 h-12 rounded-xl flex items-center justify-center text-white text-lg font-bold"
+              className="w-12 h-12 rounded-lg flex items-center justify-center text-white text-base font-semibold"
               style={{ backgroundColor: brand }}
             >
               {clubName.slice(0, 2).toUpperCase()}
             </div>
           )}
-          <span className="font-semibold text-lg">{clubName}</span>
+          <span className="font-semibold text-base">{clubName}</span>
         </div>
 
-        <div className="w-20 h-20 rounded-full mx-auto flex items-center justify-center bg-amber-100 dark:bg-amber-500/20">
-          <Clock className="w-10 h-10 text-amber-600 dark:text-amber-400" />
+        <div className="w-20 h-20 rounded-full mx-auto flex items-center justify-center bg-warning-soft">
+          <Clock className="w-10 h-10 text-warning" />
         </div>
 
         <div className="space-y-2">
-          <h2 className="text-2xl font-bold">Pago pendiente de confirmación</h2>
+          <h2 className="text-2xl font-semibold">Pago pendiente de confirmación</h2>
           <p className="text-muted-foreground">
             Tu inscripción está registrada, pero <strong>el administrador debe confirmar</strong> tu pago
             (transferencia, efectivo u otro medio que no se acredita al instante).
@@ -47,8 +47,8 @@ export function PendingAdminPaymentScreen({ clubName, primaryColor, logoUrl, pla
         <Card className="text-left">
           <CardContent className="pt-6 space-y-4">
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-full bg-amber-100 dark:bg-amber-500/20 flex items-center justify-center shrink-0 mt-0.5">
-                <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              <div className="w-8 h-8 rounded-full bg-warning-soft flex items-center justify-center shrink-0 mt-0.5">
+                <Clock className="w-4 h-4 text-warning" />
               </div>
               <div>
                 <p className="font-medium text-sm">Sin acceso al portal</p>
@@ -58,7 +58,7 @@ export function PendingAdminPaymentScreen({ clubName, primaryColor, logoUrl, pla
               </div>
             </div>
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-full bg-primary/15 flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-8 h-8 rounded-full bg-primary-soft flex items-center justify-center shrink-0 mt-0.5">
                 <CreditCard className="w-4 h-4 text-primary" />
               </div>
               <div>

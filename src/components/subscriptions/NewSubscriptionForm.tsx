@@ -81,7 +81,7 @@ export function NewSubscriptionForm({ athletes, plans, defaultAthleteId }: Props
               id="athlete_id"
               value={form.athlete_id}
               onChange={(e) => set('athlete_id', e.target.value)}
-              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="field w-full"
             >
               <option value="">Seleccionar alumno...</option>
               {athletes.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
@@ -94,7 +94,7 @@ export function NewSubscriptionForm({ athletes, plans, defaultAthleteId }: Props
               id="plan_id"
               value={form.plan_id}
               onChange={(e) => set('plan_id', e.target.value)}
-              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="field w-full"
             >
               <option value="">Seleccionar plan...</option>
               {plans.map((p) => (
@@ -106,7 +106,7 @@ export function NewSubscriptionForm({ athletes, plans, defaultAthleteId }: Props
           </div>
 
           {selectedPlan && (
-            <div className="p-3 bg-muted/50 rounded-lg text-sm">
+            <div className="p-3 bg-muted rounded-lg text-sm">
               <p className="font-medium">{selectedPlan.name}</p>
               <p className="text-muted-foreground">
                 ${selectedPlan.price.toLocaleString('es-CL')} / {CYCLE_LABELS[selectedPlan.billing_cycle]?.toLowerCase()}
@@ -136,7 +136,7 @@ export function NewSubscriptionForm({ athletes, plans, defaultAthleteId }: Props
               id="status"
               value={form.status}
               onChange={(e) => set('status', e.target.value)}
-              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="field w-full"
             >
               <option value="active">Activa</option>
               <option value="paused">Pausada</option>
@@ -149,7 +149,7 @@ export function NewSubscriptionForm({ athletes, plans, defaultAthleteId }: Props
               id="payment_method"
               value={form.payment_method}
               onChange={(e) => set('payment_method', e.target.value)}
-              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="field w-full"
             >
               <option value="">Sin especificar</option>
               <option value="cash">Efectivo</option>
@@ -180,7 +180,7 @@ export function NewSubscriptionForm({ athletes, plans, defaultAthleteId }: Props
               value={form.notes}
               onChange={(e) => set('notes', e.target.value)}
               rows={2}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+              className="field field-area w-full resize-none"
               placeholder="Observaciones adicionales..."
             />
           </div>

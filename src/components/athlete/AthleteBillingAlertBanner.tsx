@@ -73,24 +73,24 @@ export function AthleteBillingAlertBanner({
     <Link href={PAYMENTS_HREF} className="block group">
       <div
         role="alert"
-        className={`relative rounded-2xl border px-5 py-4 shadow-sm flex flex-col sm:flex-row sm:items-center gap-4 transition-colors ${
+        className={`relative rounded-xl border px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-4 transition-colors ${
           isRed
-            ? 'border-destructive/30 bg-destructive/10 hover:bg-destructive/[0.15]'
-            : 'border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/[0.15]'
+            ? 'border-danger/30 bg-danger-soft hover:bg-danger-soft'
+            : 'border-warning/30 bg-warning-soft hover:bg-warning-soft'
         }`}
       >
         <div
-          className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-            isRed ? 'bg-destructive/20' : 'bg-amber-500/20'
+          className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 ${
+            isRed ? 'bg-danger-soft' : 'bg-warning-soft'
           }`}
         >
-          <Icon className={`w-6 h-6 ${isRed ? 'text-destructive' : 'text-amber-500'}`} />
+          <Icon className={`w-6 h-6 ${isRed ? 'text-destructive' : 'text-warning'}`} />
         </div>
 
         <div className="flex-1 min-w-0">
           <p
-            className={`text-sm font-black tracking-tight uppercase ${
-              isRed ? 'text-destructive' : 'text-amber-600 dark:text-amber-400'
+            className={`text-sm font-semibold ${
+              isRed ? 'text-destructive' : 'text-warning'
             }`}
           >
             {variant.title}

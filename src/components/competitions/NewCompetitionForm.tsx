@@ -76,7 +76,7 @@ export function NewCompetitionForm({ seasons = [], activeSeasonId }: Props) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="gap-2"><Plus className="w-4 h-4" />Nueva Competencia</Button>
+        <Button><Plus className="w-4 h-4" />Nueva Competencia</Button>
       </DialogTrigger>
       <DialogContent className="max-w-md">
         <DialogHeader>
@@ -92,7 +92,7 @@ export function NewCompetitionForm({ seasons = [], activeSeasonId }: Props) {
             <div className="space-y-1.5">
               <Label>Temporada</Label>
               <select value={form.season_id} onChange={(e) => set('season_id', e.target.value)}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                className="field w-full">
                 <option value="">— Sin temporada —</option>
                 {seasons.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -107,7 +107,7 @@ export function NewCompetitionForm({ seasons = [], activeSeasonId }: Props) {
             <div className="space-y-1.5">
               <Label>Categoría</Label>
               <select value={form.category_id} onChange={(e) => set('category_id', e.target.value)}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                className="field w-full">
                 <option value="">— Todas las categorías —</option>
                 {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
@@ -118,7 +118,7 @@ export function NewCompetitionForm({ seasons = [], activeSeasonId }: Props) {
             <div className="space-y-1.5">
               <Label>Tipo</Label>
               <select value={form.type} onChange={(e) => set('type', e.target.value)}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                className="field w-full">
                 {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
               </select>
             </div>
@@ -148,7 +148,7 @@ export function NewCompetitionForm({ seasons = [], activeSeasonId }: Props) {
             <Label htmlFor="description">Descripción</Label>
             <textarea id="description" value={form.description} onChange={(e) => set('description', e.target.value)}
               rows={2} placeholder="Detalles del evento..."
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none" />
+              className="field field-area w-full resize-none" />
           </div>
 
           <div className="flex justify-end gap-3">

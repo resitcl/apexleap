@@ -32,7 +32,7 @@ export function DeleteScheduleButton({ scheduleId }: { scheduleId: string }) {
 
   return (
     <>
-      <Button variant="outline" size="sm" className="gap-1 text-destructive border-destructive/30 hover:bg-destructive/10" onClick={() => setOpen(true)}>
+      <Button variant="outline" size="sm" className="text-destructive border-danger/30 hover:bg-danger-soft" onClick={() => setOpen(true)}>
         <Trash2 className="w-4 h-4" />
         Eliminar
       </Button>

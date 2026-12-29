@@ -44,7 +44,7 @@ export default async function PendingEnrollmentsPage() {
           </Button>
         </Link>
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
+          <h1 className="text-2xl font-semibold flex items-center gap-2">
             <Users className="w-6 h-6" /> Solicitudes Pendientes
           </h1>
           <p className="text-muted-foreground text-sm">
@@ -69,18 +69,18 @@ export default async function PendingEnrollmentsPage() {
         <div className="grid gap-4">
           {pending.map((athlete) => (
             <Card key={athlete.id} className="overflow-hidden">
-              <CardHeader className="pb-3 bg-amber-50/50 border-b border-amber-100">
+              <CardHeader className="pb-3 bg-warning border-b border-warning/30">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center">
-                      <User className="w-6 h-6 text-amber-700" />
+                    <div className="w-12 h-12 rounded-full bg-warning-soft flex items-center justify-center">
+                      <User className="w-6 h-6 text-warning" />
                     </div>
                     <div>
-                      <CardTitle className="text-lg">{athlete.name}</CardTitle>
+                      <CardTitle className="text-base">{athlete.name}</CardTitle>
                       <p className="text-sm text-muted-foreground">{athlete.email}</p>
                     </div>
                   </div>
-                  <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
+                  <Badge variant="outline" className="bg-warning-soft text-warning border-warning/30">
                     <Clock className="w-3 h-3 mr-1" /> Pendiente
                   </Badge>
                 </div>
@@ -122,8 +122,8 @@ export default async function PendingEnrollmentsPage() {
 
                 {/* Sport-specific info */}
                 {sportConfig && athlete.technical_meta && Object.keys(athlete.technical_meta as object).length > 0 && (
-                  <div className="mb-4 p-3 bg-muted/50 rounded-lg">
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
+                  <div className="mb-4 p-3 bg-muted rounded-lg">
+                    <p className="text-xs font-medium text-muted-foreground mb-2">
                       {sportConfig.sectionTitle}
                     </p>
                     <div className="flex flex-wrap gap-2">
@@ -151,11 +151,11 @@ export default async function PendingEnrollmentsPage() {
 
                 {/* Notes */}
                 {athlete.notes && (
-                  <div className="mb-4 p-3 bg-blue-50/50 rounded-lg border border-blue-100">
-                    <p className="text-xs font-medium text-blue-700 flex items-center gap-1 mb-1">
+                  <div className="mb-4 p-3 bg-info rounded-lg border border-info/30">
+                    <p className="text-xs font-medium text-info flex items-center gap-1 mb-1">
                       <FileText className="w-3 h-3" /> Notas del aspirante
                     </p>
-                    <p className="text-sm text-blue-800">{athlete.notes}</p>
+                    <p className="text-sm text-info">{athlete.notes}</p>
                   </div>
                 )}
 

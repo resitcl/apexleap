@@ -32,13 +32,13 @@ export default async function EditAthletePage({ params }: PageProps) {
     <div className="max-w-2xl mx-auto space-y-6">
       <div className="flex items-center gap-4">
         <Link href={`/dashboard/athletes/${id}`}>
-          <Button variant="ghost" size="sm" className="gap-2">
+          <Button variant="ghost" size="sm">
             <ChevronLeft className="w-4 h-4" />
             Volver
           </Button>
         </Link>
         <div>
-          <h1 className="text-2xl font-bold">Editar Alumno</h1>
+          <h1 className="text-2xl font-semibold">Editar Alumno</h1>
           <p className="text-muted-foreground text-sm">{athlete.name}</p>
         </div>
       </div>

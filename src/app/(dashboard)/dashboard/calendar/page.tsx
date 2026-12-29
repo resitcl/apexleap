@@ -17,13 +17,13 @@ import { NewEventDialog } from "@/components/calendar/NewEventDialog"
 
 const DAYS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"]
 const DAY_COLORS = [
-  "bg-red-100 text-red-700",
-  "bg-blue-100 text-blue-700",
-  "bg-green-100 text-green-700",
-  "bg-yellow-100 text-yellow-700",
-  "bg-purple-100 text-purple-700",
-  "bg-orange-100 text-orange-700",
-  "bg-pink-100 text-pink-700",
+  "bg-danger-soft text-danger",
+  "bg-info-soft text-info",
+  "bg-success-soft text-success",
+  "bg-warning-soft text-warning",
+  "bg-muted text-foreground",
+  "bg-warning-soft text-warning",
+  "bg-muted text-foreground",
 ]
 
 interface PageProps {
@@ -175,7 +175,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Calendario</h1>
+          <h1 className="text-2xl font-semibold">Calendario</h1>
           <p className="text-muted-foreground">
             {schedules.length} sesiones configuradas
             {totalAttendancesAllTime > 0 && (
@@ -185,17 +185,17 @@ export default async function CalendarPage({ searchParams }: PageProps) {
               const activeSessions = schedules.filter((s) => s.is_active)
               if (activeSessions.length === 0 || totalAttendancesAllTime === 0) return null
               const avg = Math.round(totalAttendancesAllTime / activeSessions.length)
-              return <span className="ml-2 text-muted-foreground/70">· ~{avg} check-ins/sesión</span>
+              return <span className="ml-2 text-muted-foreground">· ~{avg} check-ins/sesión</span>
             })()}
             {(() => {
               const inactive = schedules.filter((s) => !s.is_active).length
               return inactive > 0 ? (
-                <span className="ml-2 text-yellow-600 font-medium">· {inactive} {inactive === 1 ? 'sesión' : 'sesiones'} inactiva{inactive !== 1 ? 's' : ''}</span>
+                <span className="ml-2 text-warning font-medium">· {inactive} {inactive === 1 ? 'sesión' : 'sesiones'} inactiva{inactive !== 1 ? 's' : ''}</span>
               ) : null
             })()}
             {todayOccupation.capacity > 0 && (() => {
               const pct = Math.round((todayOccupation.checkins / todayOccupation.capacity) * 100)
-              const color = pct >= 80 ? 'text-red-600' : pct >= 50 ? 'text-yellow-600' : 'text-green-600'
+              const color = pct >= 80 ? 'text-danger' : pct >= 50 ? 'text-warning' : 'text-success'
               return <span className={`ml-2 font-medium ${color}`}>· Hoy {pct}% ocupado ({todayOccupation.checkins}/{todayOccupation.capacity})</span>
             })()}
             {(() => {
@@ -217,7 +217,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
                 .filter((s) => s.start_time)
                 .slice().sort((a, b) => a.start_time.localeCompare(b.start_time))[0]
               return earliest ? (
-                <span className="ml-2 text-muted-foreground/70">· Hoy desde {earliest.start_time.slice(0, 5)}</span>
+                <span className="ml-2 text-muted-foreground">· Hoy desde {earliest.start_time.slice(0, 5)}</span>
               ) : null
             })()}
             {(() => {
@@ -228,7 +228,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
                 const [eh, em] = s.end_time!.split(':').map(Number)
                 return sum + (eh * 60 + em) - (sh * 60 + sm)
               }, 0) / withTimes.length
-              return <span className="ml-2 text-muted-foreground/60">· {Math.round(avgMins)} min promedio</span>
+              return <span className="ml-2 text-muted-foreground">· {Math.round(avgMins)} min promedio</span>
             })()}
           </p>
         </div>
@@ -239,7 +239,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
           }))} />
           <NewEventDialog />
           <Link href="/dashboard/calendar/new">
-            <Button className="gap-2">
+            <Button>
               <Plus className="w-4 h-4" />
               Nueva Sesión
             </Button>
@@ -349,17 +349,17 @@ export default async function CalendarPage({ searchParams }: PageProps) {
         }
         if (overlaps.length === 0) return null
         return (
-          <Card className="border-orange-200 bg-orange-50">
+          <Card className="border-warning/30 bg-warning-soft">
             <CardContent className="py-3">
               <div className="flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-orange-600 shrink-0 mt-0.5" />
+                <AlertCircle className="w-5 h-5 text-warning shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm text-orange-800 font-medium">Sesiones solapadas detectadas:</p>
+                  <p className="text-sm text-warning font-medium">Sesiones solapadas detectadas:</p>
                   <div className="flex flex-wrap gap-1 mt-1">
                     {overlaps.slice(0, 3).map((o, i) => (
-                      <span key={i} className="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded">{o}</span>
+                      <span key={i} className="text-xs bg-warning-soft text-warning px-2 py-0.5 rounded">{o}</span>
                     ))}
-                    {overlaps.length > 3 && <span className="text-xs text-orange-600">+{overlaps.length - 3} más</span>}
+                    {overlaps.length > 3 && <span className="text-xs text-warning">+{overlaps.length - 3} más</span>}
                   </div>
                 </div>
               </div>
@@ -376,7 +376,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
         <Card>
           <CardContent className="py-16 text-center">
             <Clock className="w-12 h-12 mx-auto mb-2 text-muted-foreground opacity-40" />
-            <h3 className="font-semibold text-lg mb-1">Sin horarios configurados</h3>
+            <h3 className="font-semibold text-base mb-1">Sin horarios configurados</h3>
             <p className="text-muted-foreground mb-4">
               Define las sesiones recurrentes de entrenamiento
             </p>
@@ -389,7 +389,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
         <>
           {/* Today's Sessions */}
           {todaySessions.length > 0 && (
-            <Card className="border-primary/30 bg-primary/5">
+            <Card className="border-primary/30 bg-primary-soft">
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
@@ -412,10 +412,10 @@ export default async function CalendarPage({ searchParams }: PageProps) {
                         <div className="flex items-start justify-between gap-2">
                           <p className="font-semibold text-sm truncate">{s.name}</p>
                           {s.capacity && (
-                            <span className={`text-[11px] font-medium px-1.5 py-0.5 rounded shrink-0 ${
-                              occ !== null && occ >= 90 ? 'bg-red-100 text-red-700' :
-                              occ !== null && occ >= 70 ? 'bg-yellow-100 text-yellow-700' :
-                              'bg-green-100 text-green-700'
+                            <span className={`text-xs font-medium px-1.5 py-0.5 rounded shrink-0 ${
+                              occ !== null && occ >= 90 ? 'bg-danger-soft text-danger' :
+                              occ !== null && occ >= 70 ? 'bg-warning-soft text-warning' :
+                              'bg-success-soft text-success'
                             }`}>
                               {attCount}/{s.capacity}{occ !== null ? ` (${occ}%)` : ''}
                             </span>
@@ -423,7 +423,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
                         </div>
                         <p className="text-xs text-muted-foreground mt-0.5">
                           {s.start_time.slice(0, 5)} – {s.end_time.slice(0, 5)}
-                          <span className="ml-1.5 text-muted-foreground/70">({durationMin}min)</span>
+                          <span className="ml-1.5 text-muted-foreground">({durationMin}min)</span>
                         </p>
                         {venue && <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1"><MapPin className="w-3 h-3" />{venue.name}</p>}
                       </div>
@@ -439,7 +439,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
           <div className="grid gap-2 min-w-[560px] md:min-w-0 md:grid-cols-7">
             {[1, 2, 3, 4, 5, 6, 0].map((dow) => (
               <div key={dow} className="min-w-[72px]">
-                <div className={`text-center text-xs font-bold py-1 rounded-t-md ${
+                <div className={`text-center text-xs font-semibold py-1 rounded-t-md ${
                   dow === todayDow ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
                 }`}>
                   {DAYS[dow]}
@@ -450,31 +450,31 @@ export default async function CalendarPage({ searchParams }: PageProps) {
                       return s + (eh * 60 + em) - (sh * 60 + sm)
                     }, 0)
                     return (
-                      <span className="ml-1 text-[11px] font-normal opacity-80">
+                      <span className="ml-1 text-xs font-normal opacity-80">
                         ({byDay[dow].length}) {totalMin}min
                       </span>
                     )
                   })()}
                   {dow === todayDow && <span className="ml-1">•</span>}
                 </div>
-                <div className="space-y-1 p-1 min-h-24 bg-muted/20 rounded-b-md">
+                <div className="space-y-1 p-1 min-h-24 bg-muted/50 rounded-b-md">
                   {(byDay[dow] ?? []).map((s) => (
                     <Link key={s.id} href={`/dashboard/calendar/${s.id}`}>
                       <div className="p-1.5 rounded bg-background border hover:border-primary transition-colors text-xs">
                         <p className="font-medium truncate">{s.name}</p>
                         <p className="text-muted-foreground">{s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}</p>
                         {(s.venues as { name: string } | null)?.name && (
-                          <p className="text-[11px] text-muted-foreground/70 truncate">📍 {(s.venues as { name: string }).name}</p>
+                          <p className="text-xs text-muted-foreground truncate">📍 {(s.venues as { name: string }).name}</p>
                         )}
                         {s.capacity && (() => {
                           const n = ((s.attendance as Array<{ id: string }> | null) ?? []).length
                           const p = Math.round((n / s.capacity) * 100)
                           if (p >= 100) return (
-                            <p className="text-[11px] font-bold text-red-600 bg-red-50 rounded px-1">🔴 LLENO {n}/{s.capacity}</p>
+                            <p className="text-xs font-semibold text-danger bg-danger-soft rounded px-1">🔴 LLENO {n}/{s.capacity}</p>
                           )
                           return (
-                            <p className={`text-[11px] font-medium ${
-                              p >= 90 ? 'text-red-600' : p >= 70 ? 'text-yellow-600' : 'text-green-600'
+                            <p className={`text-xs font-medium ${
+                              p >= 90 ? 'text-danger' : p >= 70 ? 'text-warning' : 'text-success'
                             }`}>{n}/{s.capacity}</p>
                           )
                         })()}
@@ -490,7 +490,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
           {/* Upcoming competitions & matches */}
           {upcomingEvents.length > 0 && (
             <div className="space-y-3">
-              <h2 className="text-lg font-semibold flex items-center gap-2">
+              <h2 className="text-base font-semibold flex items-center gap-2">
                 <Trophy className="w-5 h-5 text-primary" />
                 Próximos eventos ({upcomingEvents.length})
               </h2>
@@ -498,14 +498,14 @@ export default async function CalendarPage({ searchParams }: PageProps) {
                 {upcomingEvents.map((ev) => {
                   const dateLabel = new Date(ev.date + 'T12:00:00').toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' })
                   const daysUntil = Math.ceil((new Date(ev.date + 'T12:00:00').getTime() - Date.now()) / 86400000)
-                  const urgency = daysUntil === 0 ? 'text-green-600' : daysUntil <= 3 ? 'text-orange-600' : daysUntil <= 7 ? 'text-yellow-600' : 'text-muted-foreground'
+                  const urgency = daysUntil === 0 ? 'text-success' : daysUntil <= 3 ? 'text-warning' : daysUntil <= 7 ? 'text-warning' : 'text-muted-foreground'
 
                   if (ev.kind === 'competition') {
                     return (
                       <Link key={`comp-${ev.id}`} href={`/dashboard/competitions/${ev.id}`}>
                         <div className="p-3 rounded-lg border bg-card hover:border-primary transition-colors flex items-start gap-3">
-                          <div className="w-8 h-8 rounded-lg bg-purple-100 flex items-center justify-center shrink-0">
-                            <Trophy className="w-4 h-4 text-purple-600" />
+                          <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center shrink-0">
+                            <Trophy className="w-4 h-4 text-foreground" />
                           </div>
                           <div className="min-w-0 flex-1">
                             <p className="font-semibold text-sm truncate">{ev.name}</p>
@@ -532,8 +532,8 @@ export default async function CalendarPage({ searchParams }: PageProps) {
                     }
                     return (
                       <div key={`ev-${ev.id}`} className="p-3 rounded-lg border bg-card hover:border-primary transition-colors flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center shrink-0">
-                          <CalendarPlus className="w-4 h-4 text-orange-600" />
+                        <div className="w-8 h-8 rounded-lg bg-warning-soft flex items-center justify-center shrink-0">
+                          <CalendarPlus className="w-4 h-4 text-warning" />
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="font-semibold text-sm truncate">{ev.name}</p>
@@ -543,7 +543,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
                           {ev.location && <p className="text-xs text-muted-foreground flex items-center gap-1"><MapPin className="w-3 h-3" />{ev.location}</p>}
                           {ev.start_time && <p className="text-xs text-muted-foreground">{ev.start_time.slice(0, 5)}{ev.end_time ? ` – ${ev.end_time.slice(0, 5)}` : ''}</p>}
                         </div>
-                        <Badge variant="outline" className="text-xs shrink-0 border-orange-300 text-orange-700">
+                        <Badge variant="outline" className="text-xs shrink-0 border-warning/30 text-warning">
                           {EVENT_TYPE_LABELS[ev.event_type] ?? ev.event_type}
                         </Badge>
                       </div>
@@ -553,8 +553,8 @@ export default async function CalendarPage({ searchParams }: PageProps) {
                   return (
                     <Link key={`match-${ev.id}`} href={ev.competitionId ? `/dashboard/competitions/${ev.competitionId}` : '#'}>
                       <div className="p-3 rounded-lg border bg-card hover:border-primary transition-colors flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
-                          <Swords className="w-4 h-4 text-blue-600" />
+                        <div className="w-8 h-8 rounded-lg bg-info-soft flex items-center justify-center shrink-0">
+                          <Swords className="w-4 h-4 text-info" />
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="font-semibold text-sm truncate">vs. {ev.opponent}</p>
@@ -564,7 +564,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
                           {ev.location && <p className="text-xs text-muted-foreground flex items-center gap-1"><MapPin className="w-3 h-3" />{ev.location}</p>}
                           {ev.competitionName && <p className="text-xs text-muted-foreground truncate">{ev.competitionName}</p>}
                         </div>
-                        <Badge variant="outline" className={`text-xs shrink-0 ${ev.is_home ? 'border-green-300 text-green-700' : 'border-orange-300 text-orange-700'}`}>
+                        <Badge variant="outline" className={`text-xs shrink-0 ${ev.is_home ? 'border-success/30 text-success' : 'border-warning/30 text-warning'}`}>
                           {ev.is_home ? 'Local' : 'Visita'}
                         </Badge>
                       </div>
@@ -577,13 +577,13 @@ export default async function CalendarPage({ searchParams }: PageProps) {
 
           {/* List view */}
           <div className="space-y-3">
-            <h2 className="text-lg font-semibold">Todas las Sesiones</h2>
+            <h2 className="text-base font-semibold">Todas las Sesiones</h2>
             {schedules.map((s) => {
               const venue = s.venues as { id: string; name: string } | null
               const days = (s.day_of_week as number[]).map((d) => DAYS[d])
 
               return (
-                <Card key={s.id} className="hover:bg-accent/30 transition-colors">
+                <Card key={s.id} className="hover:bg-accent transition-colors">
                   <CardContent className="py-4">
                     <div className="flex items-start gap-3">
                       <div className="flex-1 min-w-0">
@@ -593,7 +593,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
                             {s.access_rule === "open" ? "Abierta" : s.access_rule === "subscription" ? "Suscripción" : "Perfil"}
                           </Badge>
                           {!venue && (
-                            <Badge variant="outline" className="text-xs text-orange-600 border-orange-300">Sin sede</Badge>
+                            <Badge variant="outline" className="text-xs text-warning border-warning/30">Sin sede</Badge>
                           )}
                           {s.capacity && s.capacity > 0 && (() => {
                             const attCount = ((s.attendance as Array<{ id: string }> | null) ?? []).length
@@ -642,12 +642,12 @@ export default async function CalendarPage({ searchParams }: PageProps) {
                             const nextDate = new Date(now)
                             nextDate.setDate(nextDate.getDate() + minDiff)
                             const label = minDiff === 0 ? 'Hoy' : minDiff === 1 ? 'Mañana' : nextDate.toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' })
-                            return <span className={`text-xs font-medium ${minDiff === 0 ? 'text-green-600' : 'text-muted-foreground'}`}>📅 {label}</span>
+                            return <span className={`text-xs font-medium ${minDiff === 0 ? 'text-success' : 'text-muted-foreground'}`}>📅 {label}</span>
                           })()}
                           {s.end_date && (() => {
                             const daysLeft = Math.ceil((new Date(s.end_date + 'T12:00:00').getTime() - Date.now()) / 86400000)
                             if (daysLeft < 0) return <span className="text-destructive text-xs font-medium">Finalizada</span>
-                            if (daysLeft <= 30) return <span className={`text-xs font-medium ${daysLeft <= 7 ? 'text-red-600' : 'text-yellow-600'}`}>⏱ {daysLeft}d restantes</span>
+                            if (daysLeft <= 30) return <span className={`text-xs font-medium ${daysLeft <= 7 ? 'text-danger' : 'text-warning'}`}>⏱ {daysLeft}d restantes</span>
                             return null
                           })()}
                         </div>

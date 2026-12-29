@@ -67,7 +67,7 @@ export function EditSubscriptionValidityButton({ subscriptionId, endDate, curren
         type="button"
         variant="outline"
         size="sm"
-        className="h-8 gap-1 text-xs"
+        className="h-8"
         onClick={() => setOpen(true)}
       >
         <CalendarRange className="w-3.5 h-3.5" />
@@ -89,7 +89,7 @@ export function EditSubscriptionValidityButton({ subscriptionId, endDate, curren
                 type="date"
                 value={form.end_date}
                 onChange={(e) => setForm((f) => ({ ...f, end_date: e.target.value }))}
-                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field w-full"
               />
             </div>
             <div className="space-y-1">
@@ -98,9 +98,9 @@ export function EditSubscriptionValidityButton({ subscriptionId, endDate, curren
                 type="date"
                 value={form.current_period_end}
                 onChange={(e) => setForm((f) => ({ ...f, current_period_end: e.target.value }))}
-                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field w-full"
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Suele coincidir con el fin de la mensualidad pagada. Déjalo vacío solo si no aplica.
               </p>
             </div>

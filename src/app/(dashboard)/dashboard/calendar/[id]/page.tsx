@@ -63,14 +63,14 @@ export default async function ScheduleDetailPage({ params }: PageProps) {
     <div className="max-w-2xl mx-auto space-y-6">
       <div className="flex items-center gap-3 flex-wrap">
         <Link href="/dashboard/calendar">
-          <Button variant="ghost" size="sm" className="gap-2">
+          <Button variant="ghost" size="sm">
             <ChevronLeft className="w-4 h-4" />
             Calendario
           </Button>
         </Link>
         <div className="flex-1" />
         <Link href={`/dashboard/calendar/${id}/edit`}>
-          <Button variant="outline" size="sm" className="gap-2">
+          <Button variant="outline" size="sm">
             <Pencil className="w-4 h-4" />
             Editar
           </Button>
@@ -82,7 +82,7 @@ export default async function ScheduleDetailPage({ params }: PageProps) {
         <CardContent className="pt-6 space-y-4">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold">{schedule.name}</h1>
+              <h1 className="text-2xl font-semibold">{schedule.name}</h1>
               {schedule.description && (
                 <p className="text-muted-foreground mt-1">{schedule.description}</p>
               )}

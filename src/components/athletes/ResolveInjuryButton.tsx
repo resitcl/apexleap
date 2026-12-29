@@ -29,7 +29,7 @@ export function ResolveInjuryButton({ injuryId, athleteId }: Props) {
 
   return (
     <Button variant="ghost" size="sm" onClick={handle} disabled={loading}
-      className="h-6 px-2 text-xs text-green-600 hover:text-green-700 hover:bg-green-50">
+      className="h-6 text-success hover:text-success hover:bg-success-soft">
       <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
       Alta
     </Button>

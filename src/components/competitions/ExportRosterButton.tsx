@@ -67,7 +67,7 @@ export function ExportRosterButton({ roster, competitionName }: { roster: Roster
   }
 
   return (
-    <Button variant="ghost" size="sm" onClick={handle} className="gap-1.5 h-8 text-xs">
+    <Button variant="ghost" size="sm" onClick={handle} className="h-8">
       <Download className="w-3.5 h-3.5" />
       CSV
     </Button>

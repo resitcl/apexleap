@@ -19,7 +19,7 @@ export default async function LandingSettingsPage() {
   return (
     <div className="p-6 space-y-6">
       <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
+        <h1 className="text-2xl font-semibold flex items-center gap-2">
           <Globe className="w-6 h-6" /> Landing page pública
         </h1>
         <p className="text-muted-foreground text-sm mt-1">

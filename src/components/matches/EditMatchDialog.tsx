@@ -92,7 +92,6 @@ export function EditMatchDialog({ match }: { match: EditableMatchRow }) {
         type="button"
         variant="outline"
         size="sm"
-        className="gap-1"
         onClick={() => {
           resetFromProps()
           setOpen(true)
@@ -104,7 +103,7 @@ export function EditMatchDialog({ match }: { match: EditableMatchRow }) {
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+          <div className="bg-card border border-border rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between px-5 py-4 border-b border-border">
               <h2 className="text-base font-semibold">Editar partido</h2>
               <button
@@ -125,7 +124,7 @@ export function EditMatchDialog({ match }: { match: EditableMatchRow }) {
                 <input
                   value={form.opponent}
                   onChange={(e) => set('opponent', e.target.value)}
-                  className="mt-1 w-full h-9 px-3 rounded-lg border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field mt-1 w-full"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -135,7 +134,7 @@ export function EditMatchDialog({ match }: { match: EditableMatchRow }) {
                     type="date"
                     value={form.match_date}
                     onChange={(e) => set('match_date', e.target.value)}
-                    className="mt-1 w-full h-9 px-3 rounded-lg border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                    className="field mt-1 w-full"
                   />
                 </div>
                 <div>
@@ -144,7 +143,7 @@ export function EditMatchDialog({ match }: { match: EditableMatchRow }) {
                     type="time"
                     value={form.match_time}
                     onChange={(e) => set('match_time', e.target.value)}
-                    className="mt-1 w-full h-9 px-3 rounded-lg border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                    className="field mt-1 w-full"
                   />
                 </div>
               </div>
@@ -153,7 +152,7 @@ export function EditMatchDialog({ match }: { match: EditableMatchRow }) {
                 <input
                   value={form.location}
                   onChange={(e) => set('location', e.target.value)}
-                  className="mt-1 w-full h-9 px-3 rounded-lg border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field mt-1 w-full"
                 />
               </div>
               <div className="flex items-center gap-3">
@@ -178,7 +177,7 @@ export function EditMatchDialog({ match }: { match: EditableMatchRow }) {
                 <select
                   value={form.status}
                   onChange={(e) => set('status', e.target.value)}
-                  className="mt-1 w-full h-9 px-3 rounded-lg border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field mt-1 w-full"
                 >
                   <option value="scheduled">Programado</option>
                   <option value="in_progress">En juego</option>

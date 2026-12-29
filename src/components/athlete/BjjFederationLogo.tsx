@@ -15,7 +15,7 @@ export function BjjFederationLogo({ federation, className }: Props) {
   if (!src) {
     return (
       <div
-        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-muted/40 text-muted-foreground ${className ?? ''}`}
+        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/50 text-muted-foreground ${className ?? ''}`}
         title={federation || 'Federación'}
       >
         <Landmark className="h-5 w-5" aria-hidden />
@@ -24,7 +24,7 @@ export function BjjFederationLogo({ federation, className }: Props) {
   }
 
   return (
-    <div className={`relative h-12 w-[7.5rem] shrink-0 overflow-hidden rounded-xl border border-white/10 bg-black/20 shadow-sm ${className ?? ''}`}>
+    <div className={`relative h-12 w-[7.5rem] shrink-0 overflow-hidden rounded-lg border border-border bg-muted ${className ?? ''}`}>
       <img src={src} alt="" className="h-full w-full object-cover object-center" />
       <span className="sr-only">{federation}</span>
     </div>

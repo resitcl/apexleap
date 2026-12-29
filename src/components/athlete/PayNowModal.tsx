@@ -81,14 +81,14 @@ function BankDetailRow({ label, value, copyValue = value }: { label: string; val
     <div className="flex items-center justify-between gap-3 text-sm">
       <span className="text-muted-foreground shrink-0">{label}</span>
       <span className="flex min-w-0 items-center gap-1">
-        <span className="min-w-0 break-words text-right font-bold text-foreground">{value}</span>
+        <span className="min-w-0 break-words text-right font-semibold text-foreground">{value}</span>
         <button
           type="button"
           onClick={handleCopy}
           aria-label={copied ? `${label} copiado` : `Copiar ${label}`}
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
-          {copied ? <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> : <Copy className="h-4 w-4" />}
+          {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
         </button>
       </span>
     </div>
@@ -319,12 +319,12 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
 
       {/* Modal */}
-      <div className="relative z-10 w-full max-w-lg bg-popover text-popover-foreground border border-border rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
+      <div className="relative z-10 w-full max-w-lg bg-popover text-popover-foreground border border-border rounded-xl overflow-hidden max-h-[90vh] overflow-y-auto">
 
         {/* Header */}
         <div className="flex items-start justify-between p-6 border-b border-border">
           <div>
-            <h2 className="text-xl font-black uppercase tracking-tight text-foreground flex items-center gap-2">
+            <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
               <CreditCard className="w-5 h-5 text-primary" />
               Pagar Cuota
             </h2>
@@ -336,7 +336,7 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
             onClick={onClose}
             disabled={loading}
             aria-label="Cerrar"
-            className="w-9 h-9 shrink-0 rounded-xl bg-muted hover:bg-muted/70 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+            className="w-9 h-9 shrink-0 rounded-lg bg-muted hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -348,16 +348,16 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
           {step === 'method' && (
             <>
               <div className="space-y-2">
-                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3">
+                <p className="text-xs font-semibold text-muted-foreground mb-3">
                   Selecciona tu método de pago
                 </p>
                 {inReview && (
-                  <p className="rounded-xl border border-border bg-muted/40 p-4 text-sm text-foreground">
+                  <p className="rounded-lg border border-border bg-muted/50 p-4 text-sm text-foreground">
                     Ya avisaste este pago y el club lo está revisando. Puedes reenviar el aviso. Para pagarlo en línea, pide al club que anule el aviso anterior.
                   </p>
                 )}
                 {visibleMethods.length === 0 && !inReview && (
-                  <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 text-sm text-amber-700 dark:text-amber-400 font-medium">
+                  <div className="rounded-lg border border-warning/30 bg-warning-soft p-4 text-sm text-warning font-medium">
                     El club aún no ha configurado métodos de pago. Contacta al administrador.
                   </div>
                 )}
@@ -370,14 +370,14 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
                       key={pm.id}
                       type="button"
                       onClick={() => setSelectedMethod(pm.id)}
-                      className={`w-full flex items-center gap-4 p-4 rounded-xl border transition-all text-left ${
+                      className={`w-full flex items-center gap-4 p-4 rounded-lg border transition-colors text-left ${
                         isSelected
-                          ? 'border-primary bg-primary/10 shadow-[0_0_15px_rgba(var(--primary),0.1)]'
-                          : 'border-border bg-muted/40 hover:bg-muted'
+                          ? 'border-primary bg-primary-soft'
+                          : 'border-border bg-muted/50 hover:bg-muted'
                       }`}
                     >
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                        Logo ? 'bg-white' : isSelected ? 'bg-primary/20' : 'bg-muted'
+                      <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+                        Logo ? 'bg-white' : isSelected ? 'bg-primary-soft' : 'bg-muted'
                       }`}>
                         {Logo ? (
                           <Logo className="w-8 h-8" />
@@ -386,7 +386,7 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className={`text-sm font-bold ${isSelected ? 'text-foreground' : 'text-foreground/80'}`}>
+                        <p className={`text-sm font-semibold ${isSelected ? 'text-foreground' : 'text-foreground'}`}>
                           {pm.label}
                         </p>
                         <p className="text-xs text-muted-foreground mt-0.5">{pm.description}</p>
@@ -399,8 +399,8 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
 
               {/* Transfer: bank details + receipt */}
               {selectedMethod === 'transfer' && (
-                <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-5 space-y-4">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-400">
+                <div className="rounded-lg border border-warning/30 bg-warning-soft p-5 space-y-4">
+                  <p className="text-xs font-semibold text-warning">
                     Datos para transferencia
                   </p>
                   {bankRows.length > 0 ? (
@@ -412,7 +412,7 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
                       <button
                         type="button"
                         onClick={handleCopyAll}
-                        className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-background text-sm font-bold text-foreground transition-colors hover:bg-muted"
+                        className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-background text-sm font-semibold text-foreground transition-colors hover:bg-muted"
                       >
                         <Copy className="h-4 w-4" />
                         Copiar todos los datos
@@ -423,13 +423,13 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
                   )}
 
                   {waLink && (
-                    <div className="flex rounded-xl border border-border bg-muted/40 p-1 gap-1">
+                    <div className="flex rounded-lg border border-border bg-muted/50 p-1 gap-1">
                       <button
                         type="button"
                         onClick={() => setTransferDelivery('upload')}
-                        className={`flex-1 flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold uppercase tracking-wide transition-colors ${
+                        className={`flex-1 flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition-colors ${
                           transferDelivery === 'upload'
-                            ? 'bg-background text-foreground shadow-sm'
+                            ? 'bg-background text-foreground'
                             : 'text-muted-foreground hover:text-foreground'
                         }`}
                       >
@@ -443,9 +443,9 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
                           setReceiptFile(null)
                           setReceiptPreview(null)
                         }}
-                        className={`flex-1 flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold uppercase tracking-wide transition-colors ${
+                        className={`flex-1 flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition-colors ${
                           transferDelivery === 'whatsapp'
-                            ? 'bg-background text-foreground shadow-sm'
+                            ? 'bg-background text-foreground'
                             : 'text-muted-foreground hover:text-foreground'
                         }`}
                       >
@@ -457,7 +457,7 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
 
                   {transferDelivery === 'upload' && (
                     <div className="border-t border-border pt-4">
-                      <p className="text-xs font-bold text-foreground/80 mb-3 flex items-center gap-2">
+                      <p className="text-xs font-semibold text-foreground mb-3 flex items-center gap-2">
                         <Upload className="w-3.5 h-3.5" /> Adjuntar comprobante
                       </p>
                       <input
@@ -470,7 +470,7 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
                       {receiptPreview ? (
                         <div className="space-y-2">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={receiptPreview} alt="Comprobante" className="w-full max-h-40 object-contain rounded-xl border border-border" />
+                          <img src={receiptPreview} alt="Comprobante" className="w-full max-h-40 object-contain rounded-lg border border-border" />
                           <div className="flex items-center justify-between text-xs text-muted-foreground">
                             <span className="flex items-center gap-1 truncate">
                               <ImageIcon className="w-3 h-3 shrink-0" />
@@ -479,7 +479,7 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
                             <button
                               type="button"
                               onClick={() => fileInputRef.current?.click()}
-                              className="text-primary hover:underline font-bold shrink-0 ml-2"
+                              className="text-primary hover:underline font-semibold shrink-0 ml-2"
                             >
                               Cambiar
                             </button>
@@ -489,7 +489,7 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="w-full h-20 rounded-xl border-2 border-dashed border-border hover:border-primary/40 flex flex-col items-center justify-center gap-2 text-muted-foreground hover:text-foreground transition-all"
+                          className="w-full h-20 rounded-lg border-2 border-dashed border-border hover:border-input flex flex-col items-center justify-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
                         >
                           <Upload className="w-5 h-5" />
                           <span className="text-xs font-medium">Haz clic para adjuntar imagen</span>
@@ -507,7 +507,7 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
                         href={waLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex w-full items-center justify-center gap-2 h-11 rounded-xl bg-green-600/20 border border-green-500/30 text-green-700 dark:text-green-400 font-bold text-xs uppercase tracking-widest hover:bg-green-600/30 transition-colors"
+                        className="flex w-full items-center justify-center gap-2 h-11 rounded-lg bg-success-soft border border-success/30 text-success font-semibold text-xs hover:bg-success-soft transition-colors"
                       >
                         <MessageCircle className="w-4 h-4" />
                         Abrir WhatsApp
@@ -519,11 +519,11 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
 
               {/* Cash: show admin instructions if configured */}
               {selectedMethod === 'cash' && (
-                <div className="rounded-xl border border-green-500/20 bg-green-500/5 p-5 space-y-2">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-green-700 dark:text-green-400">
+                <div className="rounded-lg border border-success/30 bg-success-soft p-5 space-y-2">
+                  <p className="text-xs font-semibold text-success">
                     Instrucciones de pago en efectivo
                   </p>
-                  <p className="text-sm text-foreground/80 font-medium">
+                  <p className="text-sm text-foreground font-medium">
                     {cashInstructions?.trim()
                       ? cashInstructions
                       : 'Acércate al club para realizar el pago en efectivo. El administrador registrará el pago.'}
@@ -534,9 +534,9 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
               {/* Other methods: info notice (solo métodos que requieren validación manual del admin;
                   Flow/MercadoPago redirigen a la pasarela y se acreditan automáticamente). */}
               {selectedMethod && selectedMethod !== 'transfer' && selectedMethod !== 'flow' && selectedMethod !== 'mercadopago' && (
-                <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-4 flex items-start gap-3">
-                  <Clock className="w-4 h-4 text-blue-700 dark:text-blue-400 mt-0.5 shrink-0" />
-                  <p className="text-xs text-blue-700 dark:text-blue-300 font-medium">
+                <div className="rounded-lg border border-info/30 bg-info-soft p-4 flex items-start gap-3">
+                  <Clock className="w-4 h-4 text-info mt-0.5 shrink-0" />
+                  <p className="text-xs text-info font-medium">
                     Al confirmar, se registrará una solicitud de pago pendiente. El administrador del club validará el pago y actualizará tu estado.
                   </p>
                 </div>
@@ -555,7 +555,7 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
                     !receiptFile) ||
                   (selectedMethod === 'transfer' && transferDelivery === 'whatsapp' && !waLink)
                 }
-                className="w-full h-12 rounded-xl bg-primary text-primary-foreground font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 hover:bg-primary/90 hover:scale-[1.01] transition-all shadow-[0_0_20px_rgba(var(--primary),0.25)] disabled:opacity-40 disabled:hover:scale-100 disabled:shadow-none"
+                className="w-full h-12 rounded-lg bg-primary text-primary-foreground font-semibold text-xs flex items-center justify-center gap-2 hover:bg-primary/90 transition-colors disabled:opacity-40"
               >
                 {redirecting ? (
                   <><Loader2 className="w-4 h-4 animate-spin" /> Redirigiendo a {selectedMethod === 'flow' ? 'Flow' : 'MercadoPago'}…</>
@@ -571,18 +571,18 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
           {/* ── STEP: waiting (transfer pending) */}
           {step === 'waiting' && (
             <div className="text-center space-y-6 py-4">
-              <div className="w-20 h-20 rounded-full mx-auto flex items-center justify-center bg-amber-500/15 border border-amber-500/20">
-                <Clock className="w-10 h-10 text-amber-700 dark:text-amber-400" />
+              <div className="w-20 h-20 rounded-full mx-auto flex items-center justify-center bg-warning-soft border border-warning/30">
+                <Clock className="w-10 h-10 text-warning" />
               </div>
               <div>
-                <h3 className="text-xl font-black text-foreground">Comprobante Enviado</h3>
+                <h3 className="text-base font-semibold text-foreground">Comprobante Enviado</h3>
                 <p className="text-sm text-muted-foreground mt-2">
-                  Tu comprobante fue enviado al equipo del club. El pago se registrará como <strong className="text-amber-700 dark:text-amber-400">Pendiente</strong> hasta ser validado por un administrador.
+                  Tu comprobante fue enviado al equipo del club. El pago se registrará como <strong className="text-warning">Pendiente</strong> hasta ser validado por un administrador.
                 </p>
               </div>
               <button
                 onClick={handleFinish}
-                className="w-full h-12 rounded-xl bg-primary text-primary-foreground font-black uppercase tracking-widest text-xs hover:bg-primary/90 transition-all"
+                className="w-full h-12 rounded-lg bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 transition-colors"
               >
                 Entendido
               </button>
@@ -592,18 +592,18 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
           {/* ── STEP: done (instant—non-transfer) */}
           {step === 'done' && (
             <div className="text-center space-y-6 py-4">
-              <div className="w-20 h-20 rounded-full mx-auto flex items-center justify-center bg-primary/15 border border-primary/20">
+              <div className="w-20 h-20 rounded-full mx-auto flex items-center justify-center bg-primary-soft border border-primary/30">
                 <CheckCircle2 className="w-10 h-10 text-primary" />
               </div>
               <div>
-                <h3 className="text-xl font-black text-foreground">Solicitud Registrada</h3>
+                <h3 className="text-base font-semibold text-foreground">Solicitud Registrada</h3>
                 <p className="text-sm text-muted-foreground mt-2">
                   Tu solicitud de pago quedó registrada como <strong className="text-primary">Pendiente</strong>. Un administrador la confirmará pronto.
                 </p>
               </div>
               <button
                 onClick={handleFinish}
-                className="w-full h-12 rounded-xl bg-primary text-primary-foreground font-black uppercase tracking-widest text-xs hover:bg-primary/90 transition-all"
+                className="w-full h-12 rounded-lg bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 transition-colors"
               >
                 Ver mis Pagos
               </button>

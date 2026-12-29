@@ -77,30 +77,30 @@ export function FlowPaymentBanner() {
 
   return (
     <div
-      className={`relative rounded-2xl border px-5 py-4 shadow-sm flex items-center gap-4 animate-in fade-in slide-in-from-top-2 duration-300 ${
+      className={`relative rounded-xl border px-5 py-4 flex items-center gap-4 animate-in fade-in slide-in-from-top-2 duration-300 ${
         paid
-          ? 'border-emerald-500/30 bg-emerald-500/10'
+          ? 'border-success/30 bg-success-soft'
           : pending
-            ? 'border-amber-500/30 bg-amber-500/10'
-            : 'border-destructive/30 bg-destructive/10'
+            ? 'border-warning/30 bg-warning-soft'
+            : 'border-danger/30 bg-danger-soft'
       }`}
     >
       <div
-        className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-          paid ? 'bg-emerald-500/20' : pending ? 'bg-amber-500/20' : 'bg-destructive/20'
+        className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 ${
+          paid ? 'bg-success-soft' : pending ? 'bg-warning-soft' : 'bg-danger-soft'
         }`}
       >
         {paid ? (
-          <CheckCircle2 className="w-6 h-6 text-emerald-500" />
+          <CheckCircle2 className="w-6 h-6 text-success" />
         ) : pending ? (
-          <Clock className="w-6 h-6 text-amber-500" />
+          <Clock className="w-6 h-6 text-warning" />
         ) : (
           <XCircle className="w-6 h-6 text-destructive" />
         )}
       </div>
 
       <div className="flex-1 min-w-0">
-        <p className={`text-sm font-black tracking-tight uppercase ${paid ? 'text-emerald-500' : pending ? 'text-amber-500' : 'text-destructive'}`}>
+        <p className={`text-sm font-semibold ${paid ? 'text-success' : pending ? 'text-warning' : 'text-destructive'}`}>
           {paid ? 'Pago confirmado por Flow' : pending ? 'Pago en validación' : 'Pago no confirmado'}
         </p>
         <p className="text-xs text-muted-foreground mt-0.5">
@@ -111,13 +111,13 @@ export function FlowPaymentBanner() {
               : 'El pago no pudo ser verificado. Si realizaste el pago, puede tardar unos minutos en reflejarse.'}
         </p>
         {flowReason && (
-          <p className="text-[11px] mt-1 text-muted-foreground/70">Ref: {flowReason}</p>
+          <p className="text-xs mt-1 text-muted-foreground">Ref: {flowReason}</p>
         )}
       </div>
 
       <button
         onClick={dismiss}
-        className="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors shrink-0"
+        className="w-8 h-8 rounded-lg bg-muted/50 hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors shrink-0"
       >
         <X className="w-4 h-4" />
       </button>

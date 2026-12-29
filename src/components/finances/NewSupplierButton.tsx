@@ -100,11 +100,11 @@ export function NewSupplierButton({ supplier, mode = 'create' }: Props) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {mode === 'edit' ? (
-          <Button variant="ghost" size="sm" className="gap-1 h-8 px-2">
+          <Button variant="ghost" size="sm" className="h-8">
             <Pencil className="w-3.5 h-3.5" />
           </Button>
         ) : (
-          <Button className="gap-2">
+          <Button>
             <Plus className="w-4 h-4" />
             Nuevo Proveedor
           </Button>
@@ -145,7 +145,7 @@ export function NewSupplierButton({ supplier, mode = 'create' }: Props) {
               <select
                 value={form.category}
                 onChange={(e) => set('category', e.target.value)}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field w-full"
               >
                 {SUPPLIER_CATEGORIES.map((c) => (
                   <option key={c.value} value={c.value}>{c.label}</option>
@@ -175,7 +175,7 @@ export function NewSupplierButton({ supplier, mode = 'create' }: Props) {
 
           {/* Datos bancarios */}
           <div className="border border-border rounded-lg p-4 space-y-4">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Datos de Transferencia</p>
+            <p className="text-xs font-semibold text-muted-foreground">Datos de Transferencia</p>
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label>Banco</Label>
@@ -191,7 +191,7 @@ export function NewSupplierButton({ supplier, mode = 'create' }: Props) {
                 <select
                   value={form.account_type ?? ''}
                   onChange={(e) => set('account_type', (e.target.value || null) as SupplierInput['account_type'])}
-                  className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-full"
                 >
                   <option value="">— Sin especificar —</option>
                   {ACCOUNT_TYPES.map((t) => (
@@ -219,7 +219,7 @@ export function NewSupplierButton({ supplier, mode = 'create' }: Props) {
               onChange={(e) => set('notes', e.target.value)}
               rows={2}
               placeholder="Observaciones, condiciones de pago, etc."
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+              className="field field-area w-full resize-none"
             />
           </div>
 
@@ -241,7 +241,7 @@ export function NewSupplierButton({ supplier, mode = 'create' }: Props) {
             <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={isPending}>
               Cancelar
             </Button>
-            <Button type="submit" disabled={isPending} className="gap-2">
+            <Button type="submit" disabled={isPending}>
               {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {mode === 'edit' ? 'Guardar cambios' : 'Crear proveedor'}
             </Button>

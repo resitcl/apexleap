@@ -53,7 +53,7 @@ export function JustifyAttendanceButton({ attendanceId, isValid, currentNotes }:
         onClick={() => setOpen(true)}
         className={`w-7 h-7 rounded flex items-center justify-center transition-colors ${
           currentNotes
-            ? "text-blue-500 hover:bg-blue-50"
+            ? "text-info hover:bg-info-soft"
             : "text-muted-foreground hover:bg-accent"
         }`}
         title={currentNotes ? `Justificado: ${currentNotes}` : "Justificar asistencia"}
@@ -74,7 +74,7 @@ export function JustifyAttendanceButton({ attendanceId, isValid, currentNotes }:
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="Ej: Viaje, enfermedad, permiso médico..."
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+                className="field field-area w-full resize-none"
               />
             </div>
           </div>

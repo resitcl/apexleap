@@ -60,8 +60,8 @@ export function PlanSelectionClient({ plans }: Props) {
         return (
           <Card
             key={plan.id}
-            className={`relative flex flex-col transition-all hover:shadow-md ${
-              isPopular ? 'border-primary shadow-sm ring-1 ring-primary/20' : ''
+            className={`relative flex flex-col transition-colors ${
+              isPopular ? 'border-primary ring-1 ring-primary/20' : ''
             }`}
           >
             {isPopular && (
@@ -74,7 +74,7 @@ export function PlanSelectionClient({ plans }: Props) {
             )}
 
             <CardHeader className="pb-3">
-              <CardTitle className="text-lg">{plan.name}</CardTitle>
+              <CardTitle className="text-base">{plan.name}</CardTitle>
               {plan.description && (
                 <p className="text-sm text-muted-foreground">{plan.description}</p>
               )}
@@ -82,7 +82,7 @@ export function PlanSelectionClient({ plans }: Props) {
 
             <CardContent className="flex-1 flex flex-col">
               <div className="mb-4">
-                <span className="text-3xl font-bold">
+                <span className="text-2xl font-semibold">
                   ${plan.price.toLocaleString('es-CL')}
                 </span>
                 <span className="text-muted-foreground text-sm ml-1">
@@ -98,25 +98,25 @@ export function PlanSelectionClient({ plans }: Props) {
 
               <ul className="space-y-2 mb-6 flex-1">
                 <li className="flex items-center gap-2 text-sm">
-                  <CheckCircle className="w-4 h-4 text-green-500 shrink-0" />
+                  <CheckCircle className="w-4 h-4 text-success shrink-0" />
                   Acceso a entrenamientos
                 </li>
                 <li className="flex items-center gap-2 text-sm">
-                  <CheckCircle className="w-4 h-4 text-green-500 shrink-0" />
+                  <CheckCircle className="w-4 h-4 text-success shrink-0" />
                   Check-in QR de asistencia
                 </li>
                 <li className="flex items-center gap-2 text-sm">
-                  <CheckCircle className="w-4 h-4 text-green-500 shrink-0" />
+                  <CheckCircle className="w-4 h-4 text-success shrink-0" />
                   Portal personal
                 </li>
                 {plan.session_limit ? (
                   <li className="flex items-center gap-2 text-sm">
-                    <CheckCircle className="w-4 h-4 text-green-500 shrink-0" />
+                    <CheckCircle className="w-4 h-4 text-success shrink-0" />
                     {plan.session_limit} sesiones por ciclo
                   </li>
                 ) : (
                   <li className="flex items-center gap-2 text-sm">
-                    <CheckCircle className="w-4 h-4 text-green-500 shrink-0" />
+                    <CheckCircle className="w-4 h-4 text-success shrink-0" />
                     Sesiones ilimitadas
                   </li>
                 )}

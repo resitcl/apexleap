@@ -35,7 +35,7 @@ export function ToggleRuleButton({ ruleId, isActive }: Props) {
       } ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
     >
       <span
-        className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-lg transform transition-transform ${
+        className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white transform transition-transform ${
           active ? "translate-x-5" : "translate-x-0"
         }`}
       />

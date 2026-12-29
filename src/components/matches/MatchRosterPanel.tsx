@@ -58,34 +58,34 @@ function RosterAthleteListItem({
   return (
     <li
       className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-sm ${
-        isMe ? 'bg-primary/5' : ''
+        isMe ? 'bg-primary-soft' : ''
       }`}
     >
       <div className="flex items-center gap-2 min-w-0 flex-wrap">
         {ra.number != null && (
-          <span className="text-xs font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded shrink-0">
+          <span className="text-xs font-semibold bg-primary-soft text-primary px-1.5 py-0.5 rounded shrink-0">
             #{ra.number}
           </span>
         )}
         <span className={`font-medium truncate ${isMe ? 'text-primary' : ''}`}>
           {ra.athletes?.name ?? '—'}
           {isMe && (
-            <Badge variant="secondary" className="ml-2 text-[11px]">
+            <Badge variant="secondary" className="ml-2 text-xs">
               Tú
             </Badge>
           )}
         </span>
         {ra.is_captain && (
-          <span className="text-xs font-semibold text-amber-600 shrink-0">© Cap.</span>
+          <span className="text-xs font-semibold text-warning shrink-0">© Cap.</span>
         )}
-        <Badge variant={titular ? 'default' : 'secondary'} className="text-[11px] shrink-0 font-normal">
+        <Badge variant={titular ? 'default' : 'secondary'} className="text-xs shrink-0 font-normal">
           {titular ? 'Titular' : 'Suplente'}
         </Badge>
         {ra.position && (
           <span className="text-xs text-muted-foreground truncate">· {ra.position}</span>
         )}
       </div>
-      <Badge variant="outline" className="text-[11px] shrink-0">
+      <Badge variant="outline" className="text-xs shrink-0">
         {RA_STATUS[ra.status] ?? ra.status}
       </Badge>
     </li>
@@ -115,12 +115,12 @@ export function MatchRosterPanel({
   return (
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0 pb-2">
-        <CardTitle className="text-lg font-semibold flex items-center gap-2">
+        <CardTitle className="text-base font-semibold flex items-center gap-2">
           <ClipboardList className="w-5 h-5" />
           Convocatoria / nómina
         </CardTitle>
         {isStaff && roster && competitionId && (
-          <Button asChild variant="outline" size="sm" className="gap-1 shrink-0">
+          <Button asChild variant="outline" size="sm" className="shrink-0">
             <Link href={`/dashboard/competitions/${competitionId}`}>
               <ExternalLink className="size-3.5" />
               Gestionar en competencia
@@ -133,8 +133,8 @@ export function MatchRosterPanel({
           <div
             className={`rounded-lg border px-3 py-2 text-sm ${
               isNominated
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'
-                : 'border-muted bg-muted/40 text-muted-foreground'
+                ? 'border-success/30 bg-success-soft text-success'
+                : 'border-border bg-muted/50 text-muted-foreground'
             }`}
           >
             {isNominated ? (
@@ -198,7 +198,7 @@ export function MatchRosterPanel({
         {roster && athletes.length > 0 && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+              <p className="text-xs font-medium text-muted-foreground">
                 Citados ({athletes.length})
               </p>
               {isStaff && (
@@ -213,8 +213,8 @@ export function MatchRosterPanel({
             <div className="space-y-3">
               {titulares.length > 0 && (
                 <div>
-                  <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 mb-1 px-1">Titulares</p>
-                  <ul className="divide-y rounded-lg border border-border/80">
+                  <p className="text-xs font-semibold text-success mb-1 px-1">Titulares</p>
+                  <ul className="divide-y rounded-lg border border-border">
                     {titulares.map((ra) => (
                       <RosterAthleteListItem key={ra.id} ra={ra} viewerAthleteId={viewerAthleteId} />
                     ))}
@@ -223,8 +223,8 @@ export function MatchRosterPanel({
               )}
               {suplentes.length > 0 && (
                 <div>
-                  <p className="text-[11px] font-semibold text-muted-foreground mb-1 px-1">Suplentes / reservas</p>
-                  <ul className="divide-y rounded-lg border border-border/80 border-dashed">
+                  <p className="text-xs font-semibold text-muted-foreground mb-1 px-1">Suplentes / reservas</p>
+                  <ul className="divide-y rounded-lg border border-border border-dashed">
                     {suplentes.map((ra) => (
                       <RosterAthleteListItem key={ra.id} ra={ra} viewerAthleteId={viewerAthleteId} />
                     ))}

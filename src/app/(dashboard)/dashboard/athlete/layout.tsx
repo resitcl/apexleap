@@ -34,9 +34,9 @@ export default async function AthleteSectionLayout({
         <>
           <div
             role="note"
-            className="mb-4 rounded-xl border border-violet-500/25 bg-violet-500/[0.07] px-4 py-3 text-sm text-foreground/90"
+            className="mb-4 rounded-lg border border-border bg-muted px-4 py-3 text-sm text-foreground"
           >
-            <p className="font-semibold text-violet-700 dark:text-violet-300">Administrador + jugador</p>
+            <p className="font-semibold text-foreground">Administrador + jugador</p>
             <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
               En este portal ves tu actividad como atleta. Los bloqueos automáticos por mora o inscripción pendiente
               no aplican a tu cuenta de staff; igual puedes revisar tus pagos y documentos aquí.
@@ -50,7 +50,7 @@ export default async function AthleteSectionLayout({
       const vocab = await getClubVocab()
       return (
         <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-24 text-center">
-          <h1 className="text-xl font-semibold text-foreground">Esta sección es para {vocab.athletes.toLowerCase()}</h1>
+          <h1 className="text-base font-semibold text-foreground">Esta sección es para {vocab.athletes.toLowerCase()}</h1>
           <p className="text-sm text-muted-foreground">
             Tu cuenta administra el club y no tiene ficha de {vocab.athlete.toLowerCase()}, así que aquí no hay nada que mostrar.
           </p>
@@ -92,7 +92,7 @@ export default async function AthleteSectionLayout({
         !access.awaitingAdminPaymentConfirmation && (
           <div
             role="alert"
-            className="mb-4 rounded-xl border border-red-500/50 bg-red-500/10 px-4 py-3 text-sm text-red-800 dark:text-red-200"
+            className="mb-4 rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger"
           >
             <p className="font-semibold">{access.delinquency.message}</p>
           </div>
@@ -100,7 +100,7 @@ export default async function AthleteSectionLayout({
       {access.delinquency.hardBlocked && !access.awaitingAdminPaymentConfirmation && (
         <div
           role="alert"
-          className="mb-4 rounded-xl border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+          className="mb-4 rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-destructive"
         >
           <p className="font-semibold">Para poder seguir inscrito debes regularizar tu suscripción.</p>
           <p className="mt-1 text-muted-foreground text-xs">

@@ -20,7 +20,7 @@ export default async function BoardPage() {
   return (
     <div className="flex flex-col h-[calc(100vh-3.5rem)] p-3 gap-3">
       <div className="shrink-0">
-        <h1 className="text-lg font-bold leading-none">Pizarra Táctica</h1>
+        <h1 className="text-base font-semibold leading-tight">Pizarra Táctica</h1>
         <p className="text-xs text-muted-foreground mt-0.5">Diseña jugadas · Arrastra jugadores · Guarda estrategias</p>
       </div>
       <div className="flex-1 min-h-0">

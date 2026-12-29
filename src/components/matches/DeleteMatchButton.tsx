@@ -38,7 +38,7 @@ export function DeleteMatchButton({ matchId, competitionId, redirectTo, size = '
       type="button"
       variant="outline"
       size={size}
-      className="gap-1 text-destructive hover:bg-destructive/10 border-destructive/30"
+      className="text-destructive hover:bg-danger-soft border-danger/30"
       disabled={pending}
       onClick={handleClick}
     >

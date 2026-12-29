@@ -21,11 +21,11 @@ export default function AthletePortalError({
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[55vh] text-center px-4 gap-5">
-      <div className="w-16 h-16 rounded-2xl bg-destructive/15 border border-destructive/25 flex items-center justify-center">
+      <div className="w-16 h-16 rounded-xl bg-danger-soft border border-danger/30 flex items-center justify-center">
         <AlertTriangle className="w-8 h-8 text-destructive" />
       </div>
       <div className="space-y-1.5 max-w-md">
-        <h2 className="text-lg font-black tracking-tight">No pudimos cargar esta sección</h2>
+        <h2 className="text-base font-semibold">No pudimos cargar esta sección</h2>
         <p className="text-sm text-muted-foreground leading-relaxed">
           Ocurrió un problema al mostrar esta página. Puedes reintentar; si el problema persiste,
           contacta al club.
@@ -33,7 +33,7 @@ export default function AthletePortalError({
       </div>
       <button
         onClick={reset}
-        className="h-11 px-6 rounded-xl bg-primary text-primary-foreground font-black uppercase tracking-widest text-xs flex items-center gap-2 hover:bg-primary/90 transition-colors"
+        className="h-11 px-6 rounded-lg bg-primary text-primary-foreground font-semibold text-xs flex items-center gap-2 hover:bg-primary/90 transition-colors"
       >
         <RefreshCw className="w-4 h-4" />
         Reintentar

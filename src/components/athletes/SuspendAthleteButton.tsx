@@ -38,7 +38,7 @@ export function SuspendAthleteButton({ athleteId, status }: { athleteId: string;
 
   return (
     <>
-      <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setOpen(true)}>
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
         {isSuspended ? (
           <><PlayCircle className="w-3.5 h-3.5" /> Reactivar</>
         ) : (
@@ -58,7 +58,7 @@ export function SuspendAthleteButton({ athleteId, status }: { athleteId: string;
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={loading}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handle} disabled={loading} className={isSuspended ? '' : 'bg-amber-500 hover:bg-amber-500/90'}>
+            <AlertDialogAction onClick={handle} disabled={loading} className={isSuspended ? '' : 'bg-warning hover:bg-warning/90'}>
               {loading ? '…' : isSuspended ? 'Reactivar' : 'Suspender'}
             </AlertDialogAction>
           </AlertDialogFooter>

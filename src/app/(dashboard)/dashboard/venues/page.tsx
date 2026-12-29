@@ -66,7 +66,7 @@ export default async function VenuesPage() {
             {(() => {
               const totalSessions = Object.values(sessionsByVenue).reduce((s, n) => s + n, 0)
               return totalSessions > 0 ? (
-                <span className="ml-2 text-muted-foreground/70">· {totalSessions} {totalSessions === 1 ? 'sesión' : 'sesiones'} activa{totalSessions !== 1 ? 's' : ''}</span>
+                <span className="ml-2 text-muted-foreground">· {totalSessions} {totalSessions === 1 ? 'sesión' : 'sesiones'} activa{totalSessions !== 1 ? 's' : ''}</span>
               ) : null
             })()}
             {(() => {
@@ -78,7 +78,7 @@ export default async function VenuesPage() {
                 return sessions > 0 ? Math.min(Math.round((sessions / maxPossible) * 100), 100) : 0
               })
               const avgUtil = Math.round(utilPcts.reduce((s, p) => s + p, 0) / utilPcts.length)
-              const color = avgUtil >= 70 ? 'text-green-600' : avgUtil >= 40 ? 'text-yellow-600' : 'text-muted-foreground/70'
+              const color = avgUtil >= 70 ? 'text-success' : avgUtil >= 40 ? 'text-warning' : 'text-muted-foreground'
               return <span className={`ml-2 ${color}`}>· utilización ~{avgUtil}%</span>
             })()}
           </>
@@ -98,7 +98,7 @@ export default async function VenuesPage() {
           description="Infraestructura operativa"
           icon={<Home className="w-4 h-4" />}
           tone="default"
-          valueClassName="text-3xl"
+          valueClassName="text-2xl"
         />
         <DashboardMetricCard
           label="Aforo total"
@@ -106,7 +106,7 @@ export default async function VenuesPage() {
           description="Capacidad combinada"
           icon={<Users className="w-4 h-4" />}
           tone="info"
-          valueClassName="text-3xl"
+          valueClassName="text-2xl"
         />
         <DashboardMetricCard
           label="Sesiones activas"
@@ -114,7 +114,7 @@ export default async function VenuesPage() {
           description="Uso del calendario"
           icon={<Clock className="w-4 h-4" />}
           tone="success"
-          valueClassName="text-3xl"
+          valueClassName="text-2xl"
         />
         <DashboardMetricCard
           label="Utilización"
@@ -122,7 +122,7 @@ export default async function VenuesPage() {
           description="Promedio estimado"
           icon={<Navigation className="w-4 h-4" />}
           tone={avgUtilization >= 70 ? "success" : avgUtilization >= 40 ? "warning" : "default"}
-          valueClassName="text-3xl"
+          valueClassName="text-2xl"
         />
       </div>
 
@@ -143,7 +143,7 @@ export default async function VenuesPage() {
                   <span className="truncate">{venue.name}</span>
                   {!venue.is_active && <Badge variant="secondary" className="text-xs ml-auto">Inactiva</Badge>}
                   {maxCapVenue && venue.id === maxCapVenue.id && venue.is_active && (
-                    <Badge className="text-xs ml-auto bg-blue-100 text-blue-700 border-blue-200 hover:bg-blue-100">🏟 Mayor aforo</Badge>
+                    <Badge className="text-xs ml-auto bg-info-soft text-info border-info/30 hover:bg-info-soft">🏟 Mayor aforo</Badge>
                   )}
                 </CardTitle>
               </CardHeader>
@@ -174,14 +174,14 @@ export default async function VenuesPage() {
                 )}
 
                 <div className="flex items-center gap-2 text-sm">
-                  <Navigation className="w-4 h-4 shrink-0 text-blue-500" />
+                  <Navigation className="w-4 h-4 shrink-0 text-info" />
                   {venue.lat && venue.lng ? (
                     <span className="text-muted-foreground text-xs">
                       Ubicación verificada en mapa
-                      <span className="ml-1 text-blue-600 font-medium">(radio: {venue.geofence_radius}m)</span>
+                      <span className="ml-1 text-info font-medium">(radio: {venue.geofence_radius}m)</span>
                     </span>
                   ) : (
-                    <span className="text-muted-foreground/60 text-xs">Sin ubicación verificada</span>
+                    <span className="text-muted-foreground text-xs">Sin ubicación verificada</span>
                   )}
                 </div>
 

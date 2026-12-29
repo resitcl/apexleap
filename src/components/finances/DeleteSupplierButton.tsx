@@ -26,7 +26,7 @@ export function DeleteSupplierButton({ supplierId }: { supplierId: string }) {
   return (
     <Button
       variant="ghost" size="sm"
-      className={`h-8 px-2 gap-1 ${confirm ? 'text-destructive border border-destructive' : 'text-muted-foreground hover:text-destructive'}`}
+      className={`h-8 ${confirm ? 'text-destructive border border-destructive' : 'text-muted-foreground hover:text-destructive'}`}
       onClick={handleClick}
       onBlur={() => setConfirm(false)}
       disabled={isPending}

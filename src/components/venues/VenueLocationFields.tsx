@@ -71,7 +71,7 @@ export function VenueLocationFields({
   }
 
   return (
-    <div className="space-y-4 rounded-lg border bg-muted/30 p-4">
+    <div className="space-y-4 rounded-lg border bg-muted/50 p-4">
       <div>
         <p className="text-sm font-medium">Ubicación y geofencing</p>
         <p className="text-xs text-muted-foreground mt-1">
@@ -95,7 +95,7 @@ export function VenueLocationFields({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" className="gap-2" onClick={resolveAddress} disabled={loading || !searchQuery}>
+        <Button type="button" variant="outline" onClick={resolveAddress} disabled={loading || !searchQuery}>
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <LocateFixed className="w-4 h-4" />}
           Buscar en mapa
         </Button>
@@ -103,7 +103,6 @@ export function VenueLocationFields({
           <Button
             type="button"
             variant={isAdjustMode ? 'default' : 'outline'}
-            className="gap-2"
             onClick={() => setIsAdjustMode((value) => !value)}
           >
             {isAdjustMode ? <Crosshair className="w-4 h-4" /> : <Move className="w-4 h-4" />}
@@ -111,7 +110,7 @@ export function VenueLocationFields({
           </Button>
         ) : null}
         {hasCoordinates ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-green-200 bg-green-50 px-2.5 py-1 text-xs text-green-700">
+          <span className="inline-flex items-center gap-1 rounded-full border border-success/30 bg-success-soft px-2.5 py-1 text-xs text-success">
             <MapPin className="w-3 h-3" />
             Ubicación lista
           </span>

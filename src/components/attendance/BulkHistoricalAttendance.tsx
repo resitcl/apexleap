@@ -95,9 +95,9 @@ export function BulkHistoricalAttendance({ athletes, schedules }: Props) {
 
   return (
     <>
-      <Button variant="outline" className="gap-2" onClick={() => setOpen(true)}>
+      <Button variant="outline" onClick={() => setOpen(true)}>
         <History className="w-4 h-4" />
-        Asistencia Histórica
+        Registrar asistencia pasada
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -120,7 +120,7 @@ export function BulkHistoricalAttendance({ athletes, schedules }: Props) {
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
                   max={new Date().toISOString().split('T')[0]}
-                  className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-full"
                 />
               </div>
               <div>
@@ -130,7 +130,7 @@ export function BulkHistoricalAttendance({ athletes, schedules }: Props) {
                   value={scheduleId}
                   onChange={(e) => setScheduleId(e.target.value)}
                   required
-                  className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-full"
                 >
                   <option value="">Seleccionar sesión...</option>
                   {schedules.map((s) => (
@@ -147,7 +147,7 @@ export function BulkHistoricalAttendance({ athletes, schedules }: Props) {
                 placeholder="Buscar alumno..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="flex-1 h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field flex-1"
               />
               <Button variant="ghost" size="sm" onClick={selectAll}>
                 Todos
@@ -176,7 +176,7 @@ export function BulkHistoricalAttendance({ athletes, schedules }: Props) {
                       key={athlete.id}
                       onClick={() => toggleAthlete(athlete.id)}
                       className={`w-full flex items-center gap-3 p-3 text-left transition-colors ${
-                        isSelected ? 'bg-primary/10' : 'hover:bg-muted/50'
+                        isSelected ? 'bg-primary-soft' : 'hover:bg-accent'
                       }`}
                     >
                       <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
@@ -201,7 +201,6 @@ export function BulkHistoricalAttendance({ athletes, schedules }: Props) {
             <Button
               onClick={handleSubmit}
               disabled={loading || selectedAthletes.size === 0 || !scheduleId}
-              className="gap-2"
             >
               {loading ? 'Registrando...' : `Registrar ${selectedAthletes.size} asistencia${selectedAthletes.size !== 1 ? 's' : ''}`}
             </Button>

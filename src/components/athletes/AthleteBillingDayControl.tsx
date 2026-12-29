@@ -22,7 +22,7 @@ export function AthleteBillingDayControl({
     return (
       <div>
         <p className="text-xs text-muted-foreground">Día de cobro</p>
-        <p className="text-sm text-muted-foreground/70">Sin plan activo</p>
+        <p className="text-sm text-muted-foreground">Sin plan activo</p>
       </div>
     )
   }
@@ -54,7 +54,7 @@ export function AthleteBillingDayControl({
           <select
             value={day}
             onChange={(e) => setDay(Number(e.target.value))}
-            className="h-8 rounded-md border border-input bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            className="field"
           >
             {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
               <option key={d} value={d}>Día {d}</option>
@@ -64,7 +64,7 @@ export function AthleteBillingDayControl({
             type="button"
             onClick={save}
             disabled={saving}
-            className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-bold disabled:opacity-50"
+            className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50"
           >
             {saving ? '…' : 'Guardar'}
           </button>
@@ -84,7 +84,7 @@ export function AthleteBillingDayControl({
           </button>
         </div>
       )}
-      <p className="text-[11px] text-muted-foreground/70 mt-0.5">Próximo cobro: {nextText}</p>
+      <p className="text-xs text-muted-foreground mt-0.5">Próximo cobro: {nextText}</p>
     </div>
   )
 }

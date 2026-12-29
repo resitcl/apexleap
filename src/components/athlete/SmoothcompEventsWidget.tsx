@@ -13,14 +13,14 @@ export function SmoothcompEventsSkeleton() {
   return (
     <div className="sport-card animate-pulse" style={{ '--sport-accent': '#0ea5e9' } as React.CSSProperties}>
       <div className="pb-4">
-        <p className="text-base font-bold flex items-center gap-2 text-muted-foreground uppercase tracking-wide">
+        <p className="text-base font-semibold flex items-center gap-2 text-muted-foreground">
           <Trophy className="w-5 h-5" /> Torneos en Chile
         </p>
       </div>
       <div className="space-y-4">
         {[1, 2, 3].map((i) => (
           <div key={i} className="flex gap-4">
-            <div className="w-14 h-14 rounded-xl bg-muted shrink-0" />
+            <div className="w-14 h-14 rounded-lg bg-muted shrink-0" />
             <div className="flex-1 space-y-2">
               <div className="h-4 bg-muted rounded w-3/4" />
               <div className="h-3 bg-muted rounded w-1/2" />
@@ -51,7 +51,7 @@ function EventRow({ event }: { event: SmoothcompEvent }) {
       href={event.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="group flex items-center gap-4 py-4 border-b border-border/30 dark:border-white/[0.04] last:border-0 hover:bg-muted/30 dark:hover:bg-white/[0.03] transition-colors rounded-2xl px-3 -mx-3"
+      className="group flex items-center gap-4 py-4 border-b border-border last:border-0 hover:bg-accent transition-colors rounded-xl px-3 -mx-3"
     >
       {/* Thumbnail / date block */}
       {event.image ? (
@@ -59,14 +59,14 @@ function EventRow({ event }: { event: SmoothcompEvent }) {
         <img
           src={event.image}
           alt={event.name}
-          className="w-14 h-14 rounded-xl object-cover shrink-0"
+          className="w-14 h-14 rounded-lg object-cover shrink-0"
         />
       ) : (
-        <div className="w-14 h-14 rounded-xl bg-sky-500/15 flex flex-col items-center justify-center shrink-0">
-          <span className="text-[11px] font-bold text-sky-700 dark:text-sky-400 uppercase leading-none">
+        <div className="w-14 h-14 rounded-lg bg-info-soft flex flex-col items-center justify-center shrink-0">
+          <span className="text-xs font-semibold text-info leading-tight">
             {startDateObj ? startDateObj.toLocaleDateString('es-CL', { month: 'short' }) : '–'}
           </span>
-          <span className="text-xl font-black text-sky-800 dark:text-sky-300 leading-none mt-0.5">
+          <span className="text-2xl font-semibold text-info leading-tight mt-0.5">
             {startDateObj ? startDateObj.getDate() : '?'}
           </span>
         </div>
@@ -74,15 +74,15 @@ function EventRow({ event }: { event: SmoothcompEvent }) {
 
       {/* Info */}
       <div className="flex-1 min-w-0">
-        <p className="text-base font-bold leading-tight group-hover:text-primary transition-colors line-clamp-2">
+        <p className="text-base font-semibold leading-tight group-hover:text-primary transition-colors line-clamp-2">
           {event.name}
         </p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5">
-          <span className="text-xs font-medium text-muted-foreground/80 flex items-center gap-1.5">
+          <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5" /> {dateLabel}
           </span>
           {event.city && (
-            <span className="text-xs font-medium text-muted-foreground/80 flex items-center gap-1.5">
+            <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5" /> {event.city}
             </span>
           )}
@@ -93,11 +93,11 @@ function EventRow({ event }: { event: SmoothcompEvent }) {
       <div className="shrink-0 flex flex-col items-end gap-2">
         <Badge
           variant={isUrgent ? 'destructive' : 'secondary'}
-          className={`text-[11px] font-bold px-2 py-1 uppercase tracking-wider ${isUrgent ? '' : 'bg-muted/50 dark:bg-white/[0.05] text-muted-foreground'}`}
+          className={`text-xs font-semibold px-2 py-1 ${isUrgent ? '' : 'bg-muted text-muted-foreground'}`}
         >
           {daysLabel}
         </Badge>
-        <ExternalLink className="w-4 h-4 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+        <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
       </div>
     </a>
   )
@@ -111,17 +111,17 @@ export async function SmoothcompEventsWidget() {
     <div className="sport-card" style={{ '--sport-accent': '#0ea5e9' } as React.CSSProperties}>
       <div className="flex items-center justify-between mb-4">
         <div>
-          <p className="text-base font-bold flex items-center gap-2">
-            <Trophy className="w-5 h-5 text-sky-500" />
+          <p className="text-base font-semibold flex items-center gap-2">
+            <Trophy className="w-5 h-5 text-info" />
             Torneos en Chile
           </p>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/40 mt-1">Vía Smoothcomp</p>
+          <p className="text-xs font-semibold text-muted-foreground mt-1">Vía Smoothcomp</p>
         </div>
         <a
           href="https://smoothcomp.com/en/events/upcoming"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-sm text-primary font-bold hover:gap-1.5 transition-all inline-flex items-center gap-1"
+          className="text-sm text-primary font-semibold hover:gap-1.5 transition-colors inline-flex items-center gap-1"
         >
           Ver todos <ExternalLink className="w-4 h-4" />
         </a>
@@ -135,13 +135,13 @@ export async function SmoothcompEventsWidget() {
             ))}
           </div>
         ) : (
-          <div className="py-8 text-center bg-muted/20 dark:bg-white/[0.02] rounded-2xl">
+          <div className="py-8 text-center bg-muted/50 rounded-xl">
             <p className="text-base font-medium text-muted-foreground">No se encontraron torneos próximos en Chile.</p>
             <a
               href="https://smoothcomp.com/en/events/upcoming"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-3 inline-flex items-center gap-1.5 text-sm text-primary font-bold hover:gap-2 transition-all"
+              className="mt-3 inline-flex items-center gap-1.5 text-sm text-primary font-semibold hover:gap-2 transition-colors"
             >
               Buscar en Smoothcomp <ExternalLink className="w-4 h-4" />
             </a>

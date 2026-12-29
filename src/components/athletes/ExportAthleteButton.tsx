@@ -65,9 +65,9 @@ export function ExportAthleteButton({ athlete, payments, attendance }: Props) {
   }
 
   return (
-    <Button variant="outline" size="sm" onClick={handle} className="gap-1.5">
+    <Button variant="outline" size="sm" onClick={handle}>
       <Download className="w-3.5 h-3.5" />
-      Exportar CSV
+      Exportar
     </Button>
   )
 }

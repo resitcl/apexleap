@@ -6,10 +6,10 @@ import { Search, X, SlidersHorizontal, ChevronDown, ChevronUp } from 'lucide-rea
 
 const STATUS_OPTIONS: { value: string | null; label: string; activeClass: string }[] = [
   { value: null, label: 'Todas', activeClass: 'bg-primary text-primary-foreground border-primary' },
-  { value: 'active', label: 'Activa', activeClass: 'bg-emerald-600 text-white border-emerald-600' },
-  { value: 'paused', label: 'Pausada', activeClass: 'bg-amber-500 text-white border-amber-500' },
-  { value: 'cancelled', label: 'Cancelada', activeClass: 'bg-zinc-600 text-white border-zinc-600' },
-  { value: 'expired', label: 'Expirada', activeClass: 'bg-slate-500 text-white border-slate-500' },
+  { value: 'active', label: 'Activa', activeClass: 'bg-success text-background border-success' },
+  { value: 'paused', label: 'Pausada', activeClass: 'bg-warning text-background border-warning' },
+  { value: 'cancelled', label: 'Cancelada', activeClass: 'bg-muted text-background border-border' },
+  { value: 'expired', label: 'Expirada', activeClass: 'bg-muted text-background border-border' },
 ]
 
 const METHOD_LABELS: Record<string, string> = {
@@ -104,14 +104,14 @@ export function SubscriptionsFilter({
 
   return (
     <div className="space-y-3">
-      <div className="rounded-[20px] border border-border bg-card p-3 shadow-sm">
+      <div className="rounded-xl border border-border bg-card p-3">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               placeholder="Buscar por nombre o email..."
-              className="h-10 w-full rounded-xl border border-input bg-background pl-10 pr-9 text-sm font-medium text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-ring"
+              className="field w-full pl-10 pr-9"
               defaultValue={currentSearch}
               onChange={(e) => {
                 const val = e.target.value
@@ -133,7 +133,7 @@ export function SubscriptionsFilter({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 lg:max-w-[55%] xl:max-w-none">
-            <span className="hidden text-[11px] font-black uppercase tracking-widest text-muted-foreground sm:inline">Estado</span>
+            <span className="hidden text-xs font-semibold text-muted-foreground sm:inline">Estado</span>
             {STATUS_OPTIONS.map((opt) => {
               const active =
                 (opt.value === null && !currentStatus) ||
@@ -154,7 +154,7 @@ export function SubscriptionsFilter({
                   className={`h-8 rounded-lg border px-2.5 text-xs font-semibold transition-colors ${
                     active
                       ? opt.activeClass
-                      : 'border-input bg-background text-muted-foreground hover:border-foreground/20 hover:text-foreground'
+                      : 'border-input bg-background text-muted-foreground hover:border-border hover:text-foreground'
                   }`}
                 >
                   {opt.label}
@@ -166,12 +166,12 @@ export function SubscriptionsFilter({
 
         {plans.length > 0 ? (
           <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
-            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground">Plan</span>
+            <span className="text-xs font-semibold text-muted-foreground">Plan</span>
             <div className="flex max-w-full flex-1 flex-wrap gap-1.5 overflow-x-auto pb-0.5 sm:flex-nowrap">
               <button
                 type="button"
                 onClick={() => router.push(buildUrl({ planId: null }))}
-                className={`h-7 shrink-0 rounded-full px-2.5 text-[11px] font-bold uppercase tracking-wider transition-colors ${
+                className={`h-7 shrink-0 rounded-full px-2.5 text-xs font-semibold transition-colors ${
                   !currentPlanId
                     ? 'bg-primary text-primary-foreground'
                     : 'border border-input bg-background text-muted-foreground hover:bg-muted'
@@ -188,7 +188,7 @@ export function SubscriptionsFilter({
                       buildUrl({ planId: currentPlanId === p.id ? null : p.id }),
                     )
                   }
-                  className={`h-7 max-w-[200px] shrink-0 truncate rounded-full px-2.5 text-[11px] font-bold uppercase tracking-wider transition-colors ${
+                  className={`h-7 max-w-[200px] shrink-0 truncate rounded-full px-2.5 text-xs font-semibold transition-colors ${
                     currentPlanId === p.id
                       ? 'bg-primary text-primary-foreground'
                       : 'border border-input bg-background text-muted-foreground hover:bg-muted'
@@ -208,14 +208,14 @@ export function SubscriptionsFilter({
             onClick={() => setExpanded(!expanded)}
             className={`flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors ${
               expanded || advancedCount > 0
-                ? 'border-primary/30 bg-primary/10 text-primary'
+                ? 'border-primary/30 bg-primary-soft text-primary'
                 : 'border-input bg-background text-muted-foreground hover:text-foreground'
             }`}
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
             Más filtros
             {advancedCount > 0 ? (
-              <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
+              <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
                 {advancedCount}
               </span>
             ) : null}
@@ -234,7 +234,7 @@ export function SubscriptionsFilter({
         </div>
 
         {expanded ? (
-          <div className="mt-3 space-y-4 rounded-lg border border-border bg-muted/30 p-4">
+          <div className="mt-3 space-y-4 rounded-lg border border-border bg-muted/50 p-4">
             {paymentMethods.length > 1 ? (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="w-28 shrink-0 text-xs font-medium text-muted-foreground">Método de pago</span>
@@ -338,7 +338,7 @@ export function SubscriptionsFilter({
                     min={0}
                     placeholder="Mín."
                     defaultValue={currentPriceMin}
-                    className="h-8 w-24 rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                    className="field w-24"
                   />
                   <span className="text-xs text-muted-foreground">—</span>
                   <input
@@ -347,7 +347,7 @@ export function SubscriptionsFilter({
                     min={0}
                     placeholder="Máx."
                     defaultValue={currentPriceMax}
-                    className="h-8 w-24 rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                    className="field w-24"
                   />
                   <button
                     type="submit"
@@ -373,14 +373,14 @@ export function SubscriptionsFilter({
                   <input
                     type="date"
                     defaultValue={currentStartFrom}
-                    className="h-8 flex-1 min-w-[120px] rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                    className="field flex-1 min-w-[120px]"
                     onChange={(e) => updateParam('startFrom', e.target.value || null)}
                   />
                   <span className="text-xs text-muted-foreground">—</span>
                   <input
                     type="date"
                     defaultValue={currentStartTo}
-                    className="h-8 flex-1 min-w-[120px] rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                    className="field flex-1 min-w-[120px]"
                     onChange={(e) => updateParam('startTo', e.target.value || null)}
                   />
                   {(currentStartFrom || currentStartTo) && (

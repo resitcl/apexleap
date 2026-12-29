@@ -81,7 +81,7 @@ export function NewEventDialog() {
 
   return (
     <>
-      <Button variant="outline" className="gap-2" onClick={() => setOpen(true)}>
+      <Button variant="outline" onClick={() => setOpen(true)}>
         <CalendarPlus className="w-4 h-4" />
         Nuevo Evento
       </Button>
@@ -90,11 +90,11 @@ export function NewEventDialog() {
         <>
           <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm" onClick={() => setOpen(false)} />
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div className="bg-card border rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div className="bg-card border rounded-lg w-full max-w-lg max-h-[90vh] overflow-y-auto">
               <form onSubmit={handleSubmit}>
                 <div className="p-6 space-y-4">
                   <div>
-                    <h2 className="text-lg font-semibold">Nuevo Evento</h2>
+                    <h2 className="text-base font-semibold">Nuevo Evento</h2>
                     <p className="text-sm text-muted-foreground">
                       Actividades del club (seminarios, reuniones, talleres…). Los partidos de competencia se crean en Campeonatos.
                     </p>
@@ -116,7 +116,7 @@ export function NewEventDialog() {
                       id="ev-type"
                       value={form.event_type}
                       onChange={(e) => handleChange('event_type', e.target.value)}
-                      className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                      className="field w-full"
                     >
                       {EVENT_TYPES.map((t) => (
                         <option key={t.value} value={t.value}>{t.label}</option>
@@ -184,7 +184,7 @@ export function NewEventDialog() {
                       value={form.description}
                       onChange={(e) => handleChange('description', e.target.value)}
                       rows={3}
-                      className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+                      className="field field-area w-full resize-none"
                       placeholder="Detalles adicionales sobre el evento..."
                     />
                   </div>

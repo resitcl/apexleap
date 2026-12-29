@@ -177,10 +177,12 @@ export function formatInClubZone(
   timeZone?: string | null,
 ): string {
   const at = new Date(iso)
+  // La hora, siempre de 24: «14:30» y no «02:30 p. m.».
+  const format: Intl.DateTimeFormatOptions = { hourCycle: 'h23', ...options }
   try {
-    return at.toLocaleString('es-CL', { ...options, timeZone: timeZone || DEFAULT_TIME_ZONE })
+    return at.toLocaleString('es-CL', { ...format, timeZone: timeZone || DEFAULT_TIME_ZONE })
   } catch {
-    return at.toLocaleString('es-CL', { ...options, timeZone: DEFAULT_TIME_ZONE })
+    return at.toLocaleString('es-CL', { ...format, timeZone: DEFAULT_TIME_ZONE })
   }
 }
 

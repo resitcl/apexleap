@@ -31,7 +31,7 @@ export default async function AgreementsSettingsPage() {
           <Link href="/dashboard/settings" className="mb-1 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
             <ChevronLeft className="h-4 w-4" /> Configuración
           </Link>
-          <h1 className="text-3xl font-bold">Acuerdos y Contratos</h1>
+          <h1 className="text-2xl font-semibold">Acuerdos y Contratos</h1>
           <p className="text-muted-foreground">
             Configura los documentos que los alumnos deben leer y aceptar para usar la plataforma
           </p>
@@ -49,8 +49,8 @@ export default async function AgreementsSettingsPage() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-2">
-              <FileText className="w-5 h-5 text-blue-500" />
-              <span className="text-2xl font-bold">{activeCount}</span>
+              <FileText className="w-5 h-5 text-info" />
+              <span className="text-2xl font-semibold">{activeCount}</span>
             </div>
           </CardContent>
         </Card>
@@ -63,8 +63,8 @@ export default async function AgreementsSettingsPage() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-2">
-              <CheckCircle className="w-5 h-5 text-green-500" />
-              <span className="text-2xl font-bold">{requiredCount}</span>
+              <CheckCircle className="w-5 h-5 text-success" />
+              <span className="text-2xl font-semibold">{requiredCount}</span>
             </div>
           </CardContent>
         </Card>
@@ -77,21 +77,21 @@ export default async function AgreementsSettingsPage() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-2">
-              <Settings className="w-5 h-5 text-gray-500" />
-              <span className="text-2xl font-bold">{templates.length}</span>
+              <Settings className="w-5 h-5 text-muted-foreground" />
+              <span className="text-2xl font-semibold">{templates.length}</span>
             </div>
           </CardContent>
         </Card>
       </div>
 
       {/* Info Card */}
-      <Card className="border-blue-200 bg-blue-50">
+      <Card className="border-info/30 bg-info-soft">
         <CardContent className="py-4">
           <div className="flex items-start gap-3">
-            <FileText className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+            <FileText className="w-5 h-5 text-info shrink-0 mt-0.5" />
             <div>
-              <h3 className="font-semibold text-blue-800">Variables Disponibles</h3>
-              <p className="text-sm text-blue-700 mt-1">
+              <h3 className="font-semibold text-info">Variables Disponibles</h3>
+              <p className="text-sm text-info mt-1">
                 Usa estas variables en el contenido del template y serán reemplazadas automáticamente:
               </p>
               <div className="flex flex-wrap gap-2 mt-2">
@@ -99,7 +99,7 @@ export default async function AgreementsSettingsPage() {
                   '{{athlete_name}}', '{{athlete_rut}}', '{{athlete_email}}',
                   '{{club_name}}', '{{club_address}}', '{{current_date}}', '{{current_year}}'
                 ].map(v => (
-                  <code key={v} className="px-2 py-0.5 bg-blue-100 text-blue-800 rounded text-xs">
+                  <code key={v} className="px-2 py-0.5 bg-info-soft text-info rounded text-xs">
                     {v}
                   </code>
                 ))}
@@ -112,7 +112,7 @@ export default async function AgreementsSettingsPage() {
       {/* Templates List */}
       {error ? (
         <Card>
-          <CardContent className="py-8 text-center text-red-600">
+          <CardContent className="py-8 text-center text-danger">
             {error}
           </CardContent>
         </Card>
@@ -120,7 +120,7 @@ export default async function AgreementsSettingsPage() {
         <Card>
           <CardContent className="py-16 text-center">
             <FileText className="w-12 h-12 mx-auto mb-3 text-muted-foreground opacity-40" />
-            <h3 className="font-semibold text-lg mb-1">Sin templates de acuerdo</h3>
+            <h3 className="font-semibold text-base mb-1">Sin templates de acuerdo</h3>
             <p className="text-muted-foreground text-sm mb-4">
               Crea tu primer template para que los alumnos lo acepten al ingresar
             </p>
@@ -146,7 +146,7 @@ export default async function AgreementsSettingsPage() {
                         </Badge>
                       )}
                       {template.is_required_for_enrollment && template.is_active && (
-                        <Badge className="bg-green-100 text-green-700 border-green-200 text-xs">
+                        <Badge className="bg-success-soft text-success border-success/30 text-xs">
                           Requerido
                         </Badge>
                       )}

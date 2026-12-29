@@ -30,30 +30,30 @@ import { paymentRowTone } from "@/lib/payment-status"
 function subscriptionTone(daysLeft: number | null) {
   if (daysLeft !== null && daysLeft <= 0) {
     return {
-      text: "text-red-600 dark:text-red-400",
-      icon: "text-red-500",
-      badge: "bg-red-500 text-white",
-      iconBox: "bg-red-500/15 border-red-500/30",
-      card: "border-red-500/30 bg-red-500/5",
+      text: "text-danger",
+      icon: "text-danger",
+      badge: "bg-danger text-background",
+      iconBox: "bg-danger-soft border-danger/30",
+      card: "border-danger/30 bg-danger-soft",
       label: "Vencida",
     }
   }
   if (daysLeft !== null && daysLeft <= 7) {
     return {
-      text: "text-amber-600 dark:text-amber-400",
-      icon: "text-amber-500",
-      badge: "bg-amber-500 text-white",
-      iconBox: "bg-amber-500/15 border-amber-500/30",
-      card: "border-amber-500/30 bg-amber-500/5",
+      text: "text-warning",
+      icon: "text-warning",
+      badge: "bg-warning text-background",
+      iconBox: "bg-warning-soft border-warning/30",
+      card: "border-warning/30 bg-warning-soft",
       label: "Por vencer",
     }
   }
   return {
-    text: "text-emerald-600 dark:text-emerald-400",
-    icon: "text-emerald-500",
-    badge: "bg-emerald-500 text-white",
-    iconBox: "bg-emerald-500/15 border-emerald-500/30",
-    card: "border-emerald-500/25 bg-emerald-500/5",
+    text: "text-success",
+    icon: "text-success",
+    badge: "bg-success text-background",
+    iconBox: "bg-success-soft border-success/30",
+    card: "border-success/30 bg-success-soft",
     label: "Activa",
   }
 }
@@ -170,60 +170,60 @@ export default async function AthletePaymentsPage() {
   const subTone = subscriptionTone(daysLeft)
 
   const planSection = sub && plan ? (
-    <Card className={`rounded-2xl border ${subTone.card} shadow-sm relative overflow-hidden`}>
-      {daysLeft !== null && daysLeft <= 7 && daysLeft > 0 && <div className="absolute inset-0 bg-amber-500/10 animate-pulse" />}
+    <Card className={`border ${subTone.card} relative overflow-hidden`}>
+      {daysLeft !== null && daysLeft <= 7 && daysLeft > 0 && <div className="absolute inset-0 bg-warning-soft animate-pulse" />}
       <CardContent className="py-6 relative z-10">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 border ${subTone.iconBox}`}>
+            <div className={`w-14 h-14 rounded-xl flex items-center justify-center shrink-0 border ${subTone.iconBox}`}>
               <ShieldCheck className={`w-8 h-8 ${subTone.icon}`} />
             </div>
             <div>
               <div className="flex items-center gap-3 flex-wrap">
-                <p className="font-black text-xl tracking-tight leading-none">{plan.name}</p>
-                <Badge className={`text-[10px] uppercase font-black tracking-widest px-2 py-0.5 ${subTone.badge}`}>{subTone.label}</Badge>
+                <p className="font-semibold text-2xl leading-tight">{plan.name}</p>
+                <Badge className={`text-xs font-semibold px-2 py-0.5 ${subTone.badge}`}>{subTone.label}</Badge>
               </div>
-              <p className="text-xs uppercase font-bold tracking-widest text-muted-foreground/80 mt-2">
-                ${plan.price.toLocaleString('es-CL')} <span className="text-muted-foreground/40 mx-1">/</span> {BILLING_LABEL[plan.billing_cycle] ?? plan.billing_cycle}
+              <p className="text-xs font-semibold text-muted-foreground mt-2">
+                ${plan.price.toLocaleString('es-CL')} <span className="text-muted-foreground mx-1">/</span> {BILLING_LABEL[plan.billing_cycle] ?? plan.billing_cycle}
               </p>
             </div>
           </div>
-          <div className="text-left sm:text-right w-full sm:w-auto p-4 sm:p-0 bg-background/50 sm:bg-transparent rounded-xl border sm:border-0 border-white/[0.04]">
+          <div className="text-left sm:text-right w-full sm:w-auto p-4 sm:p-0 bg-background sm:bg-transparent rounded-lg border sm:border-0 border-border">
             {daysLeft !== null ? (
               <>
-                <p className={`text-3xl font-black tracking-tighter ${subTone.text}`}>{daysLeftLabel}</p>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">
+                <p className={`text-2xl font-semibold ${subTone.text}`}>{daysLeftLabel}</p>
+                <p className="text-xs font-semibold text-muted-foreground mt-1">
                   Vence: <strong className="text-foreground">{new Date(sub.end_date!).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}</strong>
                 </p>
               </>
             ) : (
-              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Suscripción Indefinida</p>
+              <p className="text-xs font-semibold text-muted-foreground">Suscripción Indefinida</p>
             )}
           </div>
         </div>
         
         {/* Period coverage info */}
         {paymentStatus?.currentPeriod && (
-          <div className="mt-6 pt-5 border-t border-border/30 grid grid-cols-2 gap-4">
+          <div className="mt-6 pt-5 border-t border-border grid grid-cols-2 gap-4">
             <div className="flex items-center gap-3 flex-wrap">
-              <div className="w-8 h-8 rounded-full bg-muted/60 flex items-center justify-center border border-white/[0.04]">
+              <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center border border-border">
                 <Info className="w-4 h-4 text-muted-foreground" />
               </div>
               <div>
-                <p className="text-[9px] uppercase font-black tracking-widest text-muted-foreground">Período actual</p>
-                <p className="text-xs font-bold mt-0.5 text-foreground">
+                <p className="text-xs font-semibold text-muted-foreground">Período actual</p>
+                <p className="text-xs font-semibold mt-0.5 text-foreground">
                   {formatPeriod(new Date(paymentStatus.currentPeriod.start), new Date(paymentStatus.currentPeriod.end))}
                 </p>
               </div>
             </div>
             {paymentStatus.nextBillingDate && (
               <div className="flex items-center gap-3 flex-wrap">
-                <div className="w-8 h-8 rounded-full bg-muted/60 flex items-center justify-center border border-white/[0.04]">
+                <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center border border-border">
                   <Calendar className="w-4 h-4 text-muted-foreground" />
                 </div>
                 <div>
-                  <p className="text-[9px] uppercase font-black tracking-widest text-muted-foreground">Próximo pago</p>
-                  <p className="text-xs font-bold mt-0.5 text-foreground">
+                  <p className="text-xs font-semibold text-muted-foreground">Próximo pago</p>
+                  <p className="text-xs font-semibold mt-0.5 text-foreground">
                     {new Date(paymentStatus.nextBillingDate).toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' })}
                   </p>
                 </div>
@@ -234,16 +234,16 @@ export default async function AthletePaymentsPage() {
       </CardContent>
     </Card>
   ) : (
-    <Card className="rounded-2xl border-dashed border-white/[0.05] bg-muted/5">
+    <Card className="border-dashed border-border bg-muted/50">
       <CardContent className="py-12 flex flex-col sm:flex-row items-center justify-between gap-6">
         <div className="flex items-center gap-4 text-center sm:text-left flex-col sm:flex-row">
-          <div className="w-14 h-14 rounded-2xl bg-muted/40 flex items-center justify-center">
-            <Repeat2 className="w-6 h-6 text-muted-foreground/50 shrink-0" />
+          <div className="w-14 h-14 rounded-xl bg-muted/50 flex items-center justify-center">
+            <Repeat2 className="w-6 h-6 text-muted-foreground shrink-0" />
           </div>
-          <p className="text-lg font-medium text-muted-foreground">No tienes una suscripción base en el club.</p>
+          <p className="text-base font-medium text-muted-foreground">No tienes una suscripción base en el club.</p>
         </div>
         <Link href="/dashboard/athlete/select-plan">
-          <Button size="lg" className="font-bold uppercase tracking-widest text-xs">Asociar Plan</Button>
+          <Button size="lg">Asociar Plan</Button>
         </Link>
       </CardContent>
     </Card>
@@ -266,13 +266,13 @@ export default async function AthletePaymentsPage() {
       mercadopagoCheckoutUrl={mercadopagoCheckoutUrl}
     />
   ) : overdueToPay.length > 0 ? (
-    <Card className="rounded-2xl border-destructive/30 bg-destructive/10 py-0">
+    <Card className="border-danger/30 bg-danger-soft py-0">
       <CardContent className="py-4 flex items-start sm:items-center gap-4">
-        <div className="w-10 h-10 rounded-full bg-destructive/20 flex items-center justify-center shrink-0">
+        <div className="w-10 h-10 rounded-full bg-danger-soft flex items-center justify-center shrink-0">
           <AlertTriangle className="w-5 h-5 text-destructive" />
         </div>
         <div className="flex-1">
-          <p className="text-base text-destructive font-black tracking-tight">
+          <p className="text-base text-destructive font-semibold">
             Tienes {overdueToPay.length} pago{overdueToPay.length > 1 ? "s" : ""} vencido{overdueToPay.length > 1 ? "s" : ""} · ${totalOverdueToPay.toLocaleString('es-CL')}
           </p>
           <p className="text-xs text-muted-foreground font-medium mt-1">
@@ -311,45 +311,45 @@ export default async function AthletePaymentsPage() {
 
       {/* Summary KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-        <Card className="col-span-2 sm:col-span-1 rounded-2xl border-white/[0.04] bg-card py-0 shadow-sm hover:border-emerald-500/20 transition-colors">
+        <Card className="col-span-2 sm:col-span-1 border-border bg-card py-0 hover:border-success/30 transition-colors">
           <CardContent className="py-6 text-center">
-            <p className="text-2xl sm:text-4xl font-black text-emerald-600 dark:text-emerald-400">${totalPaid.toLocaleString('es-CL')}</p>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-2">Pagos Confirmados</p>
+            <p className="text-2xl font-semibold text-success">${totalPaid.toLocaleString('es-CL')}</p>
+            <p className="text-xs font-semibold text-muted-foreground mt-2">Pagos Confirmados</p>
           </CardContent>
         </Card>
-        <Card className="rounded-2xl border-white/[0.04] bg-card py-0 shadow-sm">
+        <Card className="border-border bg-card py-0">
           <CardContent className="py-6 text-center">
-            <p className={`text-2xl sm:text-4xl font-black ${pendingCount > 0 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground/30"}`}>
+            <p className={`text-2xl font-semibold ${pendingCount > 0 ? "text-warning" : "text-muted-foreground"}`}>
               {pendingCount}
             </p>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-2">Pendientes</p>
+            <p className="text-xs font-semibold text-muted-foreground mt-2">Pendientes</p>
           </CardContent>
         </Card>
-        <Card className="rounded-2xl border-white/[0.04] bg-card py-0 shadow-sm">
+        <Card className="border-border bg-card py-0">
           <CardContent className="py-6 text-center">
-            <p className={`text-2xl sm:text-4xl font-black ${overdueToPay.length > 0 ? "text-red-600 dark:text-red-400" : "text-muted-foreground/30"}`}>
+            <p className={`text-2xl font-semibold ${overdueToPay.length > 0 ? "text-danger" : "text-muted-foreground"}`}>
               {overdueToPay.length}
             </p>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-2">Vencidos</p>
+            <p className="text-xs font-semibold text-muted-foreground mt-2">Vencidos</p>
           </CardContent>
         </Card>
       </div>
 
       {/* Payment history */}
-      <Card className="rounded-2xl border border-white/[0.04] bg-card shadow-sm overflow-hidden">
-        <CardHeader className="pb-4 border-b border-border/30 bg-muted/10 px-6 sm:px-8 pt-6">
-          <CardTitle className="text-lg font-black tracking-tight uppercase flex items-center gap-2">
+      <Card className="border border-border bg-card overflow-hidden">
+        <CardHeader className="pb-4 border-b border-border px-6 sm:px-8 pt-6">
+          <CardTitle className="text-base font-semibold flex items-center gap-2">
             <CreditCard className="w-5 h-5 text-primary" /> Historial y Transacciones
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           {paymentsList.length === 0 ? (
             <div className="py-16 text-center">
-              <CreditCard className="w-12 h-12 mx-auto mb-4 text-muted-foreground/30" />
-              <p className="text-sm font-medium text-muted-foreground/70">No hay transacciones registradas.</p>
+              <CreditCard className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+              <p className="text-sm font-medium text-muted-foreground">No hay transacciones registradas.</p>
             </div>
           ) : (
-            <div className="flex flex-col divide-y divide-border/20">
+            <div className="flex flex-col divide-y divide-row">
               {paymentsList.map((p) => {
                 const tone = paymentRowTone(p.status)
                 const hasPeriod = p.period_start && p.period_end
@@ -357,19 +357,19 @@ export default async function AthletePaymentsPage() {
                 const isOverdue = p.status === 'overdue'
 
                 return (
-                  <div key={p.id} className="flex flex-col sm:flex-row sm:items-center gap-4 px-6 sm:px-8 py-5 hover:bg-muted/5 transition-colors">
-                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${tone.bg} ${tone.text}`}>
+                  <div key={p.id} className="flex flex-col sm:flex-row sm:items-center gap-4 px-6 sm:px-8 py-5 hover:bg-accent transition-colors">
+                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center shrink-0 ${tone.bg} ${tone.text}`}>
                       {isPaid ? <CheckCircle className="w-5 h-5" /> : 
                        isOverdue ? <AlertTriangle className="w-5 h-5" /> : 
                        <Clock className="w-5 h-5" />}
                     </div>
                     
                     <div className="flex-1 min-w-0">
-                      <p className="text-base font-black tracking-tight text-foreground truncate">{p.concept ?? 'Pago recurrente'}</p>
-                      <div className="flex flex-wrap items-center gap-3 mt-1.5 text-[10px] uppercase font-bold tracking-widest text-muted-foreground/70">
+                      <p className="text-base font-semibold text-foreground truncate">{p.concept ?? 'Pago recurrente'}</p>
+                      <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs font-semibold text-muted-foreground">
                         {hasPeriod && (
-                          <span className="flex items-center gap-1.5 bg-background border border-white/[0.04] px-2 py-0.5 rounded">
-                            <ShieldCheck className={`w-3 h-3 ${isPaid ? 'text-emerald-500' : 'text-muted-foreground/50'}`} />
+                          <span className="flex items-center gap-1.5 bg-background border border-border px-2 py-0.5 rounded">
+                            <ShieldCheck className={`w-3 h-3 ${isPaid ? 'text-success' : 'text-muted-foreground'}`} />
                             Cubre {formatPeriod(new Date(p.period_start!), new Date(p.period_end!))}
                           </span>
                         )}
@@ -378,7 +378,7 @@ export default async function AthletePaymentsPage() {
                           {p.due_date && `Vence: ${new Date(p.due_date).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}`}
                         </span>
                         {p.paid_at && (
-                          <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                          <span className="flex items-center gap-1 text-success">
                             • Pagado: {new Date(p.paid_at).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}
                           </span>
                         )}
@@ -386,11 +386,11 @@ export default async function AthletePaymentsPage() {
                     </div>
                     
                     <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-center shrink-0 gap-2 sm:gap-1">
-                      <p className="font-black text-xl tracking-tighter text-foreground">${Number(p.amount).toLocaleString('es-CL')}</p>
-                      <Badge className={`text-[9px] uppercase font-black tracking-widest px-2 py-0.5 ${
-                        isPaid ? 'bg-emerald-500 text-white' :
-                        isOverdue ? 'bg-red-500 text-white' :
-                        p.status === 'pending' ? 'bg-amber-500 text-white' :
+                      <p className="font-semibold text-2xl text-foreground">${Number(p.amount).toLocaleString('es-CL')}</p>
+                      <Badge className={`text-xs font-semibold px-2 py-0.5 ${
+                        isPaid ? 'bg-success text-background' :
+                        isOverdue ? 'bg-danger text-background' :
+                        p.status === 'pending' ? 'bg-warning text-background' :
                         'bg-muted text-muted-foreground'
                       }`}>
                         {tone.label}

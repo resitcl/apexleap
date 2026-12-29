@@ -58,9 +58,9 @@ export function ExportAttendanceButton({ records }: Props) {
   }
 
   return (
-    <Button variant="outline" size="sm" className="gap-2" onClick={handleExport} disabled={loading}>
+    <Button variant="outline" size="sm" onClick={handleExport} disabled={loading}>
       <Download className="w-4 h-4" />
-      Exportar CSV
+      Exportar
     </Button>
   )
 }

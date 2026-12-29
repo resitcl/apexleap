@@ -173,7 +173,7 @@ export function SeasonImportDialog() {
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="outline" className="gap-1.5">
+        <Button variant="outline">
           <FileSpreadsheet className="w-4 h-4" />
           Importar temporada
         </Button>
@@ -202,8 +202,8 @@ export function SeasonImportDialog() {
             onDrop={onDrop}
             className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
               dragOver
-                ? 'border-primary bg-primary/5'
-                : 'border-border hover:border-primary/50 hover:bg-accent/20'
+                ? 'border-primary bg-primary-soft'
+                : 'border-border hover:border-input hover:bg-accent'
             } ${busy ? 'opacity-50 cursor-not-allowed' : ''}`}
           >
             {busy ? (
@@ -217,7 +217,7 @@ export function SeasonImportDialog() {
               <div className="flex flex-col items-center gap-1.5">
                 <Upload className="w-6 h-6 text-muted-foreground" />
                 <p className="text-xs font-medium">Arrastra el archivo aquí o haz clic para seleccionar</p>
-                <p className="text-[11px] text-muted-foreground">Solo .xlsx · máx 5 MB</p>
+                <p className="text-xs text-muted-foreground">Solo .xlsx · máx 5 MB</p>
               </div>
             )}
           </div>
@@ -225,9 +225,9 @@ export function SeasonImportDialog() {
 
         {/* Error sin vista previa (archivo inválido, 4xx/5xx) */}
         {result && !result.ok && phase === 'idle' && (
-          <div className="rounded-lg border border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/10 p-4 flex items-center gap-2">
-            <XCircle className="w-5 h-5 text-red-600 shrink-0" />
-            <p className="font-semibold text-sm text-red-700 dark:text-red-400">{result.error}</p>
+          <div className="rounded-lg border border-danger/30 bg-danger-soft p-4 flex items-center gap-2">
+            <XCircle className="w-5 h-5 text-danger shrink-0" />
+            <p className="font-semibold text-sm text-danger">{result.error}</p>
           </div>
         )}
 
@@ -235,18 +235,18 @@ export function SeasonImportDialog() {
         {summary && (esPrevia || phase === 'done') && (
           <div className={`rounded-lg border p-4 space-y-3 ${
             esPrevia
-              ? 'border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-900/10'
-              : 'border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-900/10'
+              ? 'border-info/30 bg-info-soft'
+              : 'border-success/30 bg-success-soft'
           }`}>
             <div className="flex items-center gap-2">
               {esPrevia ? (
-                <Eye className="w-5 h-5 text-blue-600 shrink-0" />
+                <Eye className="w-5 h-5 text-info shrink-0" />
               ) : (
-                <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0" />
+                <CheckCircle2 className="w-5 h-5 text-success shrink-0" />
               )}
               <div>
                 <p className={`font-semibold text-sm ${
-                  esPrevia ? 'text-blue-700 dark:text-blue-400' : 'text-green-700 dark:text-green-400'
+                  esPrevia ? 'text-info' : 'text-success'
                 }`}>
                   {esPrevia
                     ? `Vista previa — temporada "${summary.season}"`
@@ -263,17 +263,17 @@ export function SeasonImportDialog() {
             {/* Contadores */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {counters.map((c) => (
-                <div key={c.label} className="text-center p-2 rounded-md bg-background/60 border border-border">
-                  <p className="text-lg font-bold">{c.value}</p>
-                  <p className="text-[11px] text-muted-foreground">{c.label}</p>
+                <div key={c.label} className="text-center p-2 rounded-md bg-background border border-border">
+                  <p className="text-base font-semibold">{c.value}</p>
+                  <p className="text-xs text-muted-foreground">{c.label}</p>
                 </div>
               ))}
             </div>
 
             {/* Ambiguos: lo primero, porque requieren acción */}
             {ambiguos.length > 0 && (
-              <div className="space-y-1 rounded-md border border-red-200 dark:border-red-800 bg-red-50/60 dark:bg-red-900/10 p-2">
-                <p className="text-xs font-semibold flex items-center gap-1 text-red-700 dark:text-red-400">
+              <div className="space-y-1 rounded-md border border-danger/30 bg-danger p-2">
+                <p className="text-xs font-semibold flex items-center gap-1 text-danger">
                   <AlertTriangle className="w-3 h-3" /> Jugadores ambiguos ({ambiguos.length}) — sus stats NO se importan
                 </p>
                 <ul className="space-y-0.5">
@@ -299,7 +299,7 @@ export function SeasonImportDialog() {
                       {p.excel} <span className="mx-1">→</span>
                       <span className="text-foreground">{p.matched}</span>
                       {p.archived && (
-                        <span className="ml-1 inline-flex items-center gap-0.5 text-yellow-700 dark:text-yellow-400">
+                        <span className="ml-1 inline-flex items-center gap-0.5 text-warning">
                           <Archive className="w-3 h-3" /> archivado
                         </span>
                       )}
@@ -330,7 +330,7 @@ export function SeasonImportDialog() {
                     <li key={p.excel} className="text-muted-foreground">
                       {p.excel}
                       {p.archived && (
-                        <span className="ml-1 inline-flex items-center gap-0.5 text-yellow-700 dark:text-yellow-400">
+                        <span className="ml-1 inline-flex items-center gap-0.5 text-warning">
                           <Archive className="w-3 h-3" /> perfil archivado
                         </span>
                       )}
@@ -343,7 +343,7 @@ export function SeasonImportDialog() {
             {/* Jugadores sin resolver (fallo al crear, solo import real) */}
             {summary.unmatched_players.length > 0 && (
               <div className="space-y-1">
-                <p className="text-xs font-medium flex items-center gap-1 text-yellow-700 dark:text-yellow-400">
+                <p className="text-xs font-medium flex items-center gap-1 text-warning">
                   <AlertTriangle className="w-3 h-3" /> Jugadores sin resolver ({summary.unmatched_players.length})
                 </p>
                 <p className="text-xs text-muted-foreground">{summary.unmatched_players.join(', ')}</p>
@@ -353,7 +353,7 @@ export function SeasonImportDialog() {
             {/* Advertencias */}
             {result?.errors && result.errors.length > 0 && (
               <div className="space-y-1">
-                <p className="text-xs font-medium flex items-center gap-1 text-yellow-700 dark:text-yellow-400">
+                <p className="text-xs font-medium flex items-center gap-1 text-warning">
                   <AlertTriangle className="w-3 h-3" /> {result.errors.length} advertencia{result.errors.length > 1 ? 's' : ''}
                 </p>
                 <ul className="space-y-0.5 max-h-28 overflow-y-auto">
@@ -384,7 +384,7 @@ export function SeasonImportDialog() {
                 <Button variant="ghost" size="sm" onClick={reset} disabled={busy}>
                   Cancelar
                 </Button>
-                <Button size="sm" onClick={confirmar} disabled={busy} className="gap-1.5">
+                <Button size="sm" onClick={confirmar} disabled={busy}>
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   Confirmar importación
                 </Button>

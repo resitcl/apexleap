@@ -101,8 +101,8 @@ export function OverdueAthletesTable({ athletes: initialAthletes }: Props) {
     return (
       <Card>
         <CardContent className="py-10 text-center">
-          <CheckCircle className="w-12 h-12 mx-auto mb-4 text-green-500 opacity-50" />
-          <p className="text-lg font-medium text-muted-foreground">¡Excelente!</p>
+          <CheckCircle className="w-12 h-12 mx-auto mb-4 text-success opacity-50" />
+          <p className="text-base font-medium text-muted-foreground">¡Excelente!</p>
           <p className="text-sm text-muted-foreground mt-1">No hay atletas con pagos vencidos</p>
         </CardContent>
       </Card>
@@ -131,7 +131,7 @@ export function OverdueAthletesTable({ athletes: initialAthletes }: Props) {
         <CardContent>
           <div className="space-y-3">
             {/* Header row */}
-            <div className="flex items-center gap-3 py-2 border-b text-xs text-muted-foreground uppercase">
+            <div className="flex items-center gap-3 py-2 border-b text-xs text-muted-foreground">
               <div className="flex-1 grid grid-cols-5 gap-3">
                 <span>Atleta</span>
                 <span>Contacto</span>
@@ -144,9 +144,9 @@ export function OverdueAthletesTable({ athletes: initialAthletes }: Props) {
             {/* Athletes */}
             {athletes.map((item) => {
               const daysOverdue = daysSince(item.oldestDueDate)
-              const severityColor = daysOverdue > 60 ? "text-red-700 bg-red-100" 
-                : daysOverdue > 30 ? "text-orange-700 bg-orange-100"
-                : "text-yellow-700 bg-yellow-100"
+              const severityColor = daysOverdue > 60 ? "text-danger bg-danger-soft" 
+                : daysOverdue > 30 ? "text-warning bg-warning-soft"
+                : "text-warning bg-warning-soft"
 
               return (
                 <div
@@ -195,7 +195,7 @@ export function OverdueAthletesTable({ athletes: initialAthletes }: Props) {
 
                     {/* Payment count */}
                     <div className="text-center">
-                      <span className="text-lg font-bold text-destructive">{item.payments.length}</span>
+                      <span className="text-base font-semibold text-destructive">{item.payments.length}</span>
                       <p className="text-xs text-muted-foreground">
                         desde {new Date(`${item.oldestDueDate}T12:00:00`).toLocaleDateString('es-CL', { month: 'short', day: 'numeric' })}
                       </p>
@@ -203,7 +203,7 @@ export function OverdueAthletesTable({ athletes: initialAthletes }: Props) {
 
                     {/* Amount */}
                     <div className="text-right">
-                      <span className="text-lg font-bold">{formatCurrency(item.totalOverdue)}</span>
+                      <span className="text-base font-semibold">{formatCurrency(item.totalOverdue)}</span>
                     </div>
 
                     {/* Actions */}
@@ -211,7 +211,7 @@ export function OverdueAthletesTable({ athletes: initialAthletes }: Props) {
                       <Button 
                         size="sm" 
                         variant="outline"
-                        className="gap-1 h-8 px-2"
+                        className="h-8"
                         onClick={() => handleGenerateCatchUp(item.athlete.id)}
                         disabled={loading === item.athlete.id}
                       >
@@ -221,7 +221,7 @@ export function OverdueAthletesTable({ athletes: initialAthletes }: Props) {
                       <Button 
                         size="sm" 
                         variant="ghost"
-                        className="gap-1 h-8 px-2 text-muted-foreground hover:text-destructive"
+                        className="h-8 text-muted-foreground hover:text-destructive"
                         onClick={() => openWaiveDialog(item)}
                         disabled={loading === item.athlete.id}
                       >
@@ -229,7 +229,7 @@ export function OverdueAthletesTable({ athletes: initialAthletes }: Props) {
                         <span className="hidden sm:inline">Condonar</span>
                       </Button>
                       <Link href={`/dashboard/athletes/${item.athlete.id}`}>
-                        <Button size="sm" variant="ghost" className="h-8 px-2">
+                        <Button size="sm" variant="ghost" className="h-8">
                           <ExternalLink className="w-3 h-3" />
                         </Button>
                       </Link>
@@ -256,8 +256,8 @@ export function OverdueAthletesTable({ athletes: initialAthletes }: Props) {
           </DialogHeader>
           
           <div className="space-y-4 py-2">
-            <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 rounded-lg p-3">
-              <p className="text-sm text-amber-700 dark:text-amber-400">
+            <div className="bg-warning-soft border border-warning/30 rounded-lg p-3">
+              <p className="text-sm text-warning">
                 Esta acción es irreversible. Los pagos serán marcados como cancelados y no se cobrarán.
               </p>
             </div>
@@ -282,7 +282,6 @@ export function OverdueAthletesTable({ athletes: initialAthletes }: Props) {
               variant="destructive" 
               onClick={handleWaivePayments} 
               disabled={!!loading}
-              className="gap-2"
             >
               {loading ? (
                 <RefreshCw className="w-4 h-4 animate-spin" />

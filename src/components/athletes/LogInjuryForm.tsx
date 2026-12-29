@@ -60,7 +60,7 @@ export function LogInjuryForm({ athleteId }: { athleteId: string }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-1.5 text-yellow-700 border-yellow-300 hover:bg-yellow-50">
+        <Button variant="outline" size="sm" className="text-warning border-warning/30 hover:bg-warning-soft">
           <AlertTriangle className="w-3.5 h-3.5" />
           Registrar Lesión
         </Button>
@@ -80,14 +80,14 @@ export function LogInjuryForm({ athleteId }: { athleteId: string }) {
             <div className="space-y-1.5">
               <Label>Severidad</Label>
               <select value={form.severity} onChange={(e) => set('severity', e.target.value)}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                className="field w-full">
                 {SEVERITIES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
             </div>
             <div className="space-y-1.5">
               <Label>Zona del cuerpo</Label>
               <select value={form.body_part} onChange={(e) => set('body_part', e.target.value)}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                className="field w-full">
                 <option value="">— Seleccionar —</option>
                 {BODY_PARTS.map((b) => <option key={b} value={b}>{b}</option>)}
               </select>
@@ -108,13 +108,13 @@ export function LogInjuryForm({ athleteId }: { athleteId: string }) {
           <div className="space-y-1.5">
             <Label htmlFor="notes">Notas clínicas</Label>
             <textarea id="notes" value={form.notes} onChange={(e) => set('notes', e.target.value)} rows={2}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+              className="field field-area w-full resize-none"
               placeholder="Tratamiento, medicación, restricciones..." />
           </div>
 
           <div className="flex justify-end gap-3">
             <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={loading}>Cancelar</Button>
-            <Button type="submit" disabled={loading} className="bg-yellow-600 hover:bg-yellow-700 text-white">
+            <Button type="submit" disabled={loading} className="bg-warning hover:bg-warning/90 text-background">
               {loading ? 'Guardando...' : 'Registrar'}
             </Button>
           </div>

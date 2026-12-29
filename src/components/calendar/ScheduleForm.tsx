@@ -129,7 +129,7 @@ export function ScheduleForm({ scheduleId, defaultValues, venues = [] }: Props) 
               value={form.description}
               onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
               rows={2}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+              className="field field-area w-full resize-none"
               placeholder="Descripción opcional..."
             />
           </div>
@@ -139,7 +139,7 @@ export function ScheduleForm({ scheduleId, defaultValues, venues = [] }: Props) 
               id="venue_id"
               value={form.venue_id}
               onChange={(e) => setForm((p) => ({ ...p, venue_id: e.target.value }))}
-              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="field w-full"
             >
               <option value="">Sin sede asignada</option>
               {venues.map((venue) => (
@@ -235,7 +235,7 @@ export function ScheduleForm({ scheduleId, defaultValues, venues = [] }: Props) 
               id="access_rule"
               value={form.access_rule}
               onChange={(e) => setForm((p) => ({ ...p, access_rule: e.target.value }))}
-              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="field w-full"
             >
               <option value="subscription">Requiere suscripción activa</option>
               <option value="open">Abierta (sin requisitos)</option>

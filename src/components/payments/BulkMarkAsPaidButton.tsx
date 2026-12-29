@@ -73,7 +73,7 @@ export function BulkMarkAsPaidButton({ items, className }: Props) {
   return (
     <>
       {items.length > 1 && (
-        <Button variant="outline" size="sm" onClick={() => handleOpenChange(true)} className={cn('gap-2', className)}>
+        <Button variant="outline" size="sm" onClick={() => handleOpenChange(true)} className={cn('', className)}>
           <CheckCheck className="w-4 h-4" />
           Marcar varios como pagados
         </Button>
@@ -111,7 +111,7 @@ export function BulkMarkAsPaidButton({ items, className }: Props) {
                   <label
                     className={cn(
                       'flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 transition-colors',
-                      isSelected ? 'border-primary/50 bg-primary/5' : 'border-border hover:bg-muted/50',
+                      isSelected ? 'border-primary/30 bg-primary-soft' : 'border-border hover:bg-accent',
                     )}
                   >
                     <input
@@ -131,7 +131,7 @@ export function BulkMarkAsPaidButton({ items, className }: Props) {
                         </span>
                       )}
                     </span>
-                    <span className="shrink-0 text-sm font-bold tabular-nums">{money(item.amount)}</span>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums">{money(item.amount)}</span>
                   </label>
                 </li>
               )
@@ -142,7 +142,7 @@ export function BulkMarkAsPaidButton({ items, className }: Props) {
             <Button variant="outline" onClick={() => handleOpenChange(false)} disabled={loading}>
               Cancelar
             </Button>
-            <Button onClick={handleConfirm} disabled={loading || chosen.length === 0} className="gap-2">
+            <Button onClick={handleConfirm} disabled={loading || chosen.length === 0}>
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               {chosen.length === 0
                 ? 'Elige al menos una'

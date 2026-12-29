@@ -47,14 +47,14 @@ export default async function AthleteSubscriptionPage() {
           title="Mi suscripción"
           description="Gestiona tu plan activo y detalles de facturación en la plataforma."
         />
-        <Card className="rounded-2xl border-dashed border-white/[0.05] bg-muted/5">
+        <Card className="border-dashed border-border bg-muted/50">
           <CardContent className="flex flex-col items-center justify-center py-20 text-center gap-5">
-            <div className="w-16 h-16 rounded-2xl bg-muted/50 flex items-center justify-center mb-2">
-              <Repeat2 className="w-8 h-8 text-muted-foreground/40" />
+            <div className="w-16 h-16 rounded-xl bg-muted flex items-center justify-center mb-2">
+              <Repeat2 className="w-8 h-8 text-muted-foreground" />
             </div>
-            <p className="text-muted-foreground font-medium text-lg">No tienes una suscripción activa.</p>
+            <p className="text-muted-foreground font-medium text-base">No tienes una suscripción activa.</p>
             <Link href="/dashboard/athlete/select-plan">
-              <Button className="font-bold tracking-widest uppercase text-xs">Elegir un plan</Button>
+              <Button>Elegir un plan</Button>
             </Link>
           </CardContent>
         </Card>
@@ -74,13 +74,13 @@ export default async function AthleteSubscriptionPage() {
         description="Gestiona tu plan y suscripción principal del club."
       />
 
-      <Card className="rounded-2xl border border-white/[0.04] bg-card shadow-sm overflow-hidden relative">
+      <Card className="border border-border bg-card overflow-hidden relative">
         <div className="absolute top-0 w-full h-1.5 bg-gradient-to-r from-primary/80 to-primary/20" />
-        <CardHeader className="pb-6 border-b border-border/30 bg-muted/10 px-6 sm:px-8 pt-8 flex flex-row items-center justify-between gap-4">
-          <CardTitle className="text-2xl font-black tracking-tight uppercase flex items-center gap-3 text-foreground">
+        <CardHeader className="pb-6 border-b border-border px-6 sm:px-8 pt-8 flex flex-row items-center justify-between gap-4">
+          <CardTitle className="text-2xl font-semibold flex items-center gap-3 text-foreground">
             {plan?.name ?? 'Plan Personal'}
           </CardTitle>
-          <Badge className={`text-[11px] uppercase font-black tracking-widest px-3 py-1 ${statusCfg.variant === "default" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+          <Badge className={`text-xs font-semibold px-3 py-1 ${statusCfg.variant === "default" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
             {statusCfg.label}
           </Badge>
         </CardHeader>
@@ -89,12 +89,12 @@ export default async function AthleteSubscriptionPage() {
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-2 text-muted-foreground">
                 <CreditCard className="w-4 h-4" />
-                <span className="text-[11px] uppercase font-black tracking-widest">Precio</span>
+                <span className="text-xs font-semibold">Precio</span>
               </div>
-              <p className="text-2xl font-black tracking-tight text-foreground">
+              <p className="text-2xl font-semibold text-foreground">
                 ${plan?.price?.toLocaleString('es-CL') ?? '—'}
               </p>
-              <p className="text-xs text-muted-foreground/60 font-medium">
+              <p className="text-xs text-muted-foreground font-medium">
                 Por ciclo
               </p>
             </div>
@@ -102,9 +102,9 @@ export default async function AthleteSubscriptionPage() {
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Repeat2 className="w-4 h-4" />
-                <span className="text-[11px] uppercase font-black tracking-widest">Ciclo</span>
+                <span className="text-xs font-semibold">Ciclo</span>
               </div>
-              <p className="text-xl font-bold tracking-tight text-foreground capitalize mt-1">
+              <p className="text-2xl font-semibold text-foreground capitalize mt-1">
                 {BILLING_LABEL[plan?.billing_cycle ?? ''] ?? '—'}
               </p>
             </div>
@@ -112,9 +112,9 @@ export default async function AthleteSubscriptionPage() {
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Calendar className="w-4 h-4" />
-                <span className="text-[11px] uppercase font-black tracking-widest">Inicio</span>
+                <span className="text-xs font-semibold">Inicio</span>
               </div>
-              <p className="text-lg font-bold tracking-tight text-foreground mt-1.5">
+              <p className="text-base font-semibold text-foreground mt-1.5">
                 {sub.start_date ? new Date(sub.start_date).toLocaleDateString('es-CL', { day: "numeric", month: "long", year: "numeric" }) : '—'}
               </p>
             </div>
@@ -122,9 +122,9 @@ export default async function AthleteSubscriptionPage() {
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Calendar className="w-4 h-4" />
-                <span className="text-[11px] uppercase font-black tracking-widest">Vencimiento</span>
+                <span className="text-xs font-semibold">Vencimiento</span>
               </div>
-              <p className="text-lg font-bold tracking-tight text-foreground mt-1.5">
+              <p className="text-base font-semibold text-foreground mt-1.5">
                 {sub.end_date ? new Date(sub.end_date).toLocaleDateString('es-CL', { day: "numeric", month: "long", year: "numeric" }) : 'Sin vencimiento'}
               </p>
             </div>

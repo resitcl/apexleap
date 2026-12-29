@@ -38,11 +38,11 @@ export default async function CommunicationsPage() {
   return (
     <div className="space-y-6 pb-12 pt-1">
       <div className="flex items-center gap-3">
-        <div className="w-11 h-11 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0">
+        <div className="w-11 h-11 rounded-xl bg-primary-soft flex items-center justify-center shrink-0">
           <Megaphone className="w-6 h-6 text-primary" />
         </div>
         <div>
-          <h1 className="text-2xl font-black tracking-tight">Comunicaciones</h1>
+          <h1 className="text-2xl font-semibold">Comunicaciones</h1>
           <p className="text-sm text-muted-foreground">
             Envía mensajes por correo a tus alumnos: a todos, por filtro o por selección.
           </p>
@@ -51,20 +51,20 @@ export default async function CommunicationsPage() {
 
       <CommunicationsClient athletes={athletes} templates={templates} plans={plans} categories={categories} />
 
-      <div className="rounded-2xl border border-white/[0.06] bg-card">
-        <div className="flex items-center gap-2 px-5 py-4 border-b border-border/40">
+      <div className="rounded-xl border border-border bg-card">
+        <div className="flex items-center gap-2 px-5 py-4 border-b border-border">
           <History className="w-4 h-4 text-primary" />
-          <h2 className="text-base font-bold">Historial de envíos</h2>
+          <h2 className="text-base font-semibold">Historial de envíos</h2>
         </div>
         {logs.length === 0 ? (
           <p className="px-5 py-8 text-center text-sm text-muted-foreground">Aún no hay envíos registrados.</p>
         ) : (
-          <div className="divide-y divide-border/30">
+          <div className="divide-y divide-row">
             {logs.map((l) => (
               <div key={l.id} className="flex items-center gap-4 px-5 py-3 text-sm">
                 <div className="flex-1 min-w-0">
                   <p className="font-medium truncate">{l.subject || "(sin asunto)"}</p>
-                  <p className="text-[11px] text-muted-foreground/70 mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     {KIND_LABEL[l.kind] ?? l.kind}
                     {l.audience_type ? ` · ${AUDIENCE_LABEL[l.audience_type] ?? l.audience_type}` : ""}
                     {" · "}
@@ -72,9 +72,9 @@ export default async function CommunicationsPage() {
                   </p>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="text-[13px] font-bold text-primary">{l.sent_count} enviados</p>
+                  <p className="text-sm font-semibold text-primary">{l.sent_count} enviados</p>
                   {l.failed_count > 0 && (
-                    <p className="text-[11px] text-destructive">{l.failed_count} fallidos</p>
+                    <p className="text-xs text-destructive">{l.failed_count} fallidos</p>
                   )}
                 </div>
               </div>

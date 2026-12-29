@@ -130,10 +130,10 @@ export function FinancialProjection({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Ingresos Proyectados</CardTitle>
-            <TrendingUp className="h-4 w-4 text-green-500" />
+            <TrendingUp className="h-4 w-4 text-success" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <div className="text-2xl font-semibold text-success">
               ${totalProjectedIncome.toLocaleString('es-CL')}
             </div>
             <p className="text-xs text-muted-foreground">
@@ -145,10 +145,10 @@ export function FinancialProjection({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Egresos Proyectados</CardTitle>
-            <TrendingDown className="h-4 w-4 text-red-500" />
+            <TrendingDown className="h-4 w-4 text-danger" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">
+            <div className="text-2xl font-semibold text-danger">
               ${totalProjectedExpenses.toLocaleString('es-CL')}
             </div>
             <p className="text-xs text-muted-foreground">
@@ -160,10 +160,10 @@ export function FinancialProjection({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Balance Proyectado</CardTitle>
-            <DollarSign className="h-4 w-4 text-blue-500" />
+            <DollarSign className="h-4 w-4 text-info" />
           </CardHeader>
           <CardContent>
-            <div className={`text-2xl font-bold ${totalProjectedBalance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+            <div className={`text-2xl font-semibold ${totalProjectedBalance >= 0 ? 'text-success' : 'text-danger'}`}>
               ${totalProjectedBalance.toLocaleString('es-CL')}
             </div>
             <p className="text-xs text-muted-foreground">
@@ -173,21 +173,21 @@ export function FinancialProjection({
         </Card>
 
         <Card className={
-          riskLevel === 'high' ? 'border-red-200 bg-red-50' :
-          riskLevel === 'medium' ? 'border-yellow-200 bg-yellow-50' :
-          'border-green-200 bg-green-50'
+          riskLevel === 'high' ? 'border-danger/30 bg-danger-soft' :
+          riskLevel === 'medium' ? 'border-warning/30 bg-warning-soft' :
+          'border-success/30 bg-success-soft'
         }>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Nivel de Riesgo</CardTitle>
-            {riskLevel === 'high' ? <AlertTriangle className="h-4 w-4 text-red-500" /> :
-             riskLevel === 'medium' ? <AlertTriangle className="h-4 w-4 text-yellow-500" /> :
-             <CheckCircle className="h-4 w-4 text-green-500" />}
+            {riskLevel === 'high' ? <AlertTriangle className="h-4 w-4 text-danger" /> :
+             riskLevel === 'medium' ? <AlertTriangle className="h-4 w-4 text-warning" /> :
+             <CheckCircle className="h-4 w-4 text-success" />}
           </CardHeader>
           <CardContent>
-            <div className={`text-2xl font-bold ${
-              riskLevel === 'high' ? 'text-red-600' :
-              riskLevel === 'medium' ? 'text-yellow-600' :
-              'text-green-600'
+            <div className={`text-2xl font-semibold ${
+              riskLevel === 'high' ? 'text-danger' :
+              riskLevel === 'medium' ? 'text-warning' :
+              'text-success'
             }`}>
               {riskLevel === 'high' ? 'Alto' : riskLevel === 'medium' ? 'Medio' : 'Bajo'}
             </div>
@@ -210,10 +210,10 @@ export function FinancialProjection({
             </span>
             <div className="flex items-center gap-4 text-xs font-normal text-muted-foreground">
               <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-sm bg-green-500/70 inline-block" />Ingresos
+                <span className="w-3 h-3 rounded-sm bg-success inline-block" />Ingresos
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-sm bg-red-400/70 inline-block" />Egresos
+                <span className="w-3 h-3 rounded-sm bg-danger inline-block" />Egresos
               </span>
             </div>
           </CardTitle>
@@ -229,17 +229,17 @@ export function FinancialProjection({
                 <div key={m.month} className="flex-1 h-full flex flex-col items-center gap-1">
                   <div className="w-full flex items-end justify-center gap-0.5 flex-1">
                     <div
-                      className="w-5/12 rounded-t-sm bg-green-500/70 border border-green-600/30"
+                      className="w-5/12 rounded-t-sm bg-success border border-success/30"
                       style={{ height: `${incomePct}%` }}
                       title={`Ingresos ${m.label}: $${m.income.toLocaleString('es-CL')}`}
                     />
                     <div
-                      className="w-5/12 rounded-t-sm bg-red-400/70 border border-red-500/30"
+                      className="w-5/12 rounded-t-sm bg-danger border border-danger/30"
                       style={{ height: `${expensesPct}%` }}
                       title={`Egresos ${m.label}: $${m.expenses.toLocaleString('es-CL')}`}
                     />
                   </div>
-                  <span className={`text-[11px] font-medium ${isPositive ? 'text-green-600' : 'text-red-600'}`}>
+                  <span className={`text-xs font-medium ${isPositive ? 'text-success' : 'text-danger'}`}>
                     {isPositive ? '+' : ''}{Math.round(m.balance / 1000)}k
                   </span>
                   <span className="text-xs text-muted-foreground">{m.label}</span>
@@ -271,23 +271,23 @@ export function FinancialProjection({
                 {projectionData.map(m => (
                   <tr key={m.month} className="border-b last:border-0">
                     <td className="py-2 font-medium">{m.label}</td>
-                    <td className="py-2 text-right text-green-600">${m.income.toLocaleString('es-CL')}</td>
-                    <td className="py-2 text-right text-red-600">${m.expenses.toLocaleString('es-CL')}</td>
-                    <td className={`py-2 text-right font-medium ${m.balance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    <td className="py-2 text-right text-success">${m.income.toLocaleString('es-CL')}</td>
+                    <td className="py-2 text-right text-danger">${m.expenses.toLocaleString('es-CL')}</td>
+                    <td className={`py-2 text-right font-medium ${m.balance >= 0 ? 'text-success' : 'text-danger'}`}>
                       {m.balance >= 0 ? '+' : ''}{m.balance.toLocaleString('es-CL')}
                     </td>
-                    <td className={`py-2 text-right ${m.cumulative >= 0 ? 'text-blue-600' : 'text-red-600'}`}>
+                    <td className={`py-2 text-right ${m.cumulative >= 0 ? 'text-info' : 'text-danger'}`}>
                       ${m.cumulative.toLocaleString('es-CL')}
                     </td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
-                <tr className="bg-muted/50 font-semibold">
+                <tr className="bg-muted font-semibold">
                   <td className="py-2">Total</td>
-                  <td className="py-2 text-right text-green-600">${totalProjectedIncome.toLocaleString('es-CL')}</td>
-                  <td className="py-2 text-right text-red-600">${totalProjectedExpenses.toLocaleString('es-CL')}</td>
-                  <td className={`py-2 text-right ${totalProjectedBalance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  <td className="py-2 text-right text-success">${totalProjectedIncome.toLocaleString('es-CL')}</td>
+                  <td className="py-2 text-right text-danger">${totalProjectedExpenses.toLocaleString('es-CL')}</td>
+                  <td className={`py-2 text-right ${totalProjectedBalance >= 0 ? 'text-success' : 'text-danger'}`}>
                     {totalProjectedBalance >= 0 ? '+' : ''}{totalProjectedBalance.toLocaleString('es-CL')}
                   </td>
                   <td className="py-2 text-right">—</td>
@@ -305,21 +305,21 @@ export function FinancialProjection({
         </CardHeader>
         <CardContent>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
-            <div className="p-3 bg-muted/50 rounded-lg">
+            <div className="p-3 bg-muted rounded-lg">
               <p className="text-muted-foreground text-xs">Ingreso mensual base</p>
               <p className="font-semibold">${avgMonthlyIncome.toLocaleString('es-CL')}</p>
             </div>
-            <div className="p-3 bg-muted/50 rounded-lg">
+            <div className="p-3 bg-muted rounded-lg">
               <p className="text-muted-foreground text-xs">Egreso mensual base</p>
               <p className="font-semibold">${avgMonthlyExpenses.toLocaleString('es-CL')}</p>
             </div>
-            <div className="p-3 bg-muted/50 rounded-lg">
+            <div className="p-3 bg-muted rounded-lg">
               <p className="text-muted-foreground text-xs">Tendencia de ingresos</p>
-              <p className={`font-semibold ${incomeGrowthRate >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+              <p className={`font-semibold ${incomeGrowthRate >= 0 ? 'text-success' : 'text-danger'}`}>
                 {incomeGrowthRate >= 0 ? '+' : ''}{(incomeGrowthRate * 100).toFixed(1)}% mensual
               </p>
             </div>
-            <div className="p-3 bg-muted/50 rounded-lg">
+            <div className="p-3 bg-muted rounded-lg">
               <p className="text-muted-foreground text-xs">Suscripciones activas</p>
               <p className="font-semibold">{activeSubscriptions} × ${avgSubscriptionValue.toLocaleString('es-CL')}</p>
             </div>

@@ -109,10 +109,10 @@ export function SessionAttendanceView({ session, athletes, attendance, onRefresh
 
   const getSemaforoColor = (semaforo: string) => {
     switch (semaforo) {
-      case 'green': return 'bg-green-500'
-      case 'yellow': return 'bg-yellow-400'
-      case 'red': return 'bg-red-500'
-      default: return 'bg-gray-400'
+      case 'green': return 'bg-success'
+      case 'yellow': return 'bg-warning'
+      case 'red': return 'bg-danger'
+      default: return 'bg-muted'
     }
   }
 
@@ -133,7 +133,7 @@ export function SessionAttendanceView({ session, athletes, attendance, onRefresh
               {presentCount}{session.capacity ? `/${session.capacity}` : ''}
             </Badge>
             {validCount > 0 && (
-              <Badge className="bg-green-100 text-green-700 border-green-200">
+              <Badge className="bg-success-soft text-success border-success/30">
                 {validCount} válidos
               </Badge>
             )}
@@ -156,9 +156,9 @@ export function SessionAttendanceView({ session, athletes, attendance, onRefresh
                 className={`flex items-center gap-3 p-2 rounded-lg transition-colors ${
                   isPresent 
                     ? isValid 
-                      ? 'bg-green-50 border border-green-200' 
-                      : 'bg-red-50 border border-red-200'
-                    : 'hover:bg-muted/50'
+                      ? 'bg-success-soft border border-success/30' 
+                      : 'bg-danger-soft border border-danger/30'
+                    : 'hover:bg-accent'
                 }`}
               >
                 {/* Semáforo indicator */}
@@ -166,11 +166,11 @@ export function SessionAttendanceView({ session, athletes, attendance, onRefresh
 
                 {/* Name */}
                 <div className="flex-1 min-w-0">
-                  <p className={`text-sm font-medium truncate ${isBlocked ? 'text-red-600' : ''}`}>
+                  <p className={`text-sm font-medium truncate ${isBlocked ? 'text-danger' : ''}`}>
                     {athlete.name}
                   </p>
                   {isBlocked && (
-                    <p className="text-xs text-red-500">
+                    <p className="text-xs text-danger">
                       {athlete.health_status === 'injured' ? '🩹 Lesionado' : '🔒 Bloqueado'}
                     </p>
                   )}
@@ -187,7 +187,7 @@ export function SessionAttendanceView({ session, athletes, attendance, onRefresh
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-7 w-7 p-0 text-green-600 hover:text-green-700 hover:bg-green-100"
+                          className="h-7 w-7 p-0 text-success hover:text-success hover:bg-success-soft"
                           onClick={() => handleDoubleCheck(athlete.id)}
                           title="Confirmar presencia (doble check)"
                         >
@@ -197,12 +197,12 @@ export function SessionAttendanceView({ session, athletes, attendance, onRefresh
 
                       {/* Status badge */}
                       {isDoubleChecked ? (
-                        <Badge className="bg-green-600 text-white gap-1">
+                        <Badge className="bg-success text-background gap-1">
                           <CheckCheck className="w-3 h-3" />
                           Confirmado
                         </Badge>
                       ) : isValid ? (
-                        <Badge className="bg-green-100 text-green-700 border-green-200 gap-1">
+                        <Badge className="bg-success-soft text-success border-success/30 gap-1">
                           <Check className="w-3 h-3" />
                           Presente
                         </Badge>
@@ -218,7 +218,7 @@ export function SessionAttendanceView({ session, athletes, attendance, onRefresh
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-7 w-7 p-0 text-red-500 hover:text-red-600 hover:bg-red-100"
+                          className="h-7 w-7 p-0 text-danger hover:text-danger hover:bg-danger-soft"
                           onClick={() => handleInvalidate(athlete.id)}
                           title="Marcar como inválido"
                         >
@@ -231,7 +231,7 @@ export function SessionAttendanceView({ session, athletes, attendance, onRefresh
                     <Button
                       variant="outline"
                       size="sm"
-                      className="h-7 gap-1 text-xs"
+                      className="h-7"
                       onClick={() => handleQuickCheckIn(athlete.id)}
                       disabled={isBlocked}
                     >

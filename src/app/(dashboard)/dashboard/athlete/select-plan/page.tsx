@@ -37,7 +37,7 @@ export default async function SelectPlanPage() {
       />
 
       {plans.length === 0 ? (
-        <div className="rounded-2xl border-dashed border-white/[0.05] bg-muted/5 py-20 text-center">
+        <div className="rounded-xl border-dashed border-border bg-muted/50 py-20 text-center">
           <p className="text-muted-foreground font-medium">
             No hay planes disponibles en este momento. Contacta al administrador del club.
           </p>

@@ -38,7 +38,7 @@ export function LiveScoreButton({ rosterId, competitionId, clubName, opponent, i
     }
   }
 
-  const statusColor = status === 'live' ? 'bg-red-500 animate-pulse' : status === 'finished' ? 'bg-gray-400' : 'bg-gray-200'
+  const statusColor = status === 'live' ? 'bg-danger animate-pulse' : status === 'finished' ? 'bg-muted' : 'bg-muted'
   const hasScore = initialScore && (initialScore.home > 0 || initialScore.away > 0 || initialScore.status !== 'upcoming')
 
   return (
@@ -46,7 +46,7 @@ export function LiveScoreButton({ rosterId, competitionId, clubName, opponent, i
       <Button
         size="sm"
         variant={status === 'live' ? 'destructive' : 'outline'}
-        className="gap-1.5 h-8 text-xs"
+        className="h-8"
         onClick={() => setOpen(true)}
       >
         <Radio className="w-3.5 h-3.5" />
@@ -71,8 +71,8 @@ export function LiveScoreButton({ rosterId, competitionId, clubName, opponent, i
                   onClick={() => setStatus(s)}
                   className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                     status === s
-                      ? s === 'live' ? 'bg-red-500 text-white border-red-500'
-                        : s === 'finished' ? 'bg-gray-700 text-white border-gray-700'
+                      ? s === 'live' ? 'bg-danger text-background border-danger'
+                        : s === 'finished' ? 'bg-muted text-background border-border'
                         : 'bg-primary text-primary-foreground border-primary'
                       : 'bg-background border-input hover:bg-accent'
                   }`}
@@ -94,17 +94,17 @@ export function LiveScoreButton({ rosterId, competitionId, clubName, opponent, i
                   >
                     <Minus className="w-3.5 h-3.5" />
                   </button>
-                  <span className="text-5xl font-bold w-14 text-center">{home}</span>
+                  <span className="text-2xl font-semibold w-14 text-center">{home}</span>
                   <button
                     onClick={() => setHome((h) => h + 1)}
-                    className="w-8 h-8 rounded-full border flex items-center justify-center hover:bg-accent bg-primary/5"
+                    className="w-8 h-8 rounded-full border flex items-center justify-center hover:bg-accent bg-primary-soft"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
 
-              <span className="text-3xl font-bold text-muted-foreground">–</span>
+              <span className="text-2xl font-semibold text-muted-foreground">–</span>
 
               {/* Visitante */}
               <div className="flex flex-col items-center gap-2">
@@ -116,10 +116,10 @@ export function LiveScoreButton({ rosterId, competitionId, clubName, opponent, i
                   >
                     <Minus className="w-3.5 h-3.5" />
                   </button>
-                  <span className="text-5xl font-bold w-14 text-center">{away}</span>
+                  <span className="text-2xl font-semibold w-14 text-center">{away}</span>
                   <button
                     onClick={() => setAway((a) => a + 1)}
-                    className="w-8 h-8 rounded-full border flex items-center justify-center hover:bg-accent bg-primary/5"
+                    className="w-8 h-8 rounded-full border flex items-center justify-center hover:bg-accent bg-primary-soft"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -131,9 +131,9 @@ export function LiveScoreButton({ rosterId, competitionId, clubName, opponent, i
             {status === 'finished' && (
               <div className="text-center">
                 <Badge className={
-                  home > away ? 'bg-green-100 text-green-700 border-green-200' :
-                  away > home ? 'bg-red-100 text-red-700 border-red-200' :
-                  'bg-gray-100 text-gray-700 border-gray-200'
+                  home > away ? 'bg-success-soft text-success border-success/30' :
+                  away > home ? 'bg-danger-soft text-danger border-danger/30' :
+                  'bg-muted text-foreground border-border'
                 }>
                   {home > away ? '✓ Victoria' : away > home ? '✗ Derrota' : '= Empate'}
                 </Badge>

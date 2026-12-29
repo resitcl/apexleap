@@ -97,7 +97,7 @@ export function EditItemButton({ item }: Props) {
               <input
                 value={form.name}
                 onChange={(e) => set('name', e.target.value)}
-                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field w-full"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -106,7 +106,7 @@ export function EditItemButton({ item }: Props) {
                 <select
                   value={form.category}
                   onChange={(e) => set('category', e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-full"
                 >
                   {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </select>
@@ -116,7 +116,7 @@ export function EditItemButton({ item }: Props) {
                 <select
                   value={form.condition}
                   onChange={(e) => set('condition', e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-full"
                 >
                   {CONDITIONS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </select>
@@ -129,7 +129,7 @@ export function EditItemButton({ item }: Props) {
                   type="number" min="0"
                   value={form.quantity}
                   onChange={(e) => set('quantity', e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-full"
                 />
               </div>
               <div className="space-y-1">
@@ -138,7 +138,7 @@ export function EditItemButton({ item }: Props) {
                   type="number" min="0"
                   value={form.quantity_min}
                   onChange={(e) => set('quantity_min', e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-full"
                 />
               </div>
             </div>
@@ -148,7 +148,7 @@ export function EditItemButton({ item }: Props) {
                 value={form.serial_number}
                 onChange={(e) => set('serial_number', e.target.value)}
                 placeholder="Opcional"
-                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field w-full"
               />
             </div>
             <div className="space-y-1">
@@ -158,7 +158,7 @@ export function EditItemButton({ item }: Props) {
                 onChange={(e) => set('description', e.target.value)}
                 rows={2}
                 placeholder="Opcional"
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+                className="field field-area w-full resize-none"
               />
             </div>
           </div>

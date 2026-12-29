@@ -138,10 +138,10 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
         subtitle={
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>{total} registros</span>
-            {stats.mrr > 0 && <span className="text-green-600 font-medium">· MRR: ${Math.round(stats.mrr).toLocaleString('es-CL')}</span>}
-            {expiringIn7 > 0 && <span className="text-red-600 font-medium">· {expiringIn7} vence{expiringIn7 > 1 ? 'n' : ''} esta semana</span>}
-            {expiringIn7 === 0 && expiringIn30 > 0 && <span className="text-yellow-600 font-medium">· {expiringIn30} vence{expiringIn30 > 1 ? 'n' : ''} en 30 días</span>}
-            {athletesWithoutSub > 0 && <span className="text-orange-600 font-medium">· {athletesWithoutSub} sin suscripción</span>}
+            {stats.mrr > 0 && <span className="text-success font-medium">· MRR: ${Math.round(stats.mrr).toLocaleString('es-CL')}</span>}
+            {expiringIn7 > 0 && <span className="text-danger font-medium">· {expiringIn7} vence{expiringIn7 > 1 ? 'n' : ''} esta semana</span>}
+            {expiringIn7 === 0 && expiringIn30 > 0 && <span className="text-warning font-medium">· {expiringIn30} vence{expiringIn30 > 1 ? 'n' : ''} en 30 días</span>}
+            {athletesWithoutSub > 0 && <span className="text-warning font-medium">· {athletesWithoutSub} sin suscripción</span>}
           </span>
         }
         actions={
@@ -152,7 +152,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
               plans: s.plans as { name: string; price: number; billing_cycle: string } | null,
             }))} />
             <Link href="/dashboard/subscriptions/new">
-              <Button className="gap-2 rounded-xl font-black uppercase tracking-widest text-xs">
+              <Button>
                 <Plus className="w-4 h-4" />
                 Asignar Plan
               </Button>
@@ -163,11 +163,11 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
 
       {longExpired.length > 0 && (
         <Link href="/dashboard/subscriptions?status=expired">
-          <Card className="border-red-200 bg-red-50 hover:bg-red-100 transition-colors cursor-pointer">
+          <Card className="border-danger/30 bg-danger-soft hover:bg-danger-soft transition-colors cursor-pointer">
             <CardContent className="py-3">
               <div className="flex items-center gap-3">
-                <XCircle className="w-5 h-5 text-red-600 shrink-0" />
-                <p className="text-sm text-red-800 font-medium">
+                <XCircle className="w-5 h-5 text-danger shrink-0" />
+                <p className="text-sm text-danger font-medium">
                   {longExpired.length} {longExpired.length === 1 ? 'suscripción' : 'suscripciones'} vencida{longExpired.length !== 1 ? 's' : ''} hace más de 30 días sin renovar
                 </p>
               </div>
@@ -202,7 +202,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
           <Card>
             <CardHeader className="pb-0 pt-4 px-5">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
+                <AlertTriangle className="w-4 h-4 text-warning shrink-0" />
                 <CardTitle className="text-sm font-semibold">Alertas de suscripciones</CardTitle>
                 <span className="ml-auto text-xs text-muted-foreground">{alertCount} alerta{alertCount !== 1 ? 's' : ''}</span>
               </div>
@@ -211,7 +211,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
               <div className="divide-y divide-border">
                 {showExpiring && (
                   <div className="py-3 flex items-center gap-3">
-                    <div className="w-0.5 h-10 rounded-full bg-orange-500 shrink-0" />
+                    <div className="w-0.5 h-10 rounded-full bg-warning shrink-0" />
                     <div className="flex-1">
                       <p className="text-sm font-medium">
                         {expiringIn7} suscripcion{expiringIn7 !== 1 ? 'es' : ''} vence{expiringIn7 === 1 ? '' : 'n'} esta semana
@@ -224,7 +224,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
                 )}
                 {stale.length > 0 && (
                   <div className="py-3 flex items-center gap-3">
-                    <div className="w-0.5 h-10 rounded-full bg-amber-400 shrink-0" />
+                    <div className="w-0.5 h-10 rounded-full bg-warning shrink-0" />
                     <div className="flex-1">
                       <p className="text-sm font-medium">
                         {stale.length} {stale.length === 1 ? 'suscripción' : 'suscripciones'} activa{stale.length !== 1 ? 's' : ''} sin renovarse
@@ -237,7 +237,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
                 )}
                 {future.length > 0 && (
                   <div className="py-3 flex items-center gap-3">
-                    <div className="w-0.5 h-10 rounded-full bg-blue-400 shrink-0" />
+                    <div className="w-0.5 h-10 rounded-full bg-info shrink-0" />
                     <div className="flex-1">
                       <p className="text-sm font-medium">
                         {future.length} {future.length === 1 ? 'suscripción' : 'suscripciones'} con fecha de inicio en el futuro
@@ -262,10 +262,10 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
               <CardTitle className="text-sm font-medium text-muted-foreground">Activas</CardTitle>
               <InfoTooltip text="Suscripciones con estado activo y dentro de su período de vigencia." />
             </div>
-            <Users className="h-4 w-4 text-green-500" />
+            <Users className="h-4 w-4 text-success" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{stats.active}</div>
+            <div className="text-2xl font-semibold text-success">{stats.active}</div>
             <p className="text-xs text-muted-foreground">suscriptores vigentes</p>
           </CardContent>
         </Card>
@@ -275,10 +275,10 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
               <CardTitle className="text-sm font-medium text-muted-foreground">MRR estimado</CardTitle>
               <InfoTooltip text="Monthly Recurring Revenue: ingresos mensuales recurrentes estimados sumando el valor de todas las suscripciones activas." />
             </div>
-            <TrendingUp className="h-4 w-4 text-blue-500" />
+            <TrendingUp className="h-4 w-4 text-info" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${Math.round(stats.mrr).toLocaleString("es-CL")}</div>
+            <div className="text-2xl font-semibold">${Math.round(stats.mrr).toLocaleString("es-CL")}</div>
             <p className="text-xs text-muted-foreground">ingreso mensual recurrente</p>
           </CardContent>
         </Card>
@@ -289,10 +289,10 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
                 <CardTitle className="text-sm font-medium text-muted-foreground">Ingreso Promedio</CardTitle>
                 <InfoTooltip text="MRR dividido por la cantidad de suscripciones activas. Valor promedio mensual por cliente." />
               </div>
-              <DollarSign className="h-4 w-4 text-green-500" />
+              <DollarSign className="h-4 w-4 text-success" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">${Math.round(stats.mrr / stats.active).toLocaleString('es-CL')}</div>
+              <div className="text-2xl font-semibold">${Math.round(stats.mrr / stats.active).toLocaleString('es-CL')}</div>
               <p className="text-xs text-muted-foreground">por suscriptor activo/mes</p>
             </CardContent>
           </Card>
@@ -304,10 +304,10 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
                 <CardTitle className="text-sm font-medium text-muted-foreground">ARR proyectado</CardTitle>
                 <InfoTooltip text="Annual Recurring Revenue: el MRR multiplicado por 12. Proyección de ingresos anuales si se mantiene el nivel actual." />
               </div>
-              <TrendingUp className="h-4 w-4 text-violet-500" />
+              <TrendingUp className="h-4 w-4 text-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-violet-600">${Math.round(filteredMrr * 12).toLocaleString("es-CL")}</div>
+              <div className="text-2xl font-semibold text-foreground">${Math.round(filteredMrr * 12).toLocaleString("es-CL")}</div>
               <p className="text-xs text-muted-foreground">MRR × 12 meses</p>
             </CardContent>
           </Card>
@@ -318,10 +318,10 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
               <CardTitle className="text-sm font-medium text-muted-foreground">Pausadas</CardTitle>
               <InfoTooltip text="Suscripciones temporalmente suspendidas. El atleta no paga ni tiene acceso, pero mantiene su historial." />
             </div>
-            <PauseCircle className="h-4 w-4 text-yellow-500" />
+            <PauseCircle className="h-4 w-4 text-warning" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">{stats.paused}</div>
+            <div className="text-2xl font-semibold text-warning">{stats.paused}</div>
             <p className="text-xs text-muted-foreground">en pausa</p>
           </CardContent>
         </Card>
@@ -331,10 +331,10 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
               <CardTitle className="text-sm font-medium text-muted-foreground">Canceladas</CardTitle>
               <InfoTooltip text="Suscripciones dadas de baja definitivamente este mes. Contribuyen al cálculo de churn." />
             </div>
-            <XCircle className="h-4 w-4 text-red-500" />
+            <XCircle className="h-4 w-4 text-danger" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">{stats.cancelled}</div>
+            <div className="text-2xl font-semibold text-danger">{stats.cancelled}</div>
             <p className="text-xs text-muted-foreground">canceladas / expiradas</p>
           </CardContent>
         </Card>
@@ -349,10 +349,10 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
                   <CardTitle className="text-sm font-medium text-muted-foreground">Tasa Retención</CardTitle>
                   <InfoTooltip text="Suscripciones activas sobre el total histórico (activas + canceladas + expiradas). Aproximación de retención; no mide la renovación real de las vencidas." />
                 </div>
-                <TrendingUp className="h-4 w-4 text-violet-500" />
+                <TrendingUp className="h-4 w-4 text-foreground" />
               </CardHeader>
               <CardContent>
-                <div className={`text-2xl font-bold ${rate >= 70 ? 'text-green-600' : rate >= 50 ? 'text-yellow-600' : 'text-red-600'}`}>{rate}%</div>
+                <div className={`text-2xl font-semibold ${rate >= 70 ? 'text-success' : rate >= 50 ? 'text-warning' : 'text-danger'}`}>{rate}%</div>
                 <p className="text-xs text-muted-foreground">{stats.active} activas de {base} totales</p>
               </CardContent>
             </Card>
@@ -376,10 +376,10 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
                   <CardTitle className="text-sm font-medium text-muted-foreground">Dur. Prom. Canceladas</CardTitle>
                   <InfoTooltip text="Cuántos días duraron en promedio las suscripciones antes de ser canceladas. Mayor duración = mayor retención." />
                 </div>
-                <XCircle className="h-4 w-4 text-slate-400" />
+                <XCircle className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-slate-600">{avgMonths}m</div>
+                <div className="text-2xl font-semibold text-muted-foreground">{avgMonths}m</div>
                 <p className="text-xs text-muted-foreground">{cancelled.length} canceladas · {avgDays}d promedio</p>
               </CardContent>
             </Card>
@@ -406,10 +406,10 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
                   <CardTitle className="text-sm font-medium text-muted-foreground">Churn Mensual</CardTitle>
                   <InfoTooltip text="Tasa de cancelación mensual: canceladas / (activas + canceladas). Por debajo del 5% es saludable." />
                 </div>
-                <XCircle className="h-4 w-4 text-orange-500" />
+                <XCircle className="h-4 w-4 text-warning" />
               </CardHeader>
               <CardContent>
-                <div className={`text-2xl font-bold ${churnRate >= 10 ? 'text-red-600' : churnRate >= 5 ? 'text-orange-600' : 'text-yellow-600'}`}>{churnRate}%</div>
+                <div className={`text-2xl font-semibold ${churnRate >= 10 ? 'text-danger' : churnRate >= 5 ? 'text-warning' : 'text-warning'}`}>{churnRate}%</div>
                 <p className="text-xs text-muted-foreground">{cancelledThisMonth} cancelada{cancelledThisMonth !== 1 ? 's' : ''} este mes</p>
               </CardContent>
             </Card>
@@ -435,8 +435,8 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
           <div className="flex flex-wrap gap-2 items-center">
             <span className="text-xs text-muted-foreground font-medium">Por plan:</span>
             {entries.map((p) => (
-              <span key={p.name} className="px-2.5 py-1 rounded-full border text-xs font-medium bg-primary/5 border-primary/20 text-primary">
-                {p.name} <span className="font-bold">{p.count}</span>
+              <span key={p.name} className="px-2.5 py-1 rounded-full border text-xs font-medium bg-primary-soft border-primary/30 text-primary">
+                {p.name} <span className="font-semibold">{p.count}</span>
                 {p.mrr > 0 && <span className="text-muted-foreground ml-1">· ${Math.round(p.mrr).toLocaleString('es-CL')}/mes</span>}
               </span>
             ))}
@@ -466,7 +466,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
             <Users className="w-12 h-12 mx-auto mb-2 text-muted-foreground opacity-40" />
             {hasActiveFilters ? (
               <>
-                <h3 className="font-semibold text-lg mb-1">Sin resultados</h3>
+                <h3 className="font-semibold text-base mb-1">Sin resultados</h3>
                 <p className="text-muted-foreground mb-4">Ninguna suscripción coincide con los filtros aplicados.</p>
                 <Link href="/dashboard/subscriptions">
                   <Button variant="outline">Limpiar filtros</Button>
@@ -474,7 +474,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
               </>
             ) : (
               <>
-                <h3 className="font-semibold text-lg mb-1">Sin suscripciones</h3>
+                <h3 className="font-semibold text-base mb-1">Sin suscripciones</h3>
                 <p className="text-muted-foreground mb-4">Asigna un plan a tus {vocab.athletes.toLowerCase()}</p>
                 <Link href="/dashboard/subscriptions/new">
                   <Button>Asignar Plan</Button>
@@ -547,7 +547,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
                             if (diff === 1) streak++; else break
                           }
                           if (streak < 2) return null
-                          return <span className="text-green-600 font-medium">🔥 {streak} meses seguidos</span>
+                          return <span className="text-success font-medium">🔥 {streak} meses seguidos</span>
                         })()}
                         <span>
                           Desde {new Date(`${sub.start_date}T12:00:00`).toLocaleDateString("es-CL")}
@@ -558,15 +558,15 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
                         </span>
                         {sub.end_date && <span>Hasta {new Date(`${sub.end_date}T12:00:00`).toLocaleDateString("es-CL")}</span>}
                         {daysLeft !== null && daysLeft >= 0 && (
-                          <span className={expiringSoon ? 'text-yellow-600 font-medium' : 'text-muted-foreground'}>
+                          <span className={expiringSoon ? 'text-warning font-medium' : 'text-muted-foreground'}>
                             {expiringSoon && <AlertTriangle className="w-3 h-3 inline mr-0.5" />}
                             {daysLeft === 0 ? 'Vence hoy' : `${daysLeft}d restantes`}
                           </span>
                         )}
                         {isExpired && <span className="text-destructive font-medium">Vencida</span>}
-                        {sub.auto_renew && <span className="text-green-600">↺ Auto-renovación</span>}
+                        {sub.auto_renew && <span className="text-success">↺ Auto-renovación</span>}
                         {sub.auto_renew && sub.end_date && sub.status === 'active' && daysLeft !== null && daysLeft >= 0 && (
-                          <span className="text-blue-600 font-medium">
+                          <span className="text-info font-medium">
                             Próximo cobro: {new Date(`${sub.end_date}T12:00:00`).toLocaleDateString('es-CL')}
                           </span>
                         )}
@@ -575,7 +575,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
                     <div className="flex flex-col items-end gap-1.5 shrink-0">
                       <div className="flex items-center gap-2">
                         {plan && (
-                          <span className="font-bold">
+                          <span className="font-semibold">
                             ${Number(plan.price).toLocaleString("es-CL")}
                             <span className="text-xs font-normal text-muted-foreground ml-0.5">
                               {CYCLE_LABELS[plan.billing_cycle] ?? ""}

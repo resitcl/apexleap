@@ -49,13 +49,16 @@ function Button({
     asChild?: boolean
   }) {
   const Comp = asChild ? Slot.Root : "button"
+  // En celular, un dedo necesita más alto. Si quien lo usa fijó la medida, se respeta.
+  const sized = typeof className === "string" && /(^|\s)!?(h|size)-/.test(className)
+  const touch = sized ? undefined : { default: "max-md:h-11", sm: "max-md:h-10", icon: "max-md:size-11" }[size as string]
 
   return (
     <Comp
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(buttonVariants({ variant, size }), touch, className)}
       {...props}
     />
   )

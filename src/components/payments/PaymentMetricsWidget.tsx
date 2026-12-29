@@ -43,13 +43,13 @@ export function PaymentMetricsWidget({ metrics, currentMonth }: Props) {
   const momIcon = momChange > 0 ? <ArrowUpRight className="w-4 h-4" /> 
     : momChange < 0 ? <ArrowDownRight className="w-4 h-4" />
     : <Minus className="w-4 h-4" />
-  const momColor = momChange > 0 ? "text-green-600" : momChange < 0 ? "text-red-600" : "text-muted-foreground"
+  const momColor = momChange > 0 ? "text-success" : momChange < 0 ? "text-danger" : "text-muted-foreground"
 
   return (
     <div className="space-y-4">
       {/* Header with month */}
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold capitalize">Métricas de {monthLabel}</h3>
+        <h3 className="text-base font-semibold capitalize">Métricas de {monthLabel}</h3>
         <Badge variant="outline" className="gap-1">
           <Users className="w-3 h-3" />
           {metrics.activeSubscriptionsCount} suscripciones activas
@@ -59,13 +59,13 @@ export function PaymentMetricsWidget({ metrics, currentMonth }: Props) {
       {/* Main KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {/* Actual Income */}
-        <Card className="border-green-200 bg-green-50/30">
+        <Card className="border-success/30 bg-success-soft">
           <CardContent className="pt-4 pb-3">
-            <div className="flex items-center gap-2 text-green-600 mb-1">
+            <div className="flex items-center gap-2 text-success mb-1">
               <DollarSign className="w-4 h-4" />
-              <span className="text-xs font-medium uppercase">Ingresos Reales</span>
+              <span className="text-xs font-medium">Ingresos Reales</span>
             </div>
-            <p className="text-2xl font-bold text-green-700">{formatCurrency(metrics.actualIncome)}</p>
+            <p className="text-2xl font-semibold text-success">{formatCurrency(metrics.actualIncome)}</p>
             <p className="text-xs text-muted-foreground mt-1">
               {metrics.actualIncomeCount} pagos confirmados
             </p>
@@ -79,17 +79,17 @@ export function PaymentMetricsWidget({ metrics, currentMonth }: Props) {
         </Card>
 
         {/* Projected Income */}
-        <Card className="border-blue-200 bg-blue-50/30">
+        <Card className="border-info/30 bg-info-soft">
           <CardContent className="pt-4 pb-3">
-            <div className="flex items-center gap-2 text-blue-600 mb-1">
+            <div className="flex items-center gap-2 text-info mb-1">
               <Target className="w-4 h-4" />
-              <span className="text-xs font-medium uppercase">Proyectado</span>
+              <span className="text-xs font-medium">Proyectado</span>
             </div>
-            <p className="text-2xl font-bold text-blue-700">{formatCurrency(metrics.projectedIncome)}</p>
+            <p className="text-2xl font-semibold text-info">{formatCurrency(metrics.projectedIncome)}</p>
             <p className="text-xs text-muted-foreground mt-1">
               {metrics.projectedIncomeCount} pagos esperados
             </p>
-            <div className="flex items-center gap-1 text-xs mt-1 text-blue-600">
+            <div className="flex items-center gap-1 text-xs mt-1 text-info">
               <TrendingUp className="w-3 h-3" />
               <span>{metrics.collectionRate}% tasa de cobro</span>
             </div>
@@ -97,13 +97,13 @@ export function PaymentMetricsWidget({ metrics, currentMonth }: Props) {
         </Card>
 
         {/* Pending */}
-        <Card className="border-yellow-200 bg-yellow-50/30">
+        <Card className="border-warning/30 bg-warning-soft">
           <CardContent className="pt-4 pb-3">
-            <div className="flex items-center gap-2 text-yellow-600 mb-1">
+            <div className="flex items-center gap-2 text-warning mb-1">
               <Clock className="w-4 h-4" />
-              <span className="text-xs font-medium uppercase">Pendientes</span>
+              <span className="text-xs font-medium">Pendientes</span>
             </div>
-            <p className="text-2xl font-bold text-yellow-700">{formatCurrency(metrics.totalPending)}</p>
+            <p className="text-2xl font-semibold text-warning">{formatCurrency(metrics.totalPending)}</p>
             <p className="text-xs text-muted-foreground mt-1">
               {metrics.pendingCount} pagos por confirmar
             </p>
@@ -111,20 +111,20 @@ export function PaymentMetricsWidget({ metrics, currentMonth }: Props) {
         </Card>
 
         {/* Overdue */}
-        <Card className={`${metrics.totalOverdue > 0 ? "border-red-200 bg-red-50/30" : "border-muted"}`}>
+        <Card className={`${metrics.totalOverdue > 0 ? "border-danger/30 bg-danger-soft" : "border-border"}`}>
           <CardContent className="pt-4 pb-3">
-            <div className={`flex items-center gap-2 mb-1 ${metrics.totalOverdue > 0 ? "text-red-600" : "text-muted-foreground"}`}>
+            <div className={`flex items-center gap-2 mb-1 ${metrics.totalOverdue > 0 ? "text-danger" : "text-muted-foreground"}`}>
               <AlertTriangle className="w-4 h-4" />
-              <span className="text-xs font-medium uppercase">Vencidos</span>
+              <span className="text-xs font-medium">Vencidos</span>
             </div>
-            <p className={`text-2xl font-bold ${metrics.totalOverdue > 0 ? "text-red-700" : "text-muted-foreground"}`}>
+            <p className={`text-2xl font-semibold ${metrics.totalOverdue > 0 ? "text-danger" : "text-muted-foreground"}`}>
               {formatCurrency(metrics.totalOverdue)}
             </p>
             <p className="text-xs text-muted-foreground mt-1">
               {metrics.overdueCount} pagos vencidos
             </p>
             {metrics.overdueOlderThan30Days > 0 && (
-              <p className="text-xs text-red-500 mt-1">
+              <p className="text-xs text-danger mt-1">
                 {formatCurrency(metrics.overdueOlderThan30Days)} &gt;30 días
               </p>
             )}
@@ -140,7 +140,7 @@ export function PaymentMetricsWidget({ metrics, currentMonth }: Props) {
               <Users className="w-4 h-4 text-muted-foreground" />
               <span className="text-sm">Ingreso esperado si todos pagan:</span>
             </div>
-            <span className="font-bold">{formatCurrency(metrics.expectedFromSubscriptions)}</span>
+            <span className="font-semibold">{formatCurrency(metrics.expectedFromSubscriptions)}</span>
           </div>
           {metrics.projectedIncome > 0 && (
             <div className="mt-2">
@@ -150,9 +150,9 @@ export function PaymentMetricsWidget({ metrics, currentMonth }: Props) {
               </div>
               <div className="h-2 bg-muted rounded-full overflow-hidden">
                 <div 
-                  className={`h-full rounded-full transition-all ${
-                    metrics.collectionRate >= 80 ? 'bg-green-500' : 
-                    metrics.collectionRate >= 50 ? 'bg-yellow-500' : 'bg-red-500'
+                  className={`h-full rounded-full transition-colors ${
+                    metrics.collectionRate >= 80 ? 'bg-success' : 
+                    metrics.collectionRate >= 50 ? 'bg-warning' : 'bg-danger'
                   }`}
                   style={{ width: `${Math.min(100, metrics.collectionRate)}%` }}
                 />

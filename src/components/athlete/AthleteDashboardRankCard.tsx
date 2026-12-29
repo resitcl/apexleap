@@ -69,20 +69,20 @@ export function AthleteDashboardRankCard({
         : 'Sin posición asignada'
 
     return (
-      <div className="rounded-2xl bg-card p-6 border border-border shadow-sm flex flex-col w-full lg:w-64 lg:shrink-0">
+      <div className="rounded-xl bg-card p-6 border border-border flex flex-col w-full lg:w-64 lg:shrink-0">
         <div className="flex items-start justify-between mb-4">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Ficha de jugador</p>
-          <div className="w-10 h-10 rounded-xl bg-muted/30 flex items-center justify-center shrink-0">
-            <span className="text-lg">🏀</span>
+          <p className="text-xs font-semibold text-muted-foreground">Ficha de jugador</p>
+          <div className="w-10 h-10 rounded-lg bg-muted/50 flex items-center justify-center shrink-0">
+            <span className="text-base">🏀</span>
           </div>
         </div>
         <div className="space-y-2.5">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/60">Dorsal</p>
-            <p className="text-3xl font-black leading-none tracking-tight text-foreground">#{shirtNumber}</p>
+            <p className="text-xs font-semibold text-muted-foreground">Dorsal</p>
+            <p className="text-2xl font-semibold leading-tight text-foreground">#{shirtNumber}</p>
           </div>
           <div className="pt-2 border-t border-border">
-            <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/60">Posición</p>
+            <p className="text-xs font-semibold text-muted-foreground">Posición</p>
             <p className="text-sm font-semibold text-foreground">{positionLabel}</p>
           </div>
         </div>
@@ -92,14 +92,14 @@ export function AthleteDashboardRankCard({
 
   if (!beltLevel || !isBeltSport) {
     return (
-      <div className="rounded-2xl bg-card p-6 border border-border shadow-sm flex flex-col w-full lg:w-64 lg:shrink-0">
+      <div className="rounded-xl bg-card p-6 border border-border flex flex-col w-full lg:w-64 lg:shrink-0">
         <div className="flex items-start justify-between mb-4">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Rango actual</p>
-          <div className="w-10 h-10 rounded-xl bg-muted/30 flex items-center justify-center shrink-0">
-            <span className="text-lg">🥋</span>
+          <p className="text-xs font-semibold text-muted-foreground">Rango actual</p>
+          <div className="w-10 h-10 rounded-lg bg-muted/50 flex items-center justify-center shrink-0">
+            <span className="text-base">🥋</span>
           </div>
         </div>
-        <p className="text-sm text-muted-foreground/50 font-medium">Sin rango asignado</p>
+        <p className="text-sm text-muted-foreground font-medium">Sin rango asignado</p>
       </div>
     )
   }
@@ -108,9 +108,9 @@ export function AthleteDashboardRankCard({
 
   return (
     <div
-      className={`rounded-2xl p-6 border shadow-sm flex flex-col w-full lg:min-w-[280px] lg:max-w-[340px] lg:shrink-0 lg:h-full overflow-hidden ${
+      className={`rounded-xl p-6 border flex flex-col w-full lg:min-w-[280px] lg:max-w-[340px] lg:shrink-0 lg:h-full overflow-hidden ${
         isBjj
-          ? 'border-primary/20 bg-gradient-to-br from-card via-card to-primary/10'
+          ? 'border-primary/30 bg-gradient-to-br from-card via-card to-primary/10'
           : 'border-border bg-card'
       }`}
       style={
@@ -123,16 +123,16 @@ export function AthleteDashboardRankCard({
     >
       <div className="flex items-start justify-between gap-3 mb-4">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Rango actual</p>
+          <p className="text-xs font-semibold text-muted-foreground">Rango actual</p>
           {isBjj && (
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-primary/90 mt-1">Jiu-Jitsu</p>
+            <p className="text-xs font-semibold text-primary mt-1">Jiu-Jitsu</p>
           )}
         </div>
         <div
-          className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border border-border"
+          className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 border border-border"
           style={{ backgroundColor: `${accent}35` }}
         >
-          <span className="text-lg leading-none" aria-hidden>
+          <span className="text-base leading-tight" aria-hidden>
             🏅
           </span>
         </div>
@@ -140,21 +140,21 @@ export function AthleteDashboardRankCard({
 
       {/* Cinta + franjas */}
       <div
-        className={`rounded-xl p-3 mb-4 -mx-1 ring-1 ring-border ${
+        className={`rounded-lg p-3 mb-4 -mx-1 ring-1 ring-border ${
           isLightBeltColor
-            ? 'bg-muted/60 dark:bg-white/[0.06]'
-            : 'bg-muted/40 dark:bg-black/25'
+            ? 'bg-muted'
+            : 'bg-muted/50'
         }`}
       >
-        <BeltSVG belt={beltLevel} stripes={stripes} instanceId={svgInstanceId} className="w-full h-auto max-h-[72px] drop-shadow-md" />
+        <BeltSVG belt={beltLevel} stripes={stripes} instanceId={svgInstanceId} className="w-full h-auto max-h-[72px]" />
         <div className="flex items-center justify-center gap-1.5 mt-3">
           {Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
               className={`h-1.5 flex-1 max-w-8 rounded-full transition-colors ${
                 i < stripes
-                  ? 'bg-primary shadow-sm dark:bg-white dark:shadow-[0_0_8px_rgba(255,255,255,0.35)]'
-                  : 'bg-muted-foreground/20 dark:bg-white/15'
+                  ? 'bg-primary dark:bg-white'
+                  : 'bg-muted'
               }`}
               title={i < stripes ? 'Grado' : 'Sin grado'}
             />
@@ -163,11 +163,11 @@ export function AthleteDashboardRankCard({
       </div>
 
       <div className="flex-1 flex flex-col min-h-0">
-        <p className="text-2xl sm:text-3xl font-black leading-tight text-foreground tracking-tight uppercase">
+        <p className="text-2xl font-semibold leading-tight text-foreground">
           {displayTitle}
         </p>
         {!isBjj && (
-          <p className="text-xs text-muted-foreground/50 mt-1 font-mono">{beltLevel}</p>
+          <p className="text-xs text-muted-foreground mt-1 font-mono">{beltLevel}</p>
         )}
       </div>
     </div>

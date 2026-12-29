@@ -46,7 +46,7 @@ export function SubscriptionStatusButton({ subscriptionId, currentStatus }: Prop
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" disabled={loading} className="gap-1 h-8 px-2">
+        <Button variant="ghost" size="sm" disabled={loading} className="h-8">
           <ChevronDown className="w-3.5 h-3.5" />
         </Button>
       </DropdownMenuTrigger>

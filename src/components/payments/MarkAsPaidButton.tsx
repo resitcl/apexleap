@@ -47,7 +47,7 @@ export function MarkAsPaidButton({ paymentId }: Props) {
       <Button
         size="sm"
         variant="outline"
-        className="gap-1 text-green-600 border-green-200 hover:bg-green-50"
+        className="text-success border-success/30 hover:bg-success-soft"
         onClick={(e) => { e.preventDefault(); setOpen(true) }}
       >
         <CheckCircle className="w-4 h-4" />
@@ -66,7 +66,7 @@ export function MarkAsPaidButton({ paymentId }: Props) {
                 id="method"
                 value={method}
                 onChange={(e) => setMethod(e.target.value)}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field w-full"
               >
                 {METHODS.map((m) => (
                   <option key={m.value} value={m.value}>{m.label}</option>
@@ -80,7 +80,7 @@ export function MarkAsPaidButton({ paymentId }: Props) {
                 type="date"
                 value={paidAt}
                 onChange={(e) => setPaidAt(e.target.value)}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field w-full"
               />
             </div>
           </div>

@@ -42,7 +42,7 @@ export function CoachPermissionsForm({ initial }: { initial: CoachPermissions })
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground/80">
+      <p className="text-sm text-muted-foreground">
         Por defecto, los entrenadores (coach) <strong className="text-foreground">no</strong> pueden gestionar
         finanzas ni configuración del club. Activa aquí las capacidades que quieras delegar. Los administradores
         siempre tienen acceso completo.
@@ -51,15 +51,15 @@ export function CoachPermissionsForm({ initial }: { initial: CoachPermissions })
         {CAPABILITIES.map((c) => (
           <div
             key={c.key}
-            className="flex items-center justify-between gap-4 rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3"
+            className="flex items-center justify-between gap-4 rounded-lg border border-border bg-muted/50 px-4 py-3"
           >
             <div className="flex items-start gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-primary-soft flex items-center justify-center text-primary shrink-0">
                 {c.icon}
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-bold">{c.label}</p>
-                <p className="text-xs text-muted-foreground/70">{c.hint}</p>
+                <p className="text-sm font-semibold">{c.label}</p>
+                <p className="text-xs text-muted-foreground">{c.hint}</p>
               </div>
             </div>
             <Switch

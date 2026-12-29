@@ -70,7 +70,7 @@ export function NewItemForm({ athletes }: Props) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="gap-2"><Plus className="w-4 h-4" />Agregar Ítem</Button>
+        <Button><Plus className="w-4 h-4" />Agregar Ítem</Button>
       </DialogTrigger>
       <DialogContent className="max-w-lg">
         <DialogHeader>
@@ -85,14 +85,14 @@ export function NewItemForm({ athletes }: Props) {
             <div className="space-y-1.5">
               <Label>Categoría</Label>
               <select value={form.category} onChange={(e) => set('category', e.target.value)}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                className="field w-full">
                 {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
               </select>
             </div>
             <div className="space-y-1.5">
               <Label>Estado</Label>
               <select value={form.condition} onChange={(e) => set('condition', e.target.value)}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                className="field w-full">
                 {CONDITIONS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
               </select>
             </div>
@@ -116,7 +116,7 @@ export function NewItemForm({ athletes }: Props) {
               <div className="sm:col-span-2 space-y-1.5">
                 <Label>Asignado a (opcional)</Label>
                 <select value={form.assigned_to} onChange={(e) => set('assigned_to', e.target.value)}
-                  className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                  className="field w-full">
                   <option value="">— Sin asignar —</option>
                   {athletes.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </select>
@@ -125,7 +125,7 @@ export function NewItemForm({ athletes }: Props) {
             <div className="sm:col-span-2 space-y-1.5">
               <Label htmlFor="notes">Notas</Label>
               <textarea id="notes" value={form.notes} onChange={(e) => set('notes', e.target.value)} rows={2}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none" />
+                className="field field-area w-full resize-none" />
             </div>
           </div>
           <div className="flex justify-end gap-3">

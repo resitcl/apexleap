@@ -27,7 +27,7 @@ export default async function TeamPage() {
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div>
-        <h1 className="text-3xl font-bold flex items-center gap-2">
+        <h1 className="text-2xl font-semibold flex items-center gap-2">
           <Users className="w-7 h-7" /> Equipo
         </h1>
         <p className="text-muted-foreground">Invita administradores y entrenadores a tu club</p>

@@ -11,10 +11,10 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { getClubId } from "@/lib/actions/club-context"
 
 const STATUS_CONFIG: Record<string, { label: string; bg: string; text: string; icon: typeof CheckCircle }> = {
-  approved: { label: "Aprobado",  bg: "bg-emerald-500/10 border-emerald-500/20",  text: "text-emerald-500",  icon: CheckCircle },
-  pending:  { label: "Pendiente", bg: "bg-amber-500/10 border-amber-500/20",   text: "text-amber-500",    icon: Clock },
-  expired:  { label: "Vencido",   bg: "bg-destructive/10 border-destructive/20", text: "text-destructive",  icon: AlertTriangle },
-  rejected: { label: "Rechazado", bg: "bg-destructive/10 border-destructive/20", text: "text-destructive",  icon: AlertTriangle },
+  approved: { label: "Aprobado",  bg: "bg-success-soft border-success/30",  text: "text-success",  icon: CheckCircle },
+  pending:  { label: "Pendiente", bg: "bg-warning-soft border-warning/30",   text: "text-warning",    icon: Clock },
+  expired:  { label: "Vencido",   bg: "bg-danger-soft border-danger/30", text: "text-destructive",  icon: AlertTriangle },
+  rejected: { label: "Rechazado", bg: "bg-danger-soft border-danger/30", text: "text-destructive",  icon: AlertTriangle },
 }
 
 export default async function AthleteDocumentsPage() {
@@ -51,13 +51,13 @@ export default async function AthleteDocumentsPage() {
       />
 
       {docsList.length === 0 ? (
-        <Card className="rounded-2xl border-dashed border-white/[0.05] bg-muted/5">
+        <Card className="border-dashed border-border bg-muted/50">
           <CardContent className="flex flex-col items-center justify-center py-20 text-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-muted/50 flex flex-col items-center justify-center border border-white/[0.04]">
-              <FileText className="w-8 h-8 text-muted-foreground/40" />
+            <div className="w-16 h-16 rounded-xl bg-muted flex flex-col items-center justify-center border border-border">
+              <FileText className="w-8 h-8 text-muted-foreground" />
             </div>
             <div>
-              <h3 className="text-xl font-black tracking-tight text-foreground mb-1 uppercase">Sin documentos</h3>
+              <h3 className="text-base font-semibold text-foreground mb-1">Sin documentos</h3>
               <p className="text-muted-foreground text-sm font-medium">No tienes documentos registrados en la plataforma aún.</p>
             </div>
           </CardContent>
@@ -69,17 +69,17 @@ export default async function AthleteDocumentsPage() {
             const IconComponent = cfg.icon
             
             return (
-              <Card key={doc.id} className="rounded-2xl border-white/[0.04] bg-card hover:bg-muted/5 transition-colors shadow-sm group">
+              <Card key={doc.id} className="border-border bg-card hover:bg-accent transition-colors group">
                 <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6">
                   <div className="flex items-center gap-5">
-                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 border ${cfg.bg}`}>
+                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center shrink-0 border ${cfg.bg}`}>
                       <IconComponent className={`w-6 h-6 ${cfg.text}`} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-black text-lg sm:text-base tracking-tight truncate text-foreground group-hover:text-primary transition-colors">
+                      <p className="font-semibold text-base sm:text-base truncate text-foreground group-hover:text-primary transition-colors">
                         {doc.name}
                       </p>
-                      <div className="flex flex-wrap items-center gap-3 mt-1.5 text-[11px] uppercase font-bold tracking-widest text-muted-foreground/70">
+                      <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs font-semibold text-muted-foreground">
                         {doc.expiry_date ? (
                           <span className="flex items-center gap-1.5">
                             <Clock className="w-3.5 h-3.5" />
@@ -95,8 +95,8 @@ export default async function AthleteDocumentsPage() {
                     </div>
                   </div>
                   
-                  <div className="flex items-center justify-between sm:justify-end gap-4 w-full sm:w-auto pt-4 sm:pt-0 border-t sm:border-0 border-border/30">
-                    <Badge className={`text-[11px] uppercase font-black tracking-widest px-3 py-1 ${doc.status === 'approved' ? 'bg-emerald-500 text-emerald-950' : doc.status === 'pending' ? 'bg-amber-500 text-amber-950' : 'bg-destructive text-destructive-foreground'}`}>
+                  <div className="flex items-center justify-between sm:justify-end gap-4 w-full sm:w-auto pt-4 sm:pt-0 border-t sm:border-0 border-border">
+                    <Badge className={`text-xs font-semibold px-3 py-1 ${doc.status === 'approved' ? 'bg-success text-success' : doc.status === 'pending' ? 'bg-warning text-warning' : 'bg-destructive text-destructive-foreground'}`}>
                       {cfg.label}
                     </Badge>
                     <button className="flex items-center justify-center w-8 h-8 rounded-full bg-muted text-muted-foreground hover:bg-primary hover:text-primary-foreground transition-colors">

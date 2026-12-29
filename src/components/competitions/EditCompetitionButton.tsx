@@ -100,7 +100,6 @@ export function EditCompetitionButton({ competition }: Props) {
         variant="outline"
         size="sm"
         onClick={() => setOpen(true)}
-        className="gap-1.5"
       >
         <Pencil className="w-3.5 h-3.5" />
         Editar
@@ -117,21 +116,21 @@ export function EditCompetitionButton({ competition }: Props) {
               <input
                 value={form.name}
                 onChange={(e) => set('name', e.target.value)}
-                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field w-full"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label>Tipo</Label>
                 <select value={form.type} onChange={(e) => set('type', e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                  className="field w-full">
                   {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </select>
               </div>
               <div className="space-y-1">
                 <Label>Estado</Label>
                 <select value={form.status} onChange={(e) => set('status', e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                  className="field w-full">
                   {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </select>
               </div>
@@ -140,31 +139,31 @@ export function EditCompetitionButton({ competition }: Props) {
               <div className="space-y-1">
                 <Label>Deporte</Label>
                 <input value={form.sport} onChange={(e) => set('sport', e.target.value)} placeholder="Opcional"
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                  className="field w-full" />
               </div>
               <div className="space-y-1">
                 <Label>Lugar</Label>
                 <input value={form.location} onChange={(e) => set('location', e.target.value)} placeholder="Ciudad, país..."
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                  className="field w-full" />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label>Fecha inicio</Label>
                 <input type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                  className="field w-full" />
               </div>
               <div className="space-y-1">
                 <Label>Fecha fin</Label>
                 <input type="date" value={form.end_date} onChange={(e) => set('end_date', e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                  className="field w-full" />
               </div>
             </div>
             {categories.length > 0 && (
               <div className="space-y-1">
                 <Label>Categoría</Label>
                 <select value={form.category_id} onChange={(e) => set('category_id', e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                  className="field w-full">
                   <option value="">— Todas las categorías —</option>
                   {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
@@ -174,13 +173,13 @@ export function EditCompetitionButton({ competition }: Props) {
               <Label>Descripción</Label>
               <textarea value={form.description} onChange={(e) => set('description', e.target.value)} rows={2}
                 placeholder="Opcional"
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none" />
+                className="field field-area w-full resize-none" />
             </div>
             <div className="space-y-1">
               <Label>Notas internas</Label>
               <textarea value={form.notes} onChange={(e) => set('notes', e.target.value)} rows={2}
                 placeholder="Opcional"
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none" />
+                className="field field-area w-full resize-none" />
             </div>
           </div>
           <DialogFooter>

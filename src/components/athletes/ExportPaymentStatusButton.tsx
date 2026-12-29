@@ -45,7 +45,7 @@ export function ExportPaymentStatusButton({ className }: { className?: string })
     <Button
       variant="outline"
       size="sm"
-      className={cn('gap-2', className)}
+      className={cn('', className)}
       onClick={handleExport}
       disabled={loading}
       title="Excel con los alumnos activos, su último pago y lo que deben pagar este mes"

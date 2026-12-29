@@ -92,26 +92,26 @@ export default async function AthleteSchedulePage() {
         title="Agenda y eventos"
         description="Tu ritmo semanal en el club: horarios recurrentes, competencias próximas y eventos de la academia."
         endSlot={
-          <Badge variant="secondary" className="px-4 py-2 font-black tracking-widest text-[11px] uppercase bg-muted/20 border border-white/[0.04]">
+          <Badge variant="secondary" className="px-4 py-2 font-semibold text-xs bg-muted/50 border border-border">
             <Calendar className="w-3.5 h-3.5 mr-2 text-primary" /> Hoy, {today.getDate()} de {today.toLocaleDateString("es-CL", { month: "short" })}
           </Badge>
         }
       />
 
       {/* HORARIO VERTICAL COLUMNAS (THE GRID) */}
-      <div className="rounded-2xl border border-white/[0.04] bg-card overflow-hidden shadow-sm">
+      <div className="rounded-xl border border-border bg-card overflow-hidden">
         <div className="w-full overflow-x-auto">
-          <div className="min-w-[1000px] grid grid-cols-7 divide-x divide-white/[0.04]">
+          <div className="min-w-[1000px] grid grid-cols-7 divide-x divide-row">
             {upcoming7.map((dayColumn, i) => {
               const isToday = i === 0
               return (
-                <div key={dayColumn.dateStr} className={`flex flex-col transition-colors ${isToday ? "bg-primary/5" : "hover:bg-muted/10"}`}>
+                <div key={dayColumn.dateStr} className={`flex flex-col transition-colors ${isToday ? "bg-primary-soft" : "hover:bg-accent"}`}>
                   {/* Column Header */}
-                  <div className="py-6 flex flex-col items-center justify-center border-b border-white/[0.04]">
-                    <span className={`text-[11px] uppercase font-black tracking-[0.2em] ${isToday ? "text-primary" : "text-muted-foreground/60"}`}>
+                  <div className="py-6 flex flex-col items-center justify-center border-b border-border">
+                    <span className={`text-xs font-semibold ${isToday ? "text-primary" : "text-muted-foreground"}`}>
                       {DOW_SHORT[dayColumn.dow]}
                     </span>
-                    <span className={`text-2xl font-black mt-1 tracking-tighter ${isToday ? "text-primary drop-shadow-[0_0_8px_rgba(16,185,129,0.3)]" : "text-foreground"}`}>
+                    <span className={`text-2xl font-semibold mt-1 ${isToday ? "text-primary" : "text-foreground"}`}>
                       {dayColumn.date.getDate()}
                     </span>
                   </div>
@@ -120,20 +120,20 @@ export default async function AthleteSchedulePage() {
                   <div className="p-3 min-h-[500px] flex flex-col gap-3 relative group">
                     {dayColumn.sessions.length === 0 ? (
                       <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
-                        <span className="text-[11px] uppercase font-black tracking-widest text-muted-foreground/20 italic rotate-[-15deg]">
+                        <span className="text-xs font-semibold text-muted-foreground italic rotate-[-15deg]">
                           Día libre
                         </span>
                       </div>
                     ) : (
                       dayColumn.sessions.map((s) => (
-                        <div key={`${dayColumn.dateStr}-${s.id}`} className="flex flex-col p-3 rounded-lg bg-muted/30 border border-white/[0.02] border-l-2 border-l-primary hover:bg-muted/50 transition-colors shadow-sm">
-                          <span className="text-[11px] font-black uppercase tracking-widest text-primary mb-1 inline-flex items-center gap-1.5">
+                        <div key={`${dayColumn.dateStr}-${s.id}`} className="flex flex-col p-3 rounded-lg bg-muted/50 border border-border border-l-2 border-l-primary hover:bg-accent transition-colors">
+                          <span className="text-xs font-semibold text-primary mb-1 inline-flex items-center gap-1.5">
                             <Clock className="w-3 h-3" /> {s.start_time.slice(0, 5)} {isToday && <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />}
                           </span>
-                          <span className="text-sm font-bold text-foreground leading-tight">{s.name}</span>
+                          <span className="text-sm font-semibold text-foreground leading-tight">{s.name}</span>
                           
                           {(s.venues as { name: string } | null)?.name && (
-                            <span className="text-[11px] font-bold text-muted-foreground mt-3 flex items-center gap-1.5 uppercase tracking-wider">
+                            <span className="text-xs font-semibold text-muted-foreground mt-3 flex items-center gap-1.5">
                               <MapPin className="w-3 h-3" /> {(s.venues as { name: string }).name}
                             </span>
                           )}
@@ -149,16 +149,16 @@ export default async function AthleteSchedulePage() {
       </div>
 
       {/* BOTTOM SECTION: UPCOMING EVENTS & FOCUS */}
-      <div className="grid lg:grid-cols-3 gap-8 pt-8 border-t border-border/30">
+      <div className="grid lg:grid-cols-3 gap-8 pt-8 border-t border-border">
         <div className="lg:col-span-2 space-y-6">
-          <h2 className="text-2xl font-black tracking-tight uppercase flex items-center justify-between">
+          <h2 className="text-2xl font-semibold flex items-center justify-between">
             <span>Próximos Eventos Especiales</span>
-            <span className="text-[11px] text-primary cursor-pointer hover:underline flex items-center gap-1">VER CALENDARIO COMPLETO <Clock className="w-3 h-3" /></span>
+            <span className="text-xs text-primary cursor-pointer hover:underline flex items-center gap-1">VER CALENDARIO COMPLETO <Clock className="w-3 h-3" /></span>
           </h2>
           <div className="grid sm:grid-cols-2 gap-4">
             {/* Si no hay ni eventos ni competencias */}
             {upcomingClubEvents.length === 0 && competitions.length === 0 && (
-              <div className="sm:col-span-2 p-12 text-center rounded-2xl border border-dashed border-white/[0.05] bg-muted/10">
+              <div className="sm:col-span-2 p-12 text-center rounded-xl border border-dashed border-border bg-muted/50">
                 <p className="text-muted-foreground font-medium text-sm">No hay eventos especiales programados esta temporada.</p>
               </div>
             )}
@@ -167,17 +167,17 @@ export default async function AthleteSchedulePage() {
             {upcomingClubEvents.map((ev) => {
               const evDate = new Date(ev.event_date + "T12:00:00")
               return (
-                <div key={ev.id} className="group relative rounded-2xl overflow-hidden border border-white/[0.05] shadow-sm bg-card hover:border-primary/30 transition-colors aspect-video flex flex-col justify-end p-5">
+                <div key={ev.id} className="group relative rounded-xl overflow-hidden border border-border bg-card hover:border-input transition-colors aspect-video flex flex-col justify-end p-5">
                   <div className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/60 to-background/5 z-0" />
                   
                   <div className="relative z-10 flex flex-col gap-2">
                     {ev.event_type && (
-                      <span className="self-start text-[11px] uppercase font-black tracking-widest bg-yellow-500 text-black px-2 py-0.5 rounded-sm shadow-sm">
+                      <span className="self-start text-xs font-semibold bg-warning text-background px-2 py-0.5 rounded-sm">
                         {ev.event_type}
                       </span>
                     )}
-                    <h3 className="text-lg font-black leading-tight text-white group-hover:text-primary transition-colors">{ev.name}</h3>
-                    <div className="flex items-center gap-3 text-xs font-medium text-gray-300">
+                    <h3 className="text-base font-semibold leading-tight text-white group-hover:text-primary transition-colors">{ev.name}</h3>
+                    <div className="flex items-center gap-3 text-xs font-medium text-muted-foreground">
                       <span className="flex items-center gap-1"><CalendarDays className="w-3 h-3 opacity-70" /> {evDate.toLocaleDateString('es-CL', { month: 'short', day: 'numeric' })}</span>
                       {ev.location && <span className="flex items-center gap-1"><MapPin className="w-3 h-3 opacity-70" /> {ev.location}</span>}
                     </div>
@@ -190,15 +190,15 @@ export default async function AthleteSchedulePage() {
             {competitions.map((c) => {
               const evDate = new Date(c.start_date + "T12:00:00")
               return (
-                <div key={c.id} className="group relative rounded-2xl overflow-hidden border border-white/[0.05] shadow-sm bg-card hover:border-primary/30 transition-colors aspect-video flex flex-col justify-end p-5">
+                <div key={c.id} className="group relative rounded-xl overflow-hidden border border-border bg-card hover:border-input transition-colors aspect-video flex flex-col justify-end p-5">
                   <div className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/60 to-background/5 z-0" />
                   
                   <div className="relative z-10 flex flex-col gap-2">
-                    <span className="self-start text-[11px] uppercase font-black tracking-widest bg-red-600 text-white px-2 py-0.5 rounded-sm shadow-sm">
+                    <span className="self-start text-xs font-semibold bg-danger text-background px-2 py-0.5 rounded-sm">
                       Módulo de Torneo
                     </span>
-                    <h3 className="text-lg font-black leading-tight text-white group-hover:text-primary transition-colors">{c.name}</h3>
-                    <div className="flex items-center gap-3 text-xs font-medium text-gray-300">
+                    <h3 className="text-base font-semibold leading-tight text-white group-hover:text-primary transition-colors">{c.name}</h3>
+                    <div className="flex items-center gap-3 text-xs font-medium text-muted-foreground">
                       <span className="flex items-center gap-1"><CalendarDays className="w-3 h-3 opacity-70" /> {evDate.toLocaleDateString('es-CL', { month: 'short', day: 'numeric' })}</span>
                       {c.location && <span className="flex items-center gap-1"><MapPin className="w-3 h-3 opacity-70" /> {c.location}</span>}
                     </div>
@@ -211,26 +211,26 @@ export default async function AthleteSchedulePage() {
         
         {/* Right column pseudo-stats */}
         <div className="space-y-6">
-          <h2 className="text-2xl font-black tracking-tight uppercase flex items-center justify-between">
+          <h2 className="text-2xl font-semibold flex items-center justify-between">
             Resumen Semanal
           </h2>
-          <Card className="rounded-2xl bg-card border border-white/[0.04] p-6 shadow-sm">
-            <div className="flex items-start justify-between border-b border-border/30 pb-6 mb-6">
-              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20 shadow-[0_0_15px_rgba(16,185,129,0.1)]">
+          <Card className="bg-card border border-border p-6">
+            <div className="flex items-start justify-between border-b border-border pb-6 mb-6">
+              <div className="w-12 h-12 rounded-lg bg-primary-soft flex items-center justify-center border border-primary/30">
                  <Clock className="w-6 h-6 text-primary" />
               </div>
               <div className="text-right">
-                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground">Clases Totales</p>
-                <p className="text-3xl font-black tracking-tighter text-foreground mt-1">{Object.values(byDay).flat().length}</p>
-                <p className="text-[11px] font-bold text-muted-foreground">En tu semana actual</p>
+                <p className="text-xs font-semibold text-muted-foreground">Clases Totales</p>
+                <p className="text-2xl font-semibold text-foreground mt-1">{Object.values(byDay).flat().length}</p>
+                <p className="text-xs font-semibold text-muted-foreground">En tu semana actual</p>
               </div>
             </div>
             
             <div className="space-y-4">
                <div>
                   <div className="flex justify-between text-xs mb-1.5">
-                    <span className="font-bold uppercase tracking-wider text-muted-foreground/80">Recurrencia</span>
-                    <span className="font-bold text-primary">Alto</span>
+                    <span className="font-semibold text-muted-foreground">Recurrencia</span>
+                    <span className="font-semibold text-primary">Alto</span>
                   </div>
                   <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
                     <div className="w-[85%] h-full bg-primary" />
@@ -238,11 +238,11 @@ export default async function AthleteSchedulePage() {
                </div>
                <div>
                   <div className="flex justify-between text-xs mb-1.5">
-                    <span className="font-bold uppercase tracking-wider text-muted-foreground/80">Eventos</span>
-                    <span className="font-bold text-yellow-500">{upcomingClubEvents.length + competitions.length}</span>
+                    <span className="font-semibold text-muted-foreground">Eventos</span>
+                    <span className="font-semibold text-warning">{upcomingClubEvents.length + competitions.length}</span>
                   </div>
                   <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
-                    <div className="w-[25%] h-full bg-yellow-500" />
+                    <div className="w-[25%] h-full bg-warning" />
                   </div>
                </div>
             </div>

@@ -14,7 +14,7 @@ export default async function SeasonsPage() {
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
-        <h1 className="text-2xl font-bold">Temporadas</h1>
+        <h1 className="text-2xl font-semibold">Temporadas</h1>
         <p className="text-muted-foreground text-sm mt-0.5">
           Gestiona las temporadas del club (Apertura / Clausura). La temporada activa
           se aplica como contexto en competencias, partidos y estadísticas.

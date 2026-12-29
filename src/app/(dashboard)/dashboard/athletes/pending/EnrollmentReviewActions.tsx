@@ -70,7 +70,7 @@ export function EnrollmentReviewActions({ athleteId, athleteName }: Props) {
       {/* Approve Dialog */}
       <Dialog open={approveOpen} onOpenChange={setApproveOpen}>
         <DialogTrigger asChild>
-          <Button className="flex-1 bg-green-600 hover:bg-green-700">
+          <Button className="flex-1 bg-success hover:bg-success/90">
             <CheckCircle className="w-4 h-4 mr-2" /> Aprobar
           </Button>
         </DialogTrigger>
@@ -99,7 +99,7 @@ export function EnrollmentReviewActions({ athleteId, athleteName }: Props) {
             <Button 
               onClick={handleApprove} 
               disabled={loading || isPending}
-              className="bg-green-600 hover:bg-green-700"
+              className="bg-success hover:bg-success/90"
             >
               {loading || isPending ? (
                 <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Procesando...</>
@@ -114,7 +114,7 @@ export function EnrollmentReviewActions({ athleteId, athleteName }: Props) {
       {/* Reject Dialog */}
       <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>
         <DialogTrigger asChild>
-          <Button variant="outline" className="flex-1 text-red-600 border-red-200 hover:bg-red-50">
+          <Button variant="outline" className="flex-1 text-danger border-danger/30 hover:bg-danger-soft">
             <XCircle className="w-4 h-4 mr-2" /> Rechazar
           </Button>
         </DialogTrigger>

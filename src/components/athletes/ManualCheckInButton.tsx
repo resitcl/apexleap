@@ -54,7 +54,6 @@ export function ManualCheckInButton({ athleteId }: Props) {
         variant="outline"
         size="sm"
         onClick={() => setOpen(true)}
-        className="gap-1.5"
       >
         <ClipboardCheck className="w-3.5 h-3.5" />
         Check-in manual
@@ -75,7 +74,7 @@ export function ManualCheckInButton({ athleteId }: Props) {
                 value={scheduleId}
                 onChange={(e) => setScheduleId(e.target.value)}
                 required
-                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field w-full"
               >
                 <option value="">Seleccionar sesión...</option>
                 {schedules.map((s) => (

@@ -48,14 +48,14 @@ export default async function PlanDetailPage({ params }: PageProps) {
       {/* Header */}
       <div className="flex items-center gap-3">
         <Link href="/dashboard/plans">
-          <Button variant="ghost" size="sm" className="gap-2">
+          <Button variant="ghost" size="sm">
             <ChevronLeft className="w-4 h-4" />
             Planes
           </Button>
         </Link>
         <div className="flex-1" />
         <Link href={`/dashboard/plans/${id}/edit`}>
-          <Button variant="outline" size="sm" className="gap-2">
+          <Button variant="outline" size="sm">
             <Pencil className="w-4 h-4" />
             Editar
           </Button>
@@ -68,7 +68,7 @@ export default async function PlanDetailPage({ params }: PageProps) {
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <h1 className="text-2xl font-bold">{plan.name}</h1>
+                <h1 className="text-2xl font-semibold">{plan.name}</h1>
                 {!plan.is_active && <Badge variant="secondary">Inactivo</Badge>}
                 {!plan.is_visible ? (
                   <Badge variant="outline" className="gap-1 text-xs">
@@ -85,7 +85,7 @@ export default async function PlanDetailPage({ params }: PageProps) {
               )}
             </div>
             <div className="text-right">
-              <p className="text-3xl font-bold">
+              <p className="text-2xl font-semibold">
                 ${Number(plan.price).toLocaleString('es-CL')}
               </p>
               <p className="text-sm text-muted-foreground">
@@ -122,7 +122,7 @@ export default async function PlanDetailPage({ params }: PageProps) {
                 <Building2 className="w-4 h-4" /> Multisede
               </span>
               {plan.multi_sede
-                ? <CheckCircle2 className="w-4 h-4 text-green-500" />
+                ? <CheckCircle2 className="w-4 h-4 text-success" />
                 : <XCircle className="w-4 h-4 text-muted-foreground" />}
             </div>
             <Separator />
@@ -193,12 +193,12 @@ export default async function PlanDetailPage({ params }: PageProps) {
       <Card>
         <CardContent className="pt-6">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
+            <div className="w-12 h-12 bg-primary-soft rounded-full flex items-center justify-center">
               <DollarSign className="w-6 h-6 text-primary" />
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Ingresos estimados este ciclo</p>
-              <p className="text-2xl font-bold">
+              <p className="text-2xl font-semibold">
                 ${(activeSubs.length * Number(plan.price)).toLocaleString('es-CL')}
               </p>
               <p className="text-xs text-muted-foreground">

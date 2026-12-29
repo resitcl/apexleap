@@ -18,8 +18,8 @@ const STATUS_LABEL: Record<string, string> = {
   finished:    "Finalizado",
 }
 const STATUS_COLOR: Record<string, string> = {
-  scheduled:   "bg-blue-100 text-blue-700",
-  in_progress: "bg-green-100 text-green-700",
+  scheduled:   "bg-info-soft text-info",
+  in_progress: "bg-success-soft text-success",
   finished:    "bg-muted text-muted-foreground",
 }
 
@@ -46,7 +46,7 @@ export default async function MatchesPage() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Partidos</h1>
+          <h1 className="text-2xl font-semibold">Partidos</h1>
           <p className="text-muted-foreground">
             {matches.length} partido{matches.length !== 1 ? 's' : ''} en total
             {standalone.length > 0 && ` · ${standalone.length} amistoso${standalone.length !== 1 ? 's' : ''}`}
@@ -68,7 +68,7 @@ export default async function MatchesPage() {
         <Card>
           <CardContent className="py-16 text-center">
             <Swords className="w-12 h-12 mx-auto mb-3 text-muted-foreground opacity-40" />
-            <h3 className="font-semibold text-lg mb-1">Sin partidos registrados</h3>
+            <h3 className="font-semibold text-base mb-1">Sin partidos registrados</h3>
             <p className="text-muted-foreground mb-4">Registra amistosos o consulta los partidos de tus campeonatos</p>
             {isStaff && <StandaloneMatchButton />}
           </CardContent>
@@ -78,7 +78,7 @@ export default async function MatchesPage() {
       {/* Standalone / friendly matches */}
       {standalone.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold flex items-center gap-2">
+          <h2 className="text-base font-semibold flex items-center gap-2">
             <Swords className="w-5 h-5" />
             Amistosos y partidos libres ({standalone.length})
           </h2>
@@ -91,7 +91,7 @@ export default async function MatchesPage() {
       {/* Matches linked to competitions */}
       {withComp.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold flex items-center gap-2">
+          <h2 className="text-base font-semibold flex items-center gap-2">
             <Trophy className="w-5 h-5 text-primary" />
             Partidos de competencia ({withComp.length})
           </h2>
@@ -116,7 +116,7 @@ function MatchRow({ match, isStaff }: { match: Awaited<ReturnType<typeof getAllM
   const theirScore = match.is_home ? match.away_score : match.home_score
   const hasScore   = ourScore !== null && theirScore !== null
   const resultColor = hasScore
-    ? ourScore! > theirScore! ? 'text-green-600' : ourScore! < theirScore! ? 'text-red-600' : 'text-yellow-600'
+    ? ourScore! > theirScore! ? 'text-success' : ourScore! < theirScore! ? 'text-danger' : 'text-warning'
     : ''
 
   const href = `/dashboard/matches/${match.id}`
@@ -137,31 +137,31 @@ function MatchRow({ match, isStaff }: { match: Awaited<ReturnType<typeof getAllM
 
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
-      <Link href={href} className="flex-1 min-w-0 block group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <Card className="h-full transition-colors group-hover:bg-accent/40 border-border/80">
+      <Link href={href} className="flex-1 min-w-0 block group rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <Card className="h-full transition-colors group-hover:bg-accent border-border">
           <CardContent className="py-3 px-4">
             <div className="flex items-center gap-3 flex-wrap">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-semibold text-sm">vs. {match.opponent ?? '—'}</span>
                   {hasScore && (
-                    <span className={`font-bold text-sm ${resultColor}`}>
+                    <span className={`font-semibold text-sm ${resultColor}`}>
                       {ourScore} – {theirScore}
                     </span>
                   )}
                   <Badge variant="outline" className={`text-xs ${STATUS_COLOR[match.status] ?? ''}`}>
                     {STATUS_LABEL[match.status] ?? match.status}
                   </Badge>
-                  <Badge variant="outline" className={`text-xs ${match.is_home ? 'border-green-300 text-green-700' : 'border-orange-300 text-orange-700'}`}>
+                  <Badge variant="outline" className={`text-xs ${match.is_home ? 'border-success/30 text-success' : 'border-warning/30 text-warning'}`}>
                     {match.is_home ? 'Local' : 'Visita'}
                   </Badge>
                 </div>
                 <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground flex-wrap">
-                  <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{dateLabel}{timeLabel && <span className="font-medium text-foreground/80"> · {timeLabel}</span>}</span>
+                  <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{dateLabel}{timeLabel && <span className="font-medium text-foreground"> · {timeLabel}</span>}</span>
                   {match.location && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{match.location}</span>}
                   {comp && <span className="flex items-center gap-1"><Trophy className="w-3 h-3 text-primary" />{comp.name}</span>}
                 </div>
-                <p className="text-[11px] text-muted-foreground/70 mt-1.5 flex items-center gap-1 sm:hidden">
+                <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1 sm:hidden">
                   <Eye className="w-3 h-3" /> Toca la tarjeta o usa &quot;Ver&quot; para el detalle
                 </p>
               </div>
@@ -172,7 +172,7 @@ function MatchRow({ match, isStaff }: { match: Awaited<ReturnType<typeof getAllM
       </Link>
 
       <div className="flex flex-wrap gap-2 sm:flex-col sm:justify-center sm:w-[140px] shrink-0">
-        <Button asChild variant="secondary" size="sm" className="gap-1">
+        <Button asChild variant="secondary" size="sm">
           <Link href={href}>
             <Eye className="size-3.5" />
             Ver

@@ -173,7 +173,7 @@ export function CommunicationsClient({ athletes, templates: initialTemplates, pl
             {templates.length > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {templates.map((t) => (
-                  <div key={t.id} className="flex items-center gap-1 rounded-full border border-input bg-muted/30 pl-3 pr-1 py-1">
+                  <div key={t.id} className="flex items-center gap-1 rounded-full border border-input bg-muted/50 pl-3 pr-1 py-1">
                     <button type="button" onClick={() => loadTemplate(t.id)} className="text-xs font-medium hover:text-primary">
                       {t.name}
                     </button>
@@ -198,7 +198,7 @@ export function CommunicationsClient({ athletes, templates: initialTemplates, pl
                 onChange={(e) => setTemplateName(e.target.value)}
                 className="h-9"
               />
-              <Button type="button" variant="outline" size="sm" onClick={handleSaveTemplate} disabled={savingTpl} className="gap-1 shrink-0">
+              <Button type="button" variant="outline" size="sm" onClick={handleSaveTemplate} disabled={savingTpl} className="shrink-0">
                 <Save className="w-4 h-4" /> Guardar
               </Button>
             </div>
@@ -227,7 +227,7 @@ export function CommunicationsClient({ athletes, templates: initialTemplates, pl
                   type="button"
                   onClick={() => setBody((b) => b + v.tag)}
                   title={v.desc}
-                  className="text-[11px] font-mono rounded border border-input bg-muted/40 px-1.5 py-0.5 text-muted-foreground hover:text-foreground hover:border-primary/40"
+                  className="text-xs font-mono rounded border border-input bg-muted/50 px-1.5 py-0.5 text-muted-foreground hover:text-foreground hover:border-input"
                 >
                   {v.tag}
                 </button>
@@ -258,8 +258,8 @@ export function CommunicationsClient({ athletes, templates: initialTemplates, pl
                     key={opt.id}
                     type="button"
                     onClick={() => setAudienceType(opt.id)}
-                    className={`flex flex-col items-center gap-1 rounded-xl border py-3 text-xs font-medium transition-colors ${
-                      active ? 'border-primary bg-primary/10 text-primary' : 'border-input hover:bg-muted/40 text-muted-foreground'
+                    className={`flex flex-col items-center gap-1 rounded-lg border py-3 text-xs font-medium transition-colors ${
+                      active ? 'border-primary bg-primary-soft text-primary' : 'border-input hover:bg-accent text-muted-foreground'
                     }`}
                   >
                     <Icon className="w-4 h-4" />
@@ -307,13 +307,13 @@ export function CommunicationsClient({ athletes, templates: initialTemplates, pl
                   <Button type="button" variant="outline" size="sm" onClick={() => setSelected(new Set(athletes.map((a) => a.id)))}>Todos</Button>
                   <Button type="button" variant="outline" size="sm" onClick={() => setSelected(new Set())}>Ninguno</Button>
                 </div>
-                <div className="max-h-64 overflow-y-auto rounded-xl border border-input divide-y divide-border/40">
+                <div className="max-h-64 overflow-y-auto rounded-lg border border-input divide-y divide-row">
                   {selectionList.map((a) => (
-                    <label key={a.id} className="flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-muted/30">
+                    <label key={a.id} className="flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-accent">
                       <input type="checkbox" checked={selected.has(a.id)} onChange={() => toggle(a.id)} className="h-4 w-4 rounded border-input" />
                       <span className="flex-1 min-w-0">
                         <span className="block text-sm font-medium truncate">{a.name}</span>
-                        <span className="block text-[11px] text-muted-foreground truncate">{a.email?.trim() || 'sin email'}</span>
+                        <span className="block text-xs text-muted-foreground truncate">{a.email?.trim() || 'sin email'}</span>
                       </span>
                     </label>
                   ))}
@@ -322,10 +322,10 @@ export function CommunicationsClient({ athletes, templates: initialTemplates, pl
             )}
 
             {/* Preview */}
-            <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
+            <div className="rounded-lg border border-primary/30 bg-primary-soft p-4">
               <div className="flex items-center gap-2 text-sm">
                 <Mail className="w-4 h-4 text-primary" />
-                <span className="font-bold text-foreground">{withEmail.length}</span>
+                <span className="font-semibold text-foreground">{withEmail.length}</span>
                 <span className="text-muted-foreground">recibirán el mensaje</span>
               </div>
               {noEmail > 0 && (
@@ -336,7 +336,7 @@ export function CommunicationsClient({ athletes, templates: initialTemplates, pl
               )}
             </div>
 
-            <Button type="button" className="w-full gap-2" disabled={!canSend} onClick={() => setConfirmOpen(true)}>
+            <Button type="button" className="w-full" disabled={!canSend} onClick={() => setConfirmOpen(true)}>
               {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
               {sending ? 'Enviando…' : 'Enviar mensaje'}
             </Button>

@@ -167,25 +167,25 @@ export function ManualCheckInButton({ athletes, schedules, presentBySession = {}
 
   return (
     <>
-      <Button variant="outline" className="gap-2" onClick={() => setOpen(true)}>
-        <ClipboardCheck className="w-4 h-4" />
-        Toma Manual
+      <Button onClick={() => setOpen(true)}>
+        <ClipboardCheck />
+        Tomar asistencia
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Toma de Asistencia Manual</DialogTitle>
+            <DialogTitle>Tomar asistencia</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+              <label className="text-xs font-medium text-muted-foreground">
                 Entrenamiento
               </label>
               <select
                 value={scheduleId}
                 onChange={(e) => setScheduleId(e.target.value)}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field w-full"
               >
                 <option value="">Seleccionar entrenamiento/sesión...</option>
                 {options.map(({ schedule, occ }) => (
@@ -202,7 +202,7 @@ export function ManualCheckInButton({ athletes, schedules, presentBySession = {}
                 </p>
               )}
               {scheduleId && !selectedOption?.occ && (
-                <p className="text-xs text-amber-600">
+                <p className="text-xs text-warning">
                   Esta sesión no tiene días configurados; igual puedes registrar la asistencia con la fecha de hoy.
                 </p>
               )}
@@ -212,7 +212,7 @@ export function ManualCheckInButton({ athletes, schedules, presentBySession = {}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar jugador..."
-              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="field w-full"
             />
             <div className="max-h-80 overflow-y-auto border rounded-md divide-y">
               {filtered.map((a) => {
@@ -222,7 +222,7 @@ export function ManualCheckInButton({ athletes, schedules, presentBySession = {}
                   <label key={a.id} className={`flex items-center justify-between gap-3 px-3 py-2 text-sm ${alreadyPresent ? "opacity-60" : ""}`}>
                     <span className="truncate">{a.name}</span>
                     <div className="flex items-center gap-2 shrink-0">
-                      {alreadyPresent && <span className="text-xs text-green-600 font-medium">Ya presente</span>}
+                      {alreadyPresent && <span className="text-xs text-success font-medium">Ya presente</span>}
                       <input
                         type="checkbox"
                         checked={checked}

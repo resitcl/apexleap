@@ -174,7 +174,7 @@ export function PlatformTourWizard({ data, isTeamSport }: Props) {
           <Image src={data.club.logo_url} alt={clubName} width={36} height={36} className="rounded-lg object-contain" />
         ) : (
           <div
-            className="w-9 h-9 rounded-lg flex items-center justify-center text-white text-lg font-bold"
+            className="w-9 h-9 rounded-lg flex items-center justify-center text-white text-base font-semibold"
             style={{ backgroundColor: primaryColor }}
           >
             {clubName.charAt(0)}
@@ -192,11 +192,11 @@ export function PlatformTourWizard({ data, isTeamSport }: Props) {
           <button
             key={i}
             onClick={() => setCurrentIndex(i)}
-            className={`w-2 h-2 rounded-full transition-all ${
+            className={`w-2 h-2 rounded-full transition-colors ${
               i === currentIndex
                 ? 'w-6 bg-primary'
                 : i < currentIndex
-                  ? 'bg-green-500'
+                  ? 'bg-success'
                   : 'bg-muted'
             }`}
           />
@@ -215,7 +215,7 @@ export function PlatformTourWizard({ data, isTeamSport }: Props) {
         </div>
 
         <div className="space-y-2">
-          <h2 className="text-2xl font-bold">¡Perfil completado!</h2>
+          <h2 className="text-2xl font-semibold">¡Perfil completado!</h2>
           <p className="text-muted-foreground">
             Ahora te mostraremos las funcionalidades de tu portal de atleta
           </p>
@@ -268,11 +268,11 @@ export function PlatformTourWizard({ data, isTeamSport }: Props) {
         {renderProgressDots()}
 
         <div className="text-center space-y-4">
-          <div className={`w-20 h-20 rounded-2xl mx-auto flex items-center justify-center bg-gradient-to-br ${currentModule.color} text-white shadow-lg`}>
+          <div className={`w-20 h-20 rounded-xl mx-auto flex items-center justify-center bg-gradient-to-br ${currentModule.color} text-white`}>
             {currentModule.icon}
           </div>
           <div>
-            <h2 className="text-2xl font-bold">{currentModule.title}</h2>
+            <h2 className="text-2xl font-semibold">{currentModule.title}</h2>
             <p className="text-sm text-muted-foreground mt-1">
               {currentModule.description}
             </p>
@@ -285,7 +285,7 @@ export function PlatformTourWizard({ data, isTeamSport }: Props) {
             <ul className="space-y-3">
               {currentModule.features.map((feature, i) => (
                 <li key={i} className="flex items-start gap-3 text-sm">
-                  <CheckCircle className="w-4 h-4 text-green-500 mt-0.5 shrink-0" />
+                  <CheckCircle className="w-4 h-4 text-success mt-0.5 shrink-0" />
                   <span>{feature}</span>
                 </li>
               ))}

@@ -105,15 +105,15 @@ export default async function AthleteDetailPage({ params }: PageProps) {
       {isStaffOnly && (
         <div
           role="alert"
-          className="rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-3 text-sm"
+          className="rounded-lg border border-info/30 bg-info-soft px-4 py-3 text-sm"
         >
-          <p className="font-bold text-blue-900 dark:text-blue-200">
+          <p className="font-semibold text-info">
             Este usuario ahora es {ROLE_LABEL[clubRole!]}
           </p>
-          <p className="mt-1 text-blue-900/85 dark:text-blue-100/85">
+          <p className="mt-1 text-info">
             Su rol en el club ya no incluye jugador, por lo que esta ficha quedó archivada y no aparece en la nómina ni en la toma de asistencia.
           </p>
-          <p className="mt-1 text-xs text-blue-800/80 dark:text-blue-100/70">
+          <p className="mt-1 text-xs text-info">
             Para verlo y editarlo como staff, ve a <Link href="/dashboard/settings/team" className="underline font-medium">Equipo</Link>.
           </p>
         </div>
@@ -121,13 +121,13 @@ export default async function AthleteDetailPage({ params }: PageProps) {
       {archivedAt && !isStaffOnly && (
         <div
           role="alert"
-          className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm"
+          className="rounded-lg border border-warning/30 bg-warning-soft px-4 py-3 text-sm"
         >
-          <p className="font-bold text-amber-900 dark:text-amber-200">Alumno dado de baja</p>
-          <p className="mt-1 text-amber-900/85 dark:text-amber-100/85">
+          <p className="font-semibold text-warning">Alumno dado de baja</p>
+          <p className="mt-1 text-warning">
             Ya no aparece en el listado ni puede fichar. El historial de pagos y sus registros en finanzas se conservan.
           </p>
-          <p className="mt-1 text-xs text-amber-800/80 dark:text-amber-100/70">
+          <p className="mt-1 text-xs text-warning">
             Fecha de baja: {new Date(archivedAt).toLocaleString('es-CL', { dateStyle: 'medium' })}
           </p>
         </div>
@@ -135,7 +135,7 @@ export default async function AthleteDetailPage({ params }: PageProps) {
       {/* ── GREETING ── */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-4xl sm:text-5xl font-black leading-[1.1] tracking-tighter flex items-center gap-3 flex-wrap">
+          <h1 className="text-2xl font-semibold leading-tight flex items-center gap-3 flex-wrap">
             <span>
               {isStaffOnly ? `${ROLE_LABEL[clubRole!]}:` : 'Alumno:'}{' '}
               <span className="text-primary">{athlete.name.split(' ')[0]}.</span>
@@ -143,25 +143,25 @@ export default async function AthleteDetailPage({ params }: PageProps) {
             {clubRole && (
               <Badge
                 variant="outline"
-                className={`text-[11px] font-bold uppercase tracking-wider shrink-0 ${
+                className={`text-xs font-semibold shrink-0 ${
                   clubRole === 'admin' || clubRole === 'admin_athlete'
-                    ? 'border-blue-500/40 text-blue-700 dark:text-blue-300'
+                    ? 'border-info/30 text-info'
                     : clubRole === 'coach'
-                      ? 'border-purple-500/40 text-purple-700 dark:text-purple-300'
-                      : 'border-border/50 text-muted-foreground'
+                      ? 'border-border text-foreground'
+                      : 'border-border text-muted-foreground'
                 }`}
               >
                 {ROLE_LABEL[clubRole]}
               </Badge>
             )}
           </h1>
-          <p className="text-[15px] text-muted-foreground/70 font-normal mt-2 leading-relaxed">
+          <p className="text-sm text-muted-foreground font-normal mt-2 leading-relaxed">
             {activeSub ? `Plan: ${activeSub.plans?.name ?? ''}` : 'Sin plan activo'}
             {debtCount > 0 && ` · ${debtCount} pago${debtCount > 1 ? 's' : ''} vencido${debtCount > 1 ? 's' : ''}`}
             {athlete.status !== 'active' && ` · ${athlete.status === 'inactive' ? 'Inactivo' : 'Suspendido'}`}
           </p>
         </div>
-        <div className="hidden sm:flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.15em] text-muted-foreground/80 shrink-0 border border-border/40 rounded-xl px-4 py-3 bg-card/40">
+        <div className="hidden sm:flex items-center gap-2.5 text-xs font-semibold text-muted-foreground shrink-0 border border-border rounded-lg px-4 py-3 bg-card">
           <Calendar className="w-4 h-4" />
           <span>{new Date().toLocaleDateString("es-CL", { weekday: "short", day: "numeric", month: "short" })}</span>
         </div>
@@ -170,7 +170,7 @@ export default async function AthleteDetailPage({ params }: PageProps) {
       {/* Header */}
       <div className="flex items-center gap-3 flex-wrap">
         <Link href="/dashboard/athletes">
-          <Button variant="ghost" size="sm" className="gap-2">
+          <Button variant="ghost" size="sm">
             <ChevronLeft className="w-4 h-4" />
             {vocab.athletes}
           </Button>
@@ -191,7 +191,7 @@ export default async function AthleteDetailPage({ params }: PageProps) {
         {!archivedAt && <NewSubscriptionFromAthleteButton athleteId={id} />}
         {!archivedAt && (
           <Link href={`/dashboard/payments/new?athleteId=${id}`}>
-            <Button variant="outline" size="sm" className="gap-1.5">
+            <Button variant="outline" size="sm">
               <DollarSign className="w-3.5 h-3.5" />
               Registrar Pago
             </Button>
@@ -206,7 +206,7 @@ export default async function AthleteDetailPage({ params }: PageProps) {
         )}
         {!archivedAt && (
           <Link href={`/dashboard/athletes/${id}/edit`}>
-            <Button size="sm" className="gap-1.5">
+            <Button size="sm">
               <Pencil className="w-3.5 h-3.5" />
               Editar
             </Button>
@@ -221,13 +221,13 @@ export default async function AthleteDetailPage({ params }: PageProps) {
           <div className="flex items-start gap-6">
             <Avatar className="w-20 h-20">
               <AvatarImage src={athlete.photo_url ?? undefined} />
-              <AvatarFallback className="text-2xl font-bold">
+              <AvatarFallback className="text-2xl font-semibold">
                 {athlete.name.slice(0, 2).toUpperCase()}
               </AvatarFallback>
             </Avatar>
             <div className="flex-1">
               <div className="flex items-center gap-3 flex-wrap">
-                <h1 className="text-2xl font-bold">{athlete.name}</h1>
+                <h1 className="text-2xl font-semibold">{athlete.name}</h1>
                 <HealthStatusBadge status={athlete.health_status as "healthy" | "injured" | "observation"} />
                 <Badge variant={athlete.status === "active" ? "default" : "secondary"}>
                   {athlete.status === "active" ? "Activo" : athlete.status === "inactive" ? "Inactivo" : "Suspendido"}
@@ -268,7 +268,7 @@ export default async function AthleteDetailPage({ params }: PageProps) {
                 </div>
               )}
               {athlete.notes && (
-                <div className="mt-2 p-2.5 bg-muted/50 rounded-md border">
+                <div className="mt-2 p-2.5 bg-muted rounded-md border">
                   <p className="text-xs font-medium text-muted-foreground mb-0.5">Notas</p>
                   <p className="text-sm whitespace-pre-line">{athlete.notes}</p>
                 </div>
@@ -279,10 +279,10 @@ export default async function AthleteDetailPage({ params }: PageProps) {
             <div className="text-center shrink-0">
               <div className={`w-16 h-16 rounded-full flex items-center justify-center text-2xl border-4 ${
                 athlete.health_status === "healthy" && debtCount === 0
-                  ? "bg-green-50 border-green-400"
+                  ? "bg-success-soft border-success"
                   : athlete.health_status === "injured" || debtCount > 0
-                  ? "bg-red-50 border-red-400"
-                  : "bg-yellow-50 border-yellow-400"
+                  ? "bg-danger-soft border-danger"
+                  : "bg-warning-soft border-warning"
               }`}>
                 {athlete.health_status === "healthy" && debtCount === 0 ? "🟢" :
                  athlete.health_status === "injured" || debtCount > 0 ? "🔴" : "🟡"}
@@ -297,63 +297,63 @@ export default async function AthleteDetailPage({ params }: PageProps) {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
 
         {/* Asistencia */}
-        <div className="rounded-2xl bg-card p-5 h-full">
+        <div className="rounded-xl bg-card p-5 h-full">
           <div className="flex items-center gap-2.5 mb-5">
-            <ClipboardCheck className="w-5 h-5 shrink-0 text-muted-foreground/50" />
-            <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Asistencia</p>
+            <ClipboardCheck className="w-5 h-5 shrink-0 text-muted-foreground" />
+            <p className="text-xs font-semibold text-muted-foreground">Asistencia</p>
           </div>
-          <p className={`text-4xl font-black tracking-tight leading-none ${attendanceRate !== null && attendanceRate >= 70 ? 'text-primary' : attendanceRate !== null && attendanceRate >= 40 ? 'text-amber-500' : attendanceRate !== null ? 'text-red-500' : 'text-muted-foreground/30'}`}>
+          <p className={`text-2xl font-semibold leading-tight ${attendanceRate !== null && attendanceRate >= 70 ? 'text-primary' : attendanceRate !== null && attendanceRate >= 40 ? 'text-warning' : attendanceRate !== null ? 'text-danger' : 'text-muted-foreground'}`}>
             {attendanceRate !== null ? `${attendanceRate}%` : '—'}
           </p>
-          <p className="text-[13px] text-muted-foreground/50 mt-2 font-normal">tasa de asistencia</p>
+          <p className="text-sm text-muted-foreground mt-2 font-normal">tasa de asistencia</p>
         </div>
 
         {/* Pagos */}
         <Link href={`/dashboard/payments?athleteId=${id}`} className="block">
-          <div className="rounded-2xl bg-card p-5 hover:bg-muted/40 dark:hover:bg-white/[0.04] transition-colors h-full">
+          <div className="rounded-xl bg-card p-5 hover:bg-accent transition-colors h-full">
             <div className="flex items-center gap-2.5 mb-5">
-              <CreditCard className="w-5 h-5 shrink-0 text-muted-foreground/50" />
-              <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Pagos</p>
+              <CreditCard className="w-5 h-5 shrink-0 text-muted-foreground" />
+              <p className="text-xs font-semibold text-muted-foreground">Pagos</p>
             </div>
-            <p className={`text-[28px] font-black tracking-tight leading-none uppercase ${debtCount > 0 ? 'text-red-500' : 'text-foreground'}`}>
+            <p className={`text-2xl font-semibold leading-tight ${debtCount > 0 ? 'text-danger' : 'text-foreground'}`}>
               {debtCount > 0 ? debtCount : 'Al día'}
             </p>
-            <p className={`text-[13px] mt-2 font-normal ${debtCount > 0 ? 'text-muted-foreground/50' : 'text-primary'}`}>
+            <p className={`text-sm mt-2 font-normal ${debtCount > 0 ? 'text-muted-foreground' : 'text-primary'}`}>
               {debtCount > 0 ? `pago${debtCount > 1 ? 's' : ''} vencido${debtCount > 1 ? 's' : ''}` : 'sin deuda'}
             </p>
           </div>
         </Link>
 
         {/* Salud */}
-        <div className="rounded-2xl bg-card p-5 h-full">
+        <div className="rounded-xl bg-card p-5 h-full">
           <div className="flex items-center gap-2.5 mb-5">
-            <Activity className="w-5 h-5 shrink-0 text-muted-foreground/50" />
-            <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Salud</p>
+            <Activity className="w-5 h-5 shrink-0 text-muted-foreground" />
+            <p className="text-xs font-semibold text-muted-foreground">Salud</p>
           </div>
-          <p className={`text-[22px] font-black tracking-tight leading-none uppercase ${
+          <p className={`text-2xl font-semibold leading-tight ${
             athlete.health_status === 'healthy' ? 'text-primary' :
-            athlete.health_status === 'injured' ? 'text-red-500' : 'text-amber-500'
+            athlete.health_status === 'injured' ? 'text-danger' : 'text-warning'
           }`}>
             {athlete.health_status === 'healthy' ? 'Apto' :
              athlete.health_status === 'injured' ? 'Lesionado' : 'Obs.'}
           </p>
-          <p className="text-[13px] text-muted-foreground/50 mt-2 font-normal">estado físico actual</p>
+          <p className="text-sm text-muted-foreground mt-2 font-normal">estado físico actual</p>
         </div>
 
         {/* Documentos */}
-        <div className="rounded-2xl bg-card p-5 h-full">
+        <div className="rounded-xl bg-card p-5 h-full">
           <div className="flex items-center gap-2.5 mb-5">
-            <FileText className="w-5 h-5 shrink-0 text-muted-foreground/50" />
-            <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Documentos</p>
+            <FileText className="w-5 h-5 shrink-0 text-muted-foreground" />
+            <p className="text-xs font-semibold text-muted-foreground">Documentos</p>
           </div>
-          <p className={`text-[28px] font-black tracking-tight leading-none uppercase ${
-            documents.filter(d => d.status === 'expired').length > 0 ? 'text-amber-500' : 'text-foreground'
+          <p className={`text-2xl font-semibold leading-tight ${
+            documents.filter(d => d.status === 'expired').length > 0 ? 'text-warning' : 'text-foreground'
           }`}>
             {documents.filter(d => d.status === 'expired').length > 0
               ? documents.filter(d => d.status === 'expired').length
               : documents.length > 0 ? 'OK' : '—'}
           </p>
-          <p className="text-[13px] text-muted-foreground/50 mt-2 font-normal">
+          <p className="text-sm text-muted-foreground mt-2 font-normal">
             {documents.filter(d => d.status === 'expired').length > 0
               ? `vencido${documents.filter(d => d.status === 'expired').length > 1 ? 's' : ''}`
               : `${documents.length} doc${documents.length !== 1 ? 's' : ''} en total`}
@@ -508,7 +508,7 @@ export default async function AthleteDetailPage({ params }: PageProps) {
                   {injuries.slice(0, 5).map((inj) => {
                     const active = !inj.actual_recovery
                     return (
-                      <div key={inj.id} className={`text-sm rounded-md p-2 ${active ? 'bg-red-50 border border-red-100' : 'bg-muted/30'}`}>
+                      <div key={inj.id} className={`text-sm rounded-md p-2 ${active ? 'bg-danger-soft border border-danger/30' : 'bg-muted/50'}`}>
                         <div className="flex items-start justify-between gap-2">
                           <p className="font-medium">{inj.diagnosis}</p>
                           {active && <ResolveInjuryButton injuryId={inj.id} athleteId={id} />}
@@ -553,9 +553,9 @@ export default async function AthleteDetailPage({ params }: PageProps) {
           <CardContent className="space-y-3">
             <div className="flex items-center justify-between">
               <p className="text-xs text-muted-foreground">Tasa de Asistencia</p>
-              <span className="font-bold text-lg">
+              <span className="font-semibold text-base">
                 {attendanceRate !== null ? (
-                  <span className={attendanceRate >= 70 ? "text-green-600" : attendanceRate >= 40 ? "text-yellow-600" : "text-red-600"}>
+                  <span className={attendanceRate >= 70 ? "text-success" : attendanceRate >= 40 ? "text-warning" : "text-danger"}>
                     {attendanceRate}%
                   </span>
                 ) : "—"}
@@ -571,7 +571,7 @@ export default async function AthleteDetailPage({ params }: PageProps) {
                 <div className="space-y-3">
                   <div className="flex justify-between items-center text-xs">
                     <span className="text-muted-foreground">Este mes</span>
-                    <span className="font-semibold text-green-600">{validThisMonth} sesiones</span>
+                    <span className="font-semibold text-success">{validThisMonth} sesiones</span>
                   </div>
                   {(() => {
                     const sorted = attendance
@@ -591,7 +591,7 @@ export default async function AthleteDetailPage({ params }: PageProps) {
                     return (
                       <div className="flex justify-between items-center text-xs">
                         <span className="text-muted-foreground">Racha actual</span>
-                        <span className={`font-bold ${streak >= 7 ? 'text-orange-500' : streak >= 3 ? 'text-yellow-600' : 'text-primary'}`}>
+                        <span className={`font-semibold ${streak >= 7 ? 'text-warning' : streak >= 3 ? 'text-warning' : 'text-primary'}`}>
                           🔥 {streak} día{streak !== 1 ? 's' : ''} consecutivo{streak !== 1 ? 's' : ''}
                         </span>
                       </div>
@@ -609,7 +609,7 @@ export default async function AthleteDetailPage({ params }: PageProps) {
                             <span className="text-muted-foreground">
                               {formatInClubZone(a.checked_in_at, { weekday: "short", day: "numeric", month: "short" }, timeZone)}
                             </span>
-                            <span className={`font-medium ${a.is_valid ? "text-green-600" : "text-red-500"}`}>
+                            <span className={`font-medium ${a.is_valid ? "text-success" : "text-danger"}`}>
                               {a.is_valid ? "✓ Válido" : "✗ Inválido"}
                             </span>
                           </div>

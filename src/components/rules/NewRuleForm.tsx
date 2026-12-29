@@ -49,7 +49,7 @@ export function NewRuleForm() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="gap-2"><Plus className="w-4 h-4" />Nueva Regla</Button>
+        <Button><Plus className="w-4 h-4" />Nueva Regla</Button>
       </DialogTrigger>
       <DialogContent className="max-w-md">
         <DialogHeader>
@@ -72,7 +72,7 @@ export function NewRuleForm() {
             <div className="space-y-1.5">
               <Label htmlFor="type">Tipo</Label>
               <select id="type" value={form.type} onChange={(e) => set('type', e.target.value)}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                className="field w-full">
                 <option value="financial">Financiero</option>
                 <option value="attendance">Asistencia</option>
                 <option value="discipline">Disciplina</option>
@@ -83,7 +83,7 @@ export function NewRuleForm() {
             <div className="space-y-1.5">
               <Label htmlFor="action">Acción</Label>
               <select id="action" value={form.action} onChange={(e) => set('action', e.target.value)}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                className="field w-full">
                 <option value="block">Bloquear</option>
                 <option value="warn">Advertencia</option>
                 <option value="notify">Notificar</option>
@@ -94,7 +94,7 @@ export function NewRuleForm() {
           <div className="space-y-1.5">
             <Label htmlFor="severity">Severidad</Label>
             <select id="severity" value={form.severity} onChange={(e) => set('severity', e.target.value)}
-              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+              className="field w-full">
               <option value="high">Alta</option>
               <option value="medium">Media</option>
               <option value="low">Baja</option>

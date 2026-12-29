@@ -41,7 +41,7 @@ function SportFieldInput({ field, value, onChange }: {
           id={field.key}
           value={String(value ?? '')}
           onChange={(e) => onChange(e.target.value || null)}
-          className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          className="field w-full"
         >
           <option value="">Seleccionar...</option>
           {field.options?.map((o) => (
@@ -182,23 +182,23 @@ export function AthleteProfileOnboarding({ data, sportConfig, onComplete }: Prop
             <div key={label} className="flex items-center gap-1">
               <div className="flex flex-col items-center gap-1">
                 <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-colors ${
                     isCompleted
-                      ? 'bg-green-500 text-white'
+                      ? 'bg-success text-background'
                       : isActive
-                        ? 'text-white shadow-lg'
+                        ? 'text-white'
                         : 'bg-muted text-muted-foreground'
                   }`}
                   style={isActive ? { backgroundColor: primaryColor } : undefined}
                 >
                   {isCompleted ? <CheckCircle className="w-4 h-4" /> : i + 1}
                 </div>
-                <span className={`text-[11px] font-medium max-w-[80px] text-center leading-tight ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>
+                <span className={`text-xs font-medium max-w-[80px] text-center leading-tight ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>
                   {label}
                 </span>
               </div>
               {i < steps.length - 1 && (
-                <div className={`w-8 h-0.5 mb-4 ${i < currentIndex ? 'bg-green-500' : 'bg-muted'}`} />
+                <div className={`w-8 h-0.5 mb-4 ${i < currentIndex ? 'bg-success' : 'bg-muted'}`} />
               )}
             </div>
           )
@@ -214,13 +214,13 @@ export function AthleteProfileOnboarding({ data, sportConfig, onComplete }: Prop
           <Image src={data.club.logo_url} alt={clubName} width={40} height={40} className="rounded-lg object-contain" />
         ) : (
           <div
-            className="w-10 h-10 rounded-lg flex items-center justify-center text-white text-lg font-bold"
+            className="w-10 h-10 rounded-lg flex items-center justify-center text-white text-base font-semibold"
             style={{ backgroundColor: primaryColor }}
           >
             {clubName.charAt(0)}
           </div>
         )}
-        <span className="font-semibold text-lg">{clubName}</span>
+        <span className="font-semibold text-base">{clubName}</span>
       </div>
     )
   }
@@ -230,10 +230,10 @@ export function AthleteProfileOnboarding({ data, sportConfig, onComplete }: Prop
       <div className="max-w-lg mx-auto space-y-6">
         {renderClubHeader()}
         <div className="text-center space-y-2">
-          <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center bg-primary/10">
+          <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center bg-primary-soft">
             <User className="w-8 h-8 text-primary" />
           </div>
-          <h2 className="text-2xl font-bold">¡Bienvenido, {data.user.fullName?.split(' ')[0] || 'Atleta'}!</h2>
+          <h2 className="text-2xl font-semibold">¡Bienvenido, {data.user.fullName?.split(' ')[0] || 'Atleta'}!</h2>
           <p className="text-sm text-muted-foreground">
             Completa tu perfil para comenzar tu experiencia en {clubName}
           </p>
@@ -335,7 +335,7 @@ export function AthleteProfileOnboarding({ data, sportConfig, onComplete }: Prop
         {renderClubHeader()}
         <div className="text-center space-y-2">
           <Badge variant="secondary" className="text-sm">{sportConfig.label}</Badge>
-          <h2 className="text-2xl font-bold">{sportConfig.sectionTitle}</h2>
+          <h2 className="text-2xl font-semibold">{sportConfig.sectionTitle}</h2>
           <p className="text-sm text-muted-foreground">
             Esta información nos ayuda a personalizar tu experiencia
           </p>
@@ -376,10 +376,10 @@ export function AthleteProfileOnboarding({ data, sportConfig, onComplete }: Prop
       <div className="max-w-lg mx-auto space-y-6">
         {renderClubHeader()}
         <div className="text-center space-y-2">
-          <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center bg-green-100">
-            <Sparkles className="w-8 h-8 text-green-600" />
+          <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center bg-success-soft">
+            <Sparkles className="w-8 h-8 text-success" />
           </div>
-          <h2 className="text-2xl font-bold">¡Casi listo!</h2>
+          <h2 className="text-2xl font-semibold">¡Casi listo!</h2>
           <p className="text-sm text-muted-foreground">
             Revisa tu información antes de continuar
           </p>
@@ -413,7 +413,7 @@ export function AthleteProfileOnboarding({ data, sportConfig, onComplete }: Prop
             {sportConfig && Object.keys(techMeta).length > 0 && (
               <>
                 <div className="pt-2">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-2">{sportConfig.label}</p>
+                  <p className="text-xs text-muted-foreground mb-2">{sportConfig.label}</p>
                 </div>
                 {sportConfig.fields.map((field) => {
                   const val = techMeta[field.key]

@@ -34,7 +34,7 @@ export function LandingFeaturedButton({ id, initialFeatured }: Props) {
       title={featured ? 'Quitar del landing' : 'Publicar en landing'}
       className={`w-7 h-7 rounded flex items-center justify-center transition-colors ${
         featured
-          ? 'text-primary bg-primary/10 hover:bg-primary/20'
+          ? 'text-primary bg-primary-soft hover:bg-primary-soft'
           : 'text-muted-foreground hover:bg-accent hover:text-foreground'
       }`}
     >

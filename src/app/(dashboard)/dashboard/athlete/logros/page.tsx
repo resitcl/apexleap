@@ -85,33 +85,33 @@ export default async function AthleteLogrosPage() {
       />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="rounded-2xl border border-white/[0.06] bg-card p-4 shadow-sm">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70 mb-2">Torneos</p>
-          <p className="text-3xl font-black tabular-nums">{stats.tournaments}</p>
+        <div className="rounded-xl border border-border bg-card p-4">
+          <p className="text-xs font-semibold text-muted-foreground mb-2">Torneos</p>
+          <p className="text-2xl font-semibold tabular-nums">{stats.tournaments}</p>
         </div>
-        <div className="rounded-2xl border border-white/[0.06] bg-card p-4 shadow-sm">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70 mb-2">Podios / resultados</p>
-          <p className="text-3xl font-black tabular-nums">{stats.results}</p>
+        <div className="rounded-xl border border-border bg-card p-4">
+          <p className="text-xs font-semibold text-muted-foreground mb-2">Podios / resultados</p>
+          <p className="text-2xl font-semibold tabular-nums">{stats.results}</p>
         </div>
-        <div className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4 shadow-sm">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-amber-600/80 dark:text-amber-400/80 mb-2 flex items-center gap-1">
+        <div className="rounded-xl border border-warning/30 bg-warning-soft p-4">
+          <p className="text-xs font-semibold text-warning mb-2 flex items-center gap-1">
             <Medal className="w-3 h-3" /> Oro
           </p>
-          <p className="text-3xl font-black tabular-nums text-amber-600 dark:text-amber-400">{stats.gold}</p>
+          <p className="text-2xl font-semibold tabular-nums text-warning">{stats.gold}</p>
         </div>
-        <div className="rounded-2xl border border-white/[0.06] bg-card p-4 shadow-sm col-span-2 sm:col-span-1">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70 mb-2">Plata / Bronce</p>
-          <p className="text-2xl font-black tabular-nums">
-            <span className="text-slate-400">{stats.silver}</span>
-            <span className="text-muted-foreground/40 mx-1">/</span>
-            <span className="text-amber-800/90 dark:text-amber-700">{stats.bronze}</span>
+        <div className="rounded-xl border border-border bg-card p-4 col-span-2 sm:col-span-1">
+          <p className="text-xs font-semibold text-muted-foreground mb-2">Plata / Bronce</p>
+          <p className="text-2xl font-semibold tabular-nums">
+            <span className="text-muted-foreground">{stats.silver}</span>
+            <span className="text-muted-foreground mx-1">/</span>
+            <span className="text-warning">{stats.bronze}</span>
           </p>
         </div>
       </div>
 
       {entries.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-border/60 bg-muted/20 p-8 text-center">
-          <Trophy className="w-10 h-10 mx-auto text-muted-foreground/40 mb-3" />
+        <div className="rounded-xl border border-dashed border-border bg-muted/50 p-8 text-center">
+          <Trophy className="w-10 h-10 mx-auto text-muted-foreground mb-3" />
           <p className="font-semibold text-foreground">Aún no hay torneos registrados</p>
           <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">
             Pide a tu academia que cargue tus resultados o añádelos desde tu ficha en Mi perfil.
@@ -123,7 +123,7 @@ export default async function AthleteLogrosPage() {
       )}
 
       <div className="space-y-4">
-        <h2 className="text-lg font-black tracking-tight flex items-center gap-2">
+        <h2 className="text-base font-semibold flex items-center gap-2">
           <Calendar className="w-5 h-5 text-primary" />
           Historial
         </h2>
@@ -146,16 +146,16 @@ export default async function AthleteLogrosPage() {
           return (
             <div
               key={e.id}
-              className="rounded-2xl border border-white/[0.06] bg-card/80 p-5 shadow-sm"
+              className="rounded-xl border border-border bg-card p-5"
             >
               <div className="flex gap-4 items-start mb-3">
                 <BjjFederationLogo federation={e.federation} />
                 <div className="min-w-0 flex-1">
-                  <p className="font-bold text-foreground text-lg leading-tight">{e.event_name || 'Evento sin nombre'}</p>
+                  <p className="font-semibold text-foreground text-base leading-tight">{e.event_name || 'Evento sin nombre'}</p>
                   <p className="text-xs text-muted-foreground mt-1.5">
                     {e.federation ? (
                       <>
-                        <span className="font-semibold text-foreground/85">{e.federation}</span>
+                        <span className="font-semibold text-foreground">{e.federation}</span>
                         {dateLabel ? <span> · {dateLabel}</span> : null}
                       </>
                     ) : (
@@ -168,7 +168,7 @@ export default async function AthleteLogrosPage() {
               {lines.length > 0 && (
                 <ul className="space-y-2 mt-3">
                   {lines.map((line, i) => (
-                    <li key={i} className="text-sm leading-relaxed pl-3 border-l-2 border-primary/40 text-foreground/95">
+                    <li key={i} className="text-sm leading-relaxed pl-3 border-l-2 border-primary/30 text-foreground">
                       {line}
                     </li>
                   ))}
@@ -176,8 +176,8 @@ export default async function AthleteLogrosPage() {
               )}
 
               {legacy && (
-                <p className="text-sm text-muted-foreground mt-3 pt-3 border-t border-border/40">
-                  <span className="text-[11px] uppercase font-bold text-amber-600/80">Nota anterior: </span>
+                <p className="text-sm text-muted-foreground mt-3 pt-3 border-t border-border">
+                  <span className="text-xs font-semibold text-warning">Nota anterior: </span>
                   {legacy}
                 </p>
               )}

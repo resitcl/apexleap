@@ -13,9 +13,9 @@ function getCurrentMonthRange() {
   return { start, end }
 }
 
-const PILL = 'h-10 shrink-0 rounded-lg border px-3.5 text-sm font-medium transition-colors active:scale-[0.98]'
-const PILL_IDLE = 'bg-background border-input text-muted-foreground hover:border-foreground/30 hover:text-foreground'
-const SMALL_PILL = 'h-9 shrink-0 rounded-lg border px-3 text-[13px] font-medium transition-colors'
+const PILL = 'h-10 shrink-0 rounded-lg border px-3.5 text-sm font-medium transition-colors'
+const PILL_IDLE = 'bg-background border-input text-muted-foreground hover:border-border hover:text-foreground'
+const SMALL_PILL = 'h-9 shrink-0 rounded-lg border px-3 text-sm font-medium transition-colors'
 
 /**
  * Fila de filtros que en móvil desplaza horizontalmente en vez de apilar botones diminutos.
@@ -25,7 +25,7 @@ function ScrollRow({ label, children }: { label?: string; children: React.ReactN
   return (
     <div className="sm:flex sm:items-start sm:gap-2">
       {label ? (
-        <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-muted-foreground/70 sm:mb-0 sm:w-28 sm:shrink-0 sm:pt-2 sm:text-xs sm:font-medium sm:normal-case sm:tracking-normal">
+        <span className="mb-1 block text-xs font-semibold text-muted-foreground sm:mb-0 sm:w-28 sm:shrink-0 sm:pt-2 sm:text-xs sm:font-medium sm:normal-case">
           {label}
         </span>
       ) : null}
@@ -81,14 +81,14 @@ function MonthPresetButtons({
       <button
         type="button"
         onClick={() => applyPreset('due-month')}
-        className={`${PILL} ${dueMonthActive ? 'bg-amber-500 text-white border-amber-500' : PILL_IDLE}`}
+        className={`${PILL} ${dueMonthActive ? 'bg-warning text-background border-warning' : PILL_IDLE}`}
       >
         Cuotas del mes
       </button>
       <button
         type="button"
         onClick={() => applyPreset('paid-month')}
-        className={`${PILL} ${paidMonthActive ? 'bg-emerald-500 text-white border-emerald-500' : PILL_IDLE}`}
+        className={`${PILL} ${paidMonthActive ? 'bg-success text-background border-success' : PILL_IDLE}`}
       >
         Cobrados del mes
       </button>
@@ -97,11 +97,11 @@ function MonthPresetButtons({
 }
 
 const STATUS_OPTIONS = [
-  { value: 'paid',      label: 'Pagado',    dot: 'bg-emerald-500', activeClass: 'bg-emerald-500 text-white border-emerald-500' },
-  { value: 'pending',   label: 'Pendiente', dot: 'bg-amber-500',   activeClass: 'bg-amber-500 text-white border-amber-500' },
-  { value: 'overdue',   label: 'Vencido',   dot: 'bg-red-500',     activeClass: 'bg-red-500 text-white border-red-500' },
-  { value: 'failed',    label: 'Fallido',   dot: 'bg-red-700',     activeClass: 'bg-red-700 text-white border-red-700' },
-  { value: 'cancelled', label: 'Cancelado', dot: 'bg-zinc-500',    activeClass: 'bg-zinc-500 text-white border-zinc-500' },
+  { value: 'paid',      label: 'Pagado',    dot: 'bg-success', activeClass: 'bg-success text-background border-success' },
+  { value: 'pending',   label: 'Pendiente', dot: 'bg-warning',   activeClass: 'bg-warning text-background border-warning' },
+  { value: 'overdue',   label: 'Vencido',   dot: 'bg-danger',     activeClass: 'bg-danger text-background border-danger' },
+  { value: 'failed',    label: 'Fallido',   dot: 'bg-danger',     activeClass: 'bg-danger text-background border-danger' },
+  { value: 'cancelled', label: 'Cancelado', dot: 'bg-muted',    activeClass: 'bg-muted text-background border-border' },
 ]
 
 const METHOD_OPTIONS = [
@@ -179,17 +179,17 @@ export function PaymentsFilter({
         <input
           type="text" name="athleteName" defaultValue={currentAthleteName ?? ''}
           placeholder="Buscar alumno..."
-          className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-base focus:outline-none focus:ring-2 focus:ring-ring sm:h-10 sm:max-w-[16rem] sm:text-sm"
+          className="field min-w-0 flex-1 sm:max-w-[16rem]"
         />
         {/* En celular el concepto aparece con "Más filtros"; oculto igual se envía con su valor. */}
         <input
           type="text" name="search" defaultValue={currentSearch ?? ''}
           placeholder="Concepto..."
-          className={`order-last h-11 w-full rounded-lg border border-input bg-background px-3 text-base focus:outline-none focus:ring-2 focus:ring-ring sm:order-none sm:block sm:h-10 sm:w-32 sm:text-sm ${
+          className={`field order-last w-full sm:order-none sm:block sm:w-32 ${
             expanded || currentSearch ? 'block' : 'hidden'
           }`}
         />
-        <button type="submit" className="h-11 shrink-0 rounded-lg bg-primary px-5 text-sm font-bold text-primary-foreground hover:bg-primary/90 sm:h-10">
+        <button type="submit" className="h-11 shrink-0 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 sm:h-10">
           Buscar
         </button>
       </form>
@@ -199,7 +199,7 @@ export function PaymentsFilter({
         <button
           type="button"
           onClick={() => router.push(buildUrl({ status: null }))}
-          className={`${PILL} ${!currentStatus ? 'border-foreground/40 bg-foreground text-background' : PILL_IDLE}`}
+          className={`${PILL} ${!currentStatus ? 'border-border bg-foreground text-background' : PILL_IDLE}`}
         >
           Todos
         </button>
@@ -235,13 +235,13 @@ export function PaymentsFilter({
           type="button"
           onClick={() => setExpanded(!expanded)}
           className={`${PILL} order-first inline-flex items-center gap-1.5 sm:order-none ${
-            expanded || advancedCount > 0 ? 'bg-primary/10 border-primary/30 text-primary' : PILL_IDLE
+            expanded || advancedCount > 0 ? 'bg-primary-soft border-primary/30 text-primary' : PILL_IDLE
           }`}
         >
           <SlidersHorizontal className="w-4 h-4" />
           Más filtros
           {advancedCount > 0 && (
-            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary text-primary-foreground text-[11px] font-bold">
+            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold">
               {advancedCount}
             </span>
           )}
@@ -261,7 +261,7 @@ export function PaymentsFilter({
 
       {/* Advanced panel */}
       {expanded && (
-        <div className="p-3 sm:p-4 rounded-lg border border-border bg-muted/30 space-y-4">
+        <div className="p-3 sm:p-4 rounded-lg border border-border bg-muted/50 space-y-4">
           {/* Method */}
           <ScrollRow label="Método de pago">
             {METHOD_OPTIONS.map((opt) => (
@@ -286,11 +286,11 @@ export function PaymentsFilter({
               <span className="text-xs font-medium text-muted-foreground">Fecha vencimiento</span>
               <div className="flex items-center gap-2">
                 <input type="date" defaultValue={currentFrom ?? ''}
-                  className="min-w-0 flex-1 h-10 px-2 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field min-w-0 flex-1"
                   onChange={(e) => router.push(buildUrl({ from: e.target.value || null }))} />
                 <span className="text-xs text-muted-foreground">—</span>
                 <input type="date" defaultValue={currentTo ?? ''}
-                  className="min-w-0 flex-1 h-10 px-2 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field min-w-0 flex-1"
                   onChange={(e) => router.push(buildUrl({ to: e.target.value || null }))} />
                 {(currentFrom || currentTo) && (
                   <button type="button" onClick={() => router.push(buildUrl({ from: null, to: null }))} className="text-muted-foreground hover:text-foreground shrink-0">
@@ -303,11 +303,11 @@ export function PaymentsFilter({
               <span className="text-xs font-medium text-muted-foreground">Fecha de pago efectivo</span>
               <div className="flex items-center gap-2">
                 <input type="date" defaultValue={currentPaidFrom ?? ''}
-                  className="min-w-0 flex-1 h-10 px-2 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field min-w-0 flex-1"
                   onChange={(e) => router.push(buildUrl({ paidFrom: e.target.value || null }))} />
                 <span className="text-xs text-muted-foreground">—</span>
                 <input type="date" defaultValue={currentPaidTo ?? ''}
-                  className="min-w-0 flex-1 h-10 px-2 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field min-w-0 flex-1"
                   onChange={(e) => router.push(buildUrl({ paidTo: e.target.value || null }))} />
                 {(currentPaidFrom || currentPaidTo) && (
                   <button type="button" onClick={() => router.push(buildUrl({ paidFrom: null, paidTo: null }))} className="text-muted-foreground hover:text-foreground shrink-0">
@@ -331,11 +331,11 @@ export function PaymentsFilter({
               {currentSearch    && <input type="hidden" name="search"        value={currentSearch}    />}
               {currentAthleteName && <input type="hidden" name="athleteName" value={currentAthleteName} />}
               <input type="number" inputMode="numeric" name="amountMin" defaultValue={currentAmountMin ?? ''} min={0} placeholder="Mín."
-                className="h-10 px-2 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring w-24" />
+                className="field w-24" />
               <span className="text-xs text-muted-foreground">—</span>
               <input type="number" inputMode="numeric" name="amountMax" defaultValue={currentAmountMax ?? ''} min={0} placeholder="Máx."
-                className="h-10 px-2 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring w-24" />
-              <button type="submit" className="h-10 px-4 rounded-md bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90">
+                className="field w-24" />
+              <button type="submit" className="h-10 px-4 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90">
                 Aplicar
               </button>
             </form>

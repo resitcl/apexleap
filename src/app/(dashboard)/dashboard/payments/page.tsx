@@ -177,24 +177,24 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
           <div className="flex items-center gap-3">
             <CreditCard className="w-10 h-10 text-primary" />
             <div>
-              <h1 className="text-4xl md:text-5xl font-black tracking-tighter uppercase leading-none text-foreground">
+              <h1 className="text-2xl font-semibold leading-tight text-foreground">
                 Pagos
               </h1>
-              <p className="mt-2 text-sm md:text-base text-muted-foreground/80 font-medium">
+              <p className="mt-2 text-sm md:text-base text-muted-foreground font-medium">
                 Tablero de cobranza para {currentMonthLabel}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline" className="rounded-full border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <Badge variant="outline" className="rounded-full border-success/30 bg-success-soft text-success">
               {formatCurrency(dashboard.actualIncome)} cobrados este mes
             </Badge>
             <Badge variant="outline" className="rounded-full">
               {formatCurrency(dashboard.expectedMonthTotal)} esperados
             </Badge>
             {dashboard.totalOverdue > 0 && (
-              <Badge variant="outline" className="rounded-full border-destructive/30 bg-destructive/5 text-destructive">
+              <Badge variant="outline" className="rounded-full border-danger/30 bg-danger-soft text-destructive">
                 {formatCurrency(dashboard.totalOverdue)} en mora
               </Badge>
             )}
@@ -216,7 +216,7 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
             <ImportPaymentsButton />
           </MobileMoreActions>
           <Link href="/dashboard/payments/new" className="order-first md:order-none">
-            <Button className="gap-2 h-11 px-5 rounded-xl font-black uppercase tracking-widest text-xs bg-primary text-primary-foreground shadow-[0_0_15px_rgba(var(--primary),0.25)] hover:bg-primary/90">
+            <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
               <Plus className="w-4 h-4" /> Registrar Pago
             </Button>
           </Link>
@@ -225,9 +225,9 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
 
       {/* Athlete filter banner */}
       {athleteId && (
-        <div className="order-2 flex items-center gap-3 p-4 rounded-xl bg-primary/5 border border-primary/20 md:order-none">
-          <span className="text-primary font-bold text-sm uppercase tracking-wide">Filtrando pagos por atleta</span>
-          <Link href="/dashboard/payments" className="ml-auto text-xs font-bold text-muted-foreground hover:text-foreground underline">
+        <div className="order-2 flex items-center gap-3 p-4 rounded-lg bg-primary-soft border border-primary/30 md:order-none">
+          <span className="text-primary font-semibold text-sm">Filtrando pagos por atleta</span>
+          <Link href="/dashboard/payments" className="ml-auto text-xs font-semibold text-muted-foreground hover:text-foreground underline">
             Ver todos
           </Link>
         </div>
@@ -235,20 +235,20 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
 
       {/* ═══════════ KPI GRID ═══════════ */}
       <div className="order-8 grid grid-cols-1 gap-4 md:order-none lg:grid-cols-12">
-        <Card className="lg:col-span-4 rounded-2xl border-emerald-500/25 bg-card shadow-sm overflow-hidden relative">
+        <Card className="lg:col-span-4 border-success/30 bg-card overflow-hidden relative">
           <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 to-emerald-500/30" />
           <CardContent className="pt-7 pb-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Cobrado este mes</p>
-                <p className="mt-3 text-3xl md:text-4xl font-black tracking-tighter text-emerald-600 dark:text-emerald-400">{formatCurrency(dashboard.actualIncome)}</p>
+                <p className="text-xs font-semibold text-muted-foreground">Cobrado este mes</p>
+                <p className="mt-3 text-2xl font-semibold text-success">{formatCurrency(dashboard.actualIncome)}</p>
               </div>
-              <DollarSign className="h-6 w-6 text-emerald-500" />
+              <DollarSign className="h-6 w-6 text-success" />
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-muted-foreground/70">{dashboard.actualIncomeCount} pagos confirmados</span>
+              <span className="text-muted-foreground">{dashboard.actualIncomeCount} pagos confirmados</span>
               {dashboard.previousMonthActual > 0 && (
-                <span className={`inline-flex items-center gap-1 font-bold ${dashboard.monthOverMonthChange >= 0 ? 'text-emerald-500' : 'text-destructive'}`}>
+                <span className={`inline-flex items-center gap-1 font-semibold ${dashboard.monthOverMonthChange >= 0 ? 'text-success' : 'text-destructive'}`}>
                   {dashboard.monthOverMonthChange >= 0 ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
                   {dashboard.monthOverMonthChange >= 0 ? '+' : ''}{dashboard.monthOverMonthChange}% vs mes anterior
                 </span>
@@ -257,14 +257,14 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-3 rounded-2xl border-border bg-card shadow-sm">
+        <Card className="lg:col-span-3 border-border bg-card">
           <CardContent className="pt-6 pb-5">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-1.5">
-                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Esperado del mes</p>
+                <p className="text-xs font-semibold text-muted-foreground">Esperado del mes</p>
                 <InfoTooltip side="bottom" width="w-72">
                   <div className="space-y-2 text-left">
-                    <p className="text-[11px] font-bold uppercase tracking-wide text-popover-foreground">Falta cobrar este mes</p>
+                    <p className="text-xs font-semibold text-popover-foreground">Falta cobrar este mes</p>
                     {dashboard.expectedMonthDetails.length === 0 ? (
                       <p className="text-xs text-muted-foreground">No queda nada por cobrar este mes. 🎉</p>
                     ) : (
@@ -273,7 +273,7 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
                           {dashboard.expectedMonthDetails.slice(0, 10).map((d, i) => (
                             <li key={`${d.athleteId ?? 'x'}-${i}`} className="flex items-center justify-between gap-3 text-xs">
                               <span className="flex min-w-0 items-center gap-1.5">
-                                <span className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${d.source === 'scheduled' ? 'bg-amber-500' : 'bg-sky-500'}`} />
+                                <span className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${d.source === 'scheduled' ? 'bg-warning' : 'bg-info'}`} />
                                 <span className="truncate text-popover-foreground">{d.athleteName}</span>
                               </span>
                               <span className="shrink-0 font-semibold text-popover-foreground">{formatCurrency(d.amount)}</span>
@@ -281,125 +281,125 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
                           ))}
                         </ul>
                         {dashboard.expectedMonthDetails.length > 10 && (
-                          <p className="text-[11px] text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             +{dashboard.expectedMonthDetails.length - 10} alumno{dashboard.expectedMonthDetails.length - 10 !== 1 ? 's' : ''} más
                           </p>
                         )}
                         <div className="flex items-center justify-between gap-3 border-t border-border pt-1.5 text-xs">
                           <span className="text-muted-foreground">Total por cobrar</span>
-                          <span className="font-bold text-popover-foreground">{formatCurrency(dashboard.collectionGap)}</span>
+                          <span className="font-semibold text-popover-foreground">{formatCurrency(dashboard.collectionGap)}</span>
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[11px] text-muted-foreground">
-                          <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-amber-500" />Cuota impaga que vence</span>
-                          <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-sky-500" />Suscripción por generar</span>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-xs text-muted-foreground">
+                          <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-warning" />Cuota impaga que vence</span>
+                          <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-info" />Suscripción por generar</span>
                         </div>
                       </>
                     )}
                   </div>
                 </InfoTooltip>
               </div>
-              <Target className="h-4 w-4 text-sky-500" />
+              <Target className="h-4 w-4 text-info" />
             </div>
-            <p className="text-3xl font-black tracking-tighter text-sky-500">{formatCurrency(dashboard.expectedMonthTotal)}</p>
-            <p className="mt-1.5 text-xs text-muted-foreground/60 font-medium">
+            <p className="text-2xl font-semibold text-info">{formatCurrency(dashboard.expectedMonthTotal)}</p>
+            <p className="mt-1.5 text-xs text-muted-foreground font-medium">
               Cobrado {formatCurrency(dashboard.actualIncome)} · por cobrar {formatCurrency(dashboard.collectionGap)}
             </p>
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-2 rounded-2xl border-border bg-card shadow-sm">
+        <Card className="lg:col-span-2 border-border bg-card">
           <CardContent className="pt-6 pb-5">
             <div className="flex items-center justify-between mb-3">
-              <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Brecha del mes</p>
-              <Wallet className="h-4 w-4 text-amber-500" />
+              <p className="text-xs font-semibold text-muted-foreground">Brecha del mes</p>
+              <Wallet className="h-4 w-4 text-warning" />
             </div>
-            <p className={`text-3xl font-black tracking-tighter ${dashboard.collectionGap > 0 ? 'text-amber-500' : 'text-emerald-600 dark:text-emerald-400'}`}>
+            <p className={`text-2xl font-semibold ${dashboard.collectionGap > 0 ? 'text-warning' : 'text-success'}`}>
               {formatCurrency(dashboard.collectionGap)}
             </p>
-            <p className="mt-1.5 text-xs text-muted-foreground/60 font-medium">
+            <p className="mt-1.5 text-xs text-muted-foreground font-medium">
               {dashboard.collectionGap > 0 ? 'Falta por recaudar este mes' : dashboard.expectedMonthTotal > 0 ? 'Meta mensual cubierta' : 'Sin cobros este mes'}
             </p>
           </CardContent>
         </Card>
 
-        <Card className={`lg:col-span-3 rounded-2xl shadow-sm ${dashboard.totalOverdue > 0 ? 'border-destructive/20' : 'border-border'}`}>
+        <Card className={`lg:col-span-3 ${dashboard.totalOverdue > 0 ? 'border-danger/30' : 'border-border'}`}>
           <CardContent className="pt-6 pb-5">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-1.5">
-                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">En mora</p>
+                <p className="text-xs font-semibold text-muted-foreground">En mora</p>
                 <InfoTooltip text="Deuda vencida acumulada pendiente de regularización." />
               </div>
-              <AlertTriangle className={`h-4 w-4 ${dashboard.totalOverdue > 0 ? 'text-destructive' : 'text-muted-foreground/40'}`} />
+              <AlertTriangle className={`h-4 w-4 ${dashboard.totalOverdue > 0 ? 'text-destructive' : 'text-muted-foreground'}`} />
             </div>
-            <p className={`text-3xl font-black tracking-tighter ${dashboard.totalOverdue > 0 ? 'text-destructive' : 'text-muted-foreground/40'}`}>
+            <p className={`text-2xl font-semibold ${dashboard.totalOverdue > 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
               {formatCurrency(dashboard.totalOverdue)}
             </p>
-            <p className="mt-1.5 text-xs text-muted-foreground/60 font-medium">
+            <p className="mt-1.5 text-xs text-muted-foreground font-medium">
               {dashboard.overdueCount} pagos · {dashboard.overdueAthletesCount} atletas con mora
             </p>
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-4 rounded-2xl border-border bg-card shadow-sm">
+        <Card className="lg:col-span-4 border-border bg-card">
           <CardContent className="pt-6 pb-5">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-1.5">
-                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Avance contra esperado</p>
+                <p className="text-xs font-semibold text-muted-foreground">Avance contra esperado</p>
                 <InfoTooltip text="Cobrado este mes comparado contra lo esperado para el mismo mes." />
               </div>
-              <TrendingUp className="h-4 w-4 text-emerald-500" />
+              <TrendingUp className="h-4 w-4 text-success" />
             </div>
             <div className="flex items-end justify-between gap-4">
-              <p className={`text-3xl font-black tracking-tighter ${expectedProgress >= 80 ? 'text-emerald-600 dark:text-emerald-400' : expectedProgress >= 50 ? 'text-amber-500' : 'text-red-500'}`}>
+              <p className={`text-2xl font-semibold ${expectedProgress >= 80 ? 'text-success' : expectedProgress >= 50 ? 'text-warning' : 'text-danger'}`}>
                 {expectedProgress}%
               </p>
-              <p className="text-xs text-muted-foreground/70 text-right">
+              <p className="text-xs text-muted-foreground text-right">
                 {formatCurrency(dashboard.actualIncome)} / {formatCurrency(dashboard.expectedMonthTotal)}
               </p>
             </div>
-            <div className="mt-2 h-1.5 w-full rounded-full bg-muted/40 overflow-hidden">
+            <div className="mt-2 h-1.5 w-full rounded-full bg-muted/50 overflow-hidden">
               <div
-                className={`h-full rounded-full ${expectedProgress >= 80 ? 'bg-emerald-500' : expectedProgress >= 50 ? 'bg-amber-500' : 'bg-red-500'}`}
+                className={`h-full rounded-full ${expectedProgress >= 80 ? 'bg-success' : expectedProgress >= 50 ? 'bg-warning' : 'bg-danger'}`}
                 style={{ width: `${expectedProgress}%` }}
               />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-4 rounded-2xl border-border bg-card shadow-sm">
+        <Card className="lg:col-span-4 border-border bg-card">
           <CardContent className="pt-6 pb-5">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-1.5">
-                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Tasa sobre emitido</p>
+                <p className="text-xs font-semibold text-muted-foreground">Tasa sobre emitido</p>
                 <InfoTooltip text="Cobrado este mes versus pagos emitidos con vencimiento en el mismo mes." />
               </div>
-              <BarChart3 className="h-4 w-4 text-emerald-500" />
+              <BarChart3 className="h-4 w-4 text-success" />
             </div>
             <div className="flex items-end justify-between gap-4">
-              <p className={`text-3xl font-black tracking-tighter ${emittedProgress >= 80 ? 'text-emerald-600 dark:text-emerald-400' : emittedProgress >= 50 ? 'text-amber-500' : 'text-red-500'}`}>
+              <p className={`text-2xl font-semibold ${emittedProgress >= 80 ? 'text-success' : emittedProgress >= 50 ? 'text-warning' : 'text-danger'}`}>
                 {emittedProgress}%
               </p>
-              <p className="text-xs text-muted-foreground/70 text-right">
+              <p className="text-xs text-muted-foreground text-right">
                 {formatCurrency(dashboard.actualIncome)} / {formatCurrency(dashboard.projectedIncome)}
               </p>
             </div>
-            <div className="mt-2 h-1.5 w-full rounded-full bg-muted/40 overflow-hidden">
+            <div className="mt-2 h-1.5 w-full rounded-full bg-muted/50 overflow-hidden">
               <div
-                className={`h-full rounded-full ${emittedProgress >= 80 ? 'bg-emerald-500' : emittedProgress >= 50 ? 'bg-amber-500' : 'bg-red-500'}`}
+                className={`h-full rounded-full ${emittedProgress >= 80 ? 'bg-success' : emittedProgress >= 50 ? 'bg-warning' : 'bg-danger'}`}
                 style={{ width: `${emittedProgress}%` }}
               />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-4 rounded-2xl border-border bg-card shadow-sm">
+        <Card className="lg:col-span-4 border-border bg-card">
           <CardContent className="pt-6 pb-5">
             <div className="flex items-center justify-between mb-3">
-              <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Base activa</p>
+              <p className="text-xs font-semibold text-muted-foreground">Base activa</p>
               <Users className="h-4 w-4 text-muted-foreground" />
             </div>
-            <p className="text-3xl font-black tracking-tighter text-foreground">{dashboard.activeSubscriptionsCount}</p>
-            <p className="mt-1.5 text-xs text-muted-foreground/60 font-medium">
+            <p className="text-2xl font-semibold text-foreground">{dashboard.activeSubscriptionsCount}</p>
+            <p className="mt-1.5 text-xs text-muted-foreground font-medium">
               Suscripciones activas · {dashboard.pendingCount} pagos pendientes abiertos
             </p>
           </CardContent>
@@ -408,10 +408,10 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
 
       {/* ═══════════ CHARTS ROW ═══════════ */}
       <div className="order-11 grid grid-cols-1 gap-6 md:order-none xl:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
-        <Card className="rounded-2xl border-white/[0.04] bg-card shadow-sm">
+        <Card className="border-border bg-card">
           <CardHeader className="pb-0 pt-5 px-6">
-            <CardTitle className="text-sm font-black uppercase tracking-widest text-foreground">Cobrado vs Emitido</CardTitle>
-            <p className="text-xs text-muted-foreground/70">Lectura mensual de los últimos 6 meses para saber si la cobranza acompaña la emisión de cuotas.</p>
+            <CardTitle className="text-sm font-semibold text-foreground">Cobrado vs Emitido</CardTitle>
+            <p className="text-xs text-muted-foreground">Lectura mensual de los últimos 6 meses para saber si la cobranza acompaña la emisión de cuotas.</p>
           </CardHeader>
           <CardContent className="px-4 sm:px-6 pt-5 pb-6 overflow-x-auto">
             <div className="flex items-end gap-3 h-56 min-w-[420px]">
@@ -425,64 +425,64 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
                     <div className="flex items-end justify-center gap-1.5 h-44 w-full">
                       <div className="flex flex-col items-center gap-1 w-full">
                         <div
-                          className={`w-full max-w-6 rounded-t-md ${isCurrent ? 'bg-emerald-500' : 'bg-emerald-500/50'}`}
+                          className={`w-full max-w-6 rounded-t-md ${isCurrent ? 'bg-success' : 'bg-success'}`}
                           style={{ height: collectedH }}
                         />
-                        <span className="text-[11px] text-muted-foreground/60">Cob.</span>
+                        <span className="text-xs text-muted-foreground">Cob.</span>
                       </div>
                       <div className="flex flex-col items-center gap-1 w-full">
                         <div
-                          className={`w-full max-w-6 rounded-t-md ${isCurrent ? 'bg-sky-500/90' : 'bg-sky-500/50'}`}
+                          className={`w-full max-w-6 rounded-t-md ${isCurrent ? 'bg-info' : 'bg-info'}`}
                           style={{ height: emittedH }}
                         />
-                        <span className="text-[11px] text-muted-foreground/60">Emi.</span>
+                        <span className="text-xs text-muted-foreground">Emi.</span>
                       </div>
                       <div className="flex flex-col items-center gap-1 w-full">
                         <div
-                          className="w-full max-w-6 rounded-t-md bg-destructive/60"
+                          className="w-full max-w-6 rounded-t-md bg-destructive"
                           style={{ height: overdueH }}
                         />
-                        <span className="text-[11px] text-muted-foreground/60">Mora</span>
+                        <span className="text-xs text-muted-foreground">Mora</span>
                       </div>
                     </div>
                     <div className="text-center">
-                      <p className={`text-[11px] font-bold ${isCurrent ? 'text-foreground' : 'text-muted-foreground/70'}`}>{m.label}</p>
-                      <p className="text-[11px] text-muted-foreground/50">{formatCurrency(m.collected)}</p>
+                      <p className={`text-xs font-semibold ${isCurrent ? 'text-foreground' : 'text-muted-foreground'}`}>{m.label}</p>
+                      <p className="text-xs text-muted-foreground">{formatCurrency(m.collected)}</p>
                     </div>
                   </div>
                 )
               })}
             </div>
-            <div className="mt-4 flex flex-wrap gap-4 text-[11px] font-bold uppercase tracking-widest text-muted-foreground/60">
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-emerald-500 inline-block" />Cobrado</span>
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-sky-500/90 inline-block" />Emitido</span>
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-destructive/60 inline-block" />En mora</span>
+            <div className="mt-4 flex flex-wrap gap-4 text-xs font-semibold text-muted-foreground">
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-success inline-block" />Cobrado</span>
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-info inline-block" />Emitido</span>
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-destructive inline-block" />En mora</span>
             </div>
           </CardContent>
         </Card>
 
         <div className="grid grid-cols-1 gap-6">
-          <Card className="rounded-2xl border-white/[0.04] bg-card shadow-sm">
+          <Card className="border-border bg-card">
             <CardHeader className="pb-0 pt-5 px-6">
-              <CardTitle className="text-sm font-black uppercase tracking-widest text-foreground">Mix por Método</CardTitle>
-              <p className="text-xs text-muted-foreground/70">Solo pagos cobrados durante el mes actual.</p>
+              <CardTitle className="text-sm font-semibold text-foreground">Mix por Método</CardTitle>
+              <p className="text-xs text-muted-foreground">Solo pagos cobrados durante el mes actual.</p>
             </CardHeader>
             <CardContent className="px-6 pt-4 pb-5">
               {dashboard.methodMix.length === 0 ? (
-                <p className="text-sm text-muted-foreground/60">Aún no hay cobros del mes para comparar métodos.</p>
+                <p className="text-sm text-muted-foreground">Aún no hay cobros del mes para comparar métodos.</p>
               ) : (
                 <div className="space-y-3">
                   {dashboard.methodMix.map((row) => (
                     <div key={row.method} className="space-y-1.5">
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-xs font-bold text-muted-foreground truncate">{paymentMethodLabel(row.method)}</span>
+                        <span className="text-xs font-semibold text-muted-foreground truncate">{paymentMethodLabel(row.method)}</span>
                         <div className="text-right">
-                          <p className="text-xs font-black text-foreground">{formatCurrency(row.amount)}</p>
-                          <p className="text-[11px] text-muted-foreground/60">{row.count} pagos · {row.pct}%</p>
+                          <p className="text-xs font-semibold text-foreground">{formatCurrency(row.amount)}</p>
+                          <p className="text-xs text-muted-foreground">{row.count} pagos · {row.pct}%</p>
                         </div>
                       </div>
-                      <div className="h-2 rounded-full bg-muted/30 overflow-hidden">
-                        <div className="h-full rounded-full bg-primary/70" style={{ width: `${Math.max(row.pct, 4)}%` }} />
+                      <div className="h-2 rounded-full bg-muted/50 overflow-hidden">
+                        <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(row.pct, 4)}%` }} />
                       </div>
                     </div>
                   ))}
@@ -491,10 +491,10 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
             </CardContent>
           </Card>
 
-          <Card className="rounded-2xl border-white/[0.04] bg-card shadow-sm">
+          <Card className="border-border bg-card">
             <CardHeader className="pb-0 pt-5 px-6">
-              <CardTitle className="text-sm font-black uppercase tracking-widest text-foreground">Mora por Antigüedad</CardTitle>
-              <p className="text-xs text-muted-foreground/70">Ayuda a separar mora reciente de deuda envejecida.</p>
+              <CardTitle className="text-sm font-semibold text-foreground">Mora por Antigüedad</CardTitle>
+              <p className="text-xs text-muted-foreground">Ayuda a separar mora reciente de deuda envejecida.</p>
             </CardHeader>
             <CardContent className="px-6 pt-4 pb-5">
               <div className="space-y-3">
@@ -507,11 +507,11 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
                   return (
                     <div key={bucket.label} className="space-y-1.5">
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-xs font-bold text-muted-foreground">{bucket.label}</span>
-                        <span className="text-xs font-black text-foreground">{formatCurrency(bucket.value)}</span>
+                        <span className="text-xs font-semibold text-muted-foreground">{bucket.label}</span>
+                        <span className="text-xs font-semibold text-foreground">{formatCurrency(bucket.value)}</span>
                       </div>
-                      <div className="h-2 rounded-full bg-muted/30 overflow-hidden">
-                        <div className="h-full rounded-full bg-destructive/60" style={{ width: `${Math.max(pct, bucket.value > 0 ? 4 : 0)}%` }} />
+                      <div className="h-2 rounded-full bg-muted/50 overflow-hidden">
+                        <div className="h-full rounded-full bg-destructive" style={{ width: `${Math.max(pct, bucket.value > 0 ? 4 : 0)}%` }} />
                       </div>
                     </div>
                   )
@@ -526,69 +526,69 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
       <div className="order-9 space-y-3 md:order-none">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-black uppercase tracking-widest text-foreground">Atención Hoy</h2>
-            <p className="text-sm text-muted-foreground/70">Accesos rápidos a focos operativos de cobranza y seguimiento.</p>
+            <h2 className="text-sm font-semibold text-foreground">Atención Hoy</h2>
+            <p className="text-sm text-muted-foreground">Accesos rápidos a focos operativos de cobranza y seguimiento.</p>
           </div>
           <Badge variant="outline" className="rounded-full">KPIs del mes no cambian con filtros</Badge>
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           <Link href="/dashboard/payments?status=pending&paymentMethod=transfer">
-            <Card className="rounded-2xl border-border bg-card shadow-sm hover:border-primary/30 hover:bg-muted/10 transition-colors">
+            <Card className="border-border bg-card hover:border-input hover:bg-accent transition-colors">
               <CardContent className="pt-5 pb-5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Transferencias</p>
-                    <p className="mt-2 text-3xl font-black tracking-tighter text-foreground">{dashboard.pendingTransfersCount}</p>
+                    <p className="text-xs font-semibold text-muted-foreground">Transferencias</p>
+                    <p className="mt-2 text-2xl font-semibold text-foreground">{dashboard.pendingTransfersCount}</p>
                   </div>
-                  <Clock className="h-5 w-5 text-amber-500" />
+                  <Clock className="h-5 w-5 text-warning" />
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground/60">Pagos con comprobante o transferencia por revisar.</p>
+                <p className="mt-2 text-xs text-muted-foreground">Pagos con comprobante o transferencia por revisar.</p>
               </CardContent>
             </Card>
           </Link>
 
           <Link href="/dashboard/payments?status=overdue">
-            <Card className="rounded-2xl border-border bg-card shadow-sm hover:border-primary/30 hover:bg-muted/10 transition-colors">
+            <Card className="border-border bg-card hover:border-input hover:bg-accent transition-colors">
               <CardContent className="pt-5 pb-5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Vencidos semana</p>
-                    <p className="mt-2 text-3xl font-black tracking-tighter text-foreground">{dashboard.overdueThisWeekCount}</p>
+                    <p className="text-xs font-semibold text-muted-foreground">Vencidos semana</p>
+                    <p className="mt-2 text-2xl font-semibold text-foreground">{dashboard.overdueThisWeekCount}</p>
                   </div>
                   <Activity className="h-5 w-5 text-destructive" />
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground/60">Pagos que entraron en mora durante los últimos 7 días.</p>
+                <p className="mt-2 text-xs text-muted-foreground">Pagos que entraron en mora durante los últimos 7 días.</p>
               </CardContent>
             </Card>
           </Link>
 
           <Link href="/dashboard/payments?status=overdue">
-            <Card className="rounded-2xl border-border bg-card shadow-sm hover:border-primary/30 hover:bg-muted/10 transition-colors">
+            <Card className="border-border bg-card hover:border-input hover:bg-accent transition-colors">
               <CardContent className="pt-5 pb-5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Morosos</p>
-                    <p className="mt-2 text-3xl font-black tracking-tighter text-foreground">{dashboard.overdueAthletesCount}</p>
+                    <p className="text-xs font-semibold text-muted-foreground">Morosos</p>
+                    <p className="mt-2 text-2xl font-semibold text-foreground">{dashboard.overdueAthletesCount}</p>
                   </div>
                   <Users className="h-5 w-5 text-destructive" />
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground/60">Atletas con al menos un pago vencido en cartera.</p>
+                <p className="mt-2 text-xs text-muted-foreground">Atletas con al menos un pago vencido en cartera.</p>
               </CardContent>
             </Card>
           </Link>
 
           <Link href="/dashboard/payments">
-            <Card className="rounded-2xl border-border bg-card shadow-sm hover:border-primary/30 hover:bg-muted/10 transition-colors">
+            <Card className="border-border bg-card hover:border-input hover:bg-accent transition-colors">
               <CardContent className="pt-5 pb-5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/60">Duplicados</p>
-                    <p className="mt-2 text-3xl font-black tracking-tighter text-foreground">{dashboard.duplicateGroupsCount}</p>
+                    <p className="text-xs font-semibold text-muted-foreground">Duplicados</p>
+                    <p className="mt-2 text-2xl font-semibold text-foreground">{dashboard.duplicateGroupsCount}</p>
                   </div>
-                  <CalendarClock className="h-5 w-5 text-amber-500" />
+                  <CalendarClock className="h-5 w-5 text-warning" />
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground/60">Posibles cobros repetidos por atleta y mes de vencimiento.</p>
+                <p className="mt-2 text-xs text-muted-foreground">Posibles cobros repetidos por atleta y mes de vencimiento.</p>
               </CardContent>
             </Card>
           </Link>
@@ -605,8 +605,8 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
       {/* ═══════════ OPERATIONS HEADER ═══════════ */}
       <div className="order-3 flex flex-col gap-4 md:order-none lg:flex-row lg:items-end lg:justify-between">
         <div className="hidden md:block">
-          <h2 className="text-sm font-black uppercase tracking-widest text-foreground">Movimientos y Cobranza</h2>
-          <p className="mt-1 text-sm text-muted-foreground/70">
+          <h2 className="text-sm font-semibold text-foreground">Movimientos y Cobranza</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
             Usa filtros para trabajar el detalle; el resumen superior sigue mostrando la salud mensual del club.
           </p>
         </div>
@@ -639,38 +639,38 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
 
       {/* ═══════════ PAYMENTS TABLE ═══════════ */}
       {error ? (
-        <Card className="order-5 rounded-2xl border-destructive/20 md:order-none">
-          <CardContent className="py-12 text-center text-destructive font-bold">{error}</CardContent>
+        <Card className="order-5 border-danger/30 md:order-none">
+          <CardContent className="py-12 text-center text-destructive font-semibold">{error}</CardContent>
         </Card>
       ) : payments.length === 0 ? (
-        <Card className="order-5 rounded-2xl border-white/[0.04] md:order-none">
+        <Card className="order-5 border-border md:order-none">
           <CardContent className="py-20 text-center">
-            <CreditCard className="w-14 h-14 mx-auto mb-5 text-muted-foreground/20" />
-            <h3 className="font-black text-xl uppercase tracking-tight mb-2">Sin pagos registrados</h3>
-            <p className="text-sm text-muted-foreground/70 font-medium mb-6">Registra el primer cobro del club</p>
+            <CreditCard className="w-14 h-14 mx-auto mb-5 text-muted-foreground" />
+            <h3 className="font-semibold text-base mb-2">Sin pagos registrados</h3>
+            <p className="text-sm text-muted-foreground font-medium mb-6">Registra el primer cobro del club</p>
             <Link href="/dashboard/payments/new">
-              <Button className="rounded-xl font-black uppercase tracking-widest text-xs h-11 px-6">Registrar Pago</Button>
+              <Button>Registrar Pago</Button>
             </Link>
           </CardContent>
         </Card>
       ) : (
-        <Card className="order-5 rounded-2xl border-white/[0.04] bg-card shadow-sm overflow-hidden md:order-none">
+        <Card className="order-5 border-border bg-card overflow-hidden md:order-none">
           {/* Table Header */}
-          <div className="hidden md:grid grid-cols-[minmax(200px,2fr)_110px_minmax(140px,1.5fr)_120px_110px_130px_120px] gap-4 px-6 py-3.5 border-b border-white/[0.04] bg-muted/10">
-            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Atleta</span>
-            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Monto</span>
-            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Plan</span>
-            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Fecha pago</span>
-            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50 inline-flex items-center gap-1">
+          <div className="hidden md:grid grid-cols-[minmax(200px,2fr)_110px_minmax(140px,1.5fr)_120px_110px_130px_120px] gap-4 px-6 py-3.5 border-b border-border bg-muted/50">
+            <span className="text-xs font-semibold text-muted-foreground">Atleta</span>
+            <span className="text-xs font-semibold text-muted-foreground">Monto</span>
+            <span className="text-xs font-semibold text-muted-foreground">Plan</span>
+            <span className="text-xs font-semibold text-muted-foreground">Fecha pago</span>
+            <span className="text-xs font-semibold text-muted-foreground inline-flex items-center gap-1">
               Próximo pago
               <InfoTooltip text="Próxima fecha de cobro según la suscripción activa del atleta y el ciclo de su plan (a partir del inicio de período del pago)." />
             </span>
-            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Estado Pago</span>
-            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50 text-right">Acciones</span>
+            <span className="text-xs font-semibold text-muted-foreground">Estado Pago</span>
+            <span className="text-xs font-semibold text-muted-foreground text-right">Acciones</span>
           </div>
 
           {/* Table Rows */}
-          <div className="divide-y divide-white/[0.03]">
+          <div className="divide-y divide-row">
             {payments.map((payment) => {
               const athlete = payment.athletes as { id: string; name: string; photo_url: string | null } | null
               const isDuplicate = dupKeys.has(`${athlete?.id ?? payment.athlete_id ?? ''}|${payment.due_date?.slice(0, 7) ?? ''}`)
@@ -713,13 +713,13 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
       {/* ═══════════ PAGINATION ═══════════ */}
       {total > 25 && (
         <div className="order-6 flex items-center justify-between pt-2 md:order-none">
-          <p className="text-xs font-bold text-muted-foreground/60 uppercase tracking-widest">
+          <p className="text-xs font-semibold text-muted-foreground">
             Mostrando {(page - 1) * 25 + 1}–{Math.min(page * 25, total)} de {total}
           </p>
           <div className="flex items-center gap-1.5">
             {page > 1 && (
               <Link href={`/dashboard/payments?${makeQs({ page: String(page - 1) })}`}>
-                <button className="w-9 h-9 rounded-xl border border-white/[0.06] bg-card flex items-center justify-center hover:bg-muted/20 hover:border-primary/30 transition-all text-muted-foreground hover:text-foreground">
+                <button className="w-9 h-9 rounded-lg border border-border bg-card flex items-center justify-center hover:bg-accent hover:border-input transition-colors text-muted-foreground hover:text-foreground">
                   <ChevronLeft className="w-4 h-4" />
                 </button>
               </Link>
@@ -730,10 +730,10 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
               const isCurrent = p === page
               return (
                 <Link key={p} href={`/dashboard/payments?${makeQs({ page: String(p) })}`}>
-                  <button className={`w-9 h-9 rounded-xl text-xs font-black flex items-center justify-center transition-all ${
+                  <button className={`w-9 h-9 rounded-lg text-xs font-semibold flex items-center justify-center transition-colors ${
                     isCurrent
-                      ? 'bg-primary text-primary-foreground shadow-[0_0_10px_rgba(var(--primary),0.3)]'
-                      : 'border border-white/[0.06] bg-card text-muted-foreground hover:bg-muted/20 hover:border-primary/30 hover:text-foreground'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'border border-border bg-card text-muted-foreground hover:bg-accent hover:border-input hover:text-foreground'
                   }`}>
                     {p}
                   </button>
@@ -742,7 +742,7 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
             })}
             {page * 25 < total && (
               <Link href={`/dashboard/payments?${makeQs({ page: String(page + 1) })}`}>
-                <button className="w-9 h-9 rounded-xl border border-white/[0.06] bg-card flex items-center justify-center hover:bg-muted/20 hover:border-primary/30 transition-all text-muted-foreground hover:text-foreground">
+                <button className="w-9 h-9 rounded-lg border border-border bg-card flex items-center justify-center hover:bg-accent hover:border-input transition-colors text-muted-foreground hover:text-foreground">
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </Link>

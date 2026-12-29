@@ -359,7 +359,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
           <>
             <span>{total.toLocaleString('es-CL')} registrados en total</span>
             {newThisMonth > 0 && <span className="text-primary font-medium"> · +{newThisMonth} nuevo{newThisMonth !== 1 ? 's' : ''} este mes</span>}
-            {totalDebt > 0 && <span className="text-red-500 font-medium"> · Deuda: ${totalDebt.toLocaleString('es-CL')}</span>}
+            {totalDebt > 0 && <span className="text-danger font-medium"> · Deuda: ${totalDebt.toLocaleString('es-CL')}</span>}
             {avgAttendanceRate !== null && avgAttendanceRate > 0 && <span> · ~{avgAttendanceRate} check-ins/activo (30d)</span>}
           </>
         }
@@ -372,10 +372,10 @@ export default async function AthletesPage({ searchParams }: PageProps) {
           <div className="flex items-center gap-2 flex-wrap">
             {pendingEnrollmentsCount > 0 && (
               <Link href="/dashboard/athletes/pending">
-                <Button variant="outline" className="gap-2 h-11 rounded-xl border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 font-bold text-xs uppercase tracking-widest">
+                <Button variant="outline" className="border-warning/30 bg-warning-soft hover:bg-warning-soft text-warning">
                   <Clock className="w-4 h-4" />
                   Pendientes
-                  <Badge variant="secondary" className="ml-1 bg-amber-500/20 text-amber-500 border-amber-500/20">
+                  <Badge variant="secondary" className="ml-1 bg-warning-soft text-warning border-warning/30">
                     {pendingEnrollmentsCount}
                   </Badge>
                 </Button>
@@ -388,7 +388,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
               <SendInvitationDialog />
             </MobileMoreActions>
             <Link href="/dashboard/athletes/new" className="order-first md:order-none">
-              <Button className="gap-2 h-11 px-5 rounded-xl font-black uppercase tracking-widest text-xs bg-primary text-primary-foreground shadow-lg shadow-primary/25 hover:bg-primary/90">
+              <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
                 <UserPlus className="w-4 h-4" />
                 Nuevo Alumno
               </Button>
@@ -412,14 +412,14 @@ export default async function AthletesPage({ searchParams }: PageProps) {
               const q = qs.toString()
               return q ? `/dashboard/athletes?${q}` : '/dashboard/athletes'
             })()}
-            className={`flex shrink-0 items-center gap-2.5 rounded-2xl border px-4 py-3 transition-colors ${
+            className={`flex shrink-0 items-center gap-2.5 rounded-xl border px-4 py-3 transition-colors ${
               payStatus === null
-                ? 'border-foreground/30 bg-muted'
-                : 'border-border bg-card hover:bg-muted/50'
+                ? 'border-border bg-muted'
+                : 'border-border bg-card hover:bg-accent'
             }`}
           >
-            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/70">Todos</span>
-            <span className="text-lg font-black leading-none text-foreground">{allAthletes.length}</span>
+            <span className="text-xs font-semibold text-muted-foreground">Todos</span>
+            <span className="text-base font-semibold leading-tight text-foreground">{allAthletes.length}</span>
           </Link>
 
           {ATHLETE_PAYMENT_STATUSES.map((key) => {
@@ -429,13 +429,13 @@ export default async function AthletesPage({ searchParams }: PageProps) {
               <Link
                 key={key}
                 href={buildPayStatusHref(key)}
-                className={`flex shrink-0 items-center gap-2.5 rounded-2xl border px-4 py-3 transition-colors ${
-                  active ? 'border-foreground/30 bg-muted' : 'border-border bg-card hover:bg-muted/50'
+                className={`flex shrink-0 items-center gap-2.5 rounded-xl border px-4 py-3 transition-colors ${
+                  active ? 'border-border bg-muted' : 'border-border bg-card hover:bg-accent'
                 }`}
               >
                 <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${meta.dot}`} />
-                <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/70">{meta.filterLabel}</span>
-                <span className={`text-lg font-black leading-none ${meta.text}`}>{payStatusCounts[key]}</span>
+                <span className="text-xs font-semibold text-muted-foreground">{meta.filterLabel}</span>
+                <span className={`text-base font-semibold leading-tight ${meta.text}`}>{payStatusCounts[key]}</span>
               </Link>
             )
           })}
@@ -447,53 +447,53 @@ export default async function AthletesPage({ searchParams }: PageProps) {
 
         {/* Activos */}
         <Link href="/dashboard/athletes?status=active" className="block h-full">
-          <div className="rounded-[20px] border border-border bg-card p-4 md:p-5 shadow-sm transition-colors hover:bg-muted/50 h-full flex flex-col justify-between">
+          <div className="rounded-xl border border-border bg-card p-4 md:p-5 transition-colors hover:bg-accent h-full flex flex-col justify-between">
             <div className="flex items-center gap-2.5 mb-4 md:mb-5">
-              <Users className="w-5 h-5 shrink-0 text-muted-foreground/50" />
-              <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Activos</p>
+              <Users className="w-5 h-5 shrink-0 text-muted-foreground" />
+              <p className="text-xs font-semibold text-muted-foreground">Activos</p>
             </div>
             <div>
-              <p className="text-3xl md:text-4xl font-black tracking-tight text-primary leading-none">{statusCounts.active}</p>
-              <p className="text-[13px] text-muted-foreground/60 mt-2 font-normal">{vocabLower} activos</p>
+              <p className="text-2xl font-semibold text-primary leading-tight">{statusCounts.active}</p>
+              <p className="text-sm text-muted-foreground mt-2 font-normal">{vocabLower} activos</p>
             </div>
           </div>
         </Link>
 
         {/* Lesionados */}
         <Link href="/dashboard/athletes?health=injured" className="block h-full">
-          <div className="rounded-[20px] border border-border bg-card p-4 md:p-5 shadow-sm transition-colors hover:bg-muted/50 h-full flex flex-col justify-between">
+          <div className="rounded-xl border border-border bg-card p-4 md:p-5 transition-colors hover:bg-accent h-full flex flex-col justify-between">
             <div className="flex items-center gap-2.5 mb-4 md:mb-5">
-              <Activity className="w-5 h-5 shrink-0 text-muted-foreground/50" />
-              <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Lesionados</p>
+              <Activity className="w-5 h-5 shrink-0 text-muted-foreground" />
+              <p className="text-xs font-semibold text-muted-foreground">Lesionados</p>
             </div>
             <div>
-              <p className={`text-3xl md:text-4xl font-black tracking-tight leading-none ${statusCounts.injured > 0 ? 'text-red-500' : 'text-foreground'}`}>{statusCounts.injured}</p>
-              <p className="text-[13px] text-muted-foreground/60 mt-2 font-normal">con lesión activa</p>
+              <p className={`text-2xl font-semibold leading-tight ${statusCounts.injured > 0 ? 'text-danger' : 'text-foreground'}`}>{statusCounts.injured}</p>
+              <p className="text-sm text-muted-foreground mt-2 font-normal">con lesión activa</p>
             </div>
           </div>
         </Link>
 
         {/* Asistencia Promedio */}
         {avgAttendanceRate !== null ? (
-          <div className="rounded-[20px] border border-border bg-card p-4 md:p-5 shadow-sm h-full flex flex-col justify-between">
+          <div className="rounded-xl border border-border bg-card p-4 md:p-5 h-full flex flex-col justify-between">
             <div className="flex items-center gap-2.5 mb-4 md:mb-5">
-              <TrendingUp className="w-5 h-5 shrink-0 text-muted-foreground/50" />
-              <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Asistencia</p>
+              <TrendingUp className="w-5 h-5 shrink-0 text-muted-foreground" />
+              <p className="text-xs font-semibold text-muted-foreground">Asistencia</p>
             </div>
             <div>
-              <p className="text-3xl md:text-4xl font-black tracking-tight text-foreground leading-none">{avgAttendanceRate}</p>
-              <p className="text-[13px] text-muted-foreground/60 mt-2 font-normal">check-ins/activo (30d)</p>
+              <p className="text-2xl font-semibold text-foreground leading-tight">{avgAttendanceRate}</p>
+              <p className="text-sm text-muted-foreground mt-2 font-normal">check-ins/activo (30d)</p>
             </div>
           </div>
         ) : (
-          <div className="rounded-[20px] border border-border bg-card p-4 md:p-5 shadow-sm h-full flex flex-col justify-between">
+          <div className="rounded-xl border border-border bg-card p-4 md:p-5 h-full flex flex-col justify-between">
             <div className="flex items-center gap-2.5 mb-4 md:mb-5">
-              <TrendingUp className="w-5 h-5 shrink-0 text-muted-foreground/50" />
-              <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Docs Vencidos</p>
+              <TrendingUp className="w-5 h-5 shrink-0 text-muted-foreground" />
+              <p className="text-xs font-semibold text-muted-foreground">Docs Vencidos</p>
             </div>
             <div>
-              <p className={`text-3xl md:text-4xl font-black tracking-tight leading-none ${expiredDocsCount > 0 ? 'text-amber-500' : 'text-foreground'}`}>{expiredDocsCount}</p>
-              <p className="text-[13px] text-muted-foreground/60 mt-2 font-normal">documentos vencidos</p>
+              <p className={`text-2xl font-semibold leading-tight ${expiredDocsCount > 0 ? 'text-warning' : 'text-foreground'}`}>{expiredDocsCount}</p>
+              <p className="text-sm text-muted-foreground mt-2 font-normal">documentos vencidos</p>
             </div>
           </div>
         )}
@@ -502,14 +502,14 @@ export default async function AthletesPage({ searchParams }: PageProps) {
         {(() => {
           const active = allAthletes.filter((a) => a.status === 'active')
           if (active.length === 0) return (
-            <div className="rounded-[20px] border border-border bg-card p-4 md:p-5 shadow-sm h-full flex flex-col justify-between">
+            <div className="rounded-xl border border-border bg-card p-4 md:p-5 h-full flex flex-col justify-between">
               <div className="flex items-center gap-2.5 mb-4 md:mb-5">
-                <UserCheck className="w-5 h-5 shrink-0 text-muted-foreground/50" />
-                <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Con Plan</p>
+                <UserCheck className="w-5 h-5 shrink-0 text-muted-foreground" />
+                <p className="text-xs font-semibold text-muted-foreground">Con Plan</p>
               </div>
               <div>
-                <p className="text-3xl md:text-4xl font-black tracking-tight text-muted-foreground/30 leading-none">—</p>
-                <p className="text-[13px] text-muted-foreground/60 mt-2 font-normal">sin {vocabLower} activos</p>
+                <p className="text-2xl font-semibold text-muted-foreground leading-tight">—</p>
+                <p className="text-sm text-muted-foreground mt-2 font-normal">sin {vocabLower} activos</p>
               </div>
             </div>
           )
@@ -517,14 +517,14 @@ export default async function AthletesPage({ searchParams }: PageProps) {
           const pct = Math.round((withSub / active.length) * 100)
           return (
             <Link href="/dashboard/subscriptions" className="block h-full">
-              <div className="rounded-[20px] border border-border bg-card p-4 md:p-5 shadow-sm transition-colors hover:bg-muted/50 h-full flex flex-col justify-between">
+              <div className="rounded-xl border border-border bg-card p-4 md:p-5 transition-colors hover:bg-accent h-full flex flex-col justify-between">
                 <div className="flex items-center gap-2.5 mb-4 md:mb-5">
-                  <UserCheck className="w-5 h-5 shrink-0 text-muted-foreground/50" />
-                  <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Con Plan</p>
+                  <UserCheck className="w-5 h-5 shrink-0 text-muted-foreground" />
+                  <p className="text-xs font-semibold text-muted-foreground">Con Plan</p>
                 </div>
                 <div>
-                  <p className={`text-3xl md:text-4xl font-black tracking-tight leading-none ${pct >= 80 ? 'text-emerald-500' : pct >= 60 ? 'text-amber-500' : 'text-red-500'}`}>{pct}%</p>
-                  <p className="text-[13px] text-muted-foreground/60 mt-2 font-normal">{withSub}/{active.length} activos</p>
+                  <p className={`text-2xl font-semibold leading-tight ${pct >= 80 ? 'text-success' : pct >= 60 ? 'text-warning' : 'text-danger'}`}>{pct}%</p>
+                  <p className="text-sm text-muted-foreground mt-2 font-normal">{withSub}/{active.length} activos</p>
                 </div>
               </div>
             </Link>
@@ -533,24 +533,24 @@ export default async function AthletesPage({ searchParams }: PageProps) {
 
         {/* Featured: Deuda Total */}
         <Link href={buildPayStatusHref('overdue')} className="block h-full col-span-2 md:col-span-2 lg:col-span-1">
-          <div className="rounded-[20px] border border-border bg-card p-4 md:p-5 shadow-sm h-full flex flex-col justify-between transition-colors hover:bg-muted/50">
+          <div className="rounded-xl border border-border bg-card p-4 md:p-5 h-full flex flex-col justify-between transition-colors hover:bg-accent">
             <div className="flex items-start justify-between mb-3">
-              <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70">Deuda Total</p>
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${totalDebt > 0 ? 'bg-red-500/10' : 'bg-emerald-500/10'}`}>
-                <AlertCircle className={`w-5 h-5 ${totalDebt > 0 ? 'text-red-500' : 'text-emerald-500'}`} />
+              <p className="text-xs font-semibold text-muted-foreground">Deuda Total</p>
+              <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${totalDebt > 0 ? 'bg-danger-soft' : 'bg-success-soft'}`}>
+                <AlertCircle className={`w-5 h-5 ${totalDebt > 0 ? 'text-danger' : 'text-success'}`} />
               </div>
             </div>
             <div>
-              <p className={`text-3xl lg:text-4xl font-black leading-none tracking-tight ${totalDebt > 0 ? 'text-red-500' : 'text-emerald-500'}`}>
+              <p className={`text-2xl font-semibold leading-tight ${totalDebt > 0 ? 'text-danger' : 'text-success'}`}>
                 {totalDebt > 0 ? `$${totalDebt >= 1000 ? `${Math.round(totalDebt / 1000)}k` : totalDebt.toLocaleString('es-CL')}` : 'Sin deuda'}
               </p>
-              <p className="text-[13px] text-muted-foreground/60 mt-1.5 font-normal">
+              <p className="text-sm text-muted-foreground mt-1.5 font-normal">
                 {totalDebt > 0 ? 'en pagos vencidos' : 'todos al día'}
               </p>
             </div>
             {expiredDocsCount > 0 && (
               <div className="mt-auto pt-3 border-t border-border">
-                <p className="text-[11px] text-amber-500 font-bold">{expiredDocsCount} doc{expiredDocsCount !== 1 ? 's' : ''} vencido{expiredDocsCount !== 1 ? 's' : ''}</p>
+                <p className="text-xs text-warning font-semibold">{expiredDocsCount} doc{expiredDocsCount !== 1 ? 's' : ''} vencido{expiredDocsCount !== 1 ? 's' : ''}</p>
               </div>
             )}
           </div>
@@ -567,11 +567,11 @@ export default async function AthletesPage({ searchParams }: PageProps) {
         if (pct < 30) return null
         return (
           <Link href={buildPayStatusHref('overdue')} className="order-9 md:order-none">
-            <div className="rounded-2xl border border-destructive/20 bg-gradient-to-r from-destructive/10 via-destructive/5 to-transparent p-4 md:p-5 flex items-center gap-4 hover:border-destructive/40 transition-colors cursor-pointer">
-              <div className="w-10 h-10 rounded-xl bg-destructive/20 flex items-center justify-center shrink-0">
+            <div className="rounded-xl border border-danger/30 bg-gradient-to-r from-destructive/10 via-destructive/5 to-transparent p-4 md:p-5 flex items-center gap-4 hover:border-input transition-colors cursor-pointer">
+              <div className="w-10 h-10 rounded-lg bg-danger-soft flex items-center justify-center shrink-0">
                 <AlertCircle className="w-5 h-5 text-destructive" />
               </div>
-              <p className="text-sm font-bold text-foreground">
+              <p className="text-sm font-semibold text-foreground">
                 {pct}% de atletas activos <span className="text-destructive">({withOverdue}/{active.length})</span> tienen pagos vencidos
               </p>
             </div>
@@ -612,47 +612,47 @@ export default async function AthletesPage({ searchParams }: PageProps) {
         return (
           <div className="order-10 flex flex-wrap gap-3 md:order-none">
             {noSub.length > 0 && (
-              <div className="flex-1 min-w-[260px] bg-amber-500/10 border border-amber-500/20 rounded-[16px] p-3 flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-amber-500/20 flex items-center justify-center shrink-0">
-                  <AlertCircle className="w-4 h-4 text-amber-500" />
+              <div className="flex-1 min-w-[260px] bg-warning-soft border border-warning/30 rounded-xl p-3 flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-warning-soft flex items-center justify-center shrink-0">
+                  <AlertCircle className="w-4 h-4 text-warning" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[13px] font-bold text-amber-500">
+                  <p className="text-sm font-semibold text-warning">
                     {noSub.length} activo{noSub.length !== 1 ? 's' : ''} sin suscripción
                   </p>
-                  <p className="text-[11px] text-amber-500/70">hace más de 30 días</p>
+                  <p className="text-xs text-warning">hace más de 30 días</p>
                 </div>
-                <Link href={buildPayStatusHref('none')} className="h-8 px-3 rounded-full bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 text-[11px] font-bold uppercase tracking-widest flex items-center transition-colors shrink-0">
+                <Link href={buildPayStatusHref('none')} className="h-8 px-3 rounded-full bg-warning-soft hover:bg-warning-soft text-warning text-xs font-semibold flex items-center transition-colors shrink-0">
                   Ver
                 </Link>
               </div>
             )}
             {noCheckIn.length > 0 && (
-              <div className="flex-1 min-w-[260px] bg-amber-500/10 border border-amber-500/20 rounded-[16px] p-3 flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-amber-500/20 flex items-center justify-center shrink-0">
-                  <Activity className="w-4 h-4 text-amber-500" />
+              <div className="flex-1 min-w-[260px] bg-warning-soft border border-warning/30 rounded-xl p-3 flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-warning-soft flex items-center justify-center shrink-0">
+                  <Activity className="w-4 h-4 text-warning" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[13px] font-bold text-amber-500">
+                  <p className="text-sm font-semibold text-warning">
                     {noCheckIn.length} sin check-in reciente
                   </p>
-                  <p className="text-[11px] text-amber-500/70">últimos 14 días</p>
+                  <p className="text-xs text-warning">últimos 14 días</p>
                 </div>
-                <Link href="/dashboard/athletes?sort=last_attendance" className="h-8 px-3 rounded-full bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 text-[11px] font-bold uppercase tracking-widest flex items-center transition-colors shrink-0">
+                <Link href="/dashboard/athletes?sort=last_attendance" className="h-8 px-3 rounded-full bg-warning-soft hover:bg-warning-soft text-warning text-xs font-semibold flex items-center transition-colors shrink-0">
                   Ver
                 </Link>
               </div>
             )}
             {showEmerg && (
-              <div className="flex-1 min-w-[260px] rounded-[16px] border border-border bg-muted/40 p-3 flex items-center gap-3">
+              <div className="flex-1 min-w-[260px] rounded-xl border border-border bg-muted/50 p-3 flex items-center gap-3">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted">
-                  <AlertCircle className="w-4 h-4 text-muted-foreground/50" />
+                  <AlertCircle className="w-4 h-4 text-muted-foreground" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[13px] font-bold text-foreground">
+                  <p className="text-sm font-semibold text-foreground">
                     {noEmergPct}% sin teléfono emergencia
                   </p>
-                  <p className="text-[11px] text-muted-foreground/60">Faltan {noEmerg.length} registros</p>
+                  <p className="text-xs text-muted-foreground">Faltan {noEmerg.length} registros</p>
                 </div>
               </div>
             )}
@@ -671,8 +671,8 @@ export default async function AthletesPage({ searchParams }: PageProps) {
 
       {/* ═══════════ ATHLETES TABLE ═══════════ */}
       {error ? (
-        <Card className="order-5 rounded-2xl border-destructive/20 md:order-none">
-          <CardContent className="py-12 text-center text-destructive font-bold">{error}</CardContent>
+        <Card className="order-5 border-danger/30 md:order-none">
+          <CardContent className="py-12 text-center text-destructive font-semibold">{error}</CardContent>
         </Card>
       ) : athletes.length === 0 ? (
         <DashboardEmptyState
@@ -688,25 +688,25 @@ export default async function AthletesPage({ searchParams }: PageProps) {
           }
           action={!params.search && !payStatus ? (
             <Link href="/dashboard/athletes/new">
-              <Button className="rounded-xl font-black uppercase tracking-widest text-xs h-11 px-6">Agregar Alumno</Button>
+              <Button>Agregar Alumno</Button>
             </Link>
           ) : (
             <Link href="/dashboard/athletes">
-              <Button variant="outline" className="rounded-xl font-black uppercase tracking-widest text-xs h-11 px-6">Limpiar filtros</Button>
+              <Button variant="outline">Limpiar filtros</Button>
             </Link>
           )}
         />
       ) : (
-        <div className="order-5 overflow-hidden rounded-[24px] border border-border bg-card shadow-sm md:order-none">
+        <div className="order-5 overflow-hidden rounded-xl border border-border bg-card md:order-none">
           {/* Table Header */}
           <div className="hidden lg:grid grid-cols-[minmax(230px,2.4fr)_105px_minmax(150px,1.2fr)_115px_140px_150px_80px] gap-4 border-b border-border px-6 py-5">
-            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Atleta</span>
-            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Estado</span>
-            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Plan Actual</span>
-            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Últ. Pago</span>
-            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Próx. Pago</span>
-            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50">Estado Pago</span>
-            <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50 text-right pr-2">Acciones</span>
+            <span className="text-xs font-semibold text-muted-foreground">Atleta</span>
+            <span className="text-xs font-semibold text-muted-foreground">Estado</span>
+            <span className="text-xs font-semibold text-muted-foreground">Plan Actual</span>
+            <span className="text-xs font-semibold text-muted-foreground">Últ. Pago</span>
+            <span className="text-xs font-semibold text-muted-foreground">Próx. Pago</span>
+            <span className="text-xs font-semibold text-muted-foreground">Estado Pago</span>
+            <span className="text-xs font-semibold text-muted-foreground text-right pr-2">Acciones</span>
           </div>
 
           {/* Table Rows */}
@@ -752,12 +752,12 @@ export default async function AthletesPage({ searchParams }: PageProps) {
               const statusLabel = athlete.status === 'active' ? 'Activo' : athlete.status === 'inactive' ? 'Inactivo' : 'Suspendido'
               const statusClass =
                 athlete.status === 'active'
-                  ? 'bg-primary/10 text-primary border-primary/20'
+                  ? 'bg-primary-soft text-primary border-primary/30'
                   : athlete.status === 'suspended'
-                    ? 'bg-destructive/10 text-destructive border-destructive/30'
-                    : 'border-border bg-muted/50 text-muted-foreground'
+                    ? 'bg-danger-soft text-destructive border-danger/30'
+                    : 'border-border bg-muted text-muted-foreground'
               const statusDot =
-                athlete.status === 'active' ? 'bg-primary' : athlete.status === 'suspended' ? 'bg-destructive' : 'bg-muted-foreground/40'
+                athlete.status === 'active' ? 'bg-primary' : athlete.status === 'suspended' ? 'bg-destructive' : 'bg-muted'
 
               const planLabel = activeSub?.plans
                 ? activeSub.plans.name
@@ -810,7 +810,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
                 // Enlace "estirado": la fila entera navega al perfil, pero el menú de acciones
                 // vive por encima (z-10) y captura sus propios clics. Un <button> dentro de un <a>
                 // sería HTML inválido y rompería el dropdown.
-                <div key={athlete.id} className="group relative transition-colors hover:bg-muted/50 active:bg-muted/60">
+                <div key={athlete.id} className="group relative transition-colors hover:bg-accent active:bg-muted">
                   <Link
                     href={`/dashboard/athletes/${athlete.id}`}
                     className="absolute inset-0 z-0"
@@ -821,17 +821,17 @@ export default async function AthletesPage({ searchParams }: PageProps) {
                   <div className="lg:hidden p-4 space-y-3">
                     <div className="flex items-start gap-3">
                       <div className="relative shrink-0">
-                        <Avatar className="h-12 w-12 border border-border bg-muted shadow-sm">
+                        <Avatar className="h-12 w-12 border border-border bg-muted">
                           <AvatarImage src={athlete.photo_url ?? undefined} />
-                          <AvatarFallback className="bg-muted text-xs font-black text-muted-foreground">
+                          <AvatarFallback className="bg-muted text-xs font-semibold text-muted-foreground">
                             {athlete.name.slice(0, 2).toUpperCase()}
                           </AvatarFallback>
                         </Avatar>
                         <span className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-card ${statusDot}`} />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[16px] font-bold leading-tight tracking-tight text-foreground">{athlete.name}</p>
-                        <p className="mt-1 truncate text-[12px] font-medium text-muted-foreground/70">
+                        <p className="truncate text-base font-semibold leading-tight text-foreground">{athlete.name}</p>
+                        <p className="mt-1 truncate text-xs font-medium text-muted-foreground">
                           {athlete.email ?? '—'}{age !== null ? ` · ${age} años` : ''}
                         </p>
                       </div>
@@ -839,49 +839,49 @@ export default async function AthletesPage({ searchParams }: PageProps) {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-black uppercase tracking-wider ${statusClass}`}>
+                      <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${statusClass}`}>
                         <span className={`h-1.5 w-1.5 rounded-full ${statusDot}`} />
                         {statusLabel}
                       </span>
-                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-black uppercase tracking-wider ${payMeta.bg} ${payMeta.text}`}>
+                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${payMeta.bg} ${payMeta.text}`}>
                         <PayIcon className="h-3.5 w-3.5" />
                         {payMeta.label}
                       </span>
                       <HealthStatusBadge status={athlete.health_status} />
                       {cat && cat.name !== 'General' && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/80 px-2 py-1 text-[11px] font-bold" style={catColor ? { borderColor: catColor, color: catColor } : {}}>
+                        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-1 text-xs font-semibold" style={catColor ? { borderColor: catColor, color: catColor } : {}}>
                           {catColor && <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: catColor }} />}
                           {cat.name}
                         </span>
                       )}
                       {debt > 0 && (
-                        <span className="rounded-full bg-red-500 px-2.5 py-1 text-[11px] font-black text-white">
+                        <span className="rounded-full bg-danger px-2.5 py-1 text-xs font-semibold text-background">
                           ${debt.toLocaleString('es-CL')}
                         </span>
                       )}
                       {reminderLabel && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 px-2 py-1 text-[11px] font-bold text-muted-foreground">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-1 text-xs font-semibold text-muted-foreground">
                           <MailCheck className="h-3 w-3" />
                           {reminderLabel}
                         </span>
                       )}
                     </div>
 
-                    <div className="space-y-1.5 rounded-xl bg-muted/40 px-3 py-2 text-[12px]">
+                    <div className="space-y-1.5 rounded-lg bg-muted/50 px-3 py-2 text-xs">
                       <div className="flex items-center justify-between gap-3">
-                        <span className="min-w-0 truncate font-semibold text-foreground/80">{planLabel}</span>
-                        <span className="shrink-0 text-muted-foreground/70">
+                        <span className="min-w-0 truncate font-semibold text-foreground">{planLabel}</span>
+                        <span className="shrink-0 text-muted-foreground">
                           {lastPaid?.paid_at
                             ? `Últ. pago ${formatInClubZone(lastPaid.paid_at, { day: 'numeric', month: 'short' }, timeZone)}`
                             : payHint}
                         </span>
                       </div>
                       {nextDue && (
-                        <div className="flex items-center justify-between gap-3 border-t border-border/50 pt-1.5">
-                          <span className="text-muted-foreground/70">Próximo cobro</span>
-                          <span className={`font-semibold ${nextDueOverdue ? 'text-red-600 dark:text-red-400' : 'text-foreground/80'}`}>
+                        <div className="flex items-center justify-between gap-3 border-t border-border pt-1.5">
+                          <span className="text-muted-foreground">Próximo cobro</span>
+                          <span className={`font-semibold ${nextDueOverdue ? 'text-danger' : 'text-foreground'}`}>
                             {nextDue.toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}
-                            {anchorDay ? <span className="ml-1 font-normal text-muted-foreground/60">· día {anchorDay}</span> : null}
+                            {anchorDay ? <span className="ml-1 font-normal text-muted-foreground">· día {anchorDay}</span> : null}
                           </span>
                         </div>
                       )}
@@ -894,26 +894,26 @@ export default async function AthletesPage({ searchParams }: PageProps) {
                     {/* ── Athlete ── */}
                     <div className="flex items-center gap-4 min-w-0">
                       <div className="relative shrink-0">
-                        <Avatar className="h-12 w-12 border border-border bg-muted shadow-sm">
+                        <Avatar className="h-12 w-12 border border-border bg-muted">
                           <AvatarImage src={athlete.photo_url ?? undefined} />
-                          <AvatarFallback className="bg-muted text-xs font-black text-muted-foreground">
+                          <AvatarFallback className="bg-muted text-xs font-semibold text-muted-foreground">
                             {athlete.name.slice(0, 2).toUpperCase()}
                           </AvatarFallback>
                         </Avatar>
-                        <span className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-card transition-colors group-hover:border-muted ${statusDot}`} />
+                        <span className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-card transition-colors group-hover:border-border ${statusDot}`} />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                          <span className="truncate text-[15px] font-bold tracking-tight text-foreground">{athlete.name}</span>
+                          <span className="truncate text-sm font-semibold text-foreground">{athlete.name}</span>
                           <HealthStatusBadge status={athlete.health_status} />
                           {cat && cat.name !== 'General' && (
-                            <span className="hidden xl:inline-flex items-center gap-1 rounded-full border border-border bg-muted/80 px-2 py-0.5 text-[11px] font-bold" style={catColor ? { borderColor: catColor, color: catColor } : {}}>
+                            <span className="hidden xl:inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-semibold" style={catColor ? { borderColor: catColor, color: catColor } : {}}>
                               {catColor && <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: catColor }} />}
                               {cat.name}
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-muted-foreground/60 truncate font-medium flex items-center gap-1.5">
+                        <p className="text-xs text-muted-foreground truncate font-medium flex items-center gap-1.5">
                           <span>{athlete.email ?? '—'}</span>
                           {age !== null && <><span>·</span><span>{age} años</span></>}
                         </p>
@@ -922,7 +922,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
 
                     {/* ── Status ── */}
                     <div>
-                      <span className={`inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full border ${statusClass}`}>
+                      <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border ${statusClass}`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${statusDot}`} />
                         {statusLabel}
                       </span>
@@ -932,19 +932,19 @@ export default async function AthletesPage({ searchParams }: PageProps) {
                     <div className="min-w-0">
                       {activeSub?.plans ? (
                         <>
-                          <p className="mb-0.5 truncate text-[13px] font-bold text-foreground">{activeSub.plans.name}</p>
-                          <p className="text-[11px] text-muted-foreground/60 font-medium">
+                          <p className="mb-0.5 truncate text-sm font-semibold text-foreground">{activeSub.plans.name}</p>
+                          <p className="text-xs text-muted-foreground font-medium">
                             {formatPlanPrice(activeSub.plans.price, activeSub.plans.billing_cycle)}
                           </p>
                         </>
                       ) : expiredSub ? (
-                        <span className="text-xs font-bold text-destructive">Vencida</span>
+                        <span className="text-xs font-semibold text-destructive">Vencida</span>
                       ) : pausedSub ? (
-                        <span className="text-xs font-bold text-amber-500">Pausada</span>
+                        <span className="text-xs font-semibold text-warning">Pausada</span>
                       ) : cancelledSub ? (
-                        <span className="text-xs font-bold text-muted-foreground/50">Cancelada</span>
+                        <span className="text-xs font-semibold text-muted-foreground">Cancelada</span>
                       ) : (
-                        <span className="text-xs text-muted-foreground/50">Sin plan</span>
+                        <span className="text-xs text-muted-foreground">Sin plan</span>
                       )}
                     </div>
 
@@ -952,13 +952,13 @@ export default async function AthletesPage({ searchParams }: PageProps) {
                     <div>
                       {lastPaid?.paid_at ? (
                         <>
-                          <p className="mb-0.5 text-[13px] font-bold text-foreground">
+                          <p className="mb-0.5 text-sm font-semibold text-foreground">
                             {formatInClubZone(lastPaid.paid_at, { day: 'numeric', month: 'short' }, timeZone)}
                           </p>
-                          <p className="text-[11px] text-muted-foreground/60 font-medium">último cobro</p>
+                          <p className="text-xs text-muted-foreground font-medium">último cobro</p>
                         </>
                       ) : (
-                        <span className="text-xs text-muted-foreground/40">—</span>
+                        <span className="text-xs text-muted-foreground">—</span>
                       )}
                     </div>
 
@@ -966,24 +966,24 @@ export default async function AthletesPage({ searchParams }: PageProps) {
                     <div>
                       {nextDue ? (
                         <>
-                          <p className={`mb-0.5 text-[13px] font-bold ${nextDueOverdue ? 'text-red-600 dark:text-red-400' : 'text-foreground'}`}>
+                          <p className={`mb-0.5 text-sm font-semibold ${nextDueOverdue ? 'text-danger' : 'text-foreground'}`}>
                             {nextDue.toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}
                           </p>
-                          <p className="text-[11px] text-muted-foreground/60 font-medium truncate">
+                          <p className="text-xs text-muted-foreground font-medium truncate">
                             {anchorDay ? `día ${anchorDay} de cada mes` : 'próximo cobro'}
                           </p>
                         </>
                       ) : activeSub ? (
-                        <span className="text-xs text-muted-foreground/40" title="La suscripción no tiene próximo cobro programado">Sin programar</span>
+                        <span className="text-xs text-muted-foreground" title="La suscripción no tiene próximo cobro programado">Sin programar</span>
                       ) : (
-                        <span className="text-xs text-muted-foreground/40">—</span>
+                        <span className="text-xs text-muted-foreground">—</span>
                       )}
                     </div>
 
                     {/* ── Payment Status ── */}
                     <div className="flex items-center gap-3">
                       {payState === 'none' && !activeSub ? (
-                        <span className="text-xs text-muted-foreground/50 font-medium">
+                        <span className="text-xs text-muted-foreground font-medium">
                           {lastPaid ? 'Sin plan activo' : 'Sin registros'}
                         </span>
                       ) : (
@@ -992,11 +992,11 @@ export default async function AthletesPage({ searchParams }: PageProps) {
                             <PayIcon className="w-4 h-4" />
                           </span>
                           <div className="min-w-0">
-                            <p className={`text-[13px] font-bold leading-none mb-1 ${payMeta.text}`}>{payMeta.label}</p>
-                            <p className="text-[11px] text-muted-foreground/60 font-medium truncate">{payHint}</p>
+                            <p className={`text-sm font-semibold leading-tight mb-1 ${payMeta.text}`}>{payMeta.label}</p>
+                            <p className="text-xs text-muted-foreground font-medium truncate">{payHint}</p>
                             {reminderLabel && (
                               <p
-                                className="mt-1 flex items-center gap-1 text-[11px] font-bold text-muted-foreground/70"
+                                className="mt-1 flex items-center gap-1 text-xs font-semibold text-muted-foreground"
                                 title={`Último cobro enviado: ${new Date(lastReminder!.sentAt).toLocaleString('es-CL')}${lastReminder!.sentCount > 1 ? ` · ${lastReminder!.sentCount} envíos` : ''}`}
                               >
                                 <MailCheck className="h-3 w-3 shrink-0" />
@@ -1011,7 +1011,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
                     {/* ── Acciones ── */}
                     <div className="relative z-10 flex items-center justify-end gap-2 pr-1">
                       {debt > 0 && (
-                        <span className="text-[11px] font-black bg-red-500 text-white px-2 py-1 rounded-full" title={`Deuda: $${debt.toLocaleString('es-CL')}`}>
+                        <span className="text-xs font-semibold bg-danger text-background px-2 py-1 rounded-full" title={`Deuda: $${debt.toLocaleString('es-CL')}`}>
                           ${debt >= 1000 ? `${Math.round(debt / 1000)}k` : debt.toLocaleString('es-CL')}
                         </span>
                       )}
@@ -1052,13 +1052,13 @@ export default async function AthletesPage({ searchParams }: PageProps) {
         }
         return (
           <div className="order-6 flex flex-col gap-4 md:order-none lg:flex-row lg:items-center lg:justify-between pt-1">
-            <p className="text-xs font-bold text-muted-foreground/60 uppercase tracking-widest">
+            <p className="text-xs font-semibold text-muted-foreground">
               Mostrando {visibleStart}-{visibleEnd} de {total.toLocaleString('es-CL')}
             </p>
             <div className="flex items-center gap-2 flex-wrap">
               {page > 1 && (
                 <Link href={`/dashboard/athletes?${makePageQs(page - 1)}`}>
-                  <button className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-xs font-black uppercase tracking-widest text-muted-foreground transition-all hover:border-primary/30 hover:bg-muted/80 hover:text-foreground">
+                  <button className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-xs font-semibold text-muted-foreground transition-colors hover:border-input hover:bg-accent hover:text-foreground">
                     <ChevronLeft className="w-4 h-4" />
                     Anterior
                   </button>
@@ -1069,10 +1069,10 @@ export default async function AthletesPage({ searchParams }: PageProps) {
                 const isCurrent = p === page
                 return (
                   <Link key={p} href={`/dashboard/athletes?${makePageQs(p)}`}>
-                    <button className={`flex h-11 w-11 items-center justify-center rounded-full text-xs font-black transition-all ${
+                    <button className={`flex h-11 w-11 items-center justify-center rounded-full text-xs font-semibold transition-colors ${
                       isCurrent
-                        ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/30'
-                        : 'border border-border bg-card text-muted-foreground hover:border-primary/30 hover:bg-muted/80 hover:text-foreground'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'border border-border bg-card text-muted-foreground hover:border-input hover:bg-accent hover:text-foreground'
                     }`}>
                       {p}
                     </button>
@@ -1081,7 +1081,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
               })}
               {page * PAGE_SIZE < total && (
                 <Link href={`/dashboard/athletes?${makePageQs(page + 1)}`}>
-                  <button className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-xs font-black uppercase tracking-widest text-muted-foreground transition-all hover:border-primary/30 hover:bg-muted/80 hover:text-foreground">
+                  <button className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-xs font-semibold text-muted-foreground transition-colors hover:border-input hover:bg-accent hover:text-foreground">
                     Siguiente
                     <ChevronRight className="w-4 h-4" />
                   </button>

@@ -161,7 +161,7 @@ export function EditPaymentButton({ payment }: Props) {
           </DialogHeader>
           <div className="space-y-3 py-1">
             {gatewayLocked && (
-              <p className="text-xs text-amber-600 dark:text-amber-400 font-medium rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2">
+              <p className="text-xs text-warning font-medium rounded-md border border-warning/30 bg-warning-soft px-3 py-2">
                 Este pago está asociado a una pasarela online. Solo se puede ajustar concepto y notas; para montos y
                 fechas usa el detalle en la pasarela o crea un ajuste manual aparte.
               </p>
@@ -171,7 +171,7 @@ export function EditPaymentButton({ payment }: Props) {
               <input
                 value={form.concept}
                 onChange={(e) => set('concept', e.target.value)}
-                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field w-full"
               />
             </div>
             {!gatewayLocked && (
@@ -181,10 +181,10 @@ export function EditPaymentButton({ payment }: Props) {
                   type="date"
                   value={form.paid_at}
                   onChange={(e) => set('paid_at', e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-full"
                 />
                 {payment.status !== 'paid' && (
-                  <p className="text-[11px] text-muted-foreground">Si el pago ya se acreditó, puedes registrar la fecha aquí.</p>
+                  <p className="text-xs text-muted-foreground">Si el pago ya se acreditó, puedes registrar la fecha aquí.</p>
                 )}
               </div>
             )}
@@ -198,7 +198,7 @@ export function EditPaymentButton({ payment }: Props) {
                   value={form.amount}
                   onChange={(e) => set('amount', e.target.value)}
                   disabled={gatewayLocked}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
+                  className="field w-full"
                 />
               </div>
               <div className="space-y-1">
@@ -208,7 +208,7 @@ export function EditPaymentButton({ payment }: Props) {
                   value={form.due_date}
                   onChange={(e) => set('due_date', e.target.value)}
                   disabled={gatewayLocked}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
+                  className="field w-full"
                 />
               </div>
             </div>
@@ -221,7 +221,7 @@ export function EditPaymentButton({ payment }: Props) {
                     value={form.period_start}
                     onChange={(e) => set('period_start', e.target.value)}
                     disabled={gatewayLocked}
-                    className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
+                    className="field w-full"
                   />
                 </div>
                 <div className="space-y-1">
@@ -231,7 +231,7 @@ export function EditPaymentButton({ payment }: Props) {
                     value={form.period_end}
                     onChange={(e) => set('period_end', e.target.value)}
                     disabled={gatewayLocked}
-                    className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
+                    className="field w-full"
                   />
                 </div>
               </div>
@@ -241,7 +241,7 @@ export function EditPaymentButton({ payment }: Props) {
               <select
                 value={form.payment_method}
                 onChange={(e) => set('payment_method', e.target.value)}
-                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field w-full"
               >
                 {METHOD_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -257,7 +257,7 @@ export function EditPaymentButton({ payment }: Props) {
                 onChange={(e) => set('notes', e.target.value)}
                 rows={2}
                 placeholder="Opcional"
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+                className="field field-area w-full resize-none"
               />
             </div>
           </div>

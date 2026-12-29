@@ -25,7 +25,7 @@ function JerseySVG({
   const bigFont = num.length > 2 ? '42' : '54'
 
   return (
-    <svg viewBox="0 0 140 160" className="w-32 drop-shadow-2xl" xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="0 0 140 160" className="w-32" xmlns="http://www.w3.org/2000/svg">
       {/* Left sleeve */}
       <path d="M 22,22 L 0,36 L 6,60 L 24,48" fill={primaryColor} />
       {/* Right sleeve */}
@@ -105,7 +105,7 @@ export function AthleteIdentityCard({
           '--sport-accent': beltColor,
         } as React.CSSProperties}
       >
-        <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/50 mb-5">
+        <p className="text-xs font-semibold text-muted-foreground mb-5">
           Tu rango · {sportType}
         </p>
 
@@ -115,24 +115,24 @@ export function AthleteIdentityCard({
             {belt ? (
               <BeltSVG belt={belt} stripes={stripes} instanceId={beltSvgId} />
             ) : (
-              <div className="w-full max-w-[280px] h-[78px] rounded-2xl bg-muted/50 flex items-center justify-center border-none">
-                <span className="text-xs font-bold text-muted-foreground/50 uppercase tracking-widest">Sin cinturón</span>
+              <div className="w-full max-w-[280px] h-[78px] rounded-xl bg-muted flex items-center justify-center border-none">
+                <span className="text-xs font-semibold text-muted-foreground">Sin cinturón</span>
               </div>
             )}
           </div>
 
           {/* Info */}
           <div className="text-center sm:text-left flex-1 space-y-1">
-            <p className="text-3xl font-black leading-none tracking-tight">{beltLabel}</p>
-            <p className="text-sm font-bold text-muted-foreground mt-1">{stripesLabel}</p>
+            <p className="text-2xl font-semibold leading-tight">{beltLabel}</p>
+            <p className="text-sm font-semibold text-muted-foreground mt-1">{stripesLabel}</p>
             <div className="flex flex-wrap gap-2 pt-3 justify-center sm:justify-start">
               {weightClass && (
-                <span className="text-xs bg-black/20 text-foreground dark:text-white rounded-lg px-3 py-1.5 font-bold uppercase tracking-wide">
+                <span className="text-xs bg-muted text-foreground dark:text-white rounded-lg px-3 py-1.5 font-semibold">
                   ⚖️ {weightClass}
                 </span>
               )}
               {tournamentLine && (
-                <span className="text-xs bg-black/20 text-foreground dark:text-white rounded-lg px-3 py-1.5 font-bold tracking-wide">
+                <span className="text-xs bg-muted text-foreground dark:text-white rounded-lg px-3 py-1.5 font-semibold">
                   🏅 {tournamentLine}
                 </span>
               )}
@@ -170,25 +170,25 @@ export function AthleteIdentityCard({
 
           {/* Info */}
           <div className="text-center sm:text-left flex-1 space-y-1">
-            <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/50 mb-3">
+            <p className="text-xs font-semibold text-muted-foreground mb-3">
               Tu camiseta · {sportType}
             </p>
             {jerseyNumber && (
-              <p className="text-5xl font-black leading-none tracking-tighter" style={{ color: primaryColor }}>
+              <p className="text-2xl font-semibold leading-tight" style={{ color: primaryColor }}>
                 #{jerseyNumber}
               </p>
             )}
             {positions && (
-              <p className="text-sm font-bold text-muted-foreground mt-1 uppercase tracking-wide">{positions}</p>
+              <p className="text-sm font-semibold text-muted-foreground mt-1">{positions}</p>
             )}
             <div className="flex flex-wrap gap-2 pt-3 justify-center sm:justify-start">
               {heightCm && (
-                <span className="text-xs bg-black/20 text-foreground dark:text-white rounded-lg px-3 py-1.5 font-bold uppercase tracking-wide">
+                <span className="text-xs bg-muted text-foreground dark:text-white rounded-lg px-3 py-1.5 font-semibold">
                   📏 {heightCm} cm
                 </span>
               )}
               {wingspanCm && (
-                <span className="text-xs bg-black/20 text-foreground dark:text-white rounded-lg px-3 py-1.5 font-bold uppercase tracking-wide">
+                <span className="text-xs bg-muted text-foreground dark:text-white rounded-lg px-3 py-1.5 font-semibold">
                   🦅 {wingspanCm} cm env.
                 </span>
               )}
@@ -217,31 +217,31 @@ export function AthleteIdentityCard({
     return (
       <div className="sport-card p-6 bg-gradient-to-br from-slate-900 to-slate-800 text-white border-none" style={{ '--sport-accent': '#f43f5e' } as React.CSSProperties}>
         {/* Background emoji watermark */}
-        <span className="absolute top-2 right-4 text-[96px] opacity-[0.03] select-none pointer-events-none">
+        <span className="absolute top-2 right-4 text-2xl opacity-[0.03] select-none pointer-events-none">
           {sportEmoji[sportType] ?? '🥊'}
         </span>
 
-        <p className="text-[11px] font-bold uppercase tracking-widest text-white/40 mb-5 relative z-10">
+        <p className="text-xs font-semibold text-white/40 mb-5 relative z-10">
           {isBoxing ? `Tu récord · ${sportType}` : `Competencia · ${sportType}`}
         </p>
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-6 relative z-10">
           {isBoxing && record && (
             <div>
-              <p className="text-5xl font-black font-mono tracking-tighter">{record}</p>
-              <p className="text-xs font-bold text-white/50 mt-1 uppercase tracking-wide">V · D · E</p>
+              <p className="text-2xl font-semibold font-mono">{record}</p>
+              <p className="text-xs font-semibold text-white/50 mt-1">V · D · E</p>
             </div>
           )}
           {!isBoxing && tournamentLine && (
-            <div className="rounded-2xl bg-white/10 px-4 py-3 border border-white/10">
-              <p className="text-2xl font-black tracking-tight">🏅 {tournamentLine}</p>
-              <p className="text-[11px] font-bold text-white/50 mt-1 uppercase tracking-wide">Torneos</p>
+            <div className="rounded-xl bg-muted px-4 py-3 border border-border">
+              <p className="text-2xl font-semibold">🏅 {tournamentLine}</p>
+              <p className="text-xs font-semibold text-white/50 mt-1">Torneos</p>
             </div>
           )}
           <div className="flex flex-wrap gap-2">
-            {level      && <span className="text-xs bg-white/10 text-white rounded-lg px-3 py-1.5 font-bold uppercase tracking-wide">{level}</span>}
-            {weightClass && <span className="text-xs bg-white/10 text-white rounded-lg px-3 py-1.5 font-bold uppercase tracking-wide">⚖️ {weightClass}</span>}
-            {stance     && <span className="text-xs bg-white/10 text-white rounded-lg px-3 py-1.5 font-bold uppercase tracking-wide">{stance}</span>}
+            {level      && <span className="text-xs bg-muted text-white rounded-lg px-3 py-1.5 font-semibold">{level}</span>}
+            {weightClass && <span className="text-xs bg-muted text-white rounded-lg px-3 py-1.5 font-semibold">⚖️ {weightClass}</span>}
+            {stance     && <span className="text-xs bg-muted text-white rounded-lg px-3 py-1.5 font-semibold">{stance}</span>}
           </div>
         </div>
       </div>
@@ -258,14 +258,14 @@ export function AthleteIdentityCard({
 
   return (
     <div className="sport-card p-6 bg-gradient-to-br from-primary/5 to-primary/10 border-none" style={{ '--sport-accent': 'var(--primary)' } as React.CSSProperties}>
-      <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/50 mb-5 relative z-10">
+      <p className="text-xs font-semibold text-muted-foreground mb-5 relative z-10">
         Tu perfil · {sportType}
       </p>
       <div className="flex flex-wrap gap-2 relative z-10">
-        {level    && <span className="text-xs bg-black/20 text-foreground dark:text-white rounded-lg px-3 py-1.5 font-bold uppercase tracking-wide">{level}</span>}
-        {specialty && <span className="text-xs bg-black/20 text-foreground dark:text-white rounded-lg px-3 py-1.5 font-bold uppercase tracking-wide">{specialty}</span>}
-        {ranking  && <span className="text-xs bg-black/20 text-foreground dark:text-white rounded-lg px-3 py-1.5 font-bold uppercase tracking-wide">🏅 {ranking}</span>}
-        {pr       && <span className="text-xs bg-black/20 text-foreground dark:text-white rounded-lg px-3 py-1.5 font-mono font-bold tracking-wide">PRs: {pr}</span>}
+        {level    && <span className="text-xs bg-muted text-foreground dark:text-white rounded-lg px-3 py-1.5 font-semibold">{level}</span>}
+        {specialty && <span className="text-xs bg-muted text-foreground dark:text-white rounded-lg px-3 py-1.5 font-semibold">{specialty}</span>}
+        {ranking  && <span className="text-xs bg-muted text-foreground dark:text-white rounded-lg px-3 py-1.5 font-semibold">🏅 {ranking}</span>}
+        {pr       && <span className="text-xs bg-muted text-foreground dark:text-white rounded-lg px-3 py-1.5 font-mono font-semibold">PRs: {pr}</span>}
       </div>
     </div>
   )

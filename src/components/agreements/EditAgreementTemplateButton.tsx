@@ -61,7 +61,7 @@ export function EditAgreementTemplateButton({ template }: Props) {
 
   return (
     <>
-      <Button variant="outline" size="sm" className="gap-1" onClick={() => setOpen(true)}>
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
         <Pencil className="w-3 h-3" />
         Editar
       </Button>

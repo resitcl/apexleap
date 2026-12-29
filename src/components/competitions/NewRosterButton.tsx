@@ -79,7 +79,7 @@ export function NewRosterButton({ competitionId, matches = [] }: Props) {
 
   return (
     <>
-      <Button size="sm" className="gap-1.5" onClick={() => setOpen(true)}>
+      <Button size="sm" onClick={() => setOpen(true)}>
         <Plus className="w-4 h-4" />
         Nueva Nómina
       </Button>
@@ -96,7 +96,7 @@ export function NewRosterButton({ competitionId, matches = [] }: Props) {
                 <select
                   value={selectedMatchId}
                   onChange={(e) => handleMatchSelect(e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-full"
                 >
                   <option value="">— Sin vincular (crear independiente) —</option>
                   {matches.map((m) => (

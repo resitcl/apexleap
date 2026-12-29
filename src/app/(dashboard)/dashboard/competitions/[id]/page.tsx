@@ -117,7 +117,7 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
       {/* Header */}
       <div className="flex items-center gap-3 flex-wrap">
         <Link href="/dashboard/competitions">
-          <Button variant="ghost" size="sm" className="gap-2">
+          <Button variant="ghost" size="sm">
             <ChevronLeft className="w-4 h-4" />
             Competencias
           </Button>
@@ -133,7 +133,7 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>
               <div className="flex items-center gap-3 flex-wrap mb-2">
-                <h1 className="text-2xl font-bold">{comp.name}</h1>
+                <h1 className="text-2xl font-semibold">{comp.name}</h1>
                 <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
               </div>
               <div className="flex gap-2 flex-wrap mb-3">
@@ -157,7 +157,7 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
               </div>
             </div>
             <div className="text-center">
-              <Trophy className="w-12 h-12 text-primary/30 mx-auto" />
+              <Trophy className="w-12 h-12 text-primary mx-auto" />
               <p className="text-xs text-muted-foreground mt-1">{rosterList.length} nómina{rosterList.length !== 1 ? "s" : ""}</p>
             </div>
           </div>
@@ -173,7 +173,7 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
       {/* Rosters */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-semibold flex items-center gap-2">
+          <h2 className="text-base font-semibold flex items-center gap-2">
             <ClipboardList className="w-5 h-5" />
             Nóminas Matchday
           </h2>
@@ -263,12 +263,12 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
                     <CardContent className="pt-0 space-y-4">
                       {titulares.length > 0 && (
                         <div className="space-y-1.5">
-                          <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Titulares</p>
+                          <p className="text-xs font-semibold text-success">Titulares</p>
                           <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                             {titulares.map((ra) => (
                               <div key={ra.id} className="flex items-center gap-2 text-sm">
                                 {ra.number && (
-                                  <span className="w-6 h-6 rounded bg-primary/10 text-primary text-xs font-bold flex items-center justify-center shrink-0">
+                                  <span className="w-6 h-6 rounded bg-primary-soft text-primary text-xs font-semibold flex items-center justify-center shrink-0">
                                     {ra.number}
                                   </span>
                                 )}
@@ -289,7 +289,7 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
                             {suplentes.map((ra) => (
                               <div key={ra.id} className="flex items-center gap-2 text-sm text-muted-foreground">
                                 {ra.number && (
-                                  <span className="w-6 h-6 rounded bg-muted text-muted-foreground text-xs font-bold flex items-center justify-center shrink-0">
+                                  <span className="w-6 h-6 rounded bg-muted text-muted-foreground text-xs font-semibold flex items-center justify-center shrink-0">
                                     {ra.number}
                                   </span>
                                 )}
@@ -315,7 +315,7 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
       {/* ── Partidos ── */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-semibold flex items-center gap-2">
+          <h2 className="text-base font-semibold flex items-center gap-2">
             <Swords className="w-5 h-5" />
             Partidos
             {matches.length > 0 && (
@@ -353,10 +353,10 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
                   <CardContent className="p-0">
                     <div className="flex items-center gap-3 px-4 py-3">
                       {/* Result badge */}
-                      <span className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
-                        won  ? 'bg-green-100 text-green-700' :
-                        lost ? 'bg-red-100 text-red-700' :
-                        drew ? 'bg-yellow-100 text-yellow-700' :
+                      <span className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-semibold shrink-0 ${
+                        won  ? 'bg-success-soft text-success' :
+                        lost ? 'bg-danger-soft text-danger' :
+                        drew ? 'bg-warning-soft text-warning' :
                         'bg-muted text-muted-foreground'
                       }`}>
                         {won ? 'V' : lost ? 'D' : drew ? 'E' : m.status === 'in_progress' ? '▶' : '—'}
@@ -367,7 +367,7 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-medium text-sm">vs. {m.opponent ?? '—'}</span>
                           {hasScore && (
-                            <span className={`text-sm font-bold ${won ? 'text-green-600' : lost ? 'text-red-600' : 'text-foreground'}`}>
+                            <span className={`text-sm font-semibold ${won ? 'text-success' : lost ? 'text-danger' : 'text-foreground'}`}>
                               {ourScore} – {theirScore}
                             </span>
                           )}
@@ -403,7 +403,7 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
       {/* ── Estadísticas por jugador ── */}
       {stats.length > 0 && allStatKeys.length > 0 && (
         <div className="space-y-4">
-          <h2 className="text-xl font-semibold flex items-center gap-2">
+          <h2 className="text-base font-semibold flex items-center gap-2">
             <Trophy className="w-5 h-5" />
             Estadísticas del campeonato
           </h2>
@@ -414,13 +414,13 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
                   <tr className="border-b border-border">
                     <th className="text-left px-4 py-3 font-medium text-muted-foreground text-xs">Jugador</th>
                     {allStatKeys.map(k => (
-                      <th key={k} className="text-center px-3 py-3 font-medium text-muted-foreground text-xs uppercase">{k.replace(/_/g,' ')}</th>
+                      <th key={k} className="text-center px-3 py-3 font-medium text-muted-foreground text-xs">{k.replace(/_/g,' ')}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {stats.map((p, i) => (
-                    <tr key={p.athlete_id} className={`border-b border-border/50 ${i % 2 === 0 ? '' : 'bg-muted/20'}`}>
+                    <tr key={p.athlete_id} className={`border-b border-border ${i % 2 === 0 ? '' : 'bg-muted/50'}`}>
                       <td className="px-4 py-2.5 font-medium">{p.name}</td>
                       {allStatKeys.map(k => (
                         <td key={k} className="text-center px-3 py-2.5 text-sm">

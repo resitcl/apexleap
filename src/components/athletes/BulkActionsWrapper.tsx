@@ -23,7 +23,7 @@ const STATUS_LABELS: Record<string, string> = {
   active: 'Activo', inactive: 'Inactivo', suspended: 'Suspendido',
 }
 const HEALTH_DOT: Record<string, string> = {
-  healthy: 'bg-green-500', observation: 'bg-yellow-400', injured: 'bg-red-500',
+  healthy: 'bg-success', observation: 'bg-warning', injured: 'bg-danger',
 }
 
 export function BulkActionsWrapper({ athletes }: Props) {
@@ -83,7 +83,7 @@ export function BulkActionsWrapper({ athletes }: Props) {
       </button>
 
       {open && (
-        <div className="border rounded-xl p-4 bg-muted/30 space-y-3">
+        <div className="border rounded-lg p-4 bg-muted/50 space-y-3">
           {/* Select all / clear */}
           <div className="flex items-center gap-3">
             <button
@@ -109,12 +109,12 @@ export function BulkActionsWrapper({ athletes }: Props) {
           <div className="grid gap-1.5 max-h-72 overflow-y-auto pr-1">
             {athletes.map((athlete) => {
               const isSel = selected.has(athlete.id)
-              const dot = HEALTH_DOT[athlete.health_status] ?? 'bg-gray-400'
+              const dot = HEALTH_DOT[athlete.health_status] ?? 'bg-muted'
               return (
                 <label
                   key={athlete.id}
-                  className={`flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer border transition-all ${
-                    isSel ? 'border-primary/40 bg-primary/5' : 'border-transparent hover:bg-accent/50'
+                  className={`flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer border transition-colors ${
+                    isSel ? 'border-primary/30 bg-primary-soft' : 'border-transparent hover:bg-accent'
                   }`}
                 >
                   <input
@@ -129,7 +129,7 @@ export function BulkActionsWrapper({ athletes }: Props) {
                   </Avatar>
                   <span className={`w-2 h-2 rounded-full shrink-0 ${dot}`} />
                   <span className="text-sm flex-1 truncate">{athlete.name}</span>
-                  <span className={`text-xs shrink-0 ${athlete.status === 'active' ? 'text-green-600' : 'text-muted-foreground'}`}>
+                  <span className={`text-xs shrink-0 ${athlete.status === 'active' ? 'text-success' : 'text-muted-foreground'}`}>
                     {STATUS_LABELS[athlete.status] ?? athlete.status}
                   </span>
                   <Link
@@ -149,15 +149,15 @@ export function BulkActionsWrapper({ athletes }: Props) {
             <div className="flex items-center gap-2 flex-wrap pt-1 border-t">
               <span className="text-xs text-muted-foreground font-medium">Cambiar estado:</span>
               <button onClick={() => handleBulkStatus('active')} disabled={loading}
-                className="px-3 py-1.5 rounded-lg bg-green-500 hover:bg-green-600 text-white text-xs font-medium disabled:opacity-50 transition-colors">
+                className="px-3 py-1.5 rounded-lg bg-success hover:bg-success/90 text-background text-xs font-medium disabled:opacity-50 transition-colors">
                 Activar
               </button>
               <button onClick={() => handleBulkStatus('inactive')} disabled={loading}
-                className="px-3 py-1.5 rounded-lg bg-gray-500 hover:bg-gray-600 text-white text-xs font-medium disabled:opacity-50 transition-colors">
+                className="px-3 py-1.5 rounded-lg bg-muted hover:bg-accent text-background text-xs font-medium disabled:opacity-50 transition-colors">
                 Inactivar
               </button>
               <button onClick={() => handleBulkStatus('suspended')} disabled={loading}
-                className="px-3 py-1.5 rounded-lg bg-red-500 hover:bg-red-600 text-white text-xs font-medium disabled:opacity-50 transition-colors">
+                className="px-3 py-1.5 rounded-lg bg-danger hover:bg-danger/90 text-background text-xs font-medium disabled:opacity-50 transition-colors">
                 Suspender
               </button>
               <div className="w-px h-5 bg-border" />

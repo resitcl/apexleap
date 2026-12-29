@@ -79,7 +79,7 @@ export function NewExpenseForm() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="gap-2"><Plus className="w-4 h-4" />Nuevo Egreso</Button>
+        <Button><Plus className="w-4 h-4" />Nuevo Egreso</Button>
       </DialogTrigger>
       <DialogContent className="max-w-md">
         <DialogHeader>
@@ -102,7 +102,7 @@ export function NewExpenseForm() {
             <div className="space-y-1.5">
               <Label htmlFor="category">Categoría</Label>
               <select id="category" value={form.category} onChange={(e) => set('category', e.target.value)}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                className="field w-full">
                 {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
               </select>
             </div>
@@ -117,7 +117,7 @@ export function NewExpenseForm() {
                 id="supplier_id"
                 value={form.supplier_id}
                 onChange={(e) => handleSupplierChange(e.target.value)}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field w-full"
               >
                 <option value="">— Sin proveedor —</option>
                 {suppliers.map((s) => (

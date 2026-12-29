@@ -84,7 +84,6 @@ export function NewSubscriptionFromAthleteButton({ athleteId }: Props) {
         variant="outline"
         size="sm"
         onClick={() => setOpen(true)}
-        className="gap-1.5"
       >
         <CreditCard className="w-3.5 h-3.5" />
         Asignar Plan
@@ -101,7 +100,7 @@ export function NewSubscriptionFromAthleteButton({ athleteId }: Props) {
               <select
                 value={form.planId}
                 onChange={(e) => setForm((f) => ({ ...f, planId: e.target.value }))}
-                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field w-full"
               >
                 <option value="">Seleccionar plan...</option>
                 {plans.map((p) => (
@@ -117,7 +116,7 @@ export function NewSubscriptionFromAthleteButton({ athleteId }: Props) {
                 type="date"
                 value={form.startDate}
                 onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value }))}
-                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field w-full"
               />
             </div>
             {selectedPlan && endDate && (

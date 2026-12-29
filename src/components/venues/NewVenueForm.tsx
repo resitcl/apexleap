@@ -53,7 +53,7 @@ export function NewVenueForm() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="gap-2"><Plus className="w-4 h-4" />Nueva Sede</Button>
+        <Button><Plus className="w-4 h-4" />Nueva Sede</Button>
       </DialogTrigger>
       <DialogContent className="max-w-lg">
         <DialogHeader>

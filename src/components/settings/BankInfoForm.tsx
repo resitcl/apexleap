@@ -106,7 +106,7 @@ function ToggleSwitch({ on, onToggle, label }: { on: boolean; onToggle: () => vo
   return (
     <button type="button" onClick={onToggle} className="flex items-center gap-2 text-sm font-medium">
       {on
-        ? <ToggleRight className="w-6 h-6 text-green-500" />
+        ? <ToggleRight className="w-6 h-6 text-success" />
         : <ToggleLeft className="w-6 h-6 text-muted-foreground" />}
       {label}
     </button>
@@ -181,13 +181,13 @@ export function BankInfoForm({ defaultValues }: Props) {
                   key={opt.id}
                   type="button"
                   onClick={() => setForm((p) => ({ ...p, billing_policy: opt.id as 'accumulate' | 'suspend' }))}
-                  className={`text-left rounded-xl border p-4 transition-colors ${active ? 'border-primary bg-primary/5' : 'border-input hover:bg-muted/40'}`}
+                  className={`text-left rounded-lg border p-4 transition-colors ${active ? 'border-primary bg-primary-soft' : 'border-input hover:bg-accent'}`}
                 >
                   <div className="flex items-center gap-2 mb-1">
-                    <span className={`flex h-4 w-4 items-center justify-center rounded-full border ${active ? 'border-primary' : 'border-muted-foreground/40'}`}>
+                    <span className={`flex h-4 w-4 items-center justify-center rounded-full border ${active ? 'border-primary' : 'border-border'}`}>
                       {active && <span className="h-2 w-2 rounded-full bg-primary" />}
                     </span>
-                    <span className="text-sm font-bold">{opt.title}</span>
+                    <span className="text-sm font-semibold">{opt.title}</span>
                   </div>
                   <p className="text-xs text-muted-foreground leading-relaxed">{opt.desc}</p>
                 </button>
@@ -243,11 +243,11 @@ export function BankInfoForm({ defaultValues }: Props) {
                     else setGw(key as GatewayId, 'enabled', !form[key as GatewayId].enabled)
                   }}
                   className={`flex items-center gap-3 rounded-lg border p-3 text-left transition-colors ${
-                    on ? 'border-green-300 bg-green-50 dark:border-green-500/30 dark:bg-green-500/10'
-                       : 'border-border bg-muted/30 opacity-60'
+                    on ? 'border-success/30 bg-success-soft'
+                       : 'border-border bg-muted/50 opacity-60'
                   }`}
                 >
-                  <span className={`w-2 h-2 rounded-full shrink-0 ${on ? 'bg-green-500' : 'bg-muted-foreground/40'}`} />
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${on ? 'bg-success' : 'bg-muted'}`} />
                   <span className="text-sm font-medium flex-1">{label}</span>
                   <span className="text-xs text-muted-foreground">{on ? 'Activo' : 'Inactivo'}</span>
                 </button>
@@ -322,7 +322,7 @@ export function BankInfoForm({ defaultValues }: Props) {
             {(form.bank_info.bank_name || form.bank_info.account_number) && (
               <div className="mt-2 pt-4 border-t">
                 <p className="text-xs font-medium text-muted-foreground mb-2">Vista previa (lo que verá el atleta)</p>
-                <div className="bg-amber-50 dark:bg-amber-500/10 rounded-lg p-4 border border-amber-200 dark:border-amber-500/30 space-y-2">
+                <div className="bg-warning-soft rounded-lg p-4 border border-warning/30 space-y-2">
                   {form.bank_info.bank_name && <Row label="Banco" value={form.bank_info.bank_name} />}
                   {form.bank_info.account_type && <Row label="Tipo de cuenta" value={form.bank_info.account_type} />}
                   {form.bank_info.account_number && <Row label="N° de cuenta" value={form.bank_info.account_number} mono />}
@@ -367,18 +367,18 @@ export function BankInfoForm({ defaultValues }: Props) {
             <CardContent className="space-y-4">
               {isMercadoPago ? (
                 mpTestMode ? (
-                  <div className="flex items-center gap-2 text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-md px-3 py-2">
+                  <div className="flex items-center gap-2 text-xs text-warning bg-warning-soft border border-warning/30 rounded-md px-3 py-2">
                     <FlaskConical className="w-3.5 h-3.5 shrink-0" />
                     Credenciales de PRUEBA detectadas (TEST-…) — los pagos no serán reales.
                   </div>
                 ) : (
-                  <div className="flex items-start gap-2 text-xs text-muted-foreground bg-muted/40 border border-border rounded-md px-3 py-2">
+                  <div className="flex items-start gap-2 text-xs text-muted-foreground bg-muted/50 border border-border rounded-md px-3 py-2">
                     <FlaskConical className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                     <span>El ambiente lo determinan tus credenciales: usa <strong>TEST-…</strong> para probar y <strong>APP_USR-…</strong> para cobrar de verdad.</span>
                   </div>
                 )
               ) : cfg.sandbox ? (
-                <div className="flex items-center gap-2 text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-md px-3 py-2">
+                <div className="flex items-center gap-2 text-xs text-warning bg-warning-soft border border-warning/30 rounded-md px-3 py-2">
                   <FlaskConical className="w-3.5 h-3.5 shrink-0" />
                   Modo sandbox activo — los pagos no se procesarán realmente.
                 </div>
@@ -433,7 +433,7 @@ export function BankInfoForm({ defaultValues }: Props) {
               value={form.cash_instructions}
               onChange={e => setForm(p => ({ ...p, cash_instructions: e.target.value }))}
               rows={3}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+              className="field field-area w-full resize-none"
               placeholder="Ej: Pagar en recepción antes de la clase. Horario: Lun-Vie 9:00 a 20:00."
             />
           </CardContent>

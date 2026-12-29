@@ -74,24 +74,24 @@ export default async function CompetitionsPage({ searchParams }: PageProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Competencias</h1>
+          <h1 className="text-2xl font-semibold">Competencias</h1>
           <p className="text-muted-foreground">
             Ligas, torneos y nóminas matchday
             {params.status && (() => {
               const s = STATUS_META[params.status]
-              return s ? <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/20">{s.label}</span> : null
+              return s ? <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary-soft text-primary border border-primary/30">{s.label}</span> : null
             })()}
             {rosters > 0 && <span className="ml-2 font-medium text-primary">· {rosters} inscripcion{rosters !== 1 ? 'es' : ''} en nóminas</span>}
             {(() => {
               const allRosters = competitions.flatMap((c) => c.rosters as Array<{ athlete_id?: string }> ?? [])
               const unique = new Set(allRosters.map((r) => r.athlete_id).filter(Boolean)).size
-              return unique > 0 ? <span className="ml-2 text-muted-foreground/70">· {unique} atleta{unique !== 1 ? 's' : ''} únicos</span> : null
+              return unique > 0 ? <span className="ml-2 text-muted-foreground">· {unique} atleta{unique !== 1 ? 's' : ''} únicos</span> : null
             })()}
             {competitions.length > 0 && rosters > 0 && (
-              <span className="ml-2 text-muted-foreground/70">· promedio {(rosters / competitions.length).toFixed(1)} por competencia</span>
+              <span className="ml-2 text-muted-foreground">· promedio {(rosters / competitions.length).toFixed(1)} por competencia</span>
             )}
             {uniqueSports.length > 0 && (
-              <span className="ml-2 text-muted-foreground/70">
+              <span className="ml-2 text-muted-foreground">
                 · {uniqueSports.length <= 3 ? uniqueSports.join(', ') : `${uniqueSports.slice(0, 3).join(', ')} +${uniqueSports.length - 3}`}
               </span>
             )}
@@ -118,9 +118,9 @@ export default async function CompetitionsPage({ searchParams }: PageProps) {
         ].map((stat) => (
           <Card key={stat.label}>
             <CardContent className="pt-6 text-center">
-              <span className="text-4xl">{stat.icon}</span>
+              <span className="text-2xl">{stat.icon}</span>
               <p className="font-semibold mt-2">{stat.label}</p>
-              <p className="text-2xl font-bold mt-1">{stat.count}</p>
+              <p className="text-2xl font-semibold mt-1">{stat.count}</p>
             </CardContent>
           </Card>
         ))}
@@ -128,7 +128,7 @@ export default async function CompetitionsPage({ searchParams }: PageProps) {
 
       {/* Active Season Banner */}
       {activeSeason && (
-        <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-primary/30 bg-primary/5 text-sm">
+        <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-primary/30 bg-primary-soft text-sm">
           <Layers className="w-4 h-4 text-primary shrink-0" />
           <span className="font-medium text-primary">Temporada activa:</span>
           <span>{activeSeason.name}</span>
@@ -148,16 +148,16 @@ export default async function CompetitionsPage({ searchParams }: PageProps) {
       {/* Season filter chips */}
       {seasons.length > 0 && (
         <div className="flex flex-wrap gap-1.5 items-center">
-          <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide shrink-0">Temporada:</span>
+          <span className="text-xs font-medium text-muted-foreground shrink-0">Temporada:</span>
           <Link href={`/dashboard/competitions?${new URLSearchParams({ ...(params.status ? { status: params.status } : {}), ...(search ? { search } : {}), ...(type ? { type } : {}) }).toString()}`}>
-            <button className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${
-              !seasonId ? 'bg-foreground text-background border-foreground shadow-sm' : 'border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground'
+            <button className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
+              !seasonId ? 'bg-foreground text-background border-foreground' : 'border-border text-muted-foreground hover:border-border hover:text-foreground'
             }`}>Todas</button>
           </Link>
           {seasons.map((s) => (
             <Link key={s.id} href={`/dashboard/competitions?seasonId=${s.id}${params.status ? `&status=${params.status}` : ''}${search ? `&search=${search}` : ''}${type ? `&type=${type}` : ''}`}>
-              <button className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${
-                seasonId === s.id ? 'bg-foreground text-background border-foreground shadow-sm' : 'border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground'
+              <button className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
+                seasonId === s.id ? 'bg-foreground text-background border-foreground' : 'border-border text-muted-foreground hover:border-border hover:text-foreground'
               }`}>
                 {s.is_active && <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />}
                 {s.name}
@@ -241,10 +241,10 @@ export default async function CompetitionsPage({ searchParams }: PageProps) {
           {type && <input type="hidden" name="type" value={type} />}
           <input type="text" name="search" defaultValue={search}
             placeholder="Buscar competencia..."
-            className="h-8 px-3 rounded-md border border-input bg-background text-xs focus:outline-none focus:ring-2 focus:ring-ring w-36" />
+            className="field w-36" />
           <input type="text" name="location" defaultValue={location}
             placeholder="Ubicación..."
-            className="h-8 px-3 rounded-md border border-input bg-background text-xs focus:outline-none focus:ring-2 focus:ring-ring w-32" />
+            className="field w-32" />
           <button type="submit" className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90">Buscar</button>
           {(search || location) && (
             <Link href={`/dashboard/competitions${params.status ? `?status=${params.status}` : ''}`}
@@ -257,7 +257,7 @@ export default async function CompetitionsPage({ searchParams }: PageProps) {
         <Card>
           <CardContent className="py-16 text-center">
             <Trophy className="w-14 h-14 mx-auto mb-3 text-muted-foreground opacity-40" />
-            <h3 className="font-semibold text-lg mb-1">Sin competencias registradas</h3>
+            <h3 className="font-semibold text-base mb-1">Sin competencias registradas</h3>
             <p className="text-muted-foreground text-sm max-w-md mx-auto mb-4">
               Registra torneos, ligas y campeonatos. Crea nóminas Matchday Ready con
               citaciones validadas por el Semáforo de Disponibilidad.
@@ -272,7 +272,7 @@ export default async function CompetitionsPage({ searchParams }: PageProps) {
             const rosterCount = (comp.rosters as unknown[])?.length ?? 0
             return (
               <Link key={comp.id} href={`/dashboard/competitions/${comp.id}`}>
-              <Card className="hover:bg-accent/30 transition-colors cursor-pointer">
+              <Card className="hover:bg-accent transition-colors cursor-pointer">
                 <CardHeader className="pb-2">
                   <div className="flex items-start justify-between gap-2">
                     <CardTitle className="text-base leading-snug">{comp.name}</CardTitle>
@@ -287,7 +287,7 @@ export default async function CompetitionsPage({ searchParams }: PageProps) {
                       const cat = categories.find((c) => c.id === comp.category_id)
                       if (!cat) return null
                       return (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded border" style={cat.color ? { borderColor: cat.color, color: cat.color } : {}}>
+                        <span className="inline-flex items-center gap-1 text-xs font-medium px-1.5 py-0.5 rounded border" style={cat.color ? { borderColor: cat.color, color: cat.color } : {}}>
                           {cat.color && <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />}
                           {cat.name}
                         </span>

@@ -18,10 +18,10 @@ import { NewRuleForm } from "@/components/rules/NewRuleForm"
 import { ExportRulesButton } from "@/components/rules/ExportRulesButton"
 
 const TYPE_CONFIG: Record<string, { label: string; color: string }> = {
-  financial:     { label: 'Financiero',   color: 'bg-green-100 text-green-700' },
-  attendance:    { label: 'Asistencia',   color: 'bg-blue-100 text-blue-700' },
-  discipline:    { label: 'Disciplina',   color: 'bg-purple-100 text-purple-700' },
-  documentation: { label: 'Documentación',color: 'bg-orange-100 text-orange-700' },
+  financial:     { label: 'Financiero',   color: 'bg-success-soft text-success' },
+  attendance:    { label: 'Asistencia',   color: 'bg-info-soft text-info' },
+  discipline:    { label: 'Disciplina',   color: 'bg-muted text-foreground' },
+  documentation: { label: 'Documentación',color: 'bg-warning-soft text-warning' },
 }
 
 const SEVERITY_CONFIG: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
@@ -31,9 +31,9 @@ const SEVERITY_CONFIG: Record<string, { label: string; variant: "default" | "sec
 }
 
 const ACTION_ICONS = {
-  block:  <ShieldOff  className="w-4 h-4 text-red-500" />,
-  warn:   <ShieldAlert className="w-4 h-4 text-yellow-500" />,
-  notify: <ShieldCheck className="w-4 h-4 text-blue-500" />,
+  block:  <ShieldOff  className="w-4 h-4 text-danger" />,
+  warn:   <ShieldAlert className="w-4 h-4 text-warning" />,
+  notify: <ShieldCheck className="w-4 h-4 text-info" />,
 }
 
 function formatCondition(cond: Record<string, unknown>): string {
@@ -94,8 +94,8 @@ export default async function RulesPage({ searchParams }: PageProps) {
         subtitle={
           <>
             Motor de bloqueos automáticos del club
-            {active > 0 && <span className="ml-2 text-green-600 font-medium">· {active} activa{active !== 1 ? 's' : ''}</span>}
-            {inactive > 0 && <span className="ml-2 text-muted-foreground/60">· {inactive} inactiva{inactive !== 1 ? 's' : ''}</span>}
+            {active > 0 && <span className="ml-2 text-success font-medium">· {active} activa{active !== 1 ? 's' : ''}</span>}
+            {inactive > 0 && <span className="ml-2 text-muted-foreground">· {inactive} inactiva{inactive !== 1 ? 's' : ''}</span>}
           </>
         }
         icon={<ShieldCheck className="w-10 h-10" />}
@@ -114,7 +114,7 @@ export default async function RulesPage({ searchParams }: PageProps) {
           description="Aplicándose hoy"
           icon={<ShieldCheck className="w-4 h-4" />}
           tone="success"
-          valueClassName="text-3xl"
+          valueClassName="text-2xl"
         />
         <DashboardMetricCard
           label="Reglas inactivas"
@@ -122,7 +122,7 @@ export default async function RulesPage({ searchParams }: PageProps) {
           description="Disponibles pero apagadas"
           icon={<ShieldOff className="w-4 h-4" />}
           tone="default"
-          valueClassName="text-3xl"
+          valueClassName="text-2xl"
         />
         <DashboardMetricCard
           label="Configuradas"
@@ -130,7 +130,7 @@ export default async function RulesPage({ searchParams }: PageProps) {
           description="Total por club"
           icon={<ShieldAlert className="w-4 h-4" />}
           tone="info"
-          valueClassName="text-3xl"
+          valueClassName="text-2xl"
         />
         <DashboardMetricCard
           label="Afectados"
@@ -138,7 +138,7 @@ export default async function RulesPage({ searchParams }: PageProps) {
           description="Impacto agregado"
           icon={<ShieldAlert className="w-4 h-4" />}
           tone={totalAffected > 0 ? "warning" : "default"}
-          valueClassName="text-3xl"
+          valueClassName="text-2xl"
         />
       </div>
 
@@ -153,8 +153,8 @@ export default async function RulesPage({ searchParams }: PageProps) {
               }`}>
                 {lbl}
                 {count !== null && count > 0 && (
-                  <span className={`rounded-full text-xs font-bold px-1.5 py-0 leading-4 ${
-                    isActive ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-destructive/15 text-destructive'
+                  <span className={`rounded-full text-xs font-semibold px-1.5 py-0 leading-4 ${
+                    isActive ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-danger-soft text-destructive'
                   }`}>{count}</span>
                 )}
               </button>
@@ -183,17 +183,17 @@ export default async function RulesPage({ searchParams }: PageProps) {
             return (
               <div key={type}>
                 <div className="flex items-center gap-2 mb-3 flex-wrap">
-                  <span className={`text-xs font-bold px-2 py-1 rounded-full ${cfg.color}`}>
+                  <span className={`text-xs font-semibold px-2 py-1 rounded-full ${cfg.color}`}>
                     {cfg.label}
                   </span>
                   <span className="text-xs text-muted-foreground">{typeRules.length} regla{typeRules.length !== 1 ? 's' : ''}</span>
                   {affected[type as keyof typeof affected] > 0 && (
-                    <span className="text-xs font-medium bg-destructive/10 text-destructive px-2 py-0.5 rounded-full">
+                    <span className="text-xs font-medium bg-danger-soft text-destructive px-2 py-0.5 rounded-full">
                       {affected[type as keyof typeof affected]} afectados
                     </span>
                   )}
                   {lastTrigger[type as keyof typeof lastTrigger] && (
-                    <span className="text-xs text-muted-foreground/70">
+                    <span className="text-xs text-muted-foreground">
                       · último disparo: {new Date(lastTrigger[type as keyof typeof lastTrigger]!).toLocaleDateString('es-CL')}
                     </span>
                   )}
@@ -215,7 +215,7 @@ export default async function RulesPage({ searchParams }: PageProps) {
                                 <Badge variant={sev.variant} className="text-xs">{sev.label}</Badge>
                                 {!rule.is_active && <Badge variant="outline" className="text-xs">Inactiva</Badge>}
                                 {rule.is_active && typeCount > 0 && (
-                                  <span className="text-xs font-medium bg-destructive/10 text-destructive px-1.5 py-0.5 rounded">
+                                  <span className="text-xs font-medium bg-danger-soft text-destructive px-1.5 py-0.5 rounded">
                                     {typeCount} afectado{typeCount !== 1 ? 's' : ''}
                                   </span>
                                 )}

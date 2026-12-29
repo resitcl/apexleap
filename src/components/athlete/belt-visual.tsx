@@ -51,7 +51,7 @@ export function BeltSVG({
   return (
     <svg
       viewBox="0 0 320 56"
-      className={className ?? 'w-full max-w-[300px] drop-shadow-lg'}
+      className={className ?? 'w-full max-w-[300px]'}
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden
     >

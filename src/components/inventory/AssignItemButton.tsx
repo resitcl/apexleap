@@ -48,7 +48,7 @@ export function AssignItemButton({ itemId, currentAssignedId, athletes }: Props)
         </DialogHeader>
         <div className="space-y-2 max-h-72 overflow-y-auto mt-2">
           {currentAssignedId && (
-            <Button variant="outline" className="w-full justify-start gap-2 text-destructive hover:text-destructive"
+            <Button variant="outline" className="w-full justify-start text-destructive hover:text-destructive"
               onClick={() => assign(null)} disabled={loading}>
               <UserMinus className="w-4 h-4" />
               Remover asignación

@@ -99,31 +99,31 @@ export function EditPlanButton({ plan }: Props) {
             <div className="space-y-1">
               <Label>Nombre</Label>
               <input value={form.name} onChange={(e) => set('name', e.target.value)}
-                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                className="field w-full" />
             </div>
             <div className="space-y-1">
               <Label>Descripción</Label>
               <textarea value={form.description} onChange={(e) => set('description', e.target.value)}
                 rows={2} placeholder="Opcional"
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none" />
+                className="field field-area w-full resize-none" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label>Precio</Label>
                 <input type="number" min="0" value={form.price} onChange={(e) => set('price', e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                  className="field w-full" />
               </div>
               <div className="space-y-1">
                 <Label>Matrícula</Label>
                 <input type="number" min="0" value={form.enrollment_fee} onChange={(e) => set('enrollment_fee', e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                  className="field w-full" />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label>Ciclo de cobro</Label>
                 <select value={form.billing_cycle} onChange={(e) => set('billing_cycle', e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                  className="field w-full">
                   {BILLING_CYCLES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </select>
               </div>
@@ -131,13 +131,13 @@ export function EditPlanButton({ plan }: Props) {
                 <Label>Sesiones/mes</Label>
                 <input type="number" min="0" value={form.session_limit} onChange={(e) => set('session_limit', e.target.value)}
                   placeholder="Sin límite"
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                  className="field w-full" />
               </div>
             </div>
             <div className="space-y-1">
               <Label>Días de gracia</Label>
               <input type="number" min="0" value={form.grace_period_days} onChange={(e) => set('grace_period_days', e.target.value)}
-                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                className="field w-full" />
             </div>
             <div className="flex flex-col gap-2 pt-1">
               {[

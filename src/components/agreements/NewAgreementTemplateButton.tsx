@@ -91,7 +91,7 @@ Al presionar «Acepto» declaro haber leído este documento y estar de acuerdo c
 
   return (
     <>
-      <Button className="gap-2" onClick={() => setOpen(true)}>
+      <Button onClick={() => setOpen(true)}>
         <Plus className="w-4 h-4" />
         Nuevo Template
       </Button>
@@ -133,7 +133,6 @@ Al presionar «Acepto» declaro haber leído este documento y estar de acuerdo c
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="text-xs"
                   onClick={() => setContent(defaultTemplate)}
                 >
                   Usar plantilla base

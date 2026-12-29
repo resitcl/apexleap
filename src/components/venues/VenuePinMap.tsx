@@ -137,7 +137,7 @@ export function VenuePinMap({ lat, lng, draggable, onChange }: Props) {
   return (
     <div className="relative overflow-hidden rounded-lg border bg-background">
       <div ref={containerRef} className="h-56 w-full" />
-      {!ready ? <div className="absolute inset-0 flex items-center justify-center bg-background/80 text-sm text-muted-foreground">Cargando mapa...</div> : null}
+      {!ready ? <div className="absolute inset-0 flex items-center justify-center bg-background text-sm text-muted-foreground">Cargando mapa...</div> : null}
     </div>
   )
 }

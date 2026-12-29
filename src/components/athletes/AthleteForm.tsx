@@ -186,7 +186,7 @@ export function AthleteForm({ athleteId, defaultValues, categories = [], sportTy
                     form.setValue('category_id', selected?.id ?? null)
                     form.setValue('category', selected?.name ?? 'General')
                   }}
-                  className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-full"
                 >
                   {categories.length > 0 ? (
                     <>
@@ -210,7 +210,7 @@ export function AthleteForm({ athleteId, defaultValues, categories = [], sportTy
                   placeholder="Ej: 10"
                   value={form.watch('jersey_number') ?? ''}
                   onChange={(e) => form.setValue('jersey_number', e.target.value ? Number(e.target.value) : null)}
-                  className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-full"
                 />
                 {form.formState.errors.jersey_number && (
                   <p className="text-sm text-destructive">{form.formState.errors.jersey_number.message}</p>
@@ -253,9 +253,9 @@ export function AthleteForm({ athleteId, defaultValues, categories = [], sportTy
               entries={tournamentEntries}
               onChange={setTournamentEntries}
             />
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-6 mt-6 border-t border-border/70">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-6 mt-6 border-t border-border">
               <p className="text-xs text-muted-foreground max-w-xl">
-                Guarda los torneos y resultados en el servidor. Este botón envía <strong className="text-foreground/90">todo el formulario</strong>{' '}
+                Guarda los torneos y resultados en el servidor. Este botón envía <strong className="text-foreground">todo el formulario</strong>{' '}
                 (datos personales, disciplina y torneos).
               </p>
               <Button type="submit" disabled={loading} className="shrink-0">
@@ -294,7 +294,7 @@ export function AthleteForm({ athleteId, defaultValues, categories = [], sportTy
             <select
               id="status"
               {...form.register('status')}
-              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="field w-full"
             >
               <option value="active">Activo</option>
               <option value="inactive">Inactivo</option>
@@ -307,7 +307,7 @@ export function AthleteForm({ athleteId, defaultValues, categories = [], sportTy
             <select
               id="health_status"
               {...form.register('health_status')}
-              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="field w-full"
             >
               <option value="healthy">🟢 Apto</option>
               <option value="observation">🟡 Observación</option>
@@ -321,7 +321,7 @@ export function AthleteForm({ athleteId, defaultValues, categories = [], sportTy
               id="notes"
               {...form.register('notes')}
               rows={3}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+              className="field field-area w-full resize-none"
               placeholder="Observaciones internas sobre el alumno..."
             />
           </div>

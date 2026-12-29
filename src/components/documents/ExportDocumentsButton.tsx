@@ -34,9 +34,9 @@ export function ExportDocumentsButton({ docs, filename = 'documentos' }: { docs:
   }
 
   return (
-    <Button variant="outline" size="sm" onClick={handleExport} className="gap-2">
+    <Button variant="outline" size="sm" onClick={handleExport}>
       <Download className="w-4 h-4" />
-      Exportar CSV
+      Exportar
     </Button>
   )
 }

@@ -30,7 +30,7 @@ export function DeleteMediaButton({ id, title }: Props) {
     <button
       onClick={handle}
       disabled={loading}
-      className="w-7 h-7 rounded flex items-center justify-center hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+      className="w-7 h-7 rounded flex items-center justify-center hover:bg-danger-soft text-muted-foreground hover:text-destructive transition-colors"
     >
       <Trash2 className="w-3.5 h-3.5" />
     </button>

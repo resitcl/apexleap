@@ -45,10 +45,10 @@ const ALL_ROLES = [
 ]
 
 const ROLE_COLORS: Record<string, string> = {
-  admin:         'bg-primary/10 text-primary',
-  admin_athlete: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400',
-  coach:         'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
-  athlete:       'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
+  admin:         'bg-primary-soft text-primary',
+  admin_athlete: 'bg-muted text-foreground',
+  coach:         'bg-info-soft text-info',
+  athlete:       'bg-success-soft text-success',
 }
 
 const ROLE_LABELS: Record<string, string> = {
@@ -59,9 +59,9 @@ const ROLE_LABELS: Record<string, string> = {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  pending:  'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400',
-  accepted: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
-  revoked:  'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
+  pending:  'bg-warning-soft text-warning',
+  accepted: 'bg-success-soft text-success',
+  revoked:  'bg-danger-soft text-danger',
   expired:  'bg-muted text-muted-foreground',
 }
 
@@ -164,17 +164,17 @@ export function TeamManager({ members, invitations, clubSlug }: Props) {
                 onChange={e => setEmail(e.target.value)}
                 placeholder="nombre@ejemplo.com"
                 required
-                className="flex-1 h-9 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field flex-1"
               />
               <select
                 value={role}
                 onChange={e => setRole(e.target.value as 'admin' | 'admin_athlete' | 'coach')}
-                className="h-9 px-2 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field"
               >
                 {INVITE_ROLES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
               </select>
             </div>
-            <Button type="submit" disabled={isPending} className="w-full gap-2">
+            <Button type="submit" disabled={isPending} className="w-full">
               {isPending && !working
                 ? <Loader2 className="w-4 h-4 animate-spin" />
                 : <UserPlus className="w-4 h-4" />}
@@ -194,14 +194,14 @@ export function TeamManager({ members, invitations, clubSlug }: Props) {
             ¿Ya tiene cuenta? Comparte el slug del club para que se una desde el onboarding
           </p>
           <div className="flex items-center gap-2">
-            <code className="flex-1 text-sm font-mono bg-muted/50 border border-border rounded px-2 py-1.5">
+            <code className="flex-1 text-sm font-mono bg-muted border border-border rounded px-2 py-1.5">
               {clubSlug}
             </code>
             <button
               onClick={handleCopySlug}
               className="inline-flex items-center gap-1 h-8 px-3 rounded-md border border-border text-xs font-medium hover:bg-accent transition-colors"
             >
-              {copied ? <Check className="w-3 h-3 text-green-500" /> : <Copy className="w-3 h-3" />}
+              {copied ? <Check className="w-3 h-3 text-success" /> : <Copy className="w-3 h-3" />}
               {copied ? 'Copiado' : 'Copiar'}
             </button>
           </div>
@@ -226,7 +226,7 @@ export function TeamManager({ members, invitations, clubSlug }: Props) {
                   <div className="min-w-0">
                     <p className="text-sm font-semibold truncate">{m.name ?? 'Usuario'}</p>
                     <p className="text-xs text-muted-foreground truncate">{m.email ?? m.user_id}</p>
-                    <span className={`inline-block text-[11px] font-semibold px-1.5 py-0.5 rounded-full mt-0.5 ${ROLE_COLORS[m.role] ?? 'bg-muted'}`}>
+                    <span className={`inline-block text-xs font-semibold px-1.5 py-0.5 rounded-full mt-0.5 ${ROLE_COLORS[m.role] ?? 'bg-muted'}`}>
                       {ROLE_LABELS[m.role] ?? m.role}
                     </span>
                   </div>
@@ -234,7 +234,7 @@ export function TeamManager({ members, invitations, clubSlug }: Props) {
                     <select
                       value={m.role}
                       onChange={(e) => handleUpdateRole(m.user_id, e.target.value as 'admin' | 'admin_athlete' | 'coach' | 'athlete')}
-                      className="h-8 px-2 rounded-md border border-input bg-background text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                      className="field"
                       disabled={isPending}
                     >
                       {ALL_ROLES.map((r) => (
@@ -247,7 +247,7 @@ export function TeamManager({ members, invitations, clubSlug }: Props) {
                       onClick={() => handleRemove(m.user_id)}
                       disabled={isPending}
                       title="Remover del club"
-                      className="w-7 h-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 disabled:opacity-40 transition-colors shrink-0"
+                      className="w-7 h-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-danger-soft disabled:opacity-40 transition-colors shrink-0"
                     >
                       {working === m.user_id || working === `role:${m.user_id}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                     </button>
@@ -275,10 +275,10 @@ export function TeamManager({ members, invitations, clubSlug }: Props) {
                   <div className="min-w-0">
                     <p className="text-sm font-medium truncate">{inv.email}</p>
                     <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-full ${ROLE_COLORS[inv.role] ?? 'bg-muted'}`}>
+                      <span className={`text-xs font-semibold px-1.5 py-0.5 rounded-full ${ROLE_COLORS[inv.role] ?? 'bg-muted'}`}>
                         {ROLE_LABELS[inv.role] ?? inv.role}
                       </span>
-                      <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-full ${STATUS_COLORS[inv.status]}`}>
+                      <span className={`text-xs font-semibold px-1.5 py-0.5 rounded-full ${STATUS_COLORS[inv.status]}`}>
                         Pendiente
                       </span>
                     </div>
@@ -287,7 +287,7 @@ export function TeamManager({ members, invitations, clubSlug }: Props) {
                     onClick={() => handleRevoke(inv.id)}
                     disabled={isPending}
                     title="Revocar invitación"
-                    className="w-7 h-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 disabled:opacity-40 transition-colors shrink-0"
+                    className="w-7 h-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-danger-soft disabled:opacity-40 transition-colors shrink-0"
                   >
                     {working === inv.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <X className="w-3.5 h-3.5" />}
                   </button>
@@ -307,14 +307,14 @@ export function TeamManager({ members, invitations, clubSlug }: Props) {
           <CardContent>
             <div className="space-y-2">
               {pastInvitations.map(inv => (
-                <div key={inv.id} className="flex items-center justify-between gap-3 p-2.5 rounded-lg border border-border/50 bg-muted/20 opacity-70">
+                <div key={inv.id} className="flex items-center justify-between gap-3 p-2.5 rounded-lg border border-border bg-muted/50 opacity-70">
                   <div className="min-w-0">
                     <p className="text-sm truncate">{inv.email}</p>
                     <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-full ${ROLE_COLORS[inv.role] ?? 'bg-muted'}`}>
+                      <span className={`text-xs font-semibold px-1.5 py-0.5 rounded-full ${ROLE_COLORS[inv.role] ?? 'bg-muted'}`}>
                         {ROLE_LABELS[inv.role] ?? inv.role}
                       </span>
-                      <Badge variant="outline" className={`text-[11px] px-1.5 py-0 h-4 ${STATUS_COLORS[inv.status]}`}>
+                      <Badge variant="outline" className={`text-xs px-1.5 py-0 h-4 ${STATUS_COLORS[inv.status]}`}>
                         {inv.status === 'accepted' ? 'Aceptada' : inv.status === 'revoked' ? 'Revocada' : 'Expirada'}
                       </Badge>
                     </div>

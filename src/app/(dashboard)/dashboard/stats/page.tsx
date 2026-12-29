@@ -34,7 +34,7 @@ export default async function StatsPage() {
             description="No pude cargar las métricas del club en este momento. Intenta nuevamente en unos minutos."
             action={
               <Link href="/dashboard">
-                <Button variant="outline" className="rounded-xl font-bold uppercase tracking-widest text-xs">
+                <Button variant="outline">
                   Volver al dashboard
                 </Button>
               </Link>
@@ -73,7 +73,7 @@ export default async function StatsPage() {
           description="Base actual"
           icon={<Users className="w-4 h-4" />}
           tone="info"
-          valueClassName="text-3xl"
+          valueClassName="text-2xl"
         />
         <DashboardMetricCard
           label="Check-ins"
@@ -81,7 +81,7 @@ export default async function StatsPage() {
           description="Último mes"
           icon={<CheckCircle className="w-4 h-4" />}
           tone="success"
-          valueClassName="text-3xl"
+          valueClassName="text-2xl"
         />
         <DashboardMetricCard
           label="Promedio diario"
@@ -89,7 +89,7 @@ export default async function StatsPage() {
           description="Ventana 30d"
           icon={<TrendingUp className="w-4 h-4" />}
           tone="default"
-          valueClassName="text-3xl"
+          valueClassName="text-2xl"
         />
         <DashboardMetricCard
           label="Lesionados"
@@ -97,7 +97,7 @@ export default async function StatsPage() {
           description="Semáforo rojo salud"
           icon={<Activity className="w-4 h-4" />}
           tone={stats.healthDist.injured > 0 ? "danger" : "success"}
-          valueClassName="text-3xl"
+          valueClassName="text-2xl"
         />
       </div>
 
@@ -114,8 +114,8 @@ export default async function StatsPage() {
               return (
                 <div key={m.label} className="flex-1 flex flex-col items-center gap-1">
                   <span className="text-xs font-medium text-muted-foreground">{m.count > 0 ? m.count : ""}</span>
-                  <div className={`w-full rounded-t-sm ${isCur ? "bg-emerald-400" : "bg-emerald-400/50"}`} style={{ height: h }} />
-                  <span className="text-[11px] text-muted-foreground">{m.label}</span>
+                  <div className={`w-full rounded-t-sm ${isCur ? "bg-success" : "bg-success"}`} style={{ height: h }} />
+                  <span className="text-xs text-muted-foreground">{m.label}</span>
                 </div>
               )
             })}
@@ -133,11 +133,11 @@ export default async function StatsPage() {
               const isCur = i === stats.revenueByMonth.length - 1
               return (
                 <div key={m.label} className="flex-1 flex flex-col items-center gap-1">
-                  <span className="text-[11px] font-medium text-muted-foreground">
+                  <span className="text-xs font-medium text-muted-foreground">
                     {m.amount > 0 ? `$${Math.round(m.amount / 1000)}k` : ""}
                   </span>
-                  <div className={`w-full rounded-t-sm ${isCur ? "bg-sky-400" : "bg-sky-400/50"}`} style={{ height: h }} />
-                  <span className="text-[11px] text-muted-foreground">{m.label}</span>
+                  <div className={`w-full rounded-t-sm ${isCur ? "bg-info" : "bg-info"}`} style={{ height: h }} />
+                  <span className="text-xs text-muted-foreground">{m.label}</span>
                 </div>
               )
             })}
@@ -157,7 +157,7 @@ export default async function StatsPage() {
                 <div key={m.label} className="flex-1 flex flex-col items-center gap-1">
                   <span className="text-xs font-medium text-muted-foreground">{m.count > 0 ? m.count : ""}</span>
                   <div className={`w-full rounded-t-sm ${isCur ? "bg-violet-400" : "bg-violet-400/50"}`} style={{ height: h }} />
-                  <span className="text-[11px] text-muted-foreground">{m.label}</span>
+                  <span className="text-xs text-muted-foreground">{m.label}</span>
                 </div>
               )
             })}
@@ -170,7 +170,7 @@ export default async function StatsPage() {
           description="Evolución de incidencias médicas registradas por período"
         >
           {stats.injuriesByMonth.every((m) => m.count === 0) ? (
-            <div className="flex items-center justify-center h-28 text-sm font-medium text-emerald-300">
+            <div className="flex items-center justify-center h-28 text-sm font-medium text-success">
               Sin lesiones registradas
             </div>
           ) : (
@@ -181,8 +181,8 @@ export default async function StatsPage() {
                 return (
                   <div key={m.label} className="flex-1 flex flex-col items-center gap-1">
                     <span className="text-xs font-medium text-muted-foreground">{m.count > 0 ? m.count : ""}</span>
-                    <div className={`w-full rounded-t-sm ${isCur ? "bg-amber-400" : "bg-amber-400/50"}`} style={{ height: h }} />
-                    <span className="text-[11px] text-muted-foreground">{m.label}</span>
+                    <div className={`w-full rounded-t-sm ${isCur ? "bg-warning" : "bg-warning"}`} style={{ height: h }} />
+                    <span className="text-xs text-muted-foreground">{m.label}</span>
                   </div>
                 )
               })}
@@ -199,19 +199,19 @@ export default async function StatsPage() {
         >
           <div className="space-y-3">
             {[
-              { label: "Saludable", count: stats.healthDist.healthy, color: "bg-emerald-400", text: "text-emerald-300" },
-              { label: "Observación", count: stats.healthDist.observation, color: "bg-amber-400", text: "text-amber-300" },
+              { label: "Saludable", count: stats.healthDist.healthy, color: "bg-success", text: "text-success" },
+              { label: "Observación", count: stats.healthDist.observation, color: "bg-warning", text: "text-warning" },
               { label: "Lesionado", count: stats.healthDist.injured, color: "bg-destructive", text: "text-destructive" },
             ].map((item) => {
               const pct = Math.round((item.count / totalHealth) * 100)
               return (
                 <div key={item.label} className="space-y-1.5">
                   <div className="flex items-center justify-between text-sm">
-                    <span className={`font-bold ${item.text}`}>{item.label}</span>
+                    <span className={`font-semibold ${item.text}`}>{item.label}</span>
                     <span className="text-muted-foreground">{item.count} atletas ({pct}%)</span>
                   </div>
                   <div className="h-2 rounded-full bg-muted overflow-hidden">
-                    <div className={`h-full rounded-full ${item.color} transition-all`} style={{ width: `${pct}%` }} />
+                    <div className={`h-full rounded-full ${item.color} transition-colors`} style={{ width: `${pct}%` }} />
                   </div>
                 </div>
               )
@@ -233,17 +233,17 @@ export default async function StatsPage() {
               const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : null
               return (
                 <Link key={a.id} href={`/dashboard/athletes/${a.id}`}>
-                  <div className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-muted/10 transition-colors cursor-pointer">
+                  <div className="flex items-center gap-3 rounded-lg px-3 py-3 hover:bg-accent transition-colors cursor-pointer">
                     <span className="text-sm text-muted-foreground w-6 shrink-0 text-center">
                       {medal ?? `${i + 1}`}
                     </span>
                     <div className="flex-1 min-w-0">
                       <div className="mb-1 flex items-center justify-between gap-2">
-                        <span className="text-sm font-bold truncate text-foreground">{a.name}</span>
-                        <span className="text-sm font-black text-emerald-300 shrink-0">{a.count}</span>
+                        <span className="text-sm font-semibold truncate text-foreground">{a.name}</span>
+                        <span className="text-sm font-semibold text-success shrink-0">{a.count}</span>
                       </div>
                       <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                        <div className="h-full rounded-full bg-emerald-400" style={{ width: `${pct}%` }} />
+                        <div className="h-full rounded-full bg-success" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
                   </div>
@@ -260,7 +260,7 @@ export default async function StatsPage() {
         description="Para profundizar el rendimiento, la asistencia y el estado documental, entra a la ficha individual de cada atleta."
         action={
           <Link href="/dashboard/athletes">
-            <Button variant="outline" className="rounded-xl font-bold uppercase tracking-widest text-xs">
+            <Button variant="outline">
               Ir a alumnos
             </Button>
           </Link>

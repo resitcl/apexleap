@@ -32,7 +32,7 @@ export function RenewSubscriptionButton({ subscriptionId }: Props) {
       variant="outline"
       onClick={handleRenew}
       disabled={loading}
-      className="gap-1.5 text-green-700 border-green-300 hover:bg-green-50"
+      className="text-success border-success/30 hover:bg-success-soft"
     >
       <RotateCcw className="w-3.5 h-3.5" />
       {loading ? 'Renovando...' : 'Renovar'}

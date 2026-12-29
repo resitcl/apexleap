@@ -114,7 +114,7 @@ export function CategoriesManager({ initialCategories }: Props) {
             </CardDescription>
           </div>
           {!creating && (
-            <Button size="sm" className="gap-1.5 shrink-0" onClick={() => setCreating(true)}>
+            <Button size="sm" className="shrink-0" onClick={() => setCreating(true)}>
               <Plus className="w-3.5 h-3.5" />
               Nueva
             </Button>
@@ -125,8 +125,8 @@ export function CategoriesManager({ initialCategories }: Props) {
       <CardContent className="space-y-3">
         {/* Create form */}
         {creating && (
-          <form onSubmit={handleCreate} className="border border-primary/40 rounded-xl p-4 bg-primary/5 space-y-3">
-            <p className="text-xs font-semibold text-primary uppercase tracking-wide">Nueva categoría</p>
+          <form onSubmit={handleCreate} className="border border-primary/30 rounded-lg p-4 bg-primary-soft space-y-3">
+            <p className="text-xs font-semibold text-primary">Nueva categoría</p>
             <div className="grid sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label>Nombre *</Label>
@@ -165,7 +165,7 @@ export function CategoriesManager({ initialCategories }: Props) {
               <Button type="button" variant="outline" size="sm" onClick={() => { setCreating(false); setNewName(''); setNewDesc('') }}>
                 Cancelar
               </Button>
-              <Button type="submit" size="sm" disabled={isPending} className="gap-1.5">
+              <Button type="submit" size="sm" disabled={isPending}>
                 {isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                 Crear
               </Button>
@@ -175,7 +175,7 @@ export function CategoriesManager({ initialCategories }: Props) {
 
         {/* Category list */}
         {categories.length === 0 && !creating ? (
-          <div className="py-10 text-center text-muted-foreground border border-dashed rounded-xl">
+          <div className="py-10 text-center text-muted-foreground border border-dashed rounded-lg">
             <Tag className="w-8 h-8 mx-auto mb-2 opacity-30" />
             <p className="text-sm">Sin categorías definidas</p>
             <p className="text-xs mt-0.5">Crea categorías como Sub-12, Senior, Damas, etc.</p>
@@ -187,7 +187,7 @@ export function CategoriesManager({ initialCategories }: Props) {
                 key={cat.id}
                 className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 transition-opacity ${!cat.is_active ? 'opacity-40' : ''}`}
               >
-                <GripVertical className="w-4 h-4 text-muted-foreground/40 shrink-0" />
+                <GripVertical className="w-4 h-4 text-muted-foreground shrink-0" />
 
                 {/* Color dot */}
                 <div
@@ -243,8 +243,8 @@ export function CategoriesManager({ initialCategories }: Props) {
                       onClick={() => handleToggleActive(cat)}
                       className={`text-xs px-1.5 py-0.5 rounded-full border transition-colors ${
                         cat.is_active
-                          ? 'border-green-300 text-green-700 bg-green-50 hover:bg-red-50 hover:text-red-600 hover:border-red-300'
-                          : 'border-muted text-muted-foreground hover:bg-green-50 hover:text-green-700'
+                          ? 'border-success/30 text-success bg-success-soft hover:bg-danger-soft hover:text-danger hover:border-danger/30'
+                          : 'border-border text-muted-foreground hover:bg-success-soft hover:text-success'
                       }`}
                       title={cat.is_active ? 'Desactivar' : 'Activar'}
                     >

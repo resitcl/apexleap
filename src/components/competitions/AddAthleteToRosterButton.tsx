@@ -129,15 +129,15 @@ export function AddAthleteToRosterButton({ rosterId, competitionId, rosterAthlet
   function renderRosterRow(ra: RosterAthlete) {
     const titular = isRosterTitular(ra.is_starter)
     return (
-      <div key={ra.id} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-sm bg-muted/50 rounded px-2.5 py-1.5">
+      <div key={ra.id} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-sm bg-muted rounded px-2.5 py-1.5">
         <div className="flex items-center gap-2 flex-wrap min-w-0">
           {ra.number && (
-            <span className="text-xs font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded">#{ra.number}</span>
+            <span className="text-xs font-semibold bg-primary-soft text-primary px-1.5 py-0.5 rounded">#{ra.number}</span>
           )}
           <span className="font-medium truncate">{ra.athletes?.name ?? '—'}</span>
           {ra.position && <span className="text-muted-foreground text-xs">· {ra.position}</span>}
-          {ra.is_captain && <span className="text-xs font-bold text-yellow-600">© Cap.</span>}
-          <span className={`text-[11px] uppercase font-semibold px-1.5 py-0.5 rounded ${titular ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200' : 'bg-slate-500/15 text-muted-foreground'}`}>
+          {ra.is_captain && <span className="text-xs font-semibold text-warning">© Cap.</span>}
+          <span className={`text-xs font-semibold px-1.5 py-0.5 rounded ${titular ? 'bg-success-soft text-success' : 'bg-muted text-muted-foreground'}`}>
             {titular ? 'Titular' : 'Suplente'}
           </span>
         </div>
@@ -167,7 +167,7 @@ export function AddAthleteToRosterButton({ rosterId, competitionId, rosterAthlet
 
   return (
     <>
-      <Button size="sm" variant="outline" onClick={() => setOpen(true)} className="gap-1.5">
+      <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
         <UserPlus className="w-3.5 h-3.5" />
         Gestionar
       </Button>
@@ -181,16 +181,16 @@ export function AddAthleteToRosterButton({ rosterId, competitionId, rosterAthlet
           <div className="space-y-4 py-1 max-h-[70vh] overflow-y-auto pr-1">
             {rosterAthletes.length > 0 && (
               <div className="space-y-3">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Citados ({rosterAthletes.length})</p>
+                <p className="text-xs font-medium text-muted-foreground">Citados ({rosterAthletes.length})</p>
                 {titulares.length > 0 && (
                   <div className="space-y-1">
-                    <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">Titulares</p>
+                    <p className="text-xs font-semibold text-success">Titulares</p>
                     <div className="space-y-1">{titulares.map(renderRosterRow)}</div>
                   </div>
                 )}
                 {suplentes.length > 0 && (
                   <div className="space-y-1">
-                    <p className="text-[11px] font-semibold text-muted-foreground">Suplentes / reservas</p>
+                    <p className="text-xs font-semibold text-muted-foreground">Suplentes / reservas</p>
                     <div className="space-y-1">{suplentes.map(renderRosterRow)}</div>
                   </div>
                 )}
@@ -198,7 +198,7 @@ export function AddAthleteToRosterButton({ rosterId, competitionId, rosterAthlet
             )}
 
             <div className="border-t pt-3 space-y-3">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Agregar atleta</p>
+              <p className="text-xs font-medium text-muted-foreground">Agregar atleta</p>
               <div className="space-y-1">
                 <Label>Atleta</Label>
                 <div className="space-y-1 max-h-48 overflow-y-auto border rounded-md">
@@ -206,7 +206,7 @@ export function AddAthleteToRosterButton({ rosterId, competitionId, rosterAthlet
                     <p className="text-xs text-muted-foreground text-center py-3">No hay atletas disponibles</p>
                   )}
                   {athletes.map((a) => {
-                    const dot = a.semaforo === 'red' ? 'bg-red-500' : a.semaforo === 'yellow' ? 'bg-yellow-400' : 'bg-green-500'
+                    const dot = a.semaforo === 'red' ? 'bg-danger' : a.semaforo === 'yellow' ? 'bg-warning' : 'bg-success'
                     const isBlocked = a.semaforo === 'red'
                     const isSelected = form.athleteId === a.id
                     return (
@@ -215,14 +215,14 @@ export function AddAthleteToRosterButton({ rosterId, competitionId, rosterAthlet
                         type="button"
                         onClick={() => handleAthleteSelect(a.id)}
                         className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left transition-colors border-b last:border-0 ${
-                          isSelected ? 'bg-primary/10 font-medium' : 'hover:bg-accent/50'
+                          isSelected ? 'bg-primary-soft font-medium' : 'hover:bg-accent'
                         }`}
                       >
                         <span className={`w-2 h-2 rounded-full shrink-0 ${dot}`} />
-                        <span className={`flex-1 truncate ${isBlocked ? 'text-red-600' : ''}`}>
+                        <span className={`flex-1 truncate ${isBlocked ? 'text-danger' : ''}`}>
                           {a.name}
                         </span>
-                        {isBlocked && <span className="text-xs text-red-500 shrink-0">🔒</span>}
+                        {isBlocked && <span className="text-xs text-danger shrink-0">🔒</span>}
                       </button>
                     )
                   })}
@@ -254,7 +254,7 @@ export function AddAthleteToRosterButton({ rosterId, competitionId, rosterAthlet
                     value={form.position}
                     onChange={(e) => setForm((f) => ({ ...f, position: e.target.value }))}
                     placeholder="Delantero, Guard..."
-                    className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                    className="field w-full"
                   />
                 </div>
               </div>

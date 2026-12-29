@@ -31,7 +31,7 @@ export function SyncOverdueButton() {
       size="sm"
       onClick={handle}
       disabled={loading}
-      className="gap-2 text-amber-700 border-amber-300 hover:bg-amber-50 dark:text-amber-400 dark:border-amber-800 dark:hover:bg-amber-950/30"
+      className="text-warning border-warning/30 hover:bg-warning-soft"
     >
       <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
       Sincronizar Vencidos

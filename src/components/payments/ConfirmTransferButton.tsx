@@ -172,7 +172,7 @@ export function ConfirmTransferButton({ payment, billingAnchorDay, open: control
         <Button
           size="sm"
           variant="outline"
-          className="gap-1 text-emerald-600 border-emerald-500/40 hover:bg-emerald-500/10 dark:text-emerald-400"
+          className="text-success border-success/30 hover:bg-success-soft"
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleOpenChange(true) }}
         >
           <CheckCircle className="w-4 h-4" />
@@ -191,7 +191,7 @@ export function ConfirmTransferButton({ payment, billingAnchorDay, open: control
 
           <div className="space-y-4 py-2">
             {/* Payment summary */}
-            <div className="bg-muted/50 rounded-lg p-4 space-y-2">
+            <div className="bg-muted rounded-lg p-4 space-y-2">
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Atleta</span>
                 <span className="font-medium">{athleteName}</span>
@@ -217,7 +217,7 @@ export function ConfirmTransferButton({ payment, billingAnchorDay, open: control
                   <ImageIcon className="w-4 h-4" />
                   Comprobante de Transferencia
                 </Label>
-                <div className="relative rounded-lg overflow-hidden border bg-muted/30 min-h-[8rem] flex items-center justify-center">
+                <div className="relative rounded-lg overflow-hidden border bg-muted/50 min-h-[8rem] flex items-center justify-center">
                   {receiptLoading ? (
                     <span className="text-xs text-muted-foreground py-10">Cargando comprobante…</span>
                   ) : receiptUrl ? (
@@ -244,9 +244,9 @@ export function ConfirmTransferButton({ payment, billingAnchorDay, open: control
                 )}
               </div>
             ) : (
-              <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-lg p-4 text-center">
-                <ImageIcon className="w-8 h-8 mx-auto mb-2 text-amber-500 opacity-60" />
-                <p className="text-sm text-amber-700 dark:text-amber-400">
+              <div className="bg-warning-soft border border-warning/30 rounded-lg p-4 text-center">
+                <ImageIcon className="w-8 h-8 mx-auto mb-2 text-warning opacity-60" />
+                <p className="text-sm text-warning">
                   No se encontró comprobante adjunto
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
@@ -280,7 +280,7 @@ export function ConfirmTransferButton({ payment, billingAnchorDay, open: control
                 ) : null}
               </div>
               <div className="relative">
-                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-muted-foreground">$</span>
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-muted-foreground">$</span>
                 <input
                   id="paidAmount"
                   type="text"
@@ -289,11 +289,11 @@ export function ConfirmTransferButton({ payment, billingAnchorDay, open: control
                   readOnly={!editingAmount}
                   onFocus={() => setEditingAmount(true)}
                   onChange={(e) => setAmountText(e.target.value.replace(/[^\d]/g, ''))}
-                  className={`w-full h-11 rounded-md border bg-background pl-7 pr-3 py-2 text-base font-bold focus:outline-none focus:ring-2 focus:ring-ring ${
+                  className={`w-full h-11 rounded-md border bg-background pl-7 pr-3 py-2 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-ring ${
                     !amountValid
                       ? 'border-destructive'
                       : hasDiff
-                        ? 'border-amber-500'
+                        ? 'border-warning'
                         : 'border-input'
                   } ${!editingAmount ? 'text-muted-foreground' : ''}`}
                 />
@@ -301,7 +301,7 @@ export function ConfirmTransferButton({ payment, billingAnchorDay, open: control
               {!amountValid ? (
                 <p className="text-xs text-destructive">Ingresa un monto válido (solo números).</p>
               ) : hasDiff ? (
-                <p className="text-xs text-amber-600 dark:text-amber-400">
+                <p className="text-xs text-warning">
                   {diff < 0 ? 'Descuento' : 'Excedente'} de <strong>{clp(Math.abs(diff))}</strong> respecto al plan
                   ({clp(expectedAmount)}). Se registrará el monto real y quedará anotado en el pago.
                 </p>
@@ -320,7 +320,7 @@ export function ConfirmTransferButton({ payment, billingAnchorDay, open: control
                 type="date"
                 value={paidAt}
                 onChange={(e) => setPaidAt(e.target.value)}
-                className="w-full h-11 rounded-md border border-input bg-background px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-ring sm:text-sm"
+                className="field w-full"
               />
               <p className="text-xs text-muted-foreground">
                 Queda registrada como la fecha en que el alumno pagó. No mueve su día de cobro.
@@ -329,13 +329,13 @@ export function ConfirmTransferButton({ payment, billingAnchorDay, open: control
 
             {/* Próximo cobro — el ancla manda, no la fecha de pago */}
             {cycle !== 'single' && currentAnchor ? (
-              <div className="rounded-lg border border-border bg-muted/40 p-3 space-y-2">
+              <div className="rounded-lg border border-border bg-muted/50 p-3 space-y-2">
                 <div className="flex items-start gap-2.5">
                   <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium">
                       Próximo cobro:{' '}
-                      <span className="font-bold">
+                      <span className="font-semibold">
                         {anchorChanged ? 'se recalcula al guardar' : projectedNext ? fmtLongDate(projectedNext) : '—'}
                       </span>
                     </p>
@@ -356,7 +356,7 @@ export function ConfirmTransferButton({ payment, billingAnchorDay, open: control
                 </div>
 
                 {editingAnchor ? (
-                  <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-2">
+                  <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2">
                     <Label htmlFor="anchorDay" className="text-xs text-muted-foreground">
                       Nuevo día de cobro
                     </Label>
@@ -364,7 +364,7 @@ export function ConfirmTransferButton({ payment, billingAnchorDay, open: control
                       id="anchorDay"
                       value={anchorDay ?? currentAnchor}
                       onChange={(e) => setAnchorDay(Number(e.target.value))}
-                      className="h-9 rounded-md border border-input bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                      className="field"
                     >
                       {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
                         <option key={d} value={d}>Día {d}</option>
@@ -378,7 +378,7 @@ export function ConfirmTransferButton({ payment, billingAnchorDay, open: control
                       Cancelar
                     </button>
                     {anchorChanged ? (
-                      <p className="w-full text-xs text-amber-600 dark:text-amber-400">
+                      <p className="w-full text-xs text-warning">
                         El ciclo se realineará al día {anchorDay} al confirmar. El período en curso
                         queda cubierto: no se genera deuda retroactiva.
                       </p>
@@ -393,7 +393,7 @@ export function ConfirmTransferButton({ payment, billingAnchorDay, open: control
             <Button variant="outline" onClick={() => handleOpenChange(false)} disabled={loading}>
               Cancelar
             </Button>
-            <Button onClick={handleConfirm} disabled={loading || !amountValid} className="gap-2">
+            <Button onClick={handleConfirm} disabled={loading || !amountValid}>
               <CheckCircle className="w-4 h-4" />
               {loading ? 'Confirmando...' : `Confirmar ${clp(amountValid ? parsedAmount : expectedAmount)}`}
             </Button>

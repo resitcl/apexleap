@@ -48,7 +48,7 @@ export function AgreementAcceptForm({ templateId, version, content }: Props) {
         tabIndex={0}
         role="document"
         aria-label="Texto del acuerdo"
-        className="max-h-80 overflow-y-auto rounded-md border bg-muted/40 p-4 text-sm leading-relaxed whitespace-pre-wrap break-words focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="max-h-80 overflow-y-auto rounded-md border bg-muted/50 p-4 text-sm leading-relaxed whitespace-pre-wrap break-words focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {content}
       </div>
@@ -65,7 +65,7 @@ export function AgreementAcceptForm({ templateId, version, content }: Props) {
         <span>He leído este documento y lo acepto.</span>
       </label>
 
-      <Button onClick={handleAccept} disabled={!checked || loading} className="w-full gap-2">
+      <Button onClick={handleAccept} disabled={!checked || loading} className="w-full">
         {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
         Acepto
       </Button>

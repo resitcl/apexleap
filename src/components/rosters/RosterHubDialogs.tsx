@@ -114,7 +114,7 @@ export function NewRosterHubButton({ competitions }: { competitions: HubCompetit
 
   return (
     <>
-      <Button size="sm" className="gap-1.5" onClick={() => setOpen(true)}>
+      <Button size="sm" onClick={() => setOpen(true)}>
         <Plus className="w-4 h-4" />
         Nueva nómina
       </Button>
@@ -131,7 +131,7 @@ export function NewRosterHubButton({ competitions }: { competitions: HubCompetit
                 <select
                   value={competitionId}
                   onChange={(e) => setCompetitionId(e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-full"
                 >
                   <option value="">— Sin competencia (amistoso / independiente) —</option>
                   {competitions.map((c) => (
@@ -151,7 +151,7 @@ export function NewRosterHubButton({ competitions }: { competitions: HubCompetit
                 value={selectedMatchId}
                 onChange={(e) => handleMatchSelect(e.target.value)}
                 disabled={loadingMatches}
-                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
+                className="field w-full"
               >
                 <option value="">— Sin vincular —</option>
                 {matches.map((m) => (
@@ -323,7 +323,7 @@ export function EditRosterHubButton({ roster }: { roster: HubRosterForEdit }) {
 
   return (
     <>
-      <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setOpen(true)}>
+      <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
         <Pencil className="w-3.5 h-3.5" />
         Editar
       </Button>
@@ -343,7 +343,7 @@ export function EditRosterHubButton({ roster }: { roster: HubRosterForEdit }) {
                 value={selectedMatchId}
                 onChange={(e) => handleMatchSelect(e.target.value)}
                 disabled={loadingMatches}
-                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
+                className="field w-full"
               >
                 <option value="">— Sin vincular —</option>
                 {matches.map((m) => (

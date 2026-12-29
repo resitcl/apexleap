@@ -58,7 +58,6 @@ export function SendInvitationDialog() {
       <DialogTrigger asChild>
         <Button
           variant="outline"
-          className="gap-2 h-10 rounded-xl font-black uppercase tracking-widest text-xs"
         >
           <Mail className="w-4 h-4" />
           Enviar invitación
@@ -79,8 +78,8 @@ export function SendInvitationDialog() {
 
         {status === 'success' ? (
           <div className="py-6 flex flex-col items-center gap-4 text-center">
-            <div className="w-14 h-14 rounded-full bg-green-500/10 flex items-center justify-center">
-              <CheckCircle2 className="w-8 h-8 text-green-500" />
+            <div className="w-14 h-14 rounded-full bg-success-soft flex items-center justify-center">
+              <CheckCircle2 className="w-8 h-8 text-success" />
             </div>
             <div>
               <p className="font-semibold text-foreground">¡Invitación enviada!</p>
@@ -114,7 +113,7 @@ export function SendInvitationDialog() {
             </div>
 
             {errorMsg && (
-              <p className="text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">
+              <p className="text-sm text-destructive bg-danger-soft rounded-lg px-3 py-2">
                 {errorMsg}
               </p>
             )}
@@ -135,7 +134,6 @@ export function SendInvitationDialog() {
               <Button
                 type="submit"
                 disabled={status === 'loading' || !email.trim()}
-                className="gap-2"
               >
                 {status === 'loading' ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

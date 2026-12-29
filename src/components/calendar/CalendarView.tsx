@@ -171,7 +171,7 @@ export function CalendarView({ schedules, events }: Props) {
           <Button variant="outline" size="icon" onClick={prevMonth}>
             <ChevronLeft className="w-4 h-4" />
           </Button>
-          <h2 className="text-lg font-semibold min-w-[180px] text-center">
+          <h2 className="text-base font-semibold min-w-[180px] text-center">
             {MONTHS[currentMonth]} {currentYear}
           </h2>
           <Button variant="outline" size="icon" onClick={nextMonth}>
@@ -210,16 +210,16 @@ export function CalendarView({ schedules, events }: Props) {
                 onClick={() => setSelectedDate(date === selectedDate ? null : date)}
                 className={`
                   min-h-[80px] p-1 border-t border-r text-left transition-colors relative
-                  ${isCurrentMonth ? 'bg-background' : 'bg-muted/30'}
+                  ${isCurrentMonth ? 'bg-background' : 'bg-muted/50'}
                   ${isSelected ? 'ring-2 ring-primary ring-inset' : ''}
-                  ${isToday ? 'bg-primary/5' : ''}
-                  hover:bg-accent/50
+                  ${isToday ? 'bg-primary-soft' : ''}
+                  hover:bg-accent
                 `}
               >
                 <span className={`
                   text-sm font-medium inline-flex items-center justify-center w-6 h-6 rounded-full
                   ${isToday ? 'bg-primary text-primary-foreground' : ''}
-                  ${!isCurrentMonth ? 'text-muted-foreground/50' : isWeekend ? 'text-muted-foreground' : ''}
+                  ${!isCurrentMonth ? 'text-muted-foreground' : isWeekend ? 'text-muted-foreground' : ''}
                 `}>
                   {day}
                 </span>
@@ -227,20 +227,20 @@ export function CalendarView({ schedules, events }: Props) {
                 {/* Indicators */}
                 <div className="mt-0.5 space-y-0.5">
                   {daySchedules.slice(0, 2).map(s => (
-                    <div key={s.id} className="text-[11px] truncate px-1 py-0.5 rounded bg-blue-100 text-blue-700">
+                    <div key={s.id} className="text-xs truncate px-1 py-0.5 rounded bg-info-soft text-info">
                       {s.start_time.slice(0, 5)} {s.name}
                     </div>
                   ))}
                   {daySchedules.length > 2 && (
-                    <div className="text-[11px] text-muted-foreground px-1">+{daySchedules.length - 2} más</div>
+                    <div className="text-xs text-muted-foreground px-1">+{daySchedules.length - 2} más</div>
                   )}
                   {dayEvents.map(ev => (
                     <div 
                       key={ev.id} 
-                      className={`text-[11px] truncate px-1 py-0.5 rounded ${
-                        ev.kind === 'competition' ? 'bg-purple-100 text-purple-700' :
-                        ev.kind === 'event' ? 'bg-orange-100 text-orange-700' :
-                        'bg-green-100 text-green-700'
+                      className={`text-xs truncate px-1 py-0.5 rounded ${
+                        ev.kind === 'competition' ? 'bg-muted text-foreground' :
+                        ev.kind === 'event' ? 'bg-warning-soft text-warning' :
+                        'bg-success-soft text-success'
                       }`}
                     >
                       {ev.kind === 'match' ? `vs ${ev.opponent}` : ev.name}
@@ -270,7 +270,7 @@ export function CalendarView({ schedules, events }: Props) {
               {/* Schedules */}
               {selectedItems.schedules.length > 0 && (
                 <div>
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Sesiones recurrentes</p>
+                  <p className="text-xs font-semibold text-muted-foreground mb-2">Sesiones recurrentes</p>
                   <div className="space-y-2">
                     {selectedItems.schedules.map(s => (
                       <Link key={s.id} href={`/dashboard/calendar/${s.id}`}>
@@ -298,7 +298,7 @@ export function CalendarView({ schedules, events }: Props) {
               {/* Events */}
               {selectedItems.events.length > 0 && (
                 <div>
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Eventos</p>
+                  <p className="text-xs font-semibold text-muted-foreground mb-2">Eventos</p>
                   <div className="space-y-2">
                     {selectedItems.events.map(ev => {
                       const isCustomEvent = ev.kind === 'event'
@@ -311,15 +311,15 @@ export function CalendarView({ schedules, events }: Props) {
                       const card = (
                         <div className="p-3 rounded-lg border bg-background hover:border-primary transition-colors flex items-start gap-3">
                           <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                            ev.kind === 'competition' ? 'bg-purple-100' :
-                            ev.kind === 'event' ? 'bg-orange-100' :
-                            'bg-green-100'
+                            ev.kind === 'competition' ? 'bg-muted' :
+                            ev.kind === 'event' ? 'bg-warning-soft' :
+                            'bg-success-soft'
                           }`}>
                             {ev.kind === 'competition'
-                              ? <Trophy className="w-4 h-4 text-purple-600" />
+                              ? <Trophy className="w-4 h-4 text-foreground" />
                               : ev.kind === 'event'
-                                ? <CalendarPlus className="w-4 h-4 text-orange-600" />
-                                : <Swords className="w-4 h-4 text-green-600" />
+                                ? <CalendarPlus className="w-4 h-4 text-warning" />
+                                : <Swords className="w-4 h-4 text-success" />
                             }
                           </div>
                           <div className="min-w-0 flex-1">
@@ -327,7 +327,7 @@ export function CalendarView({ schedules, events }: Props) {
                               {ev.kind === 'match' ? `vs. ${ev.opponent}` : ev.name}
                             </p>
                             {isCustomEvent && ev.event_type && (
-                              <span className="text-xs bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded font-medium">
+                              <span className="text-xs bg-warning-soft text-warning px-1.5 py-0.5 rounded font-medium">
                                 {EVENT_TYPE_LABELS[ev.event_type] ?? ev.event_type}
                               </span>
                             )}
@@ -349,7 +349,7 @@ export function CalendarView({ schedules, events }: Props) {
                           </div>
                           {ev.kind === 'match' && ev.is_home !== undefined && (
                             <span className={`text-xs px-2 py-0.5 rounded-full ${
-                              ev.is_home ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'
+                              ev.is_home ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning'
                             }`}>
                               {ev.is_home ? 'Local' : 'Visita'}
                             </span>
@@ -367,7 +367,7 @@ export function CalendarView({ schedules, events }: Props) {
                                   router.refresh()
                                 } catch { toast.error('Error al eliminar') }
                               }}
-                              className="p-1.5 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors shrink-0"
+                              className="p-1.5 rounded-md hover:bg-danger-soft text-muted-foreground hover:text-destructive transition-colors shrink-0"
                               title="Eliminar evento"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -393,16 +393,16 @@ export function CalendarView({ schedules, events }: Props) {
       {/* Legend */}
       <div className="flex items-center gap-4 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded bg-blue-100" /> Sesiones
+          <span className="w-3 h-3 rounded bg-info-soft" /> Sesiones
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded bg-orange-100" /> Eventos
+          <span className="w-3 h-3 rounded bg-warning-soft" /> Eventos
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded bg-purple-100" /> Competencias
+          <span className="w-3 h-3 rounded bg-muted" /> Competencias
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded bg-green-100" /> Partidos
+          <span className="w-3 h-3 rounded bg-success-soft" /> Partidos
         </span>
       </div>
     </div>

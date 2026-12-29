@@ -63,7 +63,7 @@ export function RuleExceptionButton({ ruleId, ruleName, preselectedAthleteId, pr
 
   return (
     <>
-      <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setOpen(true)}>
+      <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
         <ShieldOff className="w-3.5 h-3.5" />
         Excepción
       </Button>
@@ -72,12 +72,12 @@ export function RuleExceptionButton({ ruleId, ruleName, preselectedAthleteId, pr
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <ShieldOff className="w-4 h-4 text-orange-500" />
+              <ShieldOff className="w-4 h-4 text-warning" />
               Crear Excepción de Regla
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-1">
-            <div className="bg-muted/50 rounded-md px-3 py-2 text-sm">
+            <div className="bg-muted rounded-md px-3 py-2 text-sm">
               <span className="font-medium">Regla:</span> {ruleName}
             </div>
 
@@ -87,7 +87,7 @@ export function RuleExceptionButton({ ruleId, ruleName, preselectedAthleteId, pr
                 <select
                   value={form.athleteId}
                   onChange={(e) => set("athleteId", e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="field w-full"
                 >
                   <option value="">Seleccionar atleta...</option>
                   {athletes.map((a) => (
@@ -96,7 +96,7 @@ export function RuleExceptionButton({ ruleId, ruleName, preselectedAthleteId, pr
                 </select>
               </div>
             ) : (
-              <div className="bg-blue-50 border border-blue-100 rounded-md px-3 py-2 text-sm text-blue-700">
+              <div className="bg-info-soft border border-info/30 rounded-md px-3 py-2 text-sm text-info">
                 Atleta: <strong>{preselectedAthleteName}</strong>
               </div>
             )}
@@ -108,7 +108,7 @@ export function RuleExceptionButton({ ruleId, ruleName, preselectedAthleteId, pr
                 value={form.reason}
                 onChange={(e) => set("reason", e.target.value)}
                 placeholder="Ej: Acuerdo de pago en curso, visita médica autorizada..."
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+                className="field field-area w-full resize-none"
               />
             </div>
 
@@ -119,7 +119,7 @@ export function RuleExceptionButton({ ruleId, ruleName, preselectedAthleteId, pr
                 value={form.expiresAt}
                 onChange={(e) => set("expiresAt", e.target.value)}
                 min={new Date().toISOString().split("T")[0]}
-                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="field w-full"
               />
               <p className="text-xs text-muted-foreground">Si no se especifica, la excepción es indefinida</p>
             </div>

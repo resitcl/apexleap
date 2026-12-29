@@ -41,7 +41,7 @@ export function InviteAthleteButton({ athleteId, athleteEmail }: InviteAthleteBu
 
   if (status === 'success') {
     return (
-      <Button variant="outline" size="sm" disabled className="text-green-600 border-green-300">
+      <Button variant="outline" size="sm" disabled className="text-success border-success/30">
         <CheckCircle2 className="h-4 w-4 mr-2" />
         ¡Correo enviado!
       </Button>
@@ -51,12 +51,12 @@ export function InviteAthleteButton({ athleteId, athleteEmail }: InviteAthleteBu
   if (status === 'error') {
     return (
       <div className="flex items-center gap-2">
-        <Button variant="outline" size="sm" disabled className="text-red-600 border-red-300">
+        <Button variant="outline" size="sm" disabled className="text-danger border-danger/30">
           <XCircle className="h-4 w-4 mr-2" />
           Error al enviar
         </Button>
         {errorMsg && (
-          <span className="text-xs text-red-500 max-w-[200px] truncate" title={errorMsg}>
+          <span className="text-xs text-danger max-w-[200px] truncate" title={errorMsg}>
             {errorMsg}
           </span>
         )}

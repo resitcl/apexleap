@@ -59,7 +59,7 @@ function AthleteMediaCard({ item }: { item: MediaItemRow }) {
       href={item.url as string}
       target="_blank"
       rel="noopener noreferrer"
-      className="group rounded-2xl bg-card border border-border overflow-hidden hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 transition-all"
+      className="group rounded-xl bg-card border border-border overflow-hidden hover:border-input transition-colors"
     >
       <div className="relative aspect-video bg-black/50 overflow-hidden">
         {thumb ? (
@@ -67,49 +67,49 @@ function AthleteMediaCard({ item }: { item: MediaItemRow }) {
           <img
             src={thumb}
             alt={item.title as string}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            className="w-full h-full object-cover transition-transform duration-500"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-white/[0.02] to-white/[0.05]">
-            <TypeIcon className="w-12 h-12 text-muted-foreground/20" />
+            <TypeIcon className="w-12 h-12 text-muted-foreground" />
           </div>
         )}
         {item.type === 'video' && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/40 transition-colors">
-            <PlayCircle className="w-14 h-14 text-white/80 drop-shadow-lg group-hover:scale-110 transition-transform" />
+          <div className="absolute inset-0 flex items-center justify-center bg-muted group-hover:bg-black/40 transition-colors">
+            <PlayCircle className="w-14 h-14 text-white/80 transition-transform" />
           </div>
         )}
         <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-          <Badge className="text-[11px] uppercase font-black tracking-wider bg-black/70 text-white border-0 backdrop-blur-md px-2 py-1">
+          <Badge className="text-xs font-semibold bg-black/70 text-white border-0 backdrop-blur-md px-2 py-1">
             {catMeta.emoji} {catMeta.label}
           </Badge>
           {isFeatured && (
-            <Badge className="text-[11px] uppercase font-black tracking-wider bg-amber-500/90 text-black border-0 px-2 py-1">
+            <Badge className="text-xs font-semibold bg-warning text-background border-0 px-2 py-1">
               <Star className="w-3 h-3" />
             </Badge>
           )}
         </div>
         {mediaDate && (
           <div className="absolute bottom-3 right-3">
-            <span className="text-[11px] font-bold bg-black/70 text-white/80 backdrop-blur-md px-2 py-1 rounded">
+            <span className="text-xs font-semibold bg-black/70 text-white/80 backdrop-blur-md px-2 py-1 rounded">
               {new Date(mediaDate + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}
             </span>
           </div>
         )}
       </div>
       <div className="p-4">
-        <p className="text-sm font-bold truncate group-hover:text-primary transition-colors">{item.title as string}</p>
+        <p className="text-sm font-semibold truncate group-hover:text-primary transition-colors">{item.title as string}</p>
         {(item.description as string | null) && (
-          <p className="text-xs text-muted-foreground/60 truncate mt-1">{item.description as string}</p>
+          <p className="text-xs text-muted-foreground truncate mt-1">{item.description as string}</p>
         )}
         <div className="flex items-center justify-between mt-3 pt-3 border-t border-border">
-          <div className="flex items-center gap-1.5 text-muted-foreground/40">
+          <div className="flex items-center gap-1.5 text-muted-foreground">
             <TypeIcon className="w-3.5 h-3.5" />
-            <span className="text-[11px] uppercase font-bold tracking-widest">
+            <span className="text-xs font-semibold">
               {item.type === 'video' ? 'Video' : item.type === 'photo' ? 'Foto' : 'Doc'}
             </span>
           </div>
-          <span className="text-[11px] uppercase font-black tracking-widest text-primary flex items-center gap-1">
+          <span className="text-xs font-semibold text-primary flex items-center gap-1">
             Ver <ExternalLink className="w-3 h-3" />
           </span>
         </div>
@@ -236,18 +236,18 @@ export default async function AthleteContentPage({ searchParams }: PageProps) {
       />
 
       {!tableExists ? (
-        <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-16 text-center">
-          <Library className="w-16 h-16 mx-auto mb-4 text-muted-foreground/30" />
-          <h3 className="text-xl font-black tracking-tight mb-2">Sin contenido publicado</h3>
+        <div className="rounded-xl border border-dashed border-border bg-muted/50 p-16 text-center">
+          <Library className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
+          <h3 className="text-base font-semibold mb-2">Sin contenido publicado</h3>
           <p className="text-muted-foreground text-sm font-medium">El club aún no ha publicado fotos o videos.</p>
         </div>
       ) : (
         <>
           {/* ── FEATURED SECTION ── */}
           {featuredMedia.length > 0 && !month && !type && !category && !search && (
-            <div className="rounded-2xl bg-primary/5 border border-primary/20 p-6">
+            <div className="rounded-xl bg-primary-soft border border-primary/30 p-6">
               <div className="flex items-center justify-between mb-4">
-                <p className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                <p className="text-sm font-semibold text-primary flex items-center gap-2">
                   <Star className="w-4 h-4" /> Contenido destacado
                 </p>
               </div>
@@ -261,25 +261,25 @@ export default async function AthleteContentPage({ searchParams }: PageProps) {
                       href={item.url as string}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group rounded-xl overflow-hidden bg-black/30 hover:ring-2 hover:ring-primary/50 transition-all"
+                      className="group rounded-lg overflow-hidden bg-black/30 hover:ring-2 hover:ring-primary/50 transition-colors"
                     >
                       <div className="relative aspect-video">
                         {thumb ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={thumb} alt={item.title as string} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                          <img src={thumb} alt={item.title as string} className="w-full h-full object-cover transition-transform duration-500" />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-primary/10">
+                          <div className="w-full h-full flex items-center justify-center bg-primary-soft">
                             <Play className="w-8 h-8 text-primary" />
                           </div>
                         )}
                         {item.type === 'video' && (
-                          <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/40 transition-colors">
-                            <PlayCircle className="w-10 h-10 text-white/90 drop-shadow-lg group-hover:scale-110 transition-transform" />
+                          <div className="absolute inset-0 flex items-center justify-center bg-muted group-hover:bg-black/40 transition-colors">
+                            <PlayCircle className="w-10 h-10 text-white/90 transition-transform" />
                           </div>
                         )}
                       </div>
                       <div className="p-3">
-                        <p className="text-sm font-bold truncate group-hover:text-primary transition-colors">{item.title as string}</p>
+                        <p className="text-sm font-semibold truncate group-hover:text-primary transition-colors">{item.title as string}</p>
                       </div>
                     </a>
                   )
@@ -289,22 +289,22 @@ export default async function AthleteContentPage({ searchParams }: PageProps) {
           )}
 
           {/* ── AÑO + ARCHIVO MENSUAL ── */}
-          <div className="rounded-xl bg-card border border-border p-4 space-y-4">
+          <div className="rounded-lg bg-card border border-border p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs font-black uppercase tracking-widest text-muted-foreground/50 flex items-center gap-2">
+              <p className="text-xs font-semibold text-muted-foreground flex items-center gap-2">
                 <Calendar className="w-3.5 h-3.5" /> Archivo por mes
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Año</span>
+                <span className="text-xs font-semibold text-muted-foreground">Año</span>
                 <div className="flex flex-wrap gap-1">
                   {mediaYears.map((y) => (
                     <Link
                       key={y}
                       href={buildHref({ year: String(y), month: undefined, week: undefined, page: undefined })}
-                      className={`h-8 min-w-[2.5rem] px-2 rounded-lg text-xs font-black flex items-center justify-center transition-colors ${
+                      className={`h-8 min-w-[2.5rem] px-2 rounded-lg text-xs font-semibold flex items-center justify-center transition-colors ${
                         selectedYear === y
                           ? 'bg-primary text-primary-foreground'
-                          : 'bg-muted/40 text-muted-foreground hover:bg-muted/60 border border-border'
+                          : 'bg-muted/50 text-muted-foreground hover:bg-accent border border-border'
                       }`}
                     >
                       {y}
@@ -312,7 +312,7 @@ export default async function AthleteContentPage({ searchParams }: PageProps) {
                   ))}
                 </div>
                 {month && (
-                  <Link href={buildHref({ month: undefined, week: undefined, page: '1' })} className="text-[11px] font-bold text-primary hover:underline">
+                  <Link href={buildHref({ month: undefined, week: undefined, page: '1' })} className="text-xs font-semibold text-primary hover:underline">
                     Ver año completo
                   </Link>
                 )}
@@ -328,18 +328,18 @@ export default async function AthleteContentPage({ searchParams }: PageProps) {
                 return (
                   <Link key={monthKey} href={buildHref({ month: isActive ? undefined : monthKey, week: undefined, page: '1' })}>
                     <div
-                      className={`p-2.5 rounded-lg text-center transition-all cursor-pointer ${
+                      className={`p-2.5 rounded-lg text-center transition-colors cursor-pointer ${
                         isActive
                           ? 'bg-primary text-primary-foreground ring-2 ring-primary/50'
                           : hasContent
-                            ? 'bg-muted/30 hover:bg-muted/50 border border-border'
-                            : 'bg-muted/20 text-muted-foreground/30 hover:bg-muted/35'
+                            ? 'bg-muted/50 hover:bg-accent border border-border'
+                            : 'bg-muted/50 text-muted-foreground hover:bg-accent'
                       }`}
                     >
-                      <p className="text-[11px] font-bold uppercase">{m}</p>
+                      <p className="text-xs font-semibold">{m}</p>
                       {hasContent && (
                         <div className="flex items-center justify-center gap-1 mt-1">
-                          <p className={`text-xs font-black ${isActive ? '' : 'text-primary'}`}>{data.total}</p>
+                          <p className={`text-xs font-semibold ${isActive ? '' : 'text-primary'}`}>{data.total}</p>
                         </div>
                       )}
                     </div>
@@ -350,7 +350,7 @@ export default async function AthleteContentPage({ searchParams }: PageProps) {
 
             {month && (
               <div className="pt-2 border-t border-border">
-                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground/50 mb-2">
+                <p className="text-xs font-semibold text-muted-foreground mb-2">
                   {monthLabelEs(month)} — por semana
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -360,10 +360,10 @@ export default async function AthleteContentPage({ searchParams }: PageProps) {
                     return (
                       <Link key={w} href={buildHref({ week: isWeek ? undefined : String(w), page: '1' })}>
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold transition-all ${
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                             isWeek
                               ? 'bg-primary text-primary-foreground'
-                              : 'bg-muted/40 text-muted-foreground hover:bg-muted/60 border border-border'
+                              : 'bg-muted/50 text-muted-foreground hover:bg-accent border border-border'
                           }`}
                         >
                           {weekLabelEs(month, w)}
@@ -373,7 +373,7 @@ export default async function AthleteContentPage({ searchParams }: PageProps) {
                     )
                   })}
                 </div>
-                <p className="text-[11px] text-muted-foreground/50 mt-2">
+                <p className="text-xs text-muted-foreground mt-2">
                   Sin filtro de semana se agrupa el mes por bloques del 1–7, 8–14, etc.
                 </p>
               </div>
@@ -381,7 +381,7 @@ export default async function AthleteContentPage({ searchParams }: PageProps) {
           </div>
 
           {/* ── BUSCADOR + FILTROS ── */}
-          <div className="flex flex-wrap items-center gap-3 p-4 rounded-xl bg-muted/30 border border-border">
+          <div className="flex flex-wrap items-center gap-3 p-4 rounded-lg bg-muted/50 border border-border">
             <form method="get" action="/dashboard/athlete/content" className="flex items-center gap-2 flex-wrap">
               <input type="hidden" name="year" value={String(selectedYear)} />
               {type && <input type="hidden" name="type" value={type} />}
@@ -389,18 +389,18 @@ export default async function AthleteContentPage({ searchParams }: PageProps) {
               {month && <input type="hidden" name="month" value={month} />}
               {weekNum && <input type="hidden" name="week" value={String(weekNum)} />}
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <input
                   type="text"
                   name="search"
                   defaultValue={search}
                   placeholder="Buscar por título o descripción…"
-                  className="h-10 pl-10 pr-4 rounded-lg border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 min-w-[12rem] w-full max-w-sm"
+                  className="field pl-10 pr-4 min-w-[12rem] w-full max-w-sm"
                 />
               </div>
               <button
                 type="submit"
-                className="h-10 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors"
+                className="h-10 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors"
               >
                 Buscar
               </button>
@@ -412,10 +412,10 @@ export default async function AthleteContentPage({ searchParams }: PageProps) {
               {[['', 'Todo'], ['video', 'Videos'], ['photo', 'Fotos']].map(([val, lbl]) => (
                 <Link key={val || 'all'} href={buildHref({ type: val || undefined, page: '1' })}>
                   <button
-                    className={`h-9 px-4 rounded-full text-[11px] uppercase tracking-widest font-black transition-all ${
+                    className={`h-9 px-4 rounded-full text-xs font-semibold transition-colors ${
                       (val === '' && !type) || type === val
                         ? 'bg-primary text-primary-foreground'
-                        : 'bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                        : 'bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-accent'
                     }`}
                   >
                     {lbl}
@@ -430,10 +430,10 @@ export default async function AthleteContentPage({ searchParams }: PageProps) {
               {Object.entries(CATEGORY_META).slice(0, 6).map(([val, meta]) => (
                 <Link key={val} href={buildHref({ category: category === val ? undefined : val, page: '1' })}>
                   <button
-                    className={`h-9 px-3 rounded-full text-[11px] font-bold transition-all flex items-center gap-1.5 ${
+                    className={`h-9 px-3 rounded-full text-xs font-semibold transition-colors flex items-center gap-1.5 ${
                       category === val
-                        ? 'bg-primary/20 text-primary border border-primary/30'
-                        : 'bg-muted/30 text-muted-foreground hover:text-foreground border border-transparent'
+                        ? 'bg-primary-soft text-primary border border-primary/30'
+                        : 'bg-muted/50 text-muted-foreground hover:text-foreground border border-transparent'
                     }`}
                   >
                     <span>{meta.emoji}</span> {meta.label}
@@ -445,7 +445,7 @@ export default async function AthleteContentPage({ searchParams }: PageProps) {
             {(type || category || month || search || weekNum || selectedYear !== currentYear) && (
               <Link
                 href="/dashboard/athlete/content"
-                className="ml-auto text-xs text-red-400 hover:text-red-300 font-bold flex items-center gap-1"
+                className="ml-auto text-xs text-danger hover:text-danger font-semibold flex items-center gap-1"
               >
                 <Filter className="w-3.5 h-3.5" /> Limpiar
               </Link>
@@ -454,9 +454,9 @@ export default async function AthleteContentPage({ searchParams }: PageProps) {
 
           {/* ── CONTENT GRID ── */}
           {items.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-16 text-center">
-              <Sparkles className="w-16 h-16 mx-auto mb-4 text-muted-foreground/20" />
-              <h3 className="text-xl font-black tracking-tight mb-2">Sin contenido</h3>
+            <div className="rounded-xl border border-dashed border-border bg-muted/50 p-16 text-center">
+              <Sparkles className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
+              <h3 className="text-base font-semibold mb-2">Sin contenido</h3>
               <p className="text-muted-foreground text-sm">
                 {month
                   ? `No hay contenido en ${MONTHS_ES[parseInt(month.split('-')[1] ?? '1', 10) - 1]} ${month.split('-')[0]}`
@@ -465,11 +465,11 @@ export default async function AthleteContentPage({ searchParams }: PageProps) {
             </div>
           ) : (
             <>
-              <p className="text-sm text-muted-foreground/60 font-medium">
+              <p className="text-sm text-muted-foreground font-medium">
                 {total} resultado{total !== 1 ? 's' : ''}{' '}
                 {month && `en ${MONTHS_ES[parseInt(month.split('-')[1] ?? '1', 10) - 1]}`}
                 {archiveMonthNoWeek && total > 500 && (
-                  <span className="text-amber-400/90"> — Mostrando los primeros 500; acota por semana o busca.</span>
+                  <span className="text-warning"> — Mostrando los primeros 500; acota por semana o busca.</span>
                 )}
               </p>
 
@@ -480,7 +480,7 @@ export default async function AthleteContentPage({ searchParams }: PageProps) {
                     if (!list.length) return null
                     return (
                       <section key={w} className="space-y-3">
-                        <h3 className="text-sm font-black uppercase tracking-widest text-primary/90 border-b border-border pb-2">
+                        <h3 className="text-sm font-semibold text-primary border-b border-border pb-2">
                           {weekLabelEs(month, w)}
                         </h3>
                         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -493,7 +493,7 @@ export default async function AthleteContentPage({ searchParams }: PageProps) {
                   })}
                   {itemsNoDate.length > 0 && (
                     <section className="space-y-3">
-                      <h3 className="text-sm font-black uppercase tracking-widest text-muted-foreground border-b border-border pb-2">
+                      <h3 className="text-sm font-semibold text-muted-foreground border-b border-border pb-2">
                         Sin fecha en el archivo
                       </h3>
                       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -519,17 +519,17 @@ export default async function AthleteContentPage({ searchParams }: PageProps) {
             <div className="flex items-center justify-center gap-3">
               {page > 1 && (
                 <Link href={buildHref({ page: String(page - 1) })}>
-                  <button className="h-10 px-4 rounded-full border border-border bg-muted/40 text-xs font-bold hover:bg-muted/60 transition-colors flex items-center gap-2">
+                  <button className="h-10 px-4 rounded-full border border-border bg-muted/50 text-xs font-semibold hover:bg-accent transition-colors flex items-center gap-2">
                     <ChevronLeft className="w-4 h-4" /> Anterior
                   </button>
                 </Link>
               )}
-              <span className="text-sm text-muted-foreground/60 font-medium px-4">
+              <span className="text-sm text-muted-foreground font-medium px-4">
                 Página {page} de {totalPages}
               </span>
               {page < totalPages && (
                 <Link href={buildHref({ page: String(page + 1) })}>
-                  <button className="h-10 px-4 rounded-full border border-border bg-muted/40 text-xs font-bold hover:bg-muted/60 transition-colors flex items-center gap-2">
+                  <button className="h-10 px-4 rounded-full border border-border bg-muted/50 text-xs font-semibold hover:bg-accent transition-colors flex items-center gap-2">
                     Siguiente <ChevronRight className="w-4 h-4" />
                   </button>
                 </Link>

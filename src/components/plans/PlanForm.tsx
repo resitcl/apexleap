@@ -110,7 +110,7 @@ export function PlanForm({ planId, defaultValues }: Props) {
               id="description"
               {...form.register('description')}
               rows={2}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+              className="field field-area w-full resize-none"
               placeholder="Describe qué incluye este plan..."
             />
           </div>
@@ -139,7 +139,7 @@ export function PlanForm({ planId, defaultValues }: Props) {
             <select
               id="billing_cycle"
               {...form.register('billing_cycle')}
-              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="field w-full"
             >
               <option value="monthly">Mensual</option>
               <option value="quarterly">Trimestral</option>
@@ -178,7 +178,7 @@ export function PlanForm({ planId, defaultValues }: Props) {
             <select
               id="content_level"
               {...form.register('content_level')}
-              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="field w-full"
             >
               <option value="">Sin restricción</option>
               <option value="basic">Básico</option>
