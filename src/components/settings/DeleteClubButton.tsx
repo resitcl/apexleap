@@ -4,86 +4,58 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle,
-  DialogDescription, DialogTrigger,
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { deleteClub } from '@/lib/actions/settings'
-import { Trash2, AlertTriangle } from 'lucide-react'
+import { TextField } from './fields'
+import { errorText } from '@/lib/error-text'
 
-interface Props {
-  clubName: string
-}
-
-export function DeleteClubButton({ clubName }: Props) {
-  const [open, setOpen] = useState(false)
-  const [confirm, setConfirm] = useState('')
-  const [loading, setLoading] = useState(false)
+export function DeleteClubButton({ clubName, athletesLabel }: { clubName: string; athletesLabel: string }) {
   const router = useRouter()
+  const [open, setOpen] = useState(false)
+  const [name, setName] = useState('')
+  const [deleting, setDeleting] = useState(false)
 
-  const matches = confirm.trim().toLowerCase() === clubName.trim().toLowerCase()
+  const matches = name.trim().toLowerCase() === clubName.trim().toLowerCase()
 
-  async function handle() {
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
     if (!matches) return
-    setLoading(true)
+    setDeleting(true)
     try {
-      await deleteClub(confirm)
+      await deleteClub(name)
       toast.success('Club eliminado')
       router.push('/')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Error al eliminar')
+      toast.error(errorText(err, 'No se pudo eliminar el club. Inténtalo de nuevo.'))
     } finally {
-      setLoading(false)
+      setDeleting(false)
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setConfirm('') }}>
+    <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) setName('') }}>
       <DialogTrigger asChild>
-        <Button variant="destructive" size="sm">
-          <Trash2 className="w-4 h-4" />
-          Eliminar Club
-        </Button>
+        <Button type="button" variant="outline" className="text-danger hover:bg-danger-soft hover:text-danger">Eliminar club</Button>
       </DialogTrigger>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-destructive">
-            <AlertTriangle className="w-5 h-5" />
-            Eliminar Club Permanentemente
-          </DialogTitle>
+          <DialogTitle>¿Eliminar {clubName}?</DialogTitle>
           <DialogDescription>
-            Esta acción es <strong>irreversible</strong>. Se eliminarán todos los datos del club:
-            atletas, pagos, horarios, documentos, inventario y más.
+            Se borran para siempre {athletesLabel.toLowerCase()}, pagos, clases, documentos, inventario y todo lo demás. No se puede deshacer.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 mt-2">
-          <div className="p-3 rounded-md bg-danger-soft border border-danger/30 text-sm text-destructive">
-            Para confirmar, escribe el nombre exacto del club:
-            <br />
-            <strong className="font-mono mt-1 block">{clubName}</strong>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="confirm-name">Nombre del club</Label>
-            <Input
-              id="confirm-name"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              placeholder={clubName}
-              autoComplete="off"
-            />
-          </div>
-          <Button
-            variant="destructive"
-            className="w-full"
-            onClick={handle}
-            disabled={!matches || loading}
-          >
-            <Trash2 className="w-4 h-4" />
-            {loading ? 'Eliminando...' : 'Eliminar Club Para Siempre'}
-          </Button>
-        </div>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <TextField
+            label={<span>Para confirmar, escribe <strong className="font-semibold">{clubName}</strong></span>}
+            value={name}
+            onChange={setName}
+            autoComplete="off"
+          />
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={deleting} onClick={() => setOpen(false)}>Cancelar</Button>
+            <Button type="submit" variant="destructive" disabled={!matches || deleting}>{deleting ? 'Eliminando…' : 'Eliminar club'}</Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   )

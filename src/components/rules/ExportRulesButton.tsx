@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Download } from 'lucide-react'
+import { labelOf, RULE_ACTIONS, RULE_SEVERITIES, RULE_TYPES, ruleCondition } from './rule-text'
 
 interface Rule {
   id: string
@@ -12,7 +13,7 @@ interface Rule {
   severity: string
   action: string
   is_active: boolean
-  condition: Record<string, unknown>
+  trigger_condition: unknown
 }
 
 interface Props {
@@ -21,42 +22,25 @@ interface Props {
   lastTrigger?: Record<string, string | null>
 }
 
-const TYPE_LABELS: Record<string, string> = {
-  financial: 'Financiero', attendance: 'Asistencia',
-  discipline: 'Disciplina', documentation: 'Documentación',
-}
-const SEVERITY_LABELS: Record<string, string> = {
-  high: 'Alta', medium: 'Media', low: 'Baja',
-}
-const ACTION_LABELS: Record<string, string> = {
-  block: 'Bloquear', warn: 'Advertir', notify: 'Notificar',
-}
-
-function formatCondition(cond: Record<string, unknown>): string {
-  return Object.entries(cond)
-    .map(([k, v]) => `${k}: ${v}`)
-    .join('; ')
-}
-
 export function ExportRulesButton({ rules, affected = {}, lastTrigger = {} }: Props) {
   const [loading, setLoading] = useState(false)
 
   function handleExport() {
-    if (rules.length === 0) { toast.error('Sin reglas para exportar'); return }
+    if (rules.length === 0) { toast.error('No hay reglas para exportar'); return }
     setLoading(true)
     try {
-      const headers = ['Nombre', 'Tipo', 'Severidad', 'Acción', 'Activa', 'Afectados', 'Última Activación', 'Condición']
+      const headers = ['Nombre', 'Se basa en', 'Importancia', 'Acción', 'Activa', 'Casos hoy', 'Último caso', 'Condición']
       const rows = rules.map((r) => {
         const last = lastTrigger[r.type]
         return [
           r.name,
-          TYPE_LABELS[r.type]     ?? r.type,
-          SEVERITY_LABELS[r.severity] ?? r.severity,
-          ACTION_LABELS[r.action] ?? r.action,
+          labelOf(RULE_TYPES, r.type),
+          labelOf(RULE_SEVERITIES, r.severity),
+          labelOf(RULE_ACTIONS, r.action),
           r.is_active ? 'Sí' : 'No',
           String(affected[r.type] ?? 0),
           last ? new Date(last).toLocaleDateString('es-CL') : '',
-          r.condition ? formatCondition(r.condition) : '',
+          ruleCondition(r.trigger_condition),
         ]
       })
 
@@ -71,17 +55,17 @@ export function ExportRulesButton({ rules, affected = {}, lastTrigger = {} }: Pr
       a.download = `reglas-${new Date().toISOString().split('T')[0]}.csv`
       a.click()
       URL.revokeObjectURL(url)
-      toast.success(`${rules.length} reglas exportadas`)
+      toast.success(rules.length === 1 ? '1 regla exportada' : `${rules.length} reglas exportadas`)
     } catch {
-      toast.error('Error al exportar')
+      toast.error('No se pudo exportar. Inténtalo de nuevo.')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <Button variant="outline" size="sm" onClick={handleExport} disabled={loading}>
-      <Download className="w-4 h-4" />
+    <Button type="button" variant="outline" onClick={handleExport} disabled={loading}>
+      <Download />
       Exportar
     </Button>
   )

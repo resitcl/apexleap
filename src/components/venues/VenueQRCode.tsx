@@ -3,7 +3,7 @@
 import { useRef } from 'react'
 import { QRCodeCanvas } from 'qrcode.react'
 import { Button } from '@/components/ui/button'
-import { Printer, Download, QrCode } from 'lucide-react'
+import { Printer, Download } from 'lucide-react'
 
 interface Props {
   venueId: string
@@ -31,7 +31,7 @@ export function VenueQRCode({ venueId, venueName, clubName, clubSlug }: Props) {
       <!DOCTYPE html>
       <html>
         <head>
-          <title>QR Check-in - ${venueName}</title>
+          <title>Código QR de ${venueName}</title>
           <style>
             * { margin: 0; padding: 0; box-sizing: border-box; }
             body { 
@@ -93,13 +93,13 @@ export function VenueQRCode({ venueId, venueName, clubName, clubSlug }: Props) {
         <body>
           <div class="container">
             <p class="club-name">${clubName}</p>
-            <h1 class="venue-name">📍 ${venueName}</h1>
+            <h1 class="venue-name">${venueName}</h1>
             <div class="qr-container">
               ${content.querySelector('canvas')?.outerHTML || ''}
             </div>
             <p class="instructions">Escanea para marcar asistencia</p>
-            <p class="sub-instructions">El sistema detecta automáticamente la sesión del día</p>
-            <p class="footer">Powered by ApexLeap</p>
+            <p class="sub-instructions">Al escanearlo aparecen las clases del día</p>
+            <p class="footer">ApexLeap</p>
           </div>
           <script>window.onload = () => { window.print(); window.close(); }</script>
         </body>
@@ -120,13 +120,12 @@ export function VenueQRCode({ venueId, venueName, clubName, clubSlug }: Props) {
 
   return (
     <div className="space-y-4">
-      <div ref={printRef} className="flex flex-col items-center p-6 bg-white rounded-lg border-2 border-dashed">
-        <p className="text-xs text-muted-foreground mb-1">{clubName}</p>
-        <p className="text-base font-semibold mb-4">📍 {venueName}</p>
-        <QRCodeCanvas 
-          value={checkInUrl} 
-          size={180} 
-          level="H" 
+      {/* Fondo blanco también en modo oscuro: sin él la cámara no lee el código. */}
+      <div ref={printRef} className="flex justify-center rounded-lg border bg-white p-6">
+        <QRCodeCanvas
+          value={checkInUrl}
+          size={200}
+          level="H"
           marginSize={2}
           imageSettings={{
             src: '/logo.png',
@@ -135,18 +134,16 @@ export function VenueQRCode({ venueId, venueName, clubName, clubSlug }: Props) {
             excavate: true,
           }}
         />
-        <p className="text-sm font-medium mt-4">Escanea para marcar asistencia</p>
-        <p className="text-xs text-muted-foreground">Detecta automáticamente la sesión del día</p>
       </div>
 
       <div className="flex gap-2">
-        <Button variant="outline" size="sm" className="flex-1" onClick={handlePrint}>
-          <Printer className="w-4 h-4" />
-          Imprimir
+        <Button type="button" variant="outline" className="flex-1" onClick={handleDownload}>
+          <Download />
+          Descargar
         </Button>
-        <Button variant="outline" size="sm" className="flex-1" onClick={handleDownload}>
-          <Download className="w-4 h-4" />
-          Descargar PNG
+        <Button type="button" className="flex-1" onClick={handlePrint}>
+          <Printer />
+          Imprimir
         </Button>
       </div>
     </div>

@@ -1,308 +1,208 @@
 'use client'
 
-import { useState, useTransition } from 'react'
-import { updateLandingSettings, type LandingInput } from '@/lib/actions/landing'
+import { useState } from 'react'
 import { toast } from 'sonner'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
-import { Label } from '@/components/ui/label'
-import { ExternalLink, Globe, Users, FlaskConical, Save, Eye, Film, Trophy, CalendarDays, BarChart3, BarChart2 } from 'lucide-react'
+import { Panel } from '@/components/ui/page-kit'
+import { updateLandingSettings, type LandingInput } from '@/lib/actions/landing'
+import { TextAreaField, TextField } from './fields'
+import { SettingSwitch } from './SettingSwitch'
+import { SettingsBlock, useBlock } from './SettingsBlock'
+import { errorText } from '@/lib/error-text'
 
-interface Props {
-  slug: string
-  initial: LandingInput & { landing_enabled: boolean }
+/** Lo mismo que se guarda, pero con textos siempre definidos para poder editarlos. */
+type Landing = { [K in keyof LandingInput]-?: NonNullable<LandingInput[K]> }
+
+const DEFAULTS: Landing = {
+  landing_enabled: false,
+  landing_headline: '',
+  landing_description: '',
+  landing_cta_label: '',
+  landing_show_about: true,
+  landing_show_team: true,
+  landing_show_athletes: false,
+  landing_show_stats: false,
+  landing_show_results: false,
+  landing_show_schedule: false,
+  landing_show_media: false,
+  landing_trial_enabled: false,
+  landing_trial_description: '',
+  landing_trial_contact: '',
+  analytics_ga4_id: '',
+}
+const KEYS = Object.keys(DEFAULTS) as (keyof Landing)[]
+
+const toLanding = (saved: Partial<LandingInput>) =>
+  Object.fromEntries(KEYS.map((key) => [key, saved[key] ?? DEFAULTS[key]])) as Landing
+
+/** Un texto vacío va como `null`: la página pública solo usa su texto de siempre cuando no hay ninguno. */
+const toInput = (landing: Landing) =>
+  Object.fromEntries(KEYS.map((key) => {
+    const value = landing[key]
+    return [key, typeof value === 'string' ? value.trim() || null : value]
+  })) as LandingInput
+
+type BlockProps = {
+  saved: Landing
+  save: (patch: Partial<Landing>) => Promise<void>
+  busy: boolean
 }
 
-export function LandingSettingsForm({ slug, initial }: Props) {
-  const [isPending, start] = useTransition()
-  const [form, setForm] = useState<LandingInput>({
-    landing_enabled:           initial.landing_enabled,
-    landing_headline:          initial.landing_headline ?? '',
-    landing_description:       initial.landing_description ?? '',
-    landing_cta_label:         initial.landing_cta_label ?? 'Iniciar sesión',
-    landing_show_team:         initial.landing_show_team ?? true,
-    landing_show_athletes:     initial.landing_show_athletes ?? false,
-    landing_show_about:        initial.landing_show_about ?? true,
-    landing_show_media:        initial.landing_show_media ?? false,
-    landing_show_results:      initial.landing_show_results ?? false,
-    landing_show_schedule:     initial.landing_show_schedule ?? false,
-    landing_show_stats:        initial.landing_show_stats ?? false,
-    landing_trial_enabled:     initial.landing_trial_enabled ?? false,
-    landing_trial_description: initial.landing_trial_description ?? '',
-    landing_trial_contact:     initial.landing_trial_contact ?? '',
-    analytics_ga4_id:          initial.analytics_ga4_id ?? '',
-  })
+export function LandingSettingsForm({ path, clubName, initial, athletesLabel, isTeamSport }: {
+  /** Dirección de la página pública. */
+  path: string
+  clubName: string
+  initial: Partial<LandingInput>
+  athletesLabel: string
+  isTeamSport: boolean
+}) {
+  const [saved, setSaved] = useState(() => toLanding(initial))
+  const [busy, setBusy] = useState(false)
 
-  function set(key: keyof LandingInput, value: string | boolean) {
-    setForm(f => ({ ...f, [key]: value }))
+  // Todo se guarda en un mismo registro: mientras un bloque se guarda, los demás esperan.
+  async function save(patch: Partial<Landing>) {
+    const next = { ...saved, ...patch }
+    setSaved(next)
+    setBusy(true)
+    try {
+      const result = await updateLandingSettings(toInput(next))
+      if (!result.ok) throw new Error(result.error)
+    } catch (err) {
+      setSaved(saved)
+      throw err
+    } finally {
+      setBusy(false)
+    }
   }
 
-  function handleSave() {
-    start(async () => {
-      const result = await updateLandingSettings(form)
-      if (!result.ok) toast.error(result.error)
-      else toast.success('Landing page actualizada')
-    })
+  async function publish(landing_enabled: boolean) {
+    try {
+      await save({ landing_enabled })
+      toast.success(landing_enabled ? 'Página publicada' : 'La página ya no se puede ver')
+    } catch (err) {
+      toast.error(errorText(err, 'No se pudo cambiar. Inténtalo de nuevo.'))
+    }
   }
 
-  const publicUrl = `/club/${slug}`
-
+  const block = { saved, save, busy }
   return (
-    <div className="space-y-6 max-w-2xl">
-
-      {/* Status + preview */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Globe className="w-4 h-4" /> Estado del landing
-          </CardTitle>
-          <CardDescription>
-            Cuando está activo, tu página pública es accesible en{' '}
-            <a href={publicUrl} target="_blank" rel="noopener noreferrer"
-              className="text-primary underline underline-offset-2 inline-flex items-center gap-0.5 font-medium">
-              /club/{slug} <ExternalLink className="w-3 h-3" />
-            </a>
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex items-center justify-between gap-4">
-          <div>
-            <Label htmlFor="landing-enabled" className="text-sm font-medium">
-              {form.landing_enabled ? '✅ Landing activo' : '⏸ Landing desactivado'}
-            </Label>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {form.landing_enabled
-                ? 'Cualquier persona puede ver esta página'
-                : 'La página no es visible para el público'}
-            </p>
-          </div>
-          <Switch
-            id="landing-enabled"
-            checked={form.landing_enabled}
-            onCheckedChange={(v: boolean) => set('landing_enabled', v)}
-          />
-        </CardContent>
-      </Card>
-
-      {/* Content */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Contenido principal</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <Field label="Título principal (headline)">
-            <input
-              type="text"
-              value={form.landing_headline ?? ''}
-              onChange={e => set('landing_headline', e.target.value)}
-              placeholder={`Bienvenido a tu academia`}
-              maxLength={120}
-              className="field w-full"
-            />
-            <p className="text-xs text-muted-foreground mt-1">
-              Si lo dejas vacío se usará «Bienvenido a [nombre del club]»
-            </p>
-          </Field>
-
-          <Field label="Descripción del landing">
-            <textarea
-              value={form.landing_description ?? ''}
-              onChange={e => set('landing_description', e.target.value)}
-              rows={3}
-              maxLength={1000}
-              placeholder="Explica brevemente qué hace especial a tu club..."
-              className="field field-area w-full resize-none"
-            />
-            <p className="text-xs text-muted-foreground mt-1">
-              Si está vacío se usa la descripción general del club (configuración → general)
-            </p>
-          </Field>
-
-          <Field label="Texto del botón de acceso">
-            <input
-              type="text"
-              value={form.landing_cta_label ?? ''}
-              onChange={e => set('landing_cta_label', e.target.value)}
-              placeholder="Iniciar sesión"
-              maxLength={40}
-              className="field w-full"
-            />
-          </Field>
-        </CardContent>
-      </Card>
-
-      {/* Team section */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Users className="w-4 h-4" /> Sección de entrenadores
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex items-center justify-between gap-4">
-          <div>
-            <Label htmlFor="show-team" className="text-sm font-medium">
-              Mostrar equipo de entrenadores
-            </Label>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Muestra los perfiles de los coaches activos del club
-            </p>
-          </div>
-          <Switch
-            id="show-team"
-            checked={form.landing_show_team}
-            onCheckedChange={(v: boolean) => set('landing_show_team', v)}
-          />
-        </CardContent>
-      </Card>
-
-      {/* Dynamic sections */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <BarChart2 className="w-4 h-4" /> Secciones dinámicas
-          </CardTitle>
-          <CardDescription>
-            Activa qué información del club se muestra en la landing
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {([
-            { key: 'landing_show_about',    id: 'show-about',    icon: BarChart2,   label: 'Sobre el club',         hint: 'Nombre, deporte, descripción y categorías' },
-            { key: 'landing_show_athletes', id: 'show-athletes', icon: Users,       label: 'Nuestros atletas',      hint: 'Muestra los jugadores/alumnos activos con foto' },
-            { key: 'landing_show_stats',    id: 'show-stats',    icon: BarChart3,   label: 'Estadísticas del club', hint: 'Atletas activos, partidos jugados, victorias' },
-            { key: 'landing_show_results',  id: 'show-results',  icon: Trophy,      label: 'Últimos resultados',    hint: 'Los 5 partidos más recientes con marcador' },
-            { key: 'landing_show_schedule', id: 'show-schedule', icon: CalendarDays,label: 'Próximos partidos',     hint: 'Calendario de los próximos encuentros' },
-            { key: 'landing_show_media',    id: 'show-media',    icon: Film,        label: 'Galería / Media Hub',   hint: 'Muestra contenido marcado como "Publicar en landing"' },
-          ] as Array<{ key: keyof LandingInput; id: string; icon: React.ElementType; label: string; hint: string }>).map(({ key, id, icon: Icon, label, hint }) => (
-            <div key={key} className="flex items-center justify-between gap-4">
-              <div className="flex items-start gap-2.5">
-                <Icon className="w-4 h-4 mt-0.5 text-muted-foreground shrink-0" />
-                <div>
-                  <Label htmlFor={id} className="text-sm font-medium">{label}</Label>
-                  <p className="text-xs text-muted-foreground mt-0.5">{hint}</p>
-                </div>
-              </div>
-              <Switch
-                id={id}
-                checked={!!form[key]}
-                onCheckedChange={(v: boolean) => set(key, v)}
-              />
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-
-      {/* Trial class */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <FlaskConical className="w-4 h-4" /> Clase de prueba
-          </CardTitle>
-          <CardDescription>
-            Permite que personas interesadas soliciten una clase de prueba directamente desde la landing
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <Label htmlFor="trial-enabled" className="text-sm font-medium">
-                Activar solicitud de clase de prueba
-              </Label>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Muestra un formulario de contacto en la landing
-              </p>
-            </div>
-            <Switch
-              id="trial-enabled"
-              checked={form.landing_trial_enabled}
-              onCheckedChange={(v: boolean) => set('landing_trial_enabled', v)}
-            />
-          </div>
-
-          {form.landing_trial_enabled && (
-            <>
-              <Field label="Descripción de la clase de prueba">
-                <textarea
-                  value={form.landing_trial_description ?? ''}
-                  onChange={e => set('landing_trial_description', e.target.value)}
-                  rows={2}
-                  maxLength={500}
-                  placeholder="¡Ven a conocernos sin compromiso! Primera clase gratuita..."
-                  className="field field-area w-full resize-none"
-                />
-              </Field>
-
-              <Field label="Contacto alternativo (opcional)">
-                <input
-                  type="text"
-                  value={form.landing_trial_contact ?? ''}
-                  onChange={e => set('landing_trial_contact', e.target.value)}
-                  placeholder="+56 9 1234 5678 / info@miclub.cl"
-                  maxLength={200}
-                  className="field w-full"
-                />
-                <p className="text-xs text-muted-foreground mt-1">
-                  Se muestra bajo el formulario como alternativa de contacto directo
-                </p>
-              </Field>
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Analytics */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <BarChart3 className="w-4 h-4" /> Google Analytics
-          </CardTitle>
-          <CardDescription>
-            Conecta Google Analytics 4 para ver el tráfico de tu landing page
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Field label="Measurement ID (GA4)">
-            <input
-              type="text"
-              value={form.analytics_ga4_id ?? ''}
-              onChange={e => set('analytics_ga4_id', e.target.value)}
-              placeholder="G-XXXXXXXXXX"
-              maxLength={30}
-              className="field w-full font-mono"
-            />
-            <p className="text-xs text-muted-foreground mt-1">
-              Encuéntralo en Google Analytics → Admin → Data Streams → tu stream → Measurement ID
-            </p>
-          </Field>
-        </CardContent>
-      </Card>
-
-      {/* Actions */}
-      <div className="flex items-center gap-3">
-        <Button onClick={handleSave} disabled={isPending}>
-          {isPending ? null : <Save className="w-4 h-4" />}
-          {isPending ? 'Guardando…' : 'Guardar cambios'}
-        </Button>
-        {form.landing_enabled && (
-          <a
-            href={publicUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <Eye className="w-4 h-4" /> Ver landing
-          </a>
-        )}
-      </div>
-    </div>
+    <>
+      <Panel title="Publicación">
+        <SettingSwitch
+          label="Página publicada"
+          description={saved.landing_enabled ? `Cualquiera puede verla en ${path}` : 'Por ahora nadie puede verla.'}
+          checked={saved.landing_enabled}
+          onCheckedChange={publish}
+          disabled={busy}
+        />
+      </Panel>
+      <ContentBlock {...block} clubName={clubName} />
+      <SectionsBlock {...block} athletesLabel={athletesLabel} isTeamSport={isTeamSport} />
+      <TrialBlock {...block} />
+      <AnalyticsBlock {...block} />
+    </>
   )
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function ContentBlock({ saved, save, busy, clubName }: BlockProps & { clubName: string }) {
+  const { landing_headline, landing_description, landing_cta_label } = saved
+  const block = useBlock({ landing_headline, landing_description, landing_cta_label })
+  const { values, set } = block
+
   return (
-    <div>
-      <Label className="text-sm font-medium mb-1.5 block">{label}</Label>
-      {children}
-    </div>
+    <SettingsBlock title="Contenido" block={block} busy={busy} save={() => save(values)} done="Contenido guardado">
+      <TextField label="Título" maxLength={120} value={values.landing_headline} onChange={(v) => set({ landing_headline: v })} placeholder={`Bienvenido a ${clubName}`} />
+      <TextAreaField
+        label="Descripción"
+        maxLength={1000}
+        value={values.landing_description}
+        onChange={(v) => set({ landing_description: v })}
+        hint="Si la dejas vacía, se muestra la descripción que está en General."
+      />
+      <TextField
+        label="Texto del botón"
+        maxLength={40}
+        value={values.landing_cta_label}
+        onChange={(v) => set({ landing_cta_label: v })}
+        placeholder="Iniciar sesión"
+        hint="Es el botón para entrar a la app."
+      />
+    </SettingsBlock>
+  )
+}
+
+function SectionsBlock({ saved, save, busy, athletesLabel, isTeamSport }: BlockProps & { athletesLabel: string; isTeamSport: boolean }) {
+  const { landing_show_about, landing_show_team, landing_show_athletes, landing_show_stats, landing_show_results, landing_show_schedule, landing_show_media } = saved
+  const block = useBlock({ landing_show_about, landing_show_team, landing_show_athletes, landing_show_stats, landing_show_results, landing_show_schedule, landing_show_media })
+
+  const sections: { key: keyof typeof block.values; label: string; description: string; hidden?: boolean }[] = [
+    { key: 'landing_show_about', label: 'Sobre el club', description: 'Deporte, descripción y categorías.' },
+    { key: 'landing_show_team', label: 'Entrenadores', description: 'Nombre, foto, especialidad y presentación.' },
+    { key: 'landing_show_athletes', label: athletesLabel, description: 'Cualquiera verá el nombre y la foto de hasta 20 personas.' },
+    { key: 'landing_show_stats', label: 'Cifras del club', description: `${athletesLabel} activos, partidos jugados y victorias.` },
+    // Sin partidos en el club solo se ofrecen si ya estaban activas, para poder apagarlas.
+    { key: 'landing_show_results', label: 'Últimos resultados', description: 'Los 5 partidos más recientes, con su marcador.', hidden: !isTeamSport && !landing_show_results },
+    { key: 'landing_show_schedule', label: 'Próximos partidos', description: 'Los 5 que vienen.', hidden: !isTeamSport && !landing_show_schedule },
+    { key: 'landing_show_media', label: 'Galería', description: 'Los 6 últimos videos o fotos que publiques desde Contenido.' },
+  ]
+
+  return (
+    <SettingsBlock title="Qué se muestra" block={block} busy={busy} save={() => save(block.values)} done="Secciones guardadas">
+      {sections.map(({ key, label, description, hidden }) => !hidden && (
+        <SettingSwitch key={key} label={label} description={description} checked={block.values[key]} onCheckedChange={(on) => block.set({ [key]: on })} />
+      ))}
+    </SettingsBlock>
+  )
+}
+
+function TrialBlock({ saved, save, busy }: BlockProps) {
+  const { landing_trial_enabled, landing_trial_description, landing_trial_contact } = saved
+  const block = useBlock({ landing_trial_enabled, landing_trial_description, landing_trial_contact })
+  const { values, set } = block
+
+  return (
+    <SettingsBlock title="Clase de prueba" block={block} busy={busy} save={() => save(values)} done="Clase de prueba guardada">
+      <SettingSwitch
+        label="Ofrecer una clase de prueba"
+        description="Agrega un formulario para pedirla."
+        checked={values.landing_trial_enabled}
+        onCheckedChange={(on) => set({ landing_trial_enabled: on })}
+      />
+      {values.landing_trial_enabled && (
+        <>
+          <TextAreaField
+            label="Descripción"
+            maxLength={500}
+            value={values.landing_trial_description}
+            onChange={(v) => set({ landing_trial_description: v })}
+            placeholder="¡Ven a conocernos sin compromiso! Reserva tu primera clase gratuita."
+          />
+          <TextField
+            label="Contacto directo (opcional)"
+            maxLength={200}
+            value={values.landing_trial_contact}
+            onChange={(v) => set({ landing_trial_contact: v })}
+            placeholder="+56 9 1234 5678"
+            hint="Se muestra junto al formulario, para quien prefiera escribir o llamar."
+          />
+        </>
+      )}
+    </SettingsBlock>
+  )
+}
+
+function AnalyticsBlock({ saved, save, busy }: BlockProps) {
+  const block = useBlock({ analytics_ga4_id: saved.analytics_ga4_id })
+  return (
+    <SettingsBlock title="Google Analytics" block={block} busy={busy} save={() => save(block.values)} done="Google Analytics guardado">
+      <TextField
+        label="ID de medición (opcional)"
+        maxLength={30}
+        spellCheck={false}
+        value={block.values.analytics_ga4_id}
+        onChange={(v) => block.set({ analytics_ga4_id: v })}
+        placeholder="G-XXXXXXXXXX"
+        hint="Para medir las visitas a la página. Está en Google Analytics, en los flujos de datos de tu sitio."
+      />
+    </SettingsBlock>
   )
 }
