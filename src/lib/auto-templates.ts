@@ -123,7 +123,7 @@ export const AUTO_TEMPLATE_DEFAULTS: Record<AutoTemplateKey, { subject: string; 
       "Puedes reintentarlo desde tu cuenta cuando quieras.",
   },
   welcome: {
-    subject: "¡Bienvenido/a a {{club}}! 🥋",
+    subject: "¡Bienvenido/a a {{club}}!",
     body:
       "¡Bienvenido/a, {{nombre}}!\n\nTu academia {{club}} te ha dado de alta en su plataforma. " +
       "Desde tu cuenta puedes ver tus pagos y el estado de tu membresía.",

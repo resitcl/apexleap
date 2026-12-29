@@ -335,7 +335,7 @@ export async function sendClubInvitationEmail(
       <tr>
         <td style="background:${brandBg};padding:28px 40px;text-align:center;">
           ${logoHtml}
-          <p style="margin:0;color:${brandFg};font-size:20px;font-weight:700;">🥋 ${clubInfo.name}</p>
+          <p style="margin:0;color:${brandFg};font-size:20px;font-weight:700;">${clubInfo.name}</p>
         </td>
       </tr>
       <tr>
@@ -381,7 +381,7 @@ export async function sendClubInvitationEmail(
       from: process.env.RESEND_FROM_EMAIL ?? 'ApexLeap <onboarding@resend.dev>',
       to: z_email,
       ...(replyTo ? { reply_to: replyTo } : {}),
-      subject: `Te invitan a unirte a ${clubInfo.name} 🥋`,
+      subject: `Te invitan a unirte a ${clubInfo.name}`,
       html,
     })
 

@@ -64,7 +64,7 @@ function buildHeader(clubName: string, logoUrl: string | null | undefined, brand
     <td style="background:${brandBg};padding:28px 40px;text-align:center;">
       ${logoHtml}
       <p style="margin:0;color:${brandFg};font-size:20px;font-weight:700;letter-spacing:-0.3px;">
-        🥋 ${clubName}
+        ${clubName}
       </p>
     </td>
   </tr>`
@@ -229,7 +229,7 @@ function buildPaymentReminderHtml(opts: {
           <tr>
             <td style="background:#fef3c7;padding:12px 40px;border-bottom:1px solid #fde68a;">
               <p style="margin:0;font-size:14px;color:#92400e;text-align:center;font-weight:600;">
-                ⚠️ Tienes un pago pendiente
+                Tienes un pago pendiente
               </p>
             </td>
           </tr>
@@ -259,7 +259,7 @@ function buildPaymentReminderHtml(opts: {
 
               ${opts.paymentInstructions ? `
               <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:16px;margin-bottom:24px;">
-                <p style="margin:0 0 8px;font-size:13px;color:#1d4ed8;font-weight:600;">📋 Instrucciones de pago</p>
+                <p style="margin:0 0 8px;font-size:13px;color:#1d4ed8;font-weight:600;">Instrucciones de pago</p>
                 <p style="margin:0;font-size:14px;color:#1e40af;line-height:1.5;">${opts.paymentInstructions.replace(/\n/g, '<br/>')}</p>
               </div>
               ` : ''}
@@ -352,7 +352,7 @@ function buildPaymentConfirmationHtml(opts: {
           <tr>
             <td style="background:#dcfce7;padding:12px 40px;border-bottom:1px solid #bbf7d0;">
               <p style="margin:0;font-size:14px;color:#166534;text-align:center;font-weight:600;">
-                ✅ Pago confirmado
+                Pago confirmado
               </p>
             </td>
           </tr>
@@ -460,7 +460,7 @@ function buildPaymentFailedHtml(opts: {
           <tr>
             <td style="background:#fee2e2;padding:12px 40px;border-bottom:1px solid #fecaca;">
               <p style="margin:0;font-size:14px;color:#991b1b;text-align:center;font-weight:600;">
-                ⚠️ Tu pago no se pudo procesar
+                Tu pago no se pudo procesar
               </p>
             </td>
           </tr>
@@ -555,8 +555,8 @@ function buildAdminPaymentAlertHtml(opts: {
   const bannerBorder = needsReview ? '#fde68a' : '#bbf7d0'
   const bannerColor = needsReview ? '#92400e' : '#166534'
   const bannerText = needsReview
-    ? '🔔 Nuevo pago por validar'
-    : '✅ Pago acreditado automáticamente'
+    ? 'Nuevo pago por validar'
+    : 'Pago acreditado automáticamente'
 
   const row = (label: string, value: string) => `
     <tr>
@@ -675,7 +675,7 @@ export async function sendInvitationEmail(opts: {
       from: FROM_EMAIL,
       to: opts.to,
       ...(replyTo ? { reply_to: replyTo } : {}),
-      subject: opts.subjectOverride?.trim() || `¡Bienvenido/a a ${opts.clubName}! 🥋`,
+      subject: opts.subjectOverride?.trim() || `¡Bienvenido/a a ${opts.clubName}!`,
       html: buildInvitationHtml(opts),
     })
 
@@ -1024,7 +1024,7 @@ const MEMBERSHIP_COPY: Record<
     cta: 'Ver mi cuenta →',
   },
   reactivated: {
-    banner: '✅ Tu membresía está activa de nuevo',
+    banner: 'Tu membresía está activa de nuevo',
     bannerBg: '#dcfce7',
     bannerBorder: '#bbf7d0',
     bannerFg: '#166534',
