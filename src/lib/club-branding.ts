@@ -18,15 +18,23 @@ export function normalizeClubPrimary(input: string | null | undefined, fallback 
   return fallback
 }
 
+/**
+ * Contraste mínimo (WCAG) para dejar texto blanco sobre la marca. En 3:1 los rojos y azules intensos
+ * siguen en blanco; verdes claros, naranjos y amarillos pasan a negro (el verde por defecto daba 1,9:1).
+ */
+const MIN_WHITE_CONTRAST = 3
+
 /** Contraste legible sobre el color de marca (botones, sidebar). */
 export function primaryForegroundForHex(hex: string): '#000000' | '#ffffff' {
   const m = hex.replace('#', '')
   if (m.length !== 6) return '#000000'
-  const r = parseInt(m.slice(0, 2), 16)
-  const g = parseInt(m.slice(2, 4), 16)
-  const b = parseInt(m.slice(4, 6), 16)
-  const yiq = (r * 299 + g * 587 + b * 114) / 1000
-  return yiq >= 180 ? '#000000' : '#ffffff'
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(m.slice(i, i + 2), 16) / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  const contrastWithWhite = 1.05 / (luminance + 0.05)
+  return contrastWithWhite >= MIN_WHITE_CONTRAST ? '#ffffff' : '#000000'
 }
 
 /** Variables CSS para alinear Tailwind `primary` / sidebar con la marca del club. */

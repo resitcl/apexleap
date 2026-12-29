@@ -17,6 +17,8 @@ import { getClubTimeZone } from "@/lib/club-timezone"
 import { PayNowButton } from "@/components/athlete/PayNowButton"
 import { getClubSettings } from "@/lib/actions/settings"
 import { getEnabledPaymentMethodIdsFromClubSettings, isOfflinePaymentMethod } from "@/lib/payment-methods"
+import { isGatewayMethod } from "@/lib/payment-import-format"
+import { isAwaitingReview, pickSelfPayCharge } from "@/lib/self-pay"
 import { resolveFlowConfigFromSettings } from "@/lib/flow"
 import { resolveMercadoPagoConfigFromSettings } from "@/lib/mercadopago"
 import { AthleteSectionHeader } from "@/components/athlete/AthleteSectionHeader"
@@ -118,7 +120,7 @@ export default async function AthletePaymentsPage() {
 
   const { data: payments } = await supabase
     .from('payments')
-    .select('id, concept, amount, status, due_date, paid_at, created_at, period_start, period_end, payment_method')
+    .select('id, plan_id, concept, amount, status, due_date, paid_at, created_at, period_start, period_end, payment_method')
     .eq('club_id', clubId)
     .eq('athlete_id', athleteId)
     .order('due_date', { ascending: false })
@@ -137,11 +139,23 @@ export default async function AthletePaymentsPage() {
   // valide. La cuota conserva su estado y vencimiento reales (avisar ya no reinicia la mora), así
   // que se distingue aquí: no se le dice "vencido, paga" a quien ya envió su comprobante, ni
   // "tu comprobante está en revisión" a quien solo tiene la cuota del mes emitida y sin pagar.
-  const awaitingReview = (p: { status: string; payment_method?: string | null }) =>
-    (p.status === 'pending' || p.status === 'overdue') && isOfflinePaymentMethod(p.payment_method ?? '')
-  const inReviewPayments = paymentsList.filter(awaitingReview)
-  const overdueToPay = overduePayments.filter((p) => !awaitingReview(p))
+  const inReviewPayments = paymentsList.filter(isAwaitingReview)
+  const overdueToPay = overduePayments.filter((p) => !isAwaitingReview(p))
+  // Una vencida ya avisada cuenta como pendiente (de validar), igual que en el aviso de arriba.
+  const pendingCount = pendingPayments.length + overduePayments.length - overdueToPay.length
   const totalOverdueToPay = overdueToPay.reduce((sum, p) => sum + Number(p.amount), 0)
+
+  // La misma regla que usa el servidor al cobrar, con el monto propio de la cuota.
+  const charge = plan ? pickSelfPayCharge(paymentsList, plan.id) : null
+  const dueCharge = charge
+    ? {
+        // Una fila creada por un checkout abandonado se reemplaza al reintentar: su id no sirve de referencia.
+        paymentId: isGatewayMethod(charge.payment.payment_method) ? null : charge.payment.id,
+        concept: charge.payment.concept ?? plan!.name,
+        amount: Math.round(Number(charge.payment.amount)),
+        inReview: charge.inReview,
+      }
+    : null
 
   // Days until subscription expires
   let daysLeft: number | null = null
@@ -154,6 +168,128 @@ export default async function AthletePaymentsPage() {
     daysLeftLabel = daysLeft <= 0 ? "Vencida" : `${daysLeft} días`
   }
   const subTone = subscriptionTone(daysLeft)
+
+  const planSection = sub && plan ? (
+    <Card className={`rounded-2xl border ${subTone.card} shadow-sm relative overflow-hidden`}>
+      {daysLeft !== null && daysLeft <= 7 && daysLeft > 0 && <div className="absolute inset-0 bg-amber-500/10 animate-pulse" />}
+      <CardContent className="py-6 relative z-10">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+          <div className="flex items-center gap-4">
+            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 border ${subTone.iconBox}`}>
+              <ShieldCheck className={`w-8 h-8 ${subTone.icon}`} />
+            </div>
+            <div>
+              <div className="flex items-center gap-3 flex-wrap">
+                <p className="font-black text-xl tracking-tight leading-none">{plan.name}</p>
+                <Badge className={`text-[10px] uppercase font-black tracking-widest px-2 py-0.5 ${subTone.badge}`}>{subTone.label}</Badge>
+              </div>
+              <p className="text-xs uppercase font-bold tracking-widest text-muted-foreground/80 mt-2">
+                ${plan.price.toLocaleString('es-CL')} <span className="text-muted-foreground/40 mx-1">/</span> {BILLING_LABEL[plan.billing_cycle] ?? plan.billing_cycle}
+              </p>
+            </div>
+          </div>
+          <div className="text-left sm:text-right w-full sm:w-auto p-4 sm:p-0 bg-background/50 sm:bg-transparent rounded-xl border sm:border-0 border-white/[0.04]">
+            {daysLeft !== null ? (
+              <>
+                <p className={`text-3xl font-black tracking-tighter ${subTone.text}`}>{daysLeftLabel}</p>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">
+                  Vence: <strong className="text-foreground">{new Date(sub.end_date!).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}</strong>
+                </p>
+              </>
+            ) : (
+              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Suscripción Indefinida</p>
+            )}
+          </div>
+        </div>
+        
+        {/* Period coverage info */}
+        {paymentStatus?.currentPeriod && (
+          <div className="mt-6 pt-5 border-t border-border/30 grid grid-cols-2 gap-4">
+            <div className="flex items-center gap-3 flex-wrap">
+              <div className="w-8 h-8 rounded-full bg-muted/60 flex items-center justify-center border border-white/[0.04]">
+                <Info className="w-4 h-4 text-muted-foreground" />
+              </div>
+              <div>
+                <p className="text-[9px] uppercase font-black tracking-widest text-muted-foreground">Período actual</p>
+                <p className="text-xs font-bold mt-0.5 text-foreground">
+                  {formatPeriod(new Date(paymentStatus.currentPeriod.start), new Date(paymentStatus.currentPeriod.end))}
+                </p>
+              </div>
+            </div>
+            {paymentStatus.nextBillingDate && (
+              <div className="flex items-center gap-3 flex-wrap">
+                <div className="w-8 h-8 rounded-full bg-muted/60 flex items-center justify-center border border-white/[0.04]">
+                  <Calendar className="w-4 h-4 text-muted-foreground" />
+                </div>
+                <div>
+                  <p className="text-[9px] uppercase font-black tracking-widest text-muted-foreground">Próximo pago</p>
+                  <p className="text-xs font-bold mt-0.5 text-foreground">
+                    {new Date(paymentStatus.nextBillingDate).toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' })}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  ) : (
+    <Card className="rounded-2xl border-dashed border-white/[0.05] bg-muted/5">
+      <CardContent className="py-12 flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div className="flex items-center gap-4 text-center sm:text-left flex-col sm:flex-row">
+          <div className="w-14 h-14 rounded-2xl bg-muted/40 flex items-center justify-center">
+            <Repeat2 className="w-6 h-6 text-muted-foreground/50 shrink-0" />
+          </div>
+          <p className="text-lg font-medium text-muted-foreground">No tienes una suscripción base en el club.</p>
+        </div>
+        <Link href="/dashboard/athlete/select-plan">
+          <Button size="lg" className="font-bold uppercase tracking-widest text-xs">Asociar Plan</Button>
+        </Link>
+      </CardContent>
+    </Card>
+  )
+
+  // Sin suscripción activa no se puede pagar desde el portal (`submitSelfPayment` la exige).
+  const paySection = sub && plan ? (
+    <PayNowButton
+      planName={plan.name}
+      planPrice={plan.price}
+      planCycle={plan.billing_cycle}
+      overdueCount={overdueToPay.length}
+      overdueTotal={totalOverdueToPay}
+      hasPending={inReviewPayments.length > 0}
+      dueCharge={dueCharge}
+      bankInfo={bankInfo}
+      enabledMethods={enabledMethods}
+      cashInstructions={cashInstructions}
+      flowCheckoutUrl={flowCheckoutUrl}
+      mercadopagoCheckoutUrl={mercadopagoCheckoutUrl}
+    />
+  ) : overdueToPay.length > 0 ? (
+    <Card className="rounded-2xl border-destructive/30 bg-destructive/10 py-0">
+      <CardContent className="py-4 flex items-start sm:items-center gap-4">
+        <div className="w-10 h-10 rounded-full bg-destructive/20 flex items-center justify-center shrink-0">
+          <AlertTriangle className="w-5 h-5 text-destructive" />
+        </div>
+        <div className="flex-1">
+          <p className="text-base text-destructive font-black tracking-tight">
+            Tienes {overdueToPay.length} pago{overdueToPay.length > 1 ? "s" : ""} vencido{overdueToPay.length > 1 ? "s" : ""} · ${totalOverdueToPay.toLocaleString('es-CL')}
+          </p>
+          <p className="text-xs text-muted-foreground font-medium mt-1">
+            No tienes un plan activo para pagar desde aquí. Contacta a la administración del club.
+          </p>
+        </div>
+      </CardContent>
+    </Card>
+  ) : null
+
+  // Con deuda, pagar va primero. Las `key` son fijas para que React mueva el bloque sin desmontarlo:
+  // al avisar un pago la página se refresca y el modal abierto perdería su confirmación.
+  const sections = [
+    { key: 'pay', node: paySection },
+    { key: 'plan', node: planSection },
+  ]
+  if (overdueToPay.length === 0) sections.reverse()
 
   return (
     <div className="space-y-8 pb-12 pt-1">
@@ -170,158 +306,29 @@ export default async function AthletePaymentsPage() {
         <MercadoPagoPaymentBanner />
       </Suspense>
 
-      {/* Subscription status banner */}
-      {sub && plan ? (
-        <Card className={`rounded-2xl border ${subTone.card} shadow-sm relative overflow-hidden`}>
-          {daysLeft !== null && daysLeft <= 7 && daysLeft > 0 && <div className="absolute inset-0 bg-amber-500/10 animate-pulse" />}
-          <CardContent className="py-6 relative z-10">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-              <div className="flex items-center gap-4">
-                <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 border ${subTone.iconBox}`}>
-                  <ShieldCheck className={`w-8 h-8 ${subTone.icon}`} />
-                </div>
-                <div>
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <p className="font-black text-xl tracking-tight leading-none">{plan.name}</p>
-                    <Badge className={`text-[10px] uppercase font-black tracking-widest px-2 py-0.5 ${subTone.badge}`}>{subTone.label}</Badge>
-                  </div>
-                  <p className="text-xs uppercase font-bold tracking-widest text-muted-foreground/80 mt-2">
-                    ${plan.price.toLocaleString('es-CL')} <span className="text-muted-foreground/40 mx-1">/</span> {BILLING_LABEL[plan.billing_cycle] ?? plan.billing_cycle}
-                  </p>
-                </div>
-              </div>
-              <div className="text-left sm:text-right w-full sm:w-auto p-4 sm:p-0 bg-background/50 sm:bg-transparent rounded-xl border sm:border-0 border-white/[0.04]">
-                {daysLeft !== null ? (
-                  <>
-                    <p className={`text-3xl font-black tracking-tighter ${subTone.text}`}>{daysLeftLabel}</p>
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">
-                      Vence: <strong className="text-foreground">{new Date(sub.end_date!).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}</strong>
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Suscripción Indefinida</p>
-                )}
-              </div>
-            </div>
-            
-            {/* Period coverage info */}
-            {paymentStatus?.currentPeriod && (
-              <div className="mt-6 pt-5 border-t border-border/30 grid grid-cols-2 gap-4">
-                <div className="flex items-center gap-3 flex-wrap">
-                  <div className="w-8 h-8 rounded-full bg-muted/60 flex items-center justify-center border border-white/[0.04]">
-                    <Info className="w-4 h-4 text-muted-foreground" />
-                  </div>
-                  <div>
-                    <p className="text-[9px] uppercase font-black tracking-widest text-muted-foreground">Período actual</p>
-                    <p className="text-xs font-bold mt-0.5 text-foreground">
-                      {formatPeriod(new Date(paymentStatus.currentPeriod.start), new Date(paymentStatus.currentPeriod.end))}
-                    </p>
-                  </div>
-                </div>
-                {paymentStatus.nextBillingDate && (
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <div className="w-8 h-8 rounded-full bg-muted/60 flex items-center justify-center border border-white/[0.04]">
-                      <Calendar className="w-4 h-4 text-muted-foreground" />
-                    </div>
-                    <div>
-                      <p className="text-[9px] uppercase font-black tracking-widest text-muted-foreground">Próximo pago</p>
-                      <p className="text-xs font-bold mt-0.5 text-foreground">
-                        {new Date(paymentStatus.nextBillingDate).toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' })}
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      ) : (
-        <Card className="rounded-2xl border-dashed border-white/[0.05] bg-muted/5">
-          <CardContent className="py-12 flex flex-col sm:flex-row items-center justify-between gap-6">
-            <div className="flex items-center gap-4 text-center sm:text-left flex-col sm:flex-row">
-              <div className="w-14 h-14 rounded-2xl bg-muted/40 flex items-center justify-center">
-                <Repeat2 className="w-6 h-6 text-muted-foreground/50 shrink-0" />
-              </div>
-              <p className="text-lg font-medium text-muted-foreground">No tienes una suscripción base en el club.</p>
-            </div>
-            <Link href="/dashboard/athlete/select-plan">
-              <Button size="lg" className="font-bold uppercase tracking-widest text-xs">Asociar Plan</Button>
-            </Link>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Pay Now CTA — shown when athlete has an active subscription */}
-      {sub && plan && (
-        <PayNowButton
-          planName={plan.name}
-          planPrice={plan.price}
-          planCycle={plan.billing_cycle}
-          hasOverdue={overdueToPay.length > 0}
-          hasPending={inReviewPayments.length > 0}
-          bankInfo={bankInfo}
-          enabledMethods={enabledMethods}
-          cashInstructions={cashInstructions}
-          flowCheckoutUrl={flowCheckoutUrl}
-          mercadopagoCheckoutUrl={mercadopagoCheckoutUrl}
-        />
-      )}
-
-      {/* Alerts */}
-      <div className="space-y-3">
-        {overdueToPay.length > 0 && (
-          <Card className="rounded-2xl border-destructive/30 bg-destructive/10">
-            <CardContent className="py-4">
-              <div className="flex items-start sm:items-center gap-4">
-                <div className="w-10 h-10 rounded-full bg-destructive/20 flex items-center justify-center shrink-0">
-                  <AlertTriangle className="w-5 h-5 text-destructive" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm text-destructive font-black tracking-tight uppercase">
-                    ATENCIÓN: Tienes {overdueToPay.length} pago{overdueToPay.length > 1 ? "s" : ""} vencido{overdueToPay.length > 1 ? "s" : ""} (Total: ${totalOverdueToPay.toLocaleString('es-CL')})
-                  </p>
-                  <p className="text-xs text-destructive/80 font-medium mt-1">
-                    Contacta a la administración del club para regularizar la situación y evitar bloqueos en tu perfil.
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-        {inReviewPayments.length > 0 && overdueToPay.length === 0 && (
-          <Card className="rounded-2xl border-amber-500/30 bg-amber-500/10">
-            <CardContent className="py-4 flex items-center gap-4">
-              <div className="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center shrink-0">
-                <Clock className="w-5 h-5 text-amber-500" />
-              </div>
-              <p className="text-sm text-amber-600 font-bold uppercase tracking-tight">
-                Hay {inReviewPayments.length} pago{inReviewPayments.length > 1 ? "s" : ""} pendiente{inReviewPayments.length > 1 ? "s" : ""} de validación en curso.
-              </p>
-            </CardContent>
-          </Card>
-        )}
-      </div>
+      {/* El div evita que `space-y` le ponga margen al modal (fixed), que dejaba una franja sin cubrir. */}
+      {sections.map(({ key, node }) => (node ? <div key={key}>{node}</div> : null))}
 
       {/* Summary KPIs */}
-      <div className="grid grid-cols-3 gap-4">
-        <Card className="rounded-2xl border-white/[0.04] bg-card shadow-sm hover:border-emerald-500/20 transition-colors">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+        <Card className="col-span-2 sm:col-span-1 rounded-2xl border-white/[0.04] bg-card py-0 shadow-sm hover:border-emerald-500/20 transition-colors">
           <CardContent className="py-6 text-center">
             <p className="text-2xl sm:text-4xl font-black text-emerald-600 dark:text-emerald-400">${totalPaid.toLocaleString('es-CL')}</p>
             <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-2">Pagos Confirmados</p>
           </CardContent>
         </Card>
-        <Card className="rounded-2xl border-white/[0.04] bg-card shadow-sm">
+        <Card className="rounded-2xl border-white/[0.04] bg-card py-0 shadow-sm">
           <CardContent className="py-6 text-center">
-            <p className={`text-2xl sm:text-4xl font-black ${pendingPayments.length > 0 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground/30"}`}>
-              {pendingPayments.length}
+            <p className={`text-2xl sm:text-4xl font-black ${pendingCount > 0 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground/30"}`}>
+              {pendingCount}
             </p>
             <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-2">Pendientes</p>
           </CardContent>
         </Card>
-        <Card className="rounded-2xl border-white/[0.04] bg-card shadow-sm">
+        <Card className="rounded-2xl border-white/[0.04] bg-card py-0 shadow-sm">
           <CardContent className="py-6 text-center">
-            <p className={`text-2xl sm:text-4xl font-black ${overduePayments.length > 0 ? "text-red-600 dark:text-red-400" : "text-muted-foreground/30"}`}>
-              {overduePayments.length}
+            <p className={`text-2xl sm:text-4xl font-black ${overdueToPay.length > 0 ? "text-red-600 dark:text-red-400" : "text-muted-foreground/30"}`}>
+              {overdueToPay.length}
             </p>
             <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-2">Vencidos</p>
           </CardContent>
