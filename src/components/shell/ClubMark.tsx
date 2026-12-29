@@ -1,17 +1,33 @@
 import Image from 'next/image'
+import { normalizeClubPrimary, primaryForegroundForHex } from '@/lib/club-branding'
 import { cn } from '@/lib/utils'
 
-/** Logo del club o, si no tiene, sus iniciales sobre el color de marca. `large` es para las páginas de ingreso. */
-export function ClubMark({ name, logoUrl, large = false }: { name: string; logoUrl: string | null; large?: boolean }) {
-  const px = large ? 64 : 28
-  const shape = cn('shrink-0', large ? 'size-16 rounded-2xl' : 'size-7 rounded-lg')
+const SIZES = {
+  sm: { px: 28, box: 'size-7 rounded-lg', text: 'text-xs' },
+  md: { px: 48, box: 'size-12 rounded-xl', text: 'text-lg' },
+  lg: { px: 64, box: 'size-16 rounded-2xl', text: 'text-2xl' },
+}
+
+/**
+ * Logo del club o, si no tiene, sus iniciales. Dentro de un club el fondo ya es su color de marca;
+ * `color` es para las pantallas que muestran varios clubes a la vez.
+ */
+export function ClubMark({ name, logoUrl, size = 'sm', color }: {
+  name: string
+  logoUrl: string | null
+  size?: keyof typeof SIZES
+  color?: string | null
+}) {
+  const { px, box, text } = SIZES[size]
   if (logoUrl) {
-    return <Image src={logoUrl} alt="" width={px} height={px} className={cn(shape, 'object-cover')} />
+    return <Image src={logoUrl} alt="" width={px} height={px} className={cn('shrink-0 object-cover', box)} />
   }
+  const own = color !== undefined && normalizeClubPrimary(color)
   return (
     <span
       aria-hidden
-      className={cn(shape, 'grid place-items-center bg-primary font-semibold text-primary-foreground', large ? 'text-2xl' : 'text-xs')}
+      style={own ? { backgroundColor: own, color: primaryForegroundForHex(own) } : undefined}
+      className={cn('grid shrink-0 place-items-center bg-primary font-semibold text-primary-foreground', box, text)}
     >
       {initials(name)}
     </span>

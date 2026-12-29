@@ -1,5 +1,5 @@
 import {
-  Calendar, ChartColumn, CirclePlay, House, Megaphone, Package, Settings, Trophy, User, Users, Wallet,
+  Building2, Calendar, ChartColumn, CirclePlay, House, Megaphone, Package, Settings, Trophy, User, Users, Wallet,
   type LucideIcon, type LucideProps,
 } from 'lucide-react'
 import type { NavIcon as NavIconName } from '@/lib/navigation'
@@ -16,6 +16,7 @@ const ICONS: Record<NavIconName, LucideIcon> = {
   package: Package,
   settings: Settings,
   user: User,
+  building: Building2,
 }
 
 export function NavIcon({ name, ...props }: { name: NavIconName } & LucideProps) {

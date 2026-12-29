@@ -12,7 +12,7 @@ import { useShell } from './shell-context'
 /** Una pantalla que falla no se lleva el menú: se puede reintentar o seguir por otro lado. */
 export function ErrorInApp({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const router = useRouter()
-  const { menu, isClub } = useShell()
+  const { menu } = useShell()
   const [retrying, startRetry] = useTransition()
 
   useEffect(() => {
@@ -31,7 +31,7 @@ export function ErrorInApp({ error, reset }: { error: Error & { digest?: string 
       <PageHeader />
       <EmptyState
         title="No pudimos cargar esta página"
-        description={isClub ? 'Vuelve a intentarlo. Lo que ya habías guardado sigue ahí.' : 'Vuelve a intentarlo. Si sigue igual, avisa en tu club.'}
+        description={menu.id === 'portal' ? 'Vuelve a intentarlo. Si sigue igual, avisa en tu club.' : 'Vuelve a intentarlo. Lo que ya habías guardado sigue ahí.'}
         action={
           <>
             <Button asChild variant="outline" className="max-md:h-11"><Link href={menu.home}>Ir al inicio</Link></Button>

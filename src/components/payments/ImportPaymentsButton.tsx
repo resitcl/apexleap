@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { AlertTriangle, CheckCircle2, FileUp, Loader2, Upload, XCircle } from 'lucide-react'
@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { FileDrop } from '@/components/ui/file-drop'
 import { cn } from '@/lib/utils'
 import { formatClp } from '@/lib/payment-import-format'
 import type { ImportChangeKind, ImportIssue, ImportPlan, PlannedChange } from '@/lib/payment-import'
@@ -59,7 +60,6 @@ function issueLine(i: ImportIssue): string {
  */
 export function ImportPaymentsButton() {
   const router = useRouter()
-  const inputRef = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const [step, setStep] = useState<Step>({ name: 'upload' })
@@ -69,7 +69,6 @@ export function ImportPaymentsButton() {
     setFile(null)
     setSendReceipts(false)
     setStep({ name: 'upload' })
-    if (inputRef.current) inputRef.current.value = ''
   }
 
   function handleOpenChange(next: boolean) {
@@ -155,7 +154,6 @@ export function ImportPaymentsButton() {
             {(step.name === 'upload' || step.name === 'checking') && (
               <UploadStep
                 file={file}
-                inputRef={inputRef}
                 disabled={step.name === 'checking'}
                 onFile={(f) => setFile(f)}
               />
@@ -212,16 +210,13 @@ export function ImportPaymentsButton() {
 
 function UploadStep({
   file,
-  inputRef,
   disabled,
   onFile,
 }: {
   file: File | null
-  inputRef: React.RefObject<HTMLInputElement | null>
   disabled: boolean
   onFile: (f: File | null) => void
 }) {
-  const [dragging, setDragging] = useState(false)
   return (
     <div className="space-y-4">
       <ol className="space-y-1.5 text-sm text-muted-foreground list-decimal pl-5">
@@ -234,45 +229,7 @@ function UploadStep({
         <li>Súbelo aquí. No hace falta adjuntar comprobantes.</li>
       </ol>
 
-      <label
-        onDragOver={(e) => {
-          e.preventDefault()
-          setDragging(true)
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e) => {
-          e.preventDefault()
-          setDragging(false)
-          const f = e.dataTransfer.files?.[0]
-          if (f && !disabled) onFile(f)
-        }}
-        className={cn(
-          'flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-8 text-center cursor-pointer transition-colors',
-          dragging ? 'border-primary bg-primary-soft' : 'border-border hover:border-input hover:bg-accent',
-          disabled && 'pointer-events-none opacity-60',
-        )}
-      >
-        <FileUp className="w-7 h-7 text-muted-foreground" />
-        {file ? (
-          <>
-            <span className="text-sm font-medium break-all">{file.name}</span>
-            <span className="text-xs text-muted-foreground">Haz clic para elegir otro archivo</span>
-          </>
-        ) : (
-          <>
-            <span className="text-sm font-medium">Arrastra el archivo aquí o haz clic para elegirlo</span>
-            <span className="text-xs text-muted-foreground">Excel (.xlsx)</span>
-          </>
-        )}
-        <input
-          ref={inputRef}
-          type="file"
-          accept=".xlsx,.xls,.xlsm,.csv"
-          className="sr-only"
-          disabled={disabled}
-          onChange={(e) => onFile(e.target.files?.[0] ?? null)}
-        />
-      </label>
+      <FileDrop file={file} onFile={onFile} accept=".xlsx,.xls,.xlsm,.csv" hint="Excel (.xlsx)" disabled={disabled} />
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
+import { ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -75,6 +76,21 @@ export function Panel({ title, aside, children, flush, className }: {
       </div>
       {flush ? children : <div className="px-4 pb-4 md:px-5 md:pb-5">{children}</div>}
     </section>
+  )
+}
+
+/** Lista que se consulta de vez en cuando: parte cerrada, para no tapar lo de todos los días. */
+export function FoldedPanel({ title, count, children }: { title: ReactNode; count: number; children: ReactNode }) {
+  return (
+    <details className="group overflow-hidden rounded-xl border bg-card">
+      <summary className="flex min-h-13 cursor-pointer list-none items-center gap-3 px-4 py-2.5 outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:px-5 [&::-webkit-details-marker]:hidden">
+        <h2 className="min-w-0 flex-1 text-base font-semibold">
+          {title} <span className="font-normal text-subtle-foreground tabular-nums">{count}</span>
+        </h2>
+        <ChevronDown aria-hidden className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
+      </summary>
+      {children}
+    </details>
   )
 }
 

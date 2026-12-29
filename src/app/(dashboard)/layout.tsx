@@ -10,7 +10,7 @@ import {
 } from "@/lib/actions/club-context"
 import { getClubSettings } from "@/lib/actions/settings"
 import { isSuperAdmin } from "@/lib/actions/super-admin"
-import { clubThemeCss, normalizeClubPrimary } from "@/lib/club-branding"
+import { clubThemeCss } from "@/lib/club-branding"
 import { buildClubMenu, buildPortalMenu } from "@/lib/navigation"
 import { isMartialArtsAcademySport } from "@/lib/sport-fields"
 import { getSportVocab } from "@/lib/sport-vocab"
@@ -151,7 +151,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       {themeCss && <style dangerouslySetInnerHTML={{ __html: themeCss }} />}
       <AppShell
         data={{
-          club: { name: alerts.clubName ?? 'ApexLeap', logoUrl: alerts.logoUrl, color: normalizeClubPrimary(alerts.primaryColor) },
+          club: { name: alerts.clubName ?? 'ApexLeap', logoUrl: alerts.logoUrl },
           user: { name: identity?.name || identity?.email || 'Tu cuenta', email: identity?.email ?? null },
           roles: { club: role === 'coach' ? vocab.coach : 'Administración', portal: vocab.athlete },
           menus: { club: clubMenu, portal: portalMenu },

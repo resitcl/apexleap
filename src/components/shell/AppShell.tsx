@@ -25,6 +25,7 @@ export function AppShell({ data, children }: { data: ShellData; children: ReactN
   const menu = (inPortal ? portal : club)!
   const otherMenu = inPortal ? club : portal
   const isClub = menu.id === 'club'
+  const hasAssistant = menu.id !== 'portal'
 
   const openSearch = useCallback(() => setSearchOpen(true), [])
   const openAssistant = useCallback(() => setAssistantOpen(true), [])
@@ -34,13 +35,14 @@ export function AppShell({ data, children }: { data: ShellData; children: ReactN
       ...data,
       menu,
       otherMenu,
-      role: isClub ? data.roles.club : data.roles.portal,
+      role: menu.id === 'portal' ? data.roles.portal : data.roles.club,
       active: findActive(menu, pathname, tabParam),
       isClub,
+      hasAssistant,
       openSearch,
       openAssistant,
     }),
-    [data, menu, otherMenu, isClub, pathname, tabParam, openSearch, openAssistant],
+    [data, menu, otherMenu, isClub, hasAssistant, pathname, tabParam, openSearch, openAssistant],
   )
 
   useEffect(() => {
@@ -85,12 +87,8 @@ export function AppShell({ data, children }: { data: ShellData; children: ReactN
           <BottomNav />
         </div>
       </div>
-      {isClub && (
-        <>
-          <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
-          <AssistantPanel open={assistantOpen} onOpenChange={setAssistantOpen} />
-        </>
-      )}
+      {isClub && <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />}
+      {hasAssistant && <AssistantPanel open={assistantOpen} onOpenChange={setAssistantOpen} />}
     </ShellContext>
   )
 }

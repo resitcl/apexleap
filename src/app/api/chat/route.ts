@@ -180,6 +180,7 @@ INSTRUCCIONES:
 - Para pagos vencidos siempre indica monto exacto y días de mora
 - Para la página actual (${pageLabel}), explica cómo funciona si te lo piden
 - Si no tienes el dato exacto, dilo claramente
+- Escribe texto simple: sin Markdown (ni asteriscos ni almohadillas), sin tablas y sin emojis. Para enumerar usa guiones
 - Respuestas breves (máx 200 palabras salvo que pidan resumen completo)`
 
   const stream = await getOpenAI().chat.completions.create({

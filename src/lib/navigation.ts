@@ -8,7 +8,7 @@ import type { SportVocab } from '@/lib/sport-vocab'
 
 export type NavIcon =
   | 'home' | 'people' | 'calendar' | 'trophy' | 'wallet' | 'chart'
-  | 'megaphone' | 'play' | 'package' | 'settings' | 'user'
+  | 'megaphone' | 'play' | 'package' | 'settings' | 'user' | 'building'
 
 export type NavTab = {
   href: string
@@ -32,7 +32,7 @@ export type NavSection = {
 }
 
 export type NavMenu = {
-  id: 'club' | 'portal'
+  id: 'club' | 'portal' | 'admin'
   home: string
   sections: NavSection[]
   /** Secciones de la barra inferior del celular; el resto queda en «Más». */
@@ -208,6 +208,17 @@ export function buildPortalMenu(vocab: SportVocab, isMartialArts: boolean): NavM
     ),
     bar: ['home', 'classes', 'matches', 'billing', 'content', 'profile'],
   }
+}
+
+/** Administración general: todos los clubes. La ve solo quien opera ApexLeap. */
+export const ADMIN_MENU: NavMenu = {
+  id: 'admin',
+  home: '/super-admin',
+  sections: [
+    { id: 'clubs', label: 'Clubes', icon: 'building', tabs: [{ href: '/super-admin', label: 'Clubes', also: ['/super-admin/clubs'] }] },
+    { id: 'billing', label: 'Facturación', icon: 'wallet', tabs: [{ href: '/super-admin/billing', label: 'Facturación' }] },
+  ],
+  bar: ['clubs', 'billing'],
 }
 
 function only<T>(...items: (T | false)[]): T[] {

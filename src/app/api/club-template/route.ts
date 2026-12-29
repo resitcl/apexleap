@@ -38,7 +38,7 @@ export async function GET() {
   const instructions = [
     ['PLANTILLA DE IMPORTACIÓN — ApexLeap'],
     [''],
-    ['📋 INSTRUCCIONES'],
+    ['INSTRUCCIONES'],
     ['1. No cambies los nombres de las hojas ni las cabeceras de columna.'],
     ['2. La hoja CONFIG debe tener exactamente UNA fila de datos (la de tu club).'],
     ['3. En HORARIOS usa el nombre exacto de la sede tal como lo escribiste en SEDES.'],
@@ -48,7 +48,8 @@ export async function GET() {
     ['7. Fechas en formato YYYY-MM-DD (ej: 2025-03-15).'],
     ['8. Colores en formato HEX (ej: #dc2626).'],
     [''],
-    ['📌 VALORES VÁLIDOS'],
+    ['VALORES VÁLIDOS'],
+    ['slug (config):', 'dirección del club en ApexLeap: minúsculas, números y guiones (ej: academia-ejemplo)'],
     ['status (atletas):', 'active | inactive | suspended'],
     ['health_status:', 'healthy | injured | observation'],
     ['billing_cycle (planes):', 'monthly | quarterly | semiannual | annual | single'],
@@ -59,7 +60,7 @@ export async function GET() {
     ['severity (reglas):', 'low | medium | high'],
     ['action (reglas):', 'notify | warn | block'],
     [''],
-    ['⚠️  Al importar se creará un club NUEVO. El usuario que importa queda como Admin del club.'],
+    ['Al importar se crea un club NUEVO. Quien importa queda como administrador del club.'],
   ]
   const wsInstr = XLSX.utils.aoa_to_sheet(instructions)
   wsInstr['!cols'] = [{ wch: 80 }]

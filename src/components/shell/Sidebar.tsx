@@ -15,7 +15,7 @@ const IDLE = 'font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:
 
 /** Menú de computador y tablet. En celular lo reemplaza la barra inferior (`BottomNav`). */
 export function Sidebar() {
-  const { menu, club, isClub, openSearch, openAssistant } = useShell()
+  const { menu, club, isClub, hasAssistant, openSearch, openAssistant } = useShell()
   const main = menu.sections.filter((s) => !s.footer)
   const footer = menu.sections.filter((s) => s.footer)
 
@@ -50,7 +50,7 @@ export function Sidebar() {
       </nav>
 
       <div className="space-y-0.5 px-3 pt-3 pb-2.5">
-        {isClub && (
+        {hasAssistant && (
           <button type="button" onClick={openAssistant} className={cn(ITEM, IDLE)}>
             <MessageCircle aria-hidden strokeWidth={1.75} className="size-[18px] shrink-0" />
             Asistente

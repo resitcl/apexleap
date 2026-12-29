@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTheme } from 'next-themes'
-import { ArrowLeftRight, Ellipsis, LogOut, MessageCircle, Shield, UserRound } from 'lucide-react'
+import { ArrowLeftRight, Building2, Ellipsis, LogOut, MessageCircle, UserRound } from 'lucide-react'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { splitForBar, type NavSection } from '@/lib/navigation'
 import { cn } from '@/lib/utils'
@@ -81,7 +81,7 @@ function Dot({ label }: { label: string }) {
 
 function MoreSheet({ sections, onDone }: { sections: NavSection[]; onDone: () => void }) {
   const pathname = usePathname()
-  const { active, isClub, role, isSuperAdmin, openAssistant } = useShell()
+  const { active, hasAssistant, role, openAssistant } = useShell()
   const { theme, setTheme } = useTheme()
   const account = useAccount()
 
@@ -105,7 +105,7 @@ function MoreSheet({ sections, onDone }: { sections: NavSection[]; onDone: () =>
       <ul>
         {sections.map((s) =>
           link(s.tabs[0].href, <NavIcon name={s.icon} />, s.label, s.alert && <AlertCount alert={s.alert} />, active?.section.id === s.id))}
-        {isClub && (
+        {hasAssistant && (
           <li>
             <button type="button" onClick={() => { onDone(); openAssistant() }} className={ROW}>
               <MessageCircle aria-hidden strokeWidth={1.75} /> Asistente
@@ -129,7 +129,7 @@ function MoreSheet({ sections, onDone }: { sections: NavSection[]; onDone: () =>
               <UserRound aria-hidden /> Tu cuenta
             </button>
           </li>
-          {isSuperAdmin && link('/super-admin', <Shield aria-hidden />, 'Super Admin')}
+          {account.canSeeAllClubs && link('/super-admin', <Building2 aria-hidden />, 'Todos los clubes')}
           <li>
             <button type="button" onClick={account.signOut} className={ROW}>
               <LogOut aria-hidden /> Cerrar sesión

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useClerk, useUser } from '@clerk/nextjs'
 import { useTheme } from 'next-themes'
-import { ArrowLeftRight, ChevronsUpDown, LogOut, Moon, Shield, UserRound } from 'lucide-react'
+import { ArrowLeftRight, Building2, ChevronsUpDown, LogOut, Moon, UserRound } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem,
@@ -16,7 +16,7 @@ import { useShell } from './shell-context'
 /** Nombre y foto de la cuenta. El servidor ya trae el nombre, así que no parpadea mientras carga Clerk. */
 export function useAccount() {
   const { user: clerkUser } = useUser()
-  const { user, menu, otherMenu } = useShell()
+  const { user, menu, otherMenu, isSuperAdmin } = useShell()
   const { signOut, openUserProfile } = useClerk()
 
   return {
@@ -24,11 +24,11 @@ export function useAccount() {
     imageUrl: clerkUser?.hasImage ? clerkUser.imageUrl : undefined,
     openProfile: () => openUserProfile(),
     signOut: () => signOut({ redirectUrl: '/' }),
-    /** Pasar del panel al portal propio, o volver. */
-    switchTo: otherMenu && {
-      href: otherMenu.home,
-      label: menu.id === 'club' ? 'Ver mi portal' : 'Volver al panel del club',
-    },
+    /** Pasar del panel al portal propio, o volver al panel. */
+    switchTo: menu.id === 'admin'
+      ? { href: '/dashboard', label: 'Volver al panel del club' }
+      : otherMenu && { href: otherMenu.home, label: menu.id === 'club' ? 'Ver mi portal' : 'Volver al panel del club' },
+    canSeeAllClubs: isSuperAdmin && menu.id !== 'admin',
   }
 }
 
@@ -51,7 +51,7 @@ export const THEMES = [
 export function AccountMenu({ compact = false }: { compact?: boolean }) {
   const router = useRouter()
   const { theme, setTheme } = useTheme()
-  const { role, isSuperAdmin } = useShell()
+  const { role } = useShell()
   const account = useAccount()
 
   return (
@@ -95,9 +95,9 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
             </DropdownMenuRadioGroup>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
-        {isSuperAdmin && (
+        {account.canSeeAllClubs && (
           <DropdownMenuItem onSelect={() => router.push('/super-admin')}>
-            <Shield /> Super Admin
+            <Building2 /> Todos los clubes
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />

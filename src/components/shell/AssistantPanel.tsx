@@ -1,11 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { ArrowUp, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
+import { useShell } from './shell-context'
 
 type Message = { id: string; role: 'user' | 'assistant'; content: string }
 
@@ -25,22 +26,40 @@ const PAGE_SUGGESTIONS: Record<string, string[]> = {
 }
 const DEFAULT_SUGGESTIONS = ['¿Cómo funciona esta página?', '¿Quién tiene pagos vencidos?', 'Resumen del club']
 
-const UNAVAILABLE = 'El asistente no está disponible por ahora. Si sigue así, avisa a soporte de ApexLeap.'
+/** El del club solo responde. El de la administración general además crea y cambia clubes. */
+const ASSISTANTS = {
+  club: {
+    endpoint: '/api/chat',
+    intro: 'Responde con los datos del club y explica cómo usar cada pantalla.',
+    unavailable: 'El asistente no está disponible por ahora. Si sigue así, avisa a soporte de ApexLeap.',
+    suggestions: (pathname: string) => PAGE_SUGGESTIONS[pathname.split('/').slice(0, 3).join('/')] ?? DEFAULT_SUGGESTIONS,
+    makesChanges: false,
+  },
+  admin: {
+    endpoint: '/api/super-admin/chat',
+    intro: 'Conoce todos los clubes. También puede crear uno, cambiar sus datos o agregarle personas: te pregunta lo que falte.',
+    unavailable: 'El asistente no está disponible por ahora. Revisa que la clave OPENAI_API_KEY esté configurada en Vercel.',
+    suggestions: () => ['Lista todos los clubes', 'Crea un club nuevo', '¿Cuántos clubes activos hay?'],
+    makesChanges: true,
+  },
+}
+
 const OFFLINE = 'No se pudo conectar. Revisa tu conexión e intenta de nuevo.'
 
 /**
- * Asistente del club, en un panel a la derecha. No bloquea la pantalla: se puede seguir usando la
+ * Asistente, en un panel a la derecha. No bloquea la pantalla: se puede seguir usando la
  * página mientras responde. Queda montado al cerrarse, así que la conversación no se pierde.
  */
 export function AssistantPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const pathname = usePathname()
+  const router = useRouter()
+  const { menu } = useShell()
+  const { endpoint, intro, unavailable, suggestions, makesChanges } = ASSISTANTS[menu.id === 'admin' ? 'admin' : 'club']
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const endRef = useRef<HTMLDivElement>(null)
   const abortRef = useRef<AbortController | null>(null)
-
-  const suggestions = PAGE_SUGGESTIONS[pathname.split('/').slice(0, 3).join('/')] ?? DEFAULT_SUGGESTIONS
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' })
@@ -65,7 +84,7 @@ export function AssistantPanel({ open, onOpenChange }: { open: boolean; onOpenCh
     abortRef.current = controller
 
     try {
-      const res = await fetch('/api/chat', {
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
@@ -77,7 +96,7 @@ export function AssistantPanel({ open, onOpenChange }: { open: boolean; onOpenCh
       })
       const reader = res.ok ? res.body?.getReader() : undefined
       if (!reader) {
-        write(() => UNAVAILABLE)
+        write(() => unavailable)
         return
       }
       const decoder = new TextDecoder()
@@ -85,12 +104,13 @@ export function AssistantPanel({ open, onOpenChange }: { open: boolean; onOpenCh
         const piece = decoder.decode(chunk.value, { stream: true })
         write((current) => current + piece)
       }
+      if (makesChanges) router.refresh()
     } catch (err) {
       if ((err as Error).name !== 'AbortError') write(() => OFFLINE)
     } finally {
       if (abortRef.current === controller) setBusy(false)
     }
-  }, [busy, messages, pathname])
+  }, [busy, messages, pathname, endpoint, unavailable, makesChanges, router])
 
   function restart() {
     abortRef.current?.abort()
@@ -112,9 +132,9 @@ export function AssistantPanel({ open, onOpenChange }: { open: boolean; onOpenCh
         <div aria-live="polite" className="flex flex-1 flex-col gap-3 overflow-y-auto px-5 pb-4">
           {messages.length === 0 ? (
             <>
-              <p className="text-muted-foreground">Responde con los datos del club y explica cómo usar cada pantalla.</p>
+              <p className="text-muted-foreground">{intro}</p>
               <ul className="space-y-2">
-                {suggestions.map((s) => (
+                {suggestions(pathname).map((s) => (
                   <li key={s}>
                     <button
                       type="button"

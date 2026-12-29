@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { Copy, UserCog, UserMinus, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { linkUserToClub, removeUserFromClub } from '@/lib/actions/super-admin'
 import { inviteUserToClub, removeTeamMember, revokeInvitation, updateTeamMemberRole } from '@/lib/actions/team'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { RadioField, TextField } from './fields'
@@ -84,13 +85,15 @@ function InviteForm({ clubSlug, athleteLabel, onClose }: { clubSlug: string; ath
   )
 }
 
-export function MemberActions({ member, athleteLabel, canChangeRole, canRemove }: {
+export function MemberActions({ member, athleteLabel, canChangeRole, canRemove, clubId }: {
   member: { userId: string; name: string; role: TeamRole }
   athleteLabel: string
   /** Cambiar roles es solo de administradores, aunque un entrenador pueda gestionar el equipo. */
   canChangeRole: boolean
-  /** Nadie puede quitarse a sí mismo. */
+  /** Nadie puede quitarse a sí mismo de su club. */
   canRemove: boolean
+  /** Solo en la administración general: el club que se está viendo. Sin él, es el de la sesión. */
+  clubId?: string
 }) {
   const [dialog, setDialog] = useState<'role' | 'remove' | null>(null)
   const close = () => setDialog(null)
@@ -111,7 +114,12 @@ export function MemberActions({ member, athleteLabel, canChangeRole, canRemove }
           <DialogHeader>
             <DialogTitle>Rol de {member.name}</DialogTitle>
           </DialogHeader>
-          <RoleForm member={member} athleteLabel={athleteLabel} onClose={close} />
+          <RoleForm
+            role={member.role}
+            athleteLabel={athleteLabel}
+            save={(role) => clubId ? linkUserToClub(clubId, member.userId, role) : check(updateTeamMemberRole(member.userId, role))}
+            onClose={close}
+          />
         </DialogContent>
       </Dialog>
       <ConfirmDialog
@@ -125,7 +133,7 @@ export function MemberActions({ member, athleteLabel, canChangeRole, canRemove }
         ].filter(Boolean).join(' ')}
         action="Quitar del club"
         destructive
-        run={() => check(removeTeamMember(member.userId))}
+        run={() => clubId ? removeUserFromClub(clubId, member.userId) : check(removeTeamMember(member.userId))}
         done={`${member.name} ya no tiene acceso`}
         failed="No se pudo quitar del club. Inténtalo de nuevo."
       />
@@ -136,8 +144,13 @@ export function MemberActions({ member, athleteLabel, canChangeRole, canRemove }
 /** Con estos roles la persona tiene ficha: aparece en la lista y en la asistencia. */
 const hasRecord = (role: TeamRole) => role === 'athlete' || role === 'admin_athlete'
 
-function RoleForm({ member, athleteLabel, onClose }: { member: { userId: string; role: TeamRole }; athleteLabel: string; onClose: () => void }) {
-  const [role, setRole] = useState(member.role)
+function RoleForm({ role: current, athleteLabel, save, onClose }: {
+  role: TeamRole
+  athleteLabel: string
+  save: (role: TeamRole) => Promise<unknown>
+  onClose: () => void
+}) {
+  const [role, setRole] = useState(current)
   const [saving, setSaving] = useState(false)
   const athlete = athleteLabel.toLowerCase()
 
@@ -145,7 +158,7 @@ function RoleForm({ member, athleteLabel, onClose }: { member: { userId: string;
     e.preventDefault()
     setSaving(true)
     try {
-      await check(updateTeamMemberRole(member.userId, role))
+      await save(role)
       toast.success('Rol cambiado')
       onClose()
     } catch (err) {
@@ -157,15 +170,15 @@ function RoleForm({ member, athleteLabel, onClose }: { member: { userId: string;
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <RadioField label="Rol" options={roleOptions(athleteLabel)} value={role} onChange={setRole} />
-      {hasRecord(member.role) && !hasRecord(role) && (
+      {hasRecord(current) && !hasRecord(role) && (
         <p className="text-warning">Su ficha de {athlete} se archiva: deja de aparecer en la lista y en la asistencia.</p>
       )}
-      {!hasRecord(member.role) && hasRecord(role) && (
+      {!hasRecord(current) && hasRecord(role) && (
         <p className="text-muted-foreground">Queda con una ficha de {athlete}. Si ya tenía una, se recupera.</p>
       )}
       <DialogFooter>
         <Button type="button" variant="outline" disabled={saving} onClick={onClose}>Cancelar</Button>
-        <Button type="submit" disabled={saving || role === member.role}>{saving ? 'Guardando…' : 'Cambiar rol'}</Button>
+        <Button type="submit" disabled={saving || role === current}>{saving ? 'Guardando…' : 'Cambiar rol'}</Button>
       </DialogFooter>
     </form>
   )

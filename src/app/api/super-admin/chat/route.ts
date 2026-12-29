@@ -134,7 +134,7 @@ async function executeTool(name: string, args: Record<string, unknown>, supabase
           .order('created_at', { ascending: false })
         if (!data?.length) return 'No hay clubes registrados.'
         return data.map(c =>
-          `• ${c.name} (ID: ${c.id}) | slug: ${c.slug} | ${c.sport_type ?? 'Sin deporte'} | ${c.city ?? 'Sin ciudad'} | ${c.is_active ? '✅ Activo' : '❌ Inactivo'}`
+          `• ${c.name} (ID: ${c.id}) | slug: ${c.slug} | ${c.sport_type ?? 'Sin deporte'} | ${c.city ?? 'Sin ciudad'} | ${c.is_active ? 'Activo' : 'Inactivo'}`
         ).join('\n')
       }
 
@@ -181,10 +181,10 @@ async function executeTool(name: string, args: Record<string, unknown>, supabase
           .select('id, name, slug')
           .single()
         if (error) {
-          if (error.code === '23505') return `❌ Ya existe un club con el slug "${slug}". Elige otro identificador.`
-          return `❌ Error al crear el club: ${error.message}`
+          if (error.code === '23505') return `Ya existe un club con el slug "${slug}". Elige otro identificador.`
+          return `Error al crear el club: ${error.message}`
         }
-        return `✅ Club "${data.name}" creado exitosamente.\nID: ${data.id}\nSlug: ${data.slug}\nYa puedes configurarlo desde /super-admin/clubs/${data.id}`
+        return `Club "${data.name}" creado exitosamente.\nID: ${data.id}\nSlug: ${data.slug}\nYa puedes configurarlo desde /super-admin/clubs/${data.id}`
       }
 
       case 'update_club': {
@@ -194,18 +194,18 @@ async function executeTool(name: string, args: Record<string, unknown>, supabase
         for (const f of allowedFields) {
           if (fields[f] !== undefined) updates[f] = fields[f]
         }
-        if (!Object.keys(updates).length) return '❌ No se especificaron campos a actualizar.'
+        if (!Object.keys(updates).length) return 'No se especificaron campos a actualizar.'
         const { error } = await supabase.from('clubs').update(updates).eq('id', club_id)
-        if (error) return `❌ Error al actualizar: ${error.message}`
-        return `✅ Club actualizado correctamente. Campos modificados: ${Object.keys(updates).join(', ')}`
+        if (error) return `Error al actualizar: ${error.message}`
+        return `Club actualizado correctamente. Campos modificados: ${Object.keys(updates).join(', ')}`
       }
 
       case 'toggle_club_status': {
         const clubId = args.club_id as string
         const isActive = args.is_active as boolean
         const { error } = await supabase.from('clubs').update({ is_active: isActive }).eq('id', clubId)
-        if (error) return `❌ Error: ${error.message}`
-        return `✅ Club ${isActive ? 'activado' : 'desactivado'} correctamente.`
+        if (error) return `Error: ${error.message}`
+        return `Club ${isActive ? 'activado' : 'desactivado'} correctamente.`
       }
 
       case 'add_athlete': {
@@ -225,8 +225,8 @@ async function executeTool(name: string, args: Record<string, unknown>, supabase
           })
           .select('id, name')
           .single()
-        if (error) return `❌ Error al agregar atleta: ${error.message}`
-        return `✅ Atleta "${data.name}" agregado al club.\nID: ${data.id}`
+        if (error) return `Error al agregar atleta: ${error.message}`
+        return `Atleta "${data.name}" agregado al club.\nID: ${data.id}`
       }
 
       case 'link_user_to_club': {
@@ -239,20 +239,20 @@ async function executeTool(name: string, args: Record<string, unknown>, supabase
           .maybeSingle()
         if (existing) {
           await supabase.from('user_clubs').update({ is_active: true, role }).eq('id', existing.id)
-          return `✅ Usuario ya estaba vinculado. Rol actualizado a "${role}".`
+          return `Usuario ya estaba vinculado. Rol actualizado a "${role}".`
         }
         const { error } = await supabase
           .from('user_clubs')
           .insert({ user_id: clerk_user_id, club_id, role, is_active: true })
-        if (error) return `❌ Error al vincular usuario: ${error.message}`
-        return `✅ Usuario vinculado al club como "${role}".`
+        if (error) return `Error al vincular usuario: ${error.message}`
+        return `Usuario vinculado al club como "${role}".`
       }
 
       default:
-        return `❌ Herramienta desconocida: ${name}`
+        return `Herramienta desconocida: ${name}`
     }
   } catch (err) {
-    return `❌ Error inesperado: ${err instanceof Error ? err.message : String(err)}`
+    return `Error inesperado: ${err instanceof Error ? err.message : String(err)}`
   }
 }
 
@@ -333,9 +333,10 @@ Cuando quiera AGREGAR un atleta:
 ═══ INSTRUCCIONES ═══
 - Responde SIEMPRE en español, de forma concisa
 - Usa los IDs exactos del directorio al llamar herramientas
-- Después de ejecutar una acción, confirma el resultado con ✅ o ❌
+- Después de ejecutar una acción, di en una frase qué quedó hecho o por qué no se pudo
 - Si el usuario menciona un club por nombre, búscalo en el directorio
 - Para acciones importantes, confirma los datos antes de ejecutar
+- Escribe texto simple: sin Markdown (ni asteriscos ni almohadillas), sin tablas y sin emojis. Para enumerar usa guiones
 - Máximo 250 palabras por respuesta (excepto cuando se listan muchos datos)`
 
   const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
@@ -440,7 +441,7 @@ Cuando quiera AGREGAR un atleta:
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Error desconocido'
-        controller.enqueue(encoder.encode(`\n\n❌ Error: ${msg}`))
+        controller.enqueue(encoder.encode(`\n\nNo se pudo terminar la respuesta: ${msg}`))
       } finally {
         controller.close()
       }

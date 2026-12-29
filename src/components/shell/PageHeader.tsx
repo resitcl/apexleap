@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react'
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, MessageCircle, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { NavTab } from '@/lib/navigation'
 import { cn } from '@/lib/utils'
@@ -38,7 +38,7 @@ type Props = {
 
 /** Encabezado de todas las pantallas del panel y del portal. */
 export function PageHeader({ title, description, back, current, lead, status, actions, more, mobileActions = 'icons', tabs }: Props) {
-  const { active, menu, isClub, openSearch } = useShell()
+  const { active, menu, isClub, hasAssistant, openSearch, openAssistant } = useShell()
   const section = active?.section
   const isHome = section?.id === 'home'
   const heading = title ?? section?.label
@@ -90,6 +90,12 @@ export function PageHeader({ title, description, back, current, lead, status, ac
               </Button>
             )}
             {isClub && isHome && <NoticesMenu className="size-11 border [&_svg]:size-5" />}
+            {/* En el club, el asistente está en la hoja «Más». La administración general no la necesita. */}
+            {hasAssistant && !isClub && (
+              <Button type="button" variant="outline" size="icon" aria-label="Asistente" onClick={openAssistant} className="size-11 [&_svg]:size-5">
+                <MessageCircle />
+              </Button>
+            )}
             {!isClub && <AccountMenu compact />}
           </div>
         )}

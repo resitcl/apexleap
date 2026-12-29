@@ -41,11 +41,13 @@ export function DialogBody({ className, children }: { className?: string; childr
 }
 
 /** Formulario dentro de `FormDialog`. Si `run` lanza un error, se muestra sobre los botones y no se cierra. */
-export function DialogForm({ run, failed, submit, cancel = 'Cancelar', onCancel, disabled, children }: {
+export function DialogForm({ run, failed, submit, saving = 'Guardando…', cancel = 'Cancelar', onCancel, disabled, children }: {
   run: () => Promise<unknown>
   /** Qué decir si falla sin explicar por qué: qué pasó y qué se puede hacer. */
   failed: string
   submit: string
+  /** Texto del botón mientras `run` trabaja. */
+  saving?: string
   cancel?: string
   onCancel: () => void
   disabled?: boolean
@@ -73,7 +75,7 @@ export function DialogForm({ run, failed, submit, cancel = 'Cancelar', onCancel,
         {error && <p role="alert" className="mb-3 text-danger">{error}</p>}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>{cancel}</Button>
-          <Button type="submit" disabled={busy || disabled}>{busy ? 'Guardando…' : submit}</Button>
+          <Button type="submit" disabled={busy || disabled}>{busy ? saving : submit}</Button>
         </DialogFooter>
       </div>
     </form>

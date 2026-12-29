@@ -12,10 +12,11 @@ export type Notice = {
 }
 
 export type ShellData = {
-  club: { name: string; logoUrl: string | null; color: string }
+  club: { name: string; logoUrl: string | null }
   user: { name: string; email: string | null }
   /** Cómo se presenta la cuenta en cada menú: «Administración», «Sensei», «Alumno»… */
   roles: { club: string; portal: string }
+  /** `club` es el menú de quien administra: el del club o, en la administración general, el de todos. */
   menus: { club: NavMenu | null; portal: NavMenu | null }
   notices: Notice[]
   isSuperAdmin: boolean
@@ -28,8 +29,10 @@ type ShellContext = ShellData & {
   otherMenu: NavMenu | null
   role: string
   active: { section: NavSection; tab: NavTab } | null
-  /** El buscador, los avisos y el asistente son del equipo del club, no del portal. */
+  /** El buscador y los avisos son del equipo del club: no están en el portal ni en la administración general. */
   isClub: boolean
+  /** El portal no tiene asistente. */
+  hasAssistant: boolean
   openSearch: () => void
   openAssistant: () => void
 }
