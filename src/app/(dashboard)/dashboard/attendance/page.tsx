@@ -19,6 +19,8 @@ import { getClubVocab, requireClubStaffPage } from "@/lib/actions/club-context"
 import { getSchedules } from "@/lib/actions/schedules"
 import { getCategories } from "@/lib/actions/categories"
 import { getVenues } from "@/lib/actions/venues"
+import { formatInClubZone } from "@/lib/billing-utils"
+import { getClubTimeZone } from "@/lib/club-timezone"
 
 interface PageProps {
   searchParams: Promise<{ tab?: string; from?: string; to?: string; page?: string; scheduleId?: string; athleteId?: string; categoryId?: string }>
@@ -81,6 +83,7 @@ export default async function AttendancePage({ searchParams }: PageProps) {
   }
 
   const vocab = await getClubVocab()
+  const timeZone = await getClubTimeZone()
 
   const validToday = todayRecords.filter((r) => r.is_valid).length
   /** Mapa `scheduleId -> athleteId[]` con quienes ya marcaron hoy en esa sesión.
@@ -101,7 +104,7 @@ export default async function AttendancePage({ searchParams }: PageProps) {
         <div>
           <h1 className="text-3xl font-bold">Asistencia</h1>
           <p className="text-muted-foreground">
-            {new Date().toLocaleDateString("es-CL", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
+            {formatInClubZone(new Date(), { weekday: "long", year: "numeric", month: "long", day: "numeric" }, timeZone)}
             {todayRecords.length > 0 && (() => {
               const pct = Math.round((validToday / todayRecords.length) * 100)
               const color = pct >= 80 ? 'text-green-600' : pct >= 50 ? 'text-yellow-600' : 'text-red-600'
@@ -247,7 +250,7 @@ export default async function AttendancePage({ searchParams }: PageProps) {
                         <div className="flex-1 min-w-0">
                           <p className="font-medium text-sm truncate">{athlete?.name ?? "Desconocido"}</p>
                           <p className="text-xs text-muted-foreground">
-                            {new Date(record.checked_in_at).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })}
+                            {formatInClubZone(record.checked_in_at, { hour: "2-digit", minute: "2-digit" }, timeZone)}
                             {record.check_in_lat && " · 📍 GPS"}
                           </p>
                         </div>
@@ -464,7 +467,6 @@ export default async function AttendancePage({ searchParams }: PageProps) {
               })()}
               {history.records.map((record) => {
                 const athlete = record.athletes as { id: string; name: string } | null
-                const dt = new Date(record.checked_in_at)
                 return (
                   <Card key={record.id}>
                     <CardContent className="py-3">
@@ -477,7 +479,7 @@ export default async function AttendancePage({ searchParams }: PageProps) {
                         <div className="flex-1 min-w-0">
                           <p className="font-medium text-sm truncate">{athlete?.name ?? "Desconocido"}</p>
                           <p className="text-xs text-muted-foreground">
-                            {dt.toLocaleDateString("es-CL")} · {dt.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })}
+                            {formatInClubZone(record.checked_in_at, { day: "2-digit", month: "2-digit", year: "numeric" }, timeZone)} · {formatInClubZone(record.checked_in_at, { hour: "2-digit", minute: "2-digit" }, timeZone)}
                             {(record.schedules as { name: string } | null)?.name && ` · ${(record.schedules as { name: string }).name}`}
                             {record.check_in_lat && " · 📍 GPS"}
                           </p>

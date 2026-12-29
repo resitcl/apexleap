@@ -9,6 +9,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { CheckCircle, XCircle, CalendarDays, TrendingUp, Flame, QrCode, Camera, ClipboardCheck } from "lucide-react"
 import { AthleteSectionHeader } from "@/components/athlete/AthleteSectionHeader"
+import { addDaysYmd, formatInClubZone, nowInTimeZone, ymdFromDate } from "@/lib/billing-utils"
+import { calendarDateInTimeZone } from "@/lib/attendance/clubCheckIn"
+import { getClubTimeZone } from "@/lib/club-timezone"
 
 export default async function AthleteAttendancePage() {
   const hasClub = await checkUserHasClub().catch(() => false)
@@ -27,10 +30,10 @@ export default async function AthleteAttendancePage() {
   const supabase = createAdminClient()
   const athleteId = subStatus.athlete.id
 
-  const now = new Date()
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
-  const prevMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString()
-  const prevMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59).toISOString()
+  const timeZone = await getClubTimeZone()
+  const now = nowInTimeZone(timeZone)
+  /** "YYYY-MM" del mes actual menos `offset` meses. */
+  const monthKey = (offset: number) => ymdFromDate(new Date(now.getFullYear(), now.getMonth() - offset, 1)).slice(0, 7)
 
   const [allAttRes, schedulesRes] = await Promise.all([
     supabase
@@ -48,41 +51,27 @@ export default async function AthleteAttendancePage() {
   ])
 
   type AttRow = { id: string; is_valid: boolean; checked_in_at: string; schedule_id: string | null; schedules: { name: string } | null }
-  const allRecords = (allAttRes.data ?? []) as unknown as AttRow[]
+  // El día sale del calendario del club: en UTC, una clase de las 21 h contaba como del día siguiente.
+  const allRecords = ((allAttRes.data ?? []) as unknown as AttRow[])
+    .map((r) => ({ ...r, day: calendarDateInTimeZone(new Date(r.checked_in_at), timeZone) }))
 
-  const thisMonth = allRecords.filter((r) => r.checked_in_at >= monthStart)
-  const prevMonth = allRecords.filter((r) => r.checked_in_at >= prevMonthStart && r.checked_in_at <= prevMonthEnd)
-  const validThisMonth = thisMonth.filter((r) => r.is_valid).length
-  const validPrevMonth = prevMonth.filter((r) => r.is_valid).length
+  const validInMonth = (offset: number) => allRecords.filter((r) => r.is_valid && r.day.startsWith(monthKey(offset))).length
+  const validThisMonth = validInMonth(0)
+  const validPrevMonth = validInMonth(1)
 
   // Attendance streak (consecutive days with valid check-in)
-  const validDays = [...new Set(
-    allRecords.filter((r) => r.is_valid).map((r) => r.checked_in_at.slice(0, 10))
-  )].sort().reverse()
+  const validDays = [...new Set(allRecords.filter((r) => r.is_valid).map((r) => r.day))].sort().reverse()
 
   let streak = 0
-  const today = now.toISOString().slice(0, 10)
-  const yesterday = new Date(now)
-  yesterday.setDate(yesterday.getDate() - 1)
-  const yesterdayStr = yesterday.toISOString().slice(0, 10)
-
-  if (validDays[0] === today || validDays[0] === yesterdayStr) {
-    const startDate = validDays[0] === today ? new Date(today) : yesterday
-    for (let i = 0; i < validDays.length; i++) {
-      const expected = new Date(startDate)
-      expected.setDate(expected.getDate() - i)
-      if (validDays[i] === expected.toISOString().slice(0, 10)) {
-        streak++
-      } else break
-    }
+  const today = ymdFromDate(now)
+  if (validDays[0] === today || validDays[0] === addDaysYmd(today, -1)) {
+    while (validDays[streak] === addDaysYmd(validDays[0], -streak)) streak++
   }
 
   const totalValid = allRecords.filter((r) => r.is_valid).length
 
   // Last 30 records
   const recent = allRecords.slice(0, 30)
-
-  const DAYS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"]
 
   return (
     <div className="space-y-8 pb-12 pt-1">
@@ -186,10 +175,8 @@ export default async function AthleteAttendancePage() {
             ) : (
               <div className="flex flex-col divide-y divide-border/20">
                 {recent.map((r) => {
-                  const date = new Date(r.checked_in_at)
-                  const dow = DAYS[date.getDay()]
-                  const dateStr = date.toLocaleDateString("es-CL", { day: "numeric", month: "short" })
-                  const timeStr = date.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })
+                  const dateStr = formatInClubZone(r.checked_in_at, { weekday: "short", day: "numeric", month: "short" }, timeZone)
+                  const timeStr = formatInClubZone(r.checked_in_at, { hour: "2-digit", minute: "2-digit" }, timeZone)
                   const sessionName = (r.schedules as { name: string } | null)?.name ?? "Sesión General"
 
                   return (
@@ -203,7 +190,7 @@ export default async function AthleteAttendancePage() {
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-bold truncate text-foreground">{sessionName}</p>
                         <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mt-0.5">
-                          {dow}, {dateStr} <span className="text-muted-foreground/30 mx-1">|</span> {timeStr}
+                          {dateStr} <span className="text-muted-foreground/30 mx-1">|</span> {timeStr}
                         </p>
                       </div>
                       <Badge variant="outline" className={`text-[10px] uppercase font-black tracking-widest ${r.is_valid ? "text-primary border-primary/30" : "text-destructive border-destructive/30"}`}>
@@ -227,17 +214,9 @@ export default async function AthleteAttendancePage() {
           <CardContent className="px-6 py-6">
             <div className="space-y-6">
               {[0, 1, 2].map((offset) => {
-                const d = new Date(now.getFullYear(), now.getMonth() - offset, 1)
-                const mStart = d.toISOString()
-                const mEnd = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59).toISOString()
-                const count = allRecords.filter((r) => r.is_valid && r.checked_in_at >= mStart && r.checked_in_at <= mEnd).length
-                const label = d.toLocaleDateString("es-CL", { month: "short", year: "numeric" })
-                const maxW = Math.max(...[0, 1, 2].map((o2) => {
-                  const d2 = new Date(now.getFullYear(), now.getMonth() - o2, 1)
-                  const s = d2.toISOString()
-                  const e = new Date(d2.getFullYear(), d2.getMonth() + 1, 0, 23, 59, 59).toISOString()
-                  return allRecords.filter((r) => r.is_valid && r.checked_in_at >= s && r.checked_in_at <= e).length
-                }))
+                const count = validInMonth(offset)
+                const label = new Date(now.getFullYear(), now.getMonth() - offset, 1).toLocaleDateString("es-CL", { month: "short", year: "numeric" })
+                const maxW = Math.max(...[0, 1, 2].map(validInMonth))
                 const pct = maxW > 0 ? Math.round((count / maxW) * 100) : 0
 
                 return (

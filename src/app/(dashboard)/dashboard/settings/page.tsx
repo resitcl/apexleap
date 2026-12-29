@@ -11,7 +11,7 @@ import { CategoriesManager } from "@/components/settings/CategoriesManager"
 import { BankInfoForm } from "@/components/settings/BankInfoForm"
 import { AutoTemplatesForm } from "@/components/settings/AutoTemplatesForm"
 import { CoachPermissionsForm } from "@/components/settings/CoachPermissionsForm"
-import { Settings, AlertTriangle, Calendar, CreditCard, Tag, Cog, ChevronRight, ShieldCheck, Mail } from "lucide-react"
+import { Settings, AlertTriangle, Calendar, CreditCard, Tag, Cog, ChevronRight, ScrollText, ShieldCheck, Mail } from "lucide-react"
 import {
   DashboardPage,
   DashboardPageHeader,
@@ -93,6 +93,7 @@ export default async function SettingsPage({ searchParams }: PageProps) {
       : []),
     { key: "categories", label: "Categorías", icon: <Tag className="w-4 h-4" /> },
     { key: "seasons", label: "Temporadas", icon: <Calendar className="w-4 h-4" />, href: "/dashboard/settings/seasons" },
+    { key: "agreements", label: "Acuerdos", icon: <ScrollText className="w-4 h-4" />, href: "/dashboard/settings/agreements" },
     ...(canManageCoachPerms
       ? [{ key: "coaches", label: "Permisos", icon: <ShieldCheck className="w-4 h-4" /> }]
       : []),

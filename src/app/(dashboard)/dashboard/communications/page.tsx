@@ -6,6 +6,8 @@ import { getPlans } from "@/lib/actions/plans"
 import { getCategories } from "@/lib/actions/categories"
 import { requireClubAdminPage } from "@/lib/actions/club-context"
 import { CommunicationsClient } from "@/components/communications/CommunicationsClient"
+import { formatInClubZone } from "@/lib/billing-utils"
+import { getClubTimeZone } from "@/lib/club-timezone"
 
 const KIND_LABEL: Record<string, string> = {
   broadcast: "Masivo",
@@ -21,12 +23,13 @@ const AUDIENCE_LABEL: Record<string, string> = {
 
 export default async function CommunicationsPage() {
   await requireClubAdminPage()
-  const [athletes, templates, plansRaw, categoriesRaw, logs] = await Promise.all([
+  const [athletes, templates, plansRaw, categoriesRaw, logs, timeZone] = await Promise.all([
     getCommunicationsAthletes().catch(() => []),
     getMessageTemplates().catch(() => []),
     getPlans().catch(() => [] as Array<{ id: string; name: string }>),
     getCategories().catch(() => [] as Array<{ id: string; name: string }>),
     getCommunicationLogs(30).catch(() => []),
+    getClubTimeZone(),
   ])
 
   const plans = (plansRaw as Array<{ id: string; name: string }>).map((p) => ({ id: p.id, name: p.name }))
@@ -65,7 +68,7 @@ export default async function CommunicationsPage() {
                     {KIND_LABEL[l.kind] ?? l.kind}
                     {l.audience_type ? ` · ${AUDIENCE_LABEL[l.audience_type] ?? l.audience_type}` : ""}
                     {" · "}
-                    {new Date(l.created_at).toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                    {formatInClubZone(l.created_at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }, timeZone)}
                   </p>
                 </div>
                 <div className="text-right shrink-0">

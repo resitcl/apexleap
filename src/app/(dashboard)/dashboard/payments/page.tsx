@@ -107,8 +107,9 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
     overdueAging: { upTo30Days: 0, from31To60Days: 0, over60Days: 0 },
   }
   const currentMonthLabel = new Date(`${currentMonthIso}-01T12:00:00`).toLocaleDateString('es-CL', { month: 'long', year: 'numeric' })
+  // 100 % solo cuando de verdad no falta nada: 99,6 % redondeado también decía "100 %".
   const expectedProgress = dashboard.expectedMonthTotal > 0
-    ? Math.min(100, Math.round((dashboard.actualIncome / dashboard.expectedMonthTotal) * 100))
+    ? Math.min(dashboard.collectionGap > 0 ? 99 : 100, Math.round((dashboard.actualIncome / dashboard.expectedMonthTotal) * 100))
     : 0
   const emittedProgress = dashboard.collectionRate
   const monthlyChart = dashboard.monthlyTrend
@@ -272,8 +273,8 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
                           </p>
                         )}
                         <div className="flex items-center justify-between gap-3 border-t border-border pt-1.5 text-xs">
-                          <span className="text-muted-foreground">Total esperado</span>
-                          <span className="font-bold text-popover-foreground">{formatCurrency(dashboard.expectedMonthTotal)}</span>
+                          <span className="text-muted-foreground">Total por cobrar</span>
+                          <span className="font-bold text-popover-foreground">{formatCurrency(dashboard.collectionGap)}</span>
                         </div>
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[10px] text-muted-foreground">
                           <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-amber-500" />Cuota impaga que vence</span>
@@ -288,7 +289,7 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
             </div>
             <p className="text-3xl font-black tracking-tighter text-sky-500">{formatCurrency(dashboard.expectedMonthTotal)}</p>
             <p className="mt-1.5 text-xs text-muted-foreground/60 font-medium">
-              Programado {formatCurrency(dashboard.expectedMonthFromScheduled)} · suscripciones {formatCurrency(dashboard.expectedMonthFromSubscriptions)}
+              Cobrado {formatCurrency(dashboard.actualIncome)} · por cobrar {formatCurrency(dashboard.collectionGap)}
             </p>
           </CardContent>
         </Card>
@@ -303,7 +304,7 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
               {formatCurrency(dashboard.collectionGap)}
             </p>
             <p className="mt-1.5 text-xs text-muted-foreground/60 font-medium">
-              {dashboard.collectionGap > 0 ? 'Falta por recaudar este mes' : 'Meta mensual cubierta'}
+              {dashboard.collectionGap > 0 ? 'Falta por recaudar este mes' : dashboard.expectedMonthTotal > 0 ? 'Meta mensual cubierta' : 'Sin cobros este mes'}
             </p>
           </CardContent>
         </Card>

@@ -3,6 +3,8 @@ export const dynamic = "force-dynamic"
 import { requireClubCapabilityPage } from "@/lib/actions/club-context"
 import Link from "next/link"
 import { getPlans } from "@/lib/actions/plans"
+import { getSubscriptionStats } from "@/lib/actions/subscriptions"
+import { formatMoney } from "@/lib/format"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -26,10 +28,13 @@ const CYCLE_LABELS: Record<string, string> = {
 export default async function PlansPage() {
   await requireClubCapabilityPage('finances')
   let plans: Awaited<ReturnType<typeof getPlans>> = []
+  let monthlyRevenue = 0
   let error: string | null = null
 
   try {
-    plans = await getPlans()
+    const [plansResult, stats] = await Promise.all([getPlans(), getSubscriptionStats()])
+    plans = plansResult
+    monthlyRevenue = stats.mrr
   } catch (e) {
     error = e instanceof Error ? e.message : 'Error al cargar planes'
   }
@@ -38,11 +43,6 @@ export default async function PlansPage() {
   const totalSubscribers = plans.reduce((acc, p) => {
     const subs = (p.subscriptions ?? []) as Array<{ status: string }>
     return acc + subs.filter((s) => s.status === 'active').length
-  }, 0)
-  const totalRevenue = plans.reduce((acc, p) => {
-    const subs = (p.subscriptions ?? []) as Array<{ status: string }>
-    const activeCount = subs.filter((s) => s.status === 'active').length
-    return acc + (activeCount * Number(p.price))
   }, 0)
 
   return (
@@ -79,7 +79,7 @@ export default async function PlansPage() {
         <DashboardMetricCard
           icon={<Sparkles className="w-4 h-4" />}
           label="Ingreso Recurrente"
-          value={`$${totalRevenue.toLocaleString('es-CL')}`}
+          value={formatMoney(monthlyRevenue)}
           description="estimado mensual"
           tone="info"
         />

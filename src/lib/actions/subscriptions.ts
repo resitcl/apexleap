@@ -10,6 +10,7 @@ import {
   calculatePeriodEnd,
   calculateNextPeriodStart,
   getBillingAnchorDay,
+  monthlyEquivalent,
   nowInTimeZone,
   parseYmd,
   ymdFromDate,
@@ -253,14 +254,7 @@ export async function getSubscriptionStats() {
 
       const planRaw = s.plans as unknown
       const plan = planRaw as { price: number; billing_cycle: string } | null
-      if (plan) {
-        const price = Number(plan.price)
-        if (plan.billing_cycle === 'monthly')    stats.mrr += price
-        else if (plan.billing_cycle === 'quarterly')  stats.mrr += price / 3
-        else if (plan.billing_cycle === 'semiannual') stats.mrr += price / 6
-        else if (plan.billing_cycle === 'annual')     stats.mrr += price / 12
-        else stats.mrr += price
-      }
+      if (plan) stats.mrr += monthlyEquivalent(plan.price, plan.billing_cycle)
     }
   }
   return stats

@@ -17,7 +17,7 @@ import { RenewSubscriptionButton } from "@/components/subscriptions/RenewSubscri
 import { EditSubscriptionValidityButton } from "@/components/subscriptions/EditSubscriptionValidityButton"
 import { ExportSubscriptionsButton } from "@/components/subscriptions/ExportSubscriptionsButton"
 import { SubscriptionsFilter } from "@/components/subscriptions/SubscriptionsFilter"
-import { nowInTimeZone, ymdFromDate } from "@/lib/billing-utils"
+import { monthlyEquivalent, nowInTimeZone, ymdFromDate } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
 
 const STATUS_CONFIG: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
@@ -95,15 +95,12 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
 
   const vocab = await getClubVocab()
 
-  const CYCLE_MONTHLY: Record<string, number> = {
-    monthly: 1, quarterly: 1/3, semiannual: 1/6, annual: 1/12, single: 0
-  }
   const filteredMrr = allSubs
     .filter((s) => s.status === 'active')
     .reduce((sum, s) => {
       const plan = s.plans as { price: number; billing_cycle: string } | null
       if (!plan) return sum
-      return sum + plan.price * (CYCLE_MONTHLY[plan.billing_cycle] ?? 1)
+      return sum + monthlyEquivalent(plan.price, plan.billing_cycle)
     }, 0)
 
   const now = nowInTimeZone(await getClubTimeZone())
@@ -429,7 +426,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
             if (!plan) return acc
             if (!acc[plan.id]) acc[plan.id] = { name: plan.name, count: 0, mrr: 0 }
             acc[plan.id].count++
-            acc[plan.id].mrr += plan.price * (CYCLE_MONTHLY[plan.billing_cycle] ?? 1)
+            acc[plan.id].mrr += monthlyEquivalent(plan.price, plan.billing_cycle)
             return acc
           }, {})
         const entries = Object.values(byPlan).sort((a, b) => b.count - a.count)

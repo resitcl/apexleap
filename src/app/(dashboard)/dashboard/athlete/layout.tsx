@@ -1,6 +1,8 @@
+import Link from 'next/link'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { getClubMembershipRole } from '@/lib/actions/club-context'
+import { getClubMembershipRole, getClubVocab, hasOwnAthleteProfile } from '@/lib/actions/club-context'
+import { Button } from '@/components/ui/button'
 import { getAthleteFinancialAccessState } from '@/lib/actions/athlete-enrollment'
 
 const ALLOWED_WHEN_HARD = new Set([
@@ -42,6 +44,20 @@ export default async function AthleteSectionLayout({
           </div>
           {children}
         </>
+      )
+    }
+    if (!(await hasOwnAthleteProfile().catch(() => true))) {
+      const vocab = await getClubVocab()
+      return (
+        <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-24 text-center">
+          <h1 className="text-xl font-semibold text-foreground">Esta sección es para {vocab.athletes.toLowerCase()}</h1>
+          <p className="text-sm text-muted-foreground">
+            Tu cuenta administra el club y no tiene ficha de {vocab.athlete.toLowerCase()}, así que aquí no hay nada que mostrar.
+          </p>
+          <Button asChild className="mt-2">
+            <Link href="/dashboard">Volver al inicio</Link>
+          </Button>
+        </div>
       )
     }
     return <>{children}</>
