@@ -3,6 +3,8 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { useBrandPrimaryFromClubSettings } from '@/lib/club-branding'
 import { getClubId, getClubMembershipRole } from '@/lib/actions/club-context'
+import { addDaysYmd, startOfDayInTimeZone, todayYmd } from '@/lib/billing-utils'
+import { getClubTimeZone } from '@/lib/club-timezone'
 
 export async function getSidebarAlerts() {
   let clubId: string
@@ -23,10 +25,12 @@ export async function getSidebarAlerts() {
   }
 
   const supabase = createAdminClient()
-  const today = new Date().toISOString().split('T')[0]
-  const dayStartIso = new Date(`${today}T00:00:00.000Z`).toISOString()
-  const in7Days  = new Date(Date.now() +  7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
-  const in30Days = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+  // Días del club, no del servidor: en UTC, desde las 21 h de Chile ya contaba como mañana.
+  const timeZone = await getClubTimeZone()
+  const today = todayYmd(timeZone)
+  const dayStartIso = startOfDayInTimeZone(today, timeZone).toISOString()
+  const in7Days = addDaysYmd(today, 7)
+  const in30Days = addDaysYmd(today, 30)
 
   const { data: clubData } = await supabase
     .from('clubs')

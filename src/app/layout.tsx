@@ -45,8 +45,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#111113" },
   ],
 };
 
@@ -73,12 +73,12 @@ export default function RootLayout({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              background: '#fafafa',
+              background: '#ffffff',
               transition: 'opacity .3s ease',
             }}
           >
             <style dangerouslySetInnerHTML={{ __html: `
-              @media(prefers-color-scheme:dark){#__splash{background:#000!important}}
+              @media(prefers-color-scheme:dark){#__splash{background:#111113!important}}
               @keyframes __sp{0%,100%{opacity:.6;transform:scale(1)}50%{opacity:1;transform:scale(1.05)}}
               #__splash svg{animation:__sp 1.8s ease-in-out infinite}
             `}} />

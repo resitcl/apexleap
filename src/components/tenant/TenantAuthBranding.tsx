@@ -1,6 +1,6 @@
 import Image from 'next/image'
-import type { CSSProperties, ReactNode } from 'react'
-import { clubThemeBrandingVars, normalizeClubPrimary } from '@/lib/club-branding'
+import type { ReactNode } from 'react'
+import { clubThemeCss, normalizeClubPrimary } from '@/lib/club-branding'
 
 export type TenantClubBranding = {
   name: string
@@ -11,19 +11,12 @@ export type TenantClubBranding = {
 
 type TenantClubBrandingInput = Pick<TenantClubBranding, 'name' | 'logo_url' | 'primary_color' | 'use_brand_primary_for_ui'>
 
-export function tenantAuthStyleVars(club: TenantClubBrandingInput): CSSProperties {
-  return {
-    ...clubThemeBrandingVars(club.primary_color, club.use_brand_primary_for_ui),
-  } as CSSProperties
-}
-
-/** Wrapper: aplica variables CSS de marca para que `text-primary`, botones y Clerk hereden el color del club. */
+/** Aplica el color del club a la pantalla de ingreso: botones, enlaces y el formulario de Clerk. */
 export function TenantAuthShell({ club, children }: { club: TenantClubBrandingInput; children: ReactNode }) {
+  const themeCss = clubThemeCss(club.primary_color, club.use_brand_primary_for_ui)
   return (
-    <div
-      className="min-h-screen bg-background flex items-center justify-center p-4"
-      style={tenantAuthStyleVars(club)}
-    >
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      {themeCss && <style dangerouslySetInnerHTML={{ __html: themeCss }} />}
       {children}
     </div>
   )

@@ -282,6 +282,14 @@ export const hasOwnAthleteProfile = cache(async function hasOwnAthleteProfile():
   return !!byEmail?.length
 })
 
+/** Nombre y correo de la cuenta, desde la copia local de Clerk: evita otra llamada a su API. */
+export const getAccountIdentity = cache(async function getAccountIdentity(): Promise<{ name: string | null; email: string | null }> {
+  const { userId } = await auth()
+  if (!userId) return { name: null, email: null }
+  const { data } = await createAdminClient().from('users').select('name, email').eq('clerk_id', userId).maybeSingle()
+  return { name: (data?.name as string | null) ?? null, email: (data?.email as string | null) ?? null }
+})
+
 export async function getClubSportType(): Promise<string | null> {
   const clubId = await getClubId()
   const supabase = createAdminClient()
