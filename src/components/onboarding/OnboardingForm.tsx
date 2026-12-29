@@ -1,13 +1,13 @@
 'use client'
 
 import { useState } from 'react'
+import { unstable_rethrow } from 'next/navigation'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Card, CardContent } from '@/components/ui/card'
 import { createClubForUser } from '@/lib/actions/onboarding'
-import { ArrowRight, Loader2, Building2 } from 'lucide-react'
+import { errorText } from '@/lib/error-text'
 
 const SPORT_TYPES = [
   'Jiu-Jitsu', 'Muay Thai', 'Boxeo', 'MMA', 'Karate', 'Taekwondo',
@@ -36,8 +36,8 @@ export function OnboardingForm() {
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
-    if (!form.name.trim()) { toast.error('El nombre del club es requerido'); return }
-    if (!form.slug.trim()) { toast.error('El identificador URL es requerido'); return }
+    if (!form.name.trim()) { toast.error('Escribe el nombre del club'); return }
+    if (!form.slug.trim()) { toast.error('Escribe el nombre que irá en los enlaces'); return }
     setLoading(true)
     try {
       await createClubForUser({
@@ -46,77 +46,47 @@ export function OnboardingForm() {
         country: form.country, city: form.city || undefined, timezone: form.timezone,
       })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Error al crear el club')
+      // Con el club creado, la acción lleva al panel: Next lo avisa como un error, y no hay que mostrarlo.
+      unstable_rethrow(err)
+      toast.error(errorText(err, 'No pudimos crear el club. Vuelve a intentarlo.'))
       setLoading(false)
     }
   }
 
   return (
-    <form onSubmit={handleCreate} className="space-y-6">
-      <div className="flex items-center justify-center gap-2 py-2 text-sm font-medium text-muted-foreground">
-        <Building2 className="w-4 h-4 text-primary" />
-        <span>Nuevo club / academia</span>
+    <form onSubmit={handleCreate} className="flex flex-col gap-4">
+      <div className="grid gap-1.5">
+        <Label htmlFor="name">Nombre del club</Label>
+        <Input id="name" required autoFocus value={form.name} onChange={(e) => handleNameChange(e.target.value)} placeholder="Ej.: Academia Los Andes" />
       </div>
-
-      <Card>
-        <CardContent className="pt-6 grid gap-5">
-          <div className="space-y-1.5">
-            <Label htmlFor="name">Nombre del club *</Label>
-            <Input
-              id="name"
-              value={form.name}
-              onChange={(e) => handleNameChange(e.target.value)}
-              placeholder="Ej: Dojo Samurai, Club Atlético Norte..."
-              className="text-lg h-12"
-              autoFocus
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="slug">
-              Identificador URL
-              <span className="ml-2 text-xs text-muted-foreground font-normal">
-                tudominio.com/<strong>{form.slug || 'mi-club'}</strong>
-              </span>
-            </Label>
-            <Input
-              id="slug"
-              value={form.slug}
-              onChange={(e) => setForm((p) => ({ ...p, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') }))}
-              placeholder="mi-club"
-            />
-            <p className="text-xs text-muted-foreground">Solo letras minúsculas, números y guiones.</p>
-          </div>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="sport_type">Disciplina</Label>
-              <select
-                id="sport_type"
-                value={form.sport_type}
-                onChange={(e) => setForm((p) => ({ ...p, sport_type: e.target.value }))}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-              >
-                <option value="">Seleccionar...</option>
-                {SPORT_TYPES.map((s) => <option key={s} value={s}>{s}</option>)}
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="city">Ciudad</Label>
-              <Input id="city" value={form.city} onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))} placeholder="Santiago" />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-      <div className="bg-muted/50 rounded-lg p-4 text-sm text-muted-foreground space-y-1">
-        <p className="font-medium text-foreground">¿Qué se crea automáticamente?</p>
-        <ul className="space-y-0.5 list-disc list-inside">
-          <li>Tu cuenta de administrador vinculada al club</li>
-          <li>4 reglas de bloqueo predefinidas (mora, lesión, asistencia)</li>
-          <li>Acceso a todos los módulos del sistema</li>
-        </ul>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-1.5">
+          <Label htmlFor="sport_type">Deporte</Label>
+          <select id="sport_type" required value={form.sport_type} onChange={(e) => setForm((p) => ({ ...p, sport_type: e.target.value }))} className="field w-full">
+            <option value="">Elige una opción</option>
+            {SPORT_TYPES.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="city">Ciudad (opcional)</Label>
+          <Input id="city" value={form.city} onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))} placeholder="Ej.: Santiago" />
+        </div>
       </div>
-      <Button type="submit" className="w-full h-12 text-base gap-2" disabled={loading}>
-        {loading ? <><Loader2 className="w-5 h-5 animate-spin" />Creando tu club...</> : <>Crear Club y Comenzar<ArrowRight className="w-5 h-5" /></>}
-      </Button>
+      <div className="grid gap-1.5">
+        <Label htmlFor="slug">Nombre en los enlaces</Label>
+        <Input
+          id="slug"
+          required
+          aria-describedby="slug-hint"
+          value={form.slug}
+          onChange={(e) => setForm((p) => ({ ...p, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') }))}
+          placeholder="mi-club"
+        />
+        <p id="slug-hint" className="text-muted-foreground">
+          Con letras, números y guiones. Tu enlace de inscripción terminará en /{form.slug || 'mi-club'}/signup.
+        </p>
+      </div>
+      <Button type="submit" className="h-11 sm:self-start" disabled={loading}>{loading ? 'Creando tu club…' : 'Crear club'}</Button>
     </form>
   )
 }

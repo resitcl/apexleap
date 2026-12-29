@@ -56,7 +56,7 @@ export async function createClubForUser(input: CreateClubInput) {
     .single()
 
   if (clubError) {
-    if (clubError.code === '23505') throw new Error('Ya existe un club con ese identificador URL. Elige otro.')
+    if (clubError.code === '23505') throw new Error('Ya existe un club con ese nombre en los enlaces. Elige otro.')
     throw new Error(clubError.message)
   }
 

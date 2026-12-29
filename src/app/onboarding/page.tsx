@@ -6,8 +6,7 @@ import { OnboardingForm } from "@/components/onboarding/OnboardingForm"
 import { getPostAuthRedirectPath } from "@/lib/auth/post-auth"
 import { SignOutButton } from "@clerk/nextjs"
 import Link from "next/link"
-import { Card, CardContent } from "@/components/ui/card"
-import { UserCircle } from "lucide-react"
+import { Callout } from "@/components/ui/page-kit"
 import { TENANT_ENTRY_SLUG_COOKIE } from "@/lib/constants"
 
 export default async function OnboardingPage() {
@@ -25,71 +24,27 @@ export default async function OnboardingPage() {
   const postAuthPath = await getPostAuthRedirectPath()
   if (postAuthPath === "/super-admin") redirect(postAuthPath)
 
+  const quiet = "inline-flex min-h-11 items-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <div className="w-full max-w-lg space-y-8">
-        <div className="flex items-center justify-between">
-          <Link
-            href="/"
-            className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-          >
-            ← Volver al inicio
-          </Link>
-          <SignOutButton redirectUrl="/">
-            <button type="button" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-              Cerrar sesión
-            </button>
-          </SignOutButton>
-        </div>
-
-        <Card className="border-primary/20 bg-primary/5">
-          <CardContent className="pt-5 pb-5 flex gap-3">
-            <UserCircle className="w-9 h-9 text-primary shrink-0 mt-0.5" />
-            <div className="text-sm space-y-1.5">
-              <p className="font-semibold text-foreground">¿Eres alumno o entrenador?</p>
-              <p className="text-muted-foreground leading-relaxed">
-                No uses esta página. Debes entrar con el <strong>enlace de tu club</strong>, por ejemplo{" "}
-                <span className="font-mono text-xs bg-background/80 px-1.5 py-0.5 rounded border">
-                  …/nombre-del-club/signin
-                </span>
-                . Pídeselo al administrador de tu academia.
-              </p>
-              <p className="text-muted-foreground text-xs pt-1">
-                Si entraste con Google o correo desde la página general, cierra sesión arriba y abre el enlace que te envió tu club.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="text-center space-y-2">
-          <div className="w-14 h-14 bg-primary rounded-2xl flex items-center justify-center mx-auto">
-            <span className="text-primary-foreground font-bold text-xl">AL</span>
-          </div>
-          <h1 className="text-3xl font-bold">Crear tu club en ApexLeap</h1>
-          <p className="text-muted-foreground">
-            Solo para <strong>administradores</strong> que van a registrar una academia o club nuevo.
-          </p>
-        </div>
-
-        <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-          <div className="flex items-center gap-1.5">
-            <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">1</div>
-            <span className="font-medium text-foreground">Crear club</span>
-          </div>
-          <div className="h-px w-8 bg-border" />
-          <div className="flex items-center gap-1.5">
-            <div className="w-6 h-6 rounded-full bg-muted text-muted-foreground flex items-center justify-center text-xs font-bold">2</div>
-            <span>Agregar alumnos</span>
-          </div>
-          <div className="h-px w-8 bg-border" />
-          <div className="flex items-center gap-1.5">
-            <div className="w-6 h-6 rounded-full bg-muted text-muted-foreground flex items-center justify-center text-xs font-bold">3</div>
-            <span>Planes</span>
-          </div>
-        </div>
-
-        <OnboardingForm />
+    <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-center gap-6 px-4 py-6 text-sm">
+      <div className="flex items-center justify-between">
+        <Link href="/" className={quiet}>Volver al inicio</Link>
+        <SignOutButton redirectUrl="/">
+          <button type="button" className={quiet}>Cerrar sesión</button>
+        </SignOutButton>
       </div>
-    </div>
+
+      <div>
+        <h1 className="text-2xl font-semibold tracking-[-0.01em]">Crea tu club</h1>
+        <p className="mt-1 text-muted-foreground">Quedarás a cargo de su administración. Después puedes cambiar estos datos en Configuración.</p>
+      </div>
+
+      <OnboardingForm />
+
+      <Callout tone="info">
+        <p className="font-medium">¿Vienes a inscribirte o a hacer clases?</p>
+        <p className="text-foreground">No crees un club: entra con el enlace que te dio el tuyo. Si no lo tienes, pídeselo a su administración.</p>
+      </Callout>
+    </main>
   )
 }

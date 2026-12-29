@@ -494,7 +494,7 @@ export function ClubLandingPage({ club, coaches, athletes, categories, media, re
       )}
 
       {/* ─── Media Gallery ────────────────────────────────────── */}
-      {club.landing_show_media && (
+      {club.landing_show_media && media.length > 0 && (
         <section className="py-16 px-4">
           <div className="max-w-5xl mx-auto">
             <div className="text-center mb-10">
@@ -502,10 +502,7 @@ export function ClubLandingPage({ club, coaches, athletes, categories, media, re
                 <Film className="w-4 h-4" /> Galería
               </div>
             </div>
-            {media.length === 0 ? (
-              <p className="text-center text-sm text-gray-400">Activa contenido desde el Media Hub usando el ícono 🌐.</p>
-            ) : null}
-            <div className={`grid grid-cols-2 sm:grid-cols-3 gap-4 ${media.length === 0 ? 'hidden' : ''}`}>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
               {media.map(item => {
                 const thumb = item.thumbnail_url ?? (item.type === 'video' ? getYoutubeThumbnail(item.url) : null)
                 return (
@@ -565,7 +562,7 @@ export function ClubLandingPage({ club, coaches, athletes, categories, media, re
         <p className="text-sm text-gray-400">
           © {new Date().getFullYear()} {club.name}
           {' · '}
-          <span className="text-xs opacity-60">Powered by ApexLeap</span>
+          <span className="text-xs opacity-60">Hecho con ApexLeap</span>
         </p>
       </footer>
     </div>

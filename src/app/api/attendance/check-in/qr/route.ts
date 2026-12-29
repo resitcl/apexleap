@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
     const { qrToken, lat, lng } = body as { qrToken?: string; lat?: number; lng?: number }
 
     if (!qrToken) {
-      return NextResponse.json({ error: 'QR inválido' }, { status: 400 })
+      return NextResponse.json({ error: 'Este código ya no sirve. Pide uno nuevo a tu entrenador.' }, { status: 400 })
     }
 
     // 1. Authenticate via Clerk
@@ -35,14 +35,14 @@ export async function POST(req: NextRequest) {
       .single()
 
     if (!venue || !venue.is_active) {
-      return NextResponse.json({ error: 'QR inválido o sede inactiva. Contacta al administrador.' }, { status: 404 })
+      return NextResponse.json({ error: 'Este código ya no sirve. Pide uno nuevo a tu entrenador.' }, { status: 404 })
     }
 
     if (!venueRequiresGeofence(venue)) {
       return NextResponse.json(
         {
           error:
-            'Esta sede no tiene activado el check-in por ubicación. El club debe configurar coordenadas GPS y el radio (geofencing) en la sede.',
+            'Esta sede todavía no tiene su ubicación configurada. Avisa a la administración de tu club.',
         },
         { status: 400 }
       )
@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
       .single()
 
     if (!userClub) {
-      return NextResponse.json({ error: 'No perteneces a este club. Verifica tu cuenta.' }, { status: 403 })
+      return NextResponse.json({ error: 'Tu cuenta no es de este club. Revisa con qué correo entraste.' }, { status: 403 })
     }
 
     const { data: athletes } = await supabase
@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
       .is('archived_at', null)
 
     if (!athletes || athletes.length === 0) {
-      return NextResponse.json({ error: 'No hay atletas registrados en este club.' }, { status: 404 })
+      return NextResponse.json({ error: 'Este club todavía no tiene personas inscritas.' }, { status: 404 })
     }
 
     const clerkRes = await fetch(`https://api.clerk.com/v1/users/${userId}`, {
@@ -88,23 +88,23 @@ export async function POST(req: NextRequest) {
     )?.email_address as string | undefined
 
     if (!primaryEmail) {
-      return NextResponse.json({ error: 'No se pudo obtener tu email. Contacta al administrador.' }, { status: 500 })
+      return NextResponse.json({ error: 'No pudimos leer el correo de tu cuenta. Inténtalo de nuevo.' }, { status: 500 })
     }
 
     const athlete = athletes.find((a) => a.email?.toLowerCase() === primaryEmail.toLowerCase())
 
     if (!athlete) {
       return NextResponse.json({
-        error: 'Tu email no está vinculado a un perfil de alumno en este club. Contacta al administrador.',
+        error: 'Tu correo no está en la lista de tu club. Pide a la administración que lo agregue a tu ficha.',
       }, { status: 404 })
     }
 
     if (athlete.status !== 'active') {
-      return NextResponse.json({ error: 'Tu membresía no está activa. Contacta al administrador.' }, { status: 403 })
+      return NextResponse.json({ error: 'Tu inscripción no está activa. Habla con la administración de tu club.' }, { status: 403 })
     }
 
     if (athlete.health_status === 'injured') {
-      return NextResponse.json({ error: 'Tienes una lesión activa registrada. Consulta con tu entrenador.' }, { status: 403 })
+      return NextResponse.json({ error: 'Tienes una lesión registrada. Habla con tu entrenador antes de entrenar.' }, { status: 403 })
     }
 
     // 5. GPS obligatorio (geofencing siempre activo para QR fijo)
@@ -121,7 +121,7 @@ export async function POST(req: NextRequest) {
     const distance = haversineMeters(lat, lng, vLat, vLng)
     if (distance > radius) {
       return NextResponse.json({
-        error: `Estás demasiado lejos de la sede (${Math.round(distance)}m). Debes estar dentro de ${radius}m.`,
+        error: `Estás a ${Math.round(distance)} m de la sede y el máximo es ${radius} m. Acércate e inténtalo de nuevo.`,
       }, { status: 403 })
     }
 
@@ -160,7 +160,7 @@ export async function POST(req: NextRequest) {
 
     if (existing) {
       return NextResponse.json({
-        error: 'Ya registraste asistencia hoy',
+        error: 'Ya registraste tu asistencia hoy.',
         athleteName: athlete.name,
         alreadyCheckedIn: true,
       }, { status: 409 })
@@ -178,7 +178,7 @@ export async function POST(req: NextRequest) {
 
     if (insertError) {
       console.error('QR check-in insert:', insertError)
-      return NextResponse.json({ error: 'No se pudo guardar la asistencia. Intenta de nuevo.' }, { status: 500 })
+      return NextResponse.json({ error: 'No se pudo registrar tu asistencia. Inténtalo de nuevo.' }, { status: 500 })
     }
 
     return NextResponse.json({
@@ -189,6 +189,6 @@ export async function POST(req: NextRequest) {
     })
   } catch (error) {
     console.error('QR check-in error:', error)
-    return NextResponse.json({ error: 'Error interno del servidor' }, { status: 500 })
+    return NextResponse.json({ error: 'No se pudo registrar tu asistencia. Inténtalo de nuevo.' }, { status: 500 })
   }
 }

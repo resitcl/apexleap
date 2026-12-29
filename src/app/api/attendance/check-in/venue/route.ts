@@ -12,11 +12,11 @@ export async function POST(req: NextRequest) {
     const { venueId, scheduleId, documentNumber, lat, lng } = body
 
     if (!venueId || !scheduleId) {
-      return NextResponse.json({ error: 'Sede y sesión requeridos' }, { status: 400 })
+      return NextResponse.json({ error: 'Elige la clase a la que vienes.' }, { status: 400 })
     }
 
     if (!documentNumber) {
-      return NextResponse.json({ error: 'Ingresa tu RUT o número de documento' }, { status: 400 })
+      return NextResponse.json({ error: 'Escribe tu RUT o número de documento.' }, { status: 400 })
     }
 
     const supabase = createAdminClient()
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
       .single()
 
     if (!venue) {
-      return NextResponse.json({ error: 'Sede no encontrada' }, { status: 404 })
+      return NextResponse.json({ error: 'No encontramos esta sede. Pide otro código a tu entrenador.' }, { status: 404 })
     }
 
     const { data: clubRow } = await supabase
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
       .single()
 
     if (!schedule) {
-      return NextResponse.json({ error: 'Sesión no encontrada o no corresponde a esta sede' }, { status: 404 })
+      return NextResponse.json({ error: 'Esta clase ya no está disponible. Avisa a tu entrenador.' }, { status: 404 })
     }
 
     const cleanDoc = documentNumber.replace(/[.-]/g, '').toLowerCase()
@@ -63,11 +63,11 @@ export async function POST(req: NextRequest) {
       .single()
 
     if (!athlete) {
-      return NextResponse.json({ error: 'Alumno no encontrado. Verifica tu RUT o contacta al entrenador.' }, { status: 404 })
+      return NextResponse.json({ error: 'No encontramos a nadie con ese documento. Revísalo o avisa a tu entrenador.' }, { status: 404 })
     }
 
     if (athlete.health_status === 'injured') {
-      return NextResponse.json({ error: 'Tienes una lesión activa. Consulta con tu entrenador.' }, { status: 403 })
+      return NextResponse.json({ error: 'Tienes una lesión registrada. Habla con tu entrenador antes de entrenar.' }, { status: 403 })
     }
 
     if (venueRequiresGeofence(venue)) {
@@ -84,7 +84,7 @@ export async function POST(req: NextRequest) {
       if (distance > radius) {
         return NextResponse.json(
           {
-            error: `Estás demasiado lejos de la sede (${Math.round(distance)}m). Debes estar dentro de ${radius}m.`,
+            error: `Estás a ${Math.round(distance)} m de la sede y el máximo es ${radius} m. Acércate e inténtalo de nuevo.`,
           },
           { status: 403 }
         )
@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
 
     if (existing) {
       return NextResponse.json(
-        { error: 'Ya registraste asistencia en esta sesión hoy', athleteName: athlete.name },
+        { error: 'Ya registraste tu asistencia a esta clase hoy.', athleteName: athlete.name },
         { status: 409 }
       )
     }
@@ -123,12 +123,12 @@ export async function POST(req: NextRequest) {
 
     if (insertError) {
       console.error('Venue check-in insert:', insertError)
-      return NextResponse.json({ error: 'No se pudo guardar la asistencia. Intenta de nuevo.' }, { status: 500 })
+      return NextResponse.json({ error: 'No se pudo registrar tu asistencia. Inténtalo de nuevo.' }, { status: 500 })
     }
 
     return NextResponse.json({ success: true, athleteName: athlete.name })
   } catch (error) {
     console.error('Venue check-in error:', error)
-    return NextResponse.json({ error: 'Error interno del servidor' }, { status: 500 })
+    return NextResponse.json({ error: 'No se pudo registrar tu asistencia. Inténtalo de nuevo.' }, { status: 500 })
   }
 }
