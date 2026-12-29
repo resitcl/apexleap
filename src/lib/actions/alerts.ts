@@ -1,12 +1,12 @@
-'use server'
-
+import { cache } from 'react'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { useBrandPrimaryFromClubSettings } from '@/lib/club-branding'
 import { getClubId, getClubMembershipRole } from '@/lib/actions/club-context'
 import { addDaysYmd, startOfDayInTimeZone, todayYmd } from '@/lib/billing-utils'
 import { getClubTimeZone } from '@/lib/club-timezone'
 
-export async function getSidebarAlerts() {
+/** Conteos del menú. Los piden el armazón y el Inicio en la misma carga, por eso van con `cache`. */
+export const getSidebarAlerts = cache(async function getSidebarAlerts() {
   let clubId: string
   try { clubId = await getClubId() } catch {
     return {
@@ -74,7 +74,9 @@ export async function getSidebarAlerts() {
       .from('documents')
       .select('id', { count: 'exact', head: true })
       .eq('club_id', clubId)
-      .gt('expiry_date', today)
+      // «Por vencer» y «vencido» se entienden igual que en Documentos: el día en que vence todavía vale.
+      .neq('status', 'expired')
+      .gte('expiry_date', today)
       .lte('expiry_date', in30Days),
 
     supabase
@@ -130,4 +132,4 @@ export async function getSidebarAlerts() {
     logoUrl:          clubData?.logo_url       ?? null,
     useBrandPrimaryForUi: useBrandPrimaryFromClubSettings(clubData?.settings),
   }
-}
+})
