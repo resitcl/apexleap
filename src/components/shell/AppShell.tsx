@@ -72,11 +72,13 @@ export function AppShell({ data, children }: { data: ShellData; children: ReactN
           <div aria-hidden className="h-[env(safe-area-inset-top)] shrink-0" />
           {/* Sin `overflow-x-hidden`, un hijo un píxel más ancho vuelve arrastrable toda la página: con el
               eje Y en `auto`, el X en `visible` también pasa a `auto`. Lo que sí se desplaza de lado
-              (tablas, filtros) tiene su propio contenedor. */}
+              (tablas, filtros) tiene su propio contenedor.
+              `relative` deja adentro lo que va oculto a la vista (la casilla de un interruptor, un texto
+              para lector de pantalla): sin él estiraba la página y corría el menú al llegar abajo. */}
           <main
             id="contenido"
             tabIndex={-1}
-            className="flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-3.5 pb-8 outline-none md:px-8 md:pt-7 max-lg:md:px-6"
+            className="relative flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-3.5 pb-8 outline-none md:px-8 md:pt-7 max-lg:md:px-6"
           >
             {children}
           </main>

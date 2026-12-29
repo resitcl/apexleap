@@ -13,8 +13,9 @@ export type NavIcon =
 export type NavTab = {
   href: string
   label: string
-  /** Pendientes que se muestran junto al nombre. */
+  /** Pendientes que se muestran junto al nombre, y qué son: «4 por vencer». */
   count?: number
+  countLabel?: string
   /** Otras rutas que pertenecen a esta pestaña. */
   also?: string[]
 }
@@ -65,8 +66,8 @@ export function buildClubMenu({ vocab, can, counts }: ClubMenuInput): NavMenu {
       ? { count: counts.overduePayments, label: counts.overduePayments === 1 ? '1 pago vencido' : `${counts.overduePayments} pagos vencidos` }
       : undefined,
     tabs: [
-      { href: '/dashboard/payments', label: 'Pagos' },
-      { href: '/dashboard/subscriptions', label: 'Suscripciones', count: counts.expiringSubscriptions },
+      { href: '/dashboard/payments', label: 'Pagos', count: counts.overduePayments, countLabel: counts.overduePayments === 1 ? 'vencido' : 'vencidos' },
+      { href: '/dashboard/subscriptions', label: 'Suscripciones', count: counts.expiringSubscriptions, countLabel: 'por vencer esta semana' },
       { href: '/dashboard/plans', label: 'Planes' },
     ],
   }
@@ -79,8 +80,8 @@ export function buildClubMenu({ vocab, can, counts }: ClubMenuInput): NavMenu {
       icon: 'people',
       tabs: [
         { href: '/dashboard/athletes', label: 'Lista' },
-        { href: '/dashboard/athletes/pending', label: 'Solicitudes', count: counts.pendingEnrollments },
-        { href: '/dashboard/documents', label: 'Documentos', count: counts.expiringDocuments },
+        { href: '/dashboard/athletes/pending', label: 'Solicitudes', count: counts.pendingEnrollments, countLabel: 'por revisar' },
+        { href: '/dashboard/documents', label: 'Documentos', count: counts.expiringDocuments, countLabel: 'por vencer este mes' },
       ],
     },
     {

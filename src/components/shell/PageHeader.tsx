@@ -127,7 +127,11 @@ export function TabBar({ label, tabs, current }: { label: string; tabs: NavTab[]
             className={cn(TAB, isCurrent ? 'border-primary font-semibold text-foreground' : 'border-transparent font-medium text-muted-foreground hover:text-foreground')}
           >
             {tab.label}
-            {!!tab.count && <span className="font-normal text-subtle-foreground tabular-nums">{tab.count}</span>}
+            {!!tab.count && (
+              <span title={`${tab.count} ${tab.countLabel}`} className="font-normal text-subtle-foreground tabular-nums">
+                {tab.count}<span className="sr-only"> {tab.countLabel}</span>
+              </span>
+            )}
           </Link>
         )
       })}
