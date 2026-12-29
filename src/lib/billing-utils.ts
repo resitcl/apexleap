@@ -162,6 +162,11 @@ export function addDaysYmd(ymd: string, days: number): string {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
 }
 
+/** Días de calendario entre dos fechas AAAA-MM-DD; negativo si `to` es anterior. */
+export function daysBetweenYmd(from: string, to: string): number {
+  return Math.round((parseYmd(to).getTime() - parseYmd(from).getTime()) / 86_400_000)
+}
+
 /** Límites de uno o más días del club, listos para `.gte(start)` y `.lt(end)`. */
 export function dayRangeInTimeZone(fromYmd: string, toYmd: string, timeZone?: string | null) {
   return {

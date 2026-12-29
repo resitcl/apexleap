@@ -33,16 +33,19 @@ export type Stat = {
   href?: string
 }
 
-/** Las cifras de la página, en una franja. Acepta `false` para armar la lista con condiciones. */
+/**
+ * Las cifras de la página, en una franja. Acepta `false` para armar la lista con condiciones.
+ * En celular su tamaño sigue el ancho de la franja: así un monto de ocho cifras cabe en media pantalla.
+ */
 export function StatStrip({ stats, label = 'Cifras principales' }: { stats: (Stat | false | null | undefined)[]; label?: string }) {
   const cells = stats.filter((s): s is Stat => !!s)
   return (
-    <section aria-label={label} className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border md:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
+    <section aria-label={label} className="@container grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border md:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
       {cells.map((s, i) => {
         const body = (
           <>
             <span className="text-muted-foreground">{s.label}</span>
-            <span className={cn('text-2xl font-semibold tracking-[-0.01em] break-words tabular-nums', s.tone && TONE_TEXT[s.tone])}>{s.value}</span>
+            <span className={cn('text-2xl font-semibold tracking-[-0.01em] break-words tabular-nums max-md:text-[clamp(1.125rem,5.9cqi,1.5rem)] max-md:leading-8', s.tone && TONE_TEXT[s.tone])}>{s.value}</span>
             {s.hint && <span className="text-xs text-subtle-foreground">{s.hint}</span>}
           </>
         )
@@ -90,7 +93,7 @@ export function DataList({ items, className }: { items: ({ label: ReactNode; val
       {items.map((item, i) => item && (
         <div key={i} className="flex justify-between gap-4">
           <dt className="text-muted-foreground">{item.label}</dt>
-          <dd className="min-w-0 text-right font-medium break-words tabular-nums">{item.value}</dd>
+          <dd className="max-w-3/4 text-right font-medium break-words tabular-nums">{item.value}</dd>
         </div>
       ))}
     </dl>
@@ -111,7 +114,7 @@ export function Meter({ value, label, tone, className }: { value: number; label:
 export function Callout({ tone = 'warning', children, action, className }: { tone?: Tone; children: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-4 py-3 md:px-5', TONE_SOFT[tone], className)}>
-      <div className="min-w-0 flex-1 basis-64">{children}</div>
+      <div className="min-w-0 flex-1 basis-56">{children}</div>
       {action}
     </div>
   )

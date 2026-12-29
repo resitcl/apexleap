@@ -165,3 +165,23 @@ export function getSportVocab(sportType: string | null | undefined): SportVocab 
   if (canonical && NORMALIZED_MAP[canonical]) return NORMALIZED_MAP[canonical]
   return DEFAULT
 }
+
+const FEMININE = new Set(['Competencia', 'Pelea'])
+
+/** La palabra del deporte para «competencia» en una frase: «nuevo campeonato», «esta pelea». */
+export function competitionWords({ competition, competitions }: SportVocab) {
+  const feminine = FEMININE.has(competition)
+  const one = competition.toLowerCase()
+  const many = competitions.toLowerCase()
+  return {
+    one,
+    many,
+    /** Terminación de lo que concuerda con ella: «cread» + `o`. */
+    o: feminine ? 'a' : 'o',
+    a: `${feminine ? 'una' : 'un'} ${one}`,
+    new: `${feminine ? 'Nueva' : 'Nuevo'} ${one}`,
+    the: `${feminine ? 'la' : 'el'} ${one}`,
+    theMany: `${feminine ? 'las' : 'los'} ${many}`,
+    this: `${feminine ? 'esta' : 'este'} ${one}`,
+  }
+}
