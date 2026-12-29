@@ -1,93 +1,47 @@
 'use client'
 
 import { useState } from 'react'
+import { History } from 'lucide-react'
 import { toast } from 'sonner'
+import { longDay, timeRange } from '@/components/calendar/format'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { History, Check, X } from 'lucide-react'
 import { bulkCheckIn } from '@/lib/actions/attendance'
-
-interface Athlete {
-  id: string
-  name: string
-  category_id?: string | null
-}
-
-interface Schedule {
-  id: string
-  name: string
-}
+import { addDaysYmd } from '@/lib/billing-utils'
+import { plural } from '@/lib/format'
+import { AthletePicker } from './AthletePicker'
 
 interface Props {
-  athletes: Athlete[]
-  schedules: Schedule[]
+  athletes: { id: string; name: string }[]
+  schedules: { id: string; name: string; start_time: string; end_time: string }[]
+  /** AAAA-MM-DD en la hora del club. */
+  today: string
+  /** «alumnos», «jugadores»: como les dice el club, en minúscula. */
+  people: string
 }
 
-export function BulkHistoricalAttendance({ athletes, schedules }: Props) {
+/** Asistencia de un día que ya pasó, para varias personas a la vez. */
+export function BulkHistoricalAttendance({ athletes, schedules, today, people }: Props) {
   const [open, setOpen] = useState(false)
-  const [date, setDate] = useState(() => {
-    const yesterday = new Date()
-    yesterday.setDate(yesterday.getDate() - 1)
-    return yesterday.toISOString().split('T')[0]
-  })
+  const [date, setDate] = useState(() => addDaysYmd(today, -1))
   const [scheduleId, setScheduleId] = useState('')
-  const [selectedAthletes, setSelectedAthletes] = useState<Set<string>>(new Set())
+  const [selected, setSelected] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
-  const [searchTerm, setSearchTerm] = useState('')
-
-  const filteredAthletes = athletes.filter(a => 
-    a.name.toLowerCase().includes(searchTerm.toLowerCase())
-  )
-
-  function toggleAthlete(id: string) {
-    const newSet = new Set(selectedAthletes)
-    if (newSet.has(id)) {
-      newSet.delete(id)
-    } else {
-      newSet.add(id)
-    }
-    setSelectedAthletes(newSet)
-  }
-
-  function selectAll() {
-    setSelectedAthletes(new Set(filteredAthletes.map(a => a.id)))
-  }
-
-  function deselectAll() {
-    setSelectedAthletes(new Set())
-  }
 
   async function handleSubmit() {
-    if (selectedAthletes.size === 0) {
-      toast.error('Selecciona al menos un alumno')
-      return
-    }
-    if (!date) {
-      toast.error('Selecciona una fecha')
-      return
-    }
-    if (!scheduleId) {
-      toast.error('Selecciona el entrenamiento/sesión')
-      return
-    }
-
     setLoading(true)
     try {
-      const result = await bulkCheckIn({
-        athleteIds: Array.from(selectedAthletes),
-        date,
-        scheduleId,
-      })
-      
-      toast.success(`${result.count} asistencias registradas para ${date}`)
+      const { count, skipped } = await bulkCheckIn({ athleteIds: selected, date, scheduleId })
+      toast.success(
+        `${plural(count, 'asistencia registrada', 'asistencias registradas')} el ${longDay(date)}` +
+        (skipped > 0 ? `. ${skipped === 1 ? 'Una ya estaba' : `Otras ${skipped} ya estaban`}.` : ''),
+      )
       setOpen(false)
-      setSelectedAthletes(new Set())
-      setSearchTerm('')
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Error al registrar asistencias')
+      setSelected([])
+    } catch {
+      toast.error('No se registró nada. Revisa la fecha y si ya tenían la asistencia de esa clase.')
     } finally {
       setLoading(false)
     }
@@ -95,114 +49,34 @@ export function BulkHistoricalAttendance({ athletes, schedules }: Props) {
 
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)}>
-        <History className="w-4 h-4" />
+      <Button type="button" variant="outline" onClick={() => setOpen(true)}>
+        <History />
         Registrar asistencia pasada
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-lg max-h-[90vh] flex flex-col">
+        <DialogContent aria-describedby={undefined} className="flex max-h-[90dvh] flex-col overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <History className="w-5 h-5" />
-              Registrar Asistencia Histórica
-            </DialogTitle>
+            <DialogTitle>Registrar asistencia pasada</DialogTitle>
           </DialogHeader>
-
-          <div className="space-y-4 py-2 flex-1 overflow-hidden flex flex-col">
-            {/* Date & Schedule */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label htmlFor="hist-date">Fecha</Label>
-                <input
-                  id="hist-date"
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  max={new Date().toISOString().split('T')[0]}
-                  className="field w-full"
-                />
-              </div>
-              <div>
-                <Label htmlFor="hist-schedule">Entrenamiento/sesión *</Label>
-                <select
-                  id="hist-schedule"
-                  value={scheduleId}
-                  onChange={(e) => setScheduleId(e.target.value)}
-                  required
-                  className="field w-full"
-                >
-                  <option value="">Seleccionar sesión...</option>
-                  {schedules.map((s) => (
-                    <option key={s.id} value={s.id}>{s.name}</option>
-                  ))}
-                </select>
-              </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-1.5">
+              <Label htmlFor="past-date">Fecha</Label>
+              <Input id="past-date" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} />
             </div>
-
-            {/* Search & Actions */}
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                placeholder="Buscar alumno..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="field flex-1"
-              />
-              <Button variant="ghost" size="sm" onClick={selectAll}>
-                Todos
-              </Button>
-              <Button variant="ghost" size="sm" onClick={deselectAll}>
-                Ninguno
-              </Button>
-            </div>
-
-            {/* Selected count */}
-            <div className="text-sm text-muted-foreground">
-              {selectedAthletes.size} alumno{selectedAthletes.size !== 1 ? 's' : ''} seleccionado{selectedAthletes.size !== 1 ? 's' : ''}
-            </div>
-
-            {/* Athletes list */}
-            <div className="flex-1 overflow-y-auto border rounded-lg divide-y min-h-[200px] max-h-[300px]">
-              {filteredAthletes.length === 0 ? (
-                <div className="p-4 text-center text-muted-foreground text-sm">
-                  No se encontraron alumnos
-                </div>
-              ) : (
-                filteredAthletes.map((athlete) => {
-                  const isSelected = selectedAthletes.has(athlete.id)
-                  return (
-                    <button
-                      key={athlete.id}
-                      onClick={() => toggleAthlete(athlete.id)}
-                      className={`w-full flex items-center gap-3 p-3 text-left transition-colors ${
-                        isSelected ? 'bg-primary-soft' : 'hover:bg-accent'
-                      }`}
-                    >
-                      <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
-                        isSelected 
-                          ? 'bg-primary border-primary text-primary-foreground' 
-                          : 'border-input'
-                      }`}>
-                        {isSelected && <Check className="w-3 h-3" />}
-                      </div>
-                      <span className="flex-1 text-sm font-medium">{athlete.name}</span>
-                    </button>
-                  )
-                })
-              )}
+            <div className="grid gap-1.5">
+              <Label htmlFor="past-class">Clase</Label>
+              <select id="past-class" value={scheduleId} onChange={(e) => setScheduleId(e.target.value)} className="field w-full">
+                <option value="">Elige una clase</option>
+                {schedules.map((s) => <option key={s.id} value={s.id}>{s.name}, {timeRange(s.start_time, s.end_time)}</option>)}
+              </select>
             </div>
           </div>
-
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setOpen(false)} disabled={loading}>
-              Cancelar
-            </Button>
-            <Button
-              onClick={handleSubmit}
-              disabled={loading || selectedAthletes.size === 0 || !scheduleId}
-            >
-              {loading ? 'Registrando...' : `Registrar ${selectedAthletes.size} asistencia${selectedAthletes.size !== 1 ? 's' : ''}`}
+          <AthletePicker athletes={athletes} selected={selected} onChange={setSelected} people={people} withSelectAll />
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={loading}>Cancelar</Button>
+            <Button type="button" onClick={handleSubmit} disabled={loading || !date || !scheduleId || selected.length === 0}>
+              {loading ? 'Registrando…' : selected.length > 0 ? `Registrar ${plural(selected.length, 'asistencia', 'asistencias')}` : 'Registrar asistencia'}
             </Button>
           </DialogFooter>
         </DialogContent>

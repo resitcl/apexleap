@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic"
 
 import Link from "next/link"
 import { getAttendanceToday, getAttendanceHistory, getPastSessionsAttendance } from "@/lib/actions/attendance"
+import { AttendanceRowActions } from "@/components/attendance/AttendanceRowActions"
 import { PastSessionsList } from "@/components/attendance/PastSessionsList"
 import type { SessionGroup } from "@/components/attendance/PastSessionsList"
 import { PageHeader } from "@/components/shell/PageHeader"
@@ -13,13 +14,12 @@ import { ManualCheckInButton } from "@/components/attendance/ManualCheckInButton
 import { BulkHistoricalAttendance } from "@/components/attendance/BulkHistoricalAttendance"
 import { QRCheckInDisplay } from "@/components/attendance/QRCheckInDisplay"
 import { ExportAttendanceButton } from "@/components/attendance/ExportAttendanceButton"
-import { JustifyAttendanceButton } from "@/components/attendance/JustifyAttendanceButton"
-import { getAthletes } from "@/lib/actions/athletes"
+import { getAthleteNames } from "@/lib/actions/athletes"
 import { getClubVocab, requireClubStaffPage } from "@/lib/actions/club-context"
 import { getSchedules } from "@/lib/actions/schedules"
 import { getCategories } from "@/lib/actions/categories"
 import { getVenues } from "@/lib/actions/venues"
-import { formatInClubZone } from "@/lib/billing-utils"
+import { formatInClubZone, todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
 
 interface PageProps {
@@ -29,7 +29,7 @@ interface PageProps {
 export default async function AttendancePage({ searchParams }: PageProps) {
   await requireClubStaffPage()
   const params = await searchParams
-  const tab        = params.tab        ?? "today"
+  const tab        = params.tab === "sessions" || params.tab === "history" ? params.tab : "today"
   const from       = params.from       ?? ""
   const to         = params.to         ?? ""
   const page       = Number(params.page ?? 1)
@@ -40,11 +40,11 @@ export default async function AttendancePage({ searchParams }: PageProps) {
   let todayRecords: Awaited<ReturnType<typeof getAttendanceToday>> = []
   let history: Awaited<ReturnType<typeof getAttendanceHistory>> = { records: [], total: 0 }
   let sessionGroups: SessionGroup[] = []
-  let athletes: Array<{ id: string; name: string; category_id?: string | null }> = []
+  let athletes: Array<{ id: string; name: string }> = []
   let schedules: Array<{ id: string; name: string; start_time: string; end_time: string; day_of_week: number[] }> = []
   let categories: Array<{ id: string; name: string; color: string | null }> = []
   let venuesForQR: Array<{ id: string; name: string; address: string | null; qr_token: string | null; lat: number | null; lng: number | null; geofence_radius: number | null }> = []
-  let error: string | null = null
+  let failed = false
 
   try {
     const [today, hist, sessionsHist, athletesResult, schedulesResult, catsData, venuesData] = await Promise.all([
@@ -53,7 +53,7 @@ export default async function AttendancePage({ searchParams }: PageProps) {
       tab === 'sessions'
         ? getPastSessionsAttendance({ from: from || undefined, to: to || undefined, days: 30, scheduleId: scheduleId || undefined })
         : Promise.resolve([] as SessionGroup[]),
-      getAthletes({ limit: 200 }),
+      getAthleteNames(),
       getSchedules(),
       getCategories(true).catch(() => []),
       getVenues().catch(() => []),
@@ -73,13 +73,13 @@ export default async function AttendancePage({ searchParams }: PageProps) {
       }))
     todayRecords = today
     history = hist
-    athletes = athletesResult.athletes.map((a) => ({ id: a.id, name: a.name, category_id: (a as { category_id?: string | null }).category_id ?? null }))
+    athletes = athletesResult.map((a) => ({ id: a.id, name: a.name }))
     categories = catsData.map((c) => ({ id: c.id, name: c.name, color: c.color ?? null }))
     venuesForQR = (venuesData as Array<{ id: string; name: string; address: string | null; qr_token: string | null; lat: number | null; lng: number | null; geofence_radius: number | null }>)
       .filter((v) => (v as { is_active?: boolean }).is_active !== false)
       .map((v) => ({ id: v.id, name: v.name, address: v.address, qr_token: v.qr_token, lat: v.lat, lng: v.lng, geofence_radius: v.geofence_radius }))
-  } catch (e) {
-    error = e instanceof Error ? e.message : "Error al cargar asistencia"
+  } catch {
+    failed = true
   }
 
   const vocab = await getClubVocab()
@@ -112,9 +112,10 @@ export default async function AttendancePage({ searchParams }: PageProps) {
       <PageHeader
         more={
           <>
-            <BulkHistoricalAttendance athletes={athletes} schedules={schedules} />
+            <BulkHistoricalAttendance athletes={athletes} schedules={schedules} today={todayYmd(timeZone)} people={people} />
             {tab === "history" && (
               <ExportAttendanceButton
+                timeZone={timeZone}
                 records={history.records.map((r) => ({
                   ...r,
                   athletes: r.athletes as { name: string } | null,
@@ -124,7 +125,7 @@ export default async function AttendancePage({ searchParams }: PageProps) {
             )}
           </>
         }
-        actions={<ManualCheckInButton athletes={athletes} schedules={schedules} presentBySession={presentBySession} />}
+        actions={<ManualCheckInButton athletes={athletes} schedules={schedules} presentBySession={presentBySession} timeZone={timeZone} people={people} />}
       />
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -146,9 +147,9 @@ export default async function AttendancePage({ searchParams }: PageProps) {
         )}
       </div>
 
-      {error && <Callout tone="danger">{error}</Callout>}
+      {failed && <Callout tone="danger">No se pudo cargar la asistencia. Vuelve a intentarlo en un momento.</Callout>}
 
-      {tab === "today" && (
+      {tab === "today" && !failed && (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <section className="overflow-hidden rounded-xl border max-lg:order-last">
             <h2 className="px-4 py-3.5 text-base font-semibold md:px-5">
@@ -175,7 +176,7 @@ export default async function AttendancePage({ searchParams }: PageProps) {
               </ul>
             )}
           </section>
-          <QRCheckInDisplay venues={venuesForQR} />
+          <QRCheckInDisplay venues={venuesForQR} people={people} />
         </div>
       )}
 
@@ -220,16 +221,16 @@ export default async function AttendancePage({ searchParams }: PageProps) {
         </FilterPanel>
       )}
 
-      {tab === "sessions" && !error && (
+      {tab === "sessions" && !failed && (
         <div className="space-y-3">
           <p className="text-muted-foreground">
             {sessionGroups.length} {sessionGroups.length === 1 ? "clase" : "clases"} con asistencia {from || to ? "en esas fechas" : "en los últimos 30 días"}
           </p>
-          <PastSessionsList groups={sessionGroups} />
+          <PastSessionsList groups={sessionGroups} timeZone={timeZone} />
         </div>
       )}
 
-      {tab === "history" && !error && (history.records.length === 0 ? (
+      {tab === "history" && !failed && (history.records.length === 0 ? (
         <EmptyState
           title="No hay asistencia en este período"
           description={filtered ? "Prueba con otras fechas o quita los filtros." : "Aquí aparecerá la asistencia de los últimos 30 días."}
@@ -254,10 +255,11 @@ export default async function AttendancePage({ searchParams }: PageProps) {
                   {!record.is_valid
                     ? <Badge variant="destructive">No válida</Badge>
                     : record.notes && <Badge variant="secondary">Justificada</Badge>}
-                  <JustifyAttendanceButton
+                  <AttendanceRowActions
                     attendanceId={record.id}
+                    name={athlete?.name ?? "esta persona"}
                     isValid={record.is_valid ?? false}
-                    currentNotes={record.notes as string | null}
+                    notes={record.notes as string | null}
                   />
                 </li>
               )

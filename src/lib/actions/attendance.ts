@@ -30,7 +30,7 @@ export async function getAttendanceToday(params?: { categoryId?: string }) {
 
   let query = supabase
     .from('attendance')
-    .select('*, athletes(id, name, photo_url, health_status)')
+    .select('*, athletes(id, name, photo_url, health_status), schedules(id, name)')
     .eq('club_id', clubId)
     .gte('checked_in_at', day.start)
     .lt('checked_in_at', day.end)

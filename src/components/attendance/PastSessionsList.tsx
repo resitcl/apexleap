@@ -1,10 +1,15 @@
 'use client'
 
-import { useState } from "react"
-import { Card, CardContent } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Calendar, ChevronDown, ChevronRight, Users } from "lucide-react"
+import { useState } from 'react'
+import Link from 'next/link'
+import { ChevronDown } from 'lucide-react'
+import { WEEKDAYS, weekdayOf } from '@/components/calendar/format'
+import { Badge } from '@/components/ui/badge'
+import { EmptyState, RowList } from '@/components/ui/page-kit'
+import { PersonAvatar } from '@/components/ui/person-avatar'
+import { formatInClubZone } from '@/lib/billing-utils'
+import { formatDay, plural } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
 export interface SessionGroupRecord {
   id: string
@@ -20,123 +25,73 @@ export interface SessionGroupRecord {
 export interface SessionGroup {
   scheduleId: string
   scheduleName: string
-  /** YYYY-MM-DD en zona Chile */
+  /** AAAA-MM-DD en la hora del club. */
   date: string
   total: number
   valid: number
   records: SessionGroupRecord[]
 }
 
-interface Props {
-  groups: SessionGroup[]
-}
-
-function formatDate(yyyymmdd: string) {
-  const [y, m, d] = yyyymmdd.split('-').map(Number)
-  const dt = new Date(Date.UTC(y, (m ?? 1) - 1, d ?? 1, 12, 0, 0))
-  return dt.toLocaleDateString('es-CL', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'America/Santiago',
-  })
-}
-
-export function PastSessionsList({ groups }: Props) {
-  const [expanded, setExpanded] = useState<Set<string>>(new Set())
+/** Cada clase de cada día, con quiénes vinieron al abrirla. */
+export function PastSessionsList({ groups, timeZone }: { groups: SessionGroup[]; timeZone: string }) {
+  const [open, setOpen] = useState<string[]>([])
 
   if (groups.length === 0) {
-    return (
-      <Card>
-        <CardContent className="py-12 text-center text-muted-foreground">
-          <Calendar className="w-10 h-10 mx-auto mb-2 opacity-40" />
-          <p>Sin entrenamientos con asistencia registrada en el período</p>
-        </CardContent>
-      </Card>
-    )
-  }
-
-  function toggle(key: string) {
-    setExpanded((prev) => {
-      const next = new Set(prev)
-      if (next.has(key)) next.delete(key)
-      else next.add(key)
-      return next
-    })
+    return <EmptyState title="No hay asistencia en este período" description="Aquí aparece cada clase con quienes vinieron." />
   }
 
   return (
-    <div className="space-y-2">
-      {groups.map((g) => {
-        const key = `${g.scheduleId}__${g.date}`
-        const open = expanded.has(key)
-        const pct = g.total > 0 ? Math.round((g.valid / g.total) * 100) : 0
-        const pctClass =
-          pct >= 80 ? 'bg-success-soft text-success' :
-          pct >= 50 ? 'bg-warning-soft text-warning' :
-          'bg-danger-soft text-danger'
+    <RowList>
+      {groups.map((group) => {
+        const key = `${group.scheduleId}-${group.date}`
+        const isOpen = open.includes(key)
+        const invalid = group.total - group.valid
         return (
-          <Card key={key}>
-            <CardContent className="p-0">
-              <button
-                type="button"
-                onClick={() => toggle(key)}
-                className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-accent transition-colors"
-              >
-                {open ? (
-                  <ChevronDown className="w-4 h-4 shrink-0 text-muted-foreground" />
-                ) : (
-                  <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" />
-                )}
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm truncate">{g.scheduleName}</p>
-                  <p className="text-xs text-muted-foreground capitalize">{formatDate(g.date)}</p>
-                </div>
-                <Badge variant="outline" className="gap-1 shrink-0">
-                  <Users className="w-3 h-3" />
-                  {g.total}
-                </Badge>
-                <span className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${pctClass}`}>
-                  {g.valid}/{g.total} · {pct}%
+          <li key={key} className="border-row not-first:border-t">
+            <button
+              type="button"
+              aria-expanded={isOpen}
+              aria-controls={key}
+              onClick={() => setOpen(isOpen ? open.filter((k) => k !== key) : [...open, key])}
+              className="flex w-full items-center gap-4 px-4 py-2.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:px-5"
+            >
+              <span className="w-18 shrink-0">
+                <span className="block font-medium">{formatDay(group.date)}</span>
+                <span className="block text-muted-foreground">{WEEKDAYS[weekdayOf(group.date)]}</span>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium break-words">{group.scheduleName}</span>
+                <span className="block text-muted-foreground">
+                  {plural(group.total, 'asistencia', 'asistencias')}
+                  {invalid > 0 && <span className="text-danger">, {plural(invalid, 'no válida', 'no válidas')}</span>}
                 </span>
-              </button>
-
-              {open && (
-                <div className="border-t border-border divide-y">
-                  {g.records.length === 0 ? (
-                    <p className="px-4 py-3 text-sm text-muted-foreground">Sin registros</p>
-                  ) : (
-                    g.records.map((r) => {
-                      const a = r.athletes
-                      const dt = new Date(r.checked_in_at)
-                      return (
-                        <div key={r.id} className="flex items-center gap-3 px-4 py-2">
-                          <Avatar className="w-8 h-8">
-                            <AvatarFallback className="text-xs font-semibold">
-                              {(a?.name ?? '??').slice(0, 2).toUpperCase()}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium truncate">{a?.name ?? 'Desconocido'}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {dt.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Santiago' })}
-                              {r.notes ? ` · ${r.notes}` : ''}
-                            </p>
-                          </div>
-                          <Badge variant={r.is_valid ? 'default' : 'destructive'} className="text-xs shrink-0">
-                            {r.is_valid ? (r.notes ? 'Justificado' : 'Válido') : 'Inválido'}
-                          </Badge>
-                        </div>
-                      )
-                    })
-                  )}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+              </span>
+              <ChevronDown aria-hidden className={cn('size-4 shrink-0 text-subtle-foreground transition-transform', isOpen && 'rotate-180')} />
+            </button>
+            {isOpen && (
+              <ul id={key}>
+                {group.records.map((record) => {
+                  const name = record.athletes?.name ?? 'Sin nombre'
+                  return (
+                    <li key={record.id} className="flex items-center gap-3 border-t border-row px-4 py-2 md:px-5">
+                      <PersonAvatar name={name} photoUrl={record.athletes?.photo_url} />
+                      <span className="min-w-0 flex-1">
+                        {record.athletes
+                          ? <Link href={`/dashboard/athletes/${record.athletes.id}`} className="block truncate font-medium hover:underline">{name}</Link>
+                          : <span className="block font-medium">{name}</span>}
+                        <span className="block text-muted-foreground">
+                          {[formatInClubZone(record.checked_in_at, { hour: '2-digit', minute: '2-digit' }, timeZone), record.notes].filter(Boolean).join(', ')}
+                        </span>
+                      </span>
+                      {!record.is_valid && <Badge variant="destructive">No válida</Badge>}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </li>
         )
       })}
-    </div>
+    </RowList>
   )
 }
