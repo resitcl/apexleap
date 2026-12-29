@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic"
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { ClerkProvider } from "@clerk/nextjs";
+import { clerkLook, clerkTexts } from "@/lib/clerk-ui";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
 import { RegisterServiceWorker } from "@/components/pwa/RegisterServiceWorker";
@@ -27,8 +28,8 @@ const inter = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "ApexLeap - Performance Hub para Clubes Deportivos",
-  description: "Plataforma SaaS de gestión integral para academias de artes marciales y clubes deportivos",
+  title: { default: "ApexLeap", template: "%s | ApexLeap" },
+  description: "Alumnos, clases, cobros y asistencia de tu club deportivo en un solo lugar.",
   applicationName: "ApexLeap",
   appleWebApp: {
     capable: true,
@@ -56,7 +57,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ClerkProvider afterSignOutUrl="/">
+    <ClerkProvider afterSignOutUrl="/" localization={clerkTexts} appearance={clerkLook}>
       {/* `--font-inter` va en <html>: Tailwind define `--font-sans: var(--font-inter), …` en :root, y
           si la variable vive más abajo (en <body>) llega vacía a :root y toda la app cae en la
           fuente del sistema. Así estuvo hasta 2026-12: Inter se descargaba pero nunca se veía. */}

@@ -47,7 +47,13 @@ export default function QRCheckInPage() {
         <>
           <CheckInHeading>Entra con tu cuenta del club para marcar que viniste.</CheckInHeading>
           <div className="mt-6 flex justify-center">
-            <SignIn routing="hash" forceRedirectUrl={`/check-in/v/${qrToken}`} fallbackRedirectUrl={`/check-in/v/${qrToken}`} />
+            <SignIn
+              routing="hash"
+              forceRedirectUrl={`/check-in/v/${qrToken}`}
+              fallbackRedirectUrl={`/check-in/v/${qrToken}`}
+              // Aquí no se crean cuentas: para marcar asistencia hay que estar inscrito en el club.
+              appearance={{ elements: { footerAction: { display: 'none' } } }}
+            />
           </div>
         </>
       )}
