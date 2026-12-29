@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation'
 import { SignIn, useAuth } from '@clerk/nextjs'
 import { CheckInDone, CheckInFailed, CheckInHeading, CheckInScreen, CheckInWorking } from '@/components/check-in/CheckInScreen'
 import { sendCheckIn, type CheckInResult } from '@/components/check-in/send'
+import { AuthFallback, useClerkFailed } from '@/components/tenant/AuthFallback'
 import { currentPosition, geolocationErrorMessage } from '@/lib/attendance/geolocationClient'
 
 type State = { step: 'loading' } | { step: 'locating' } | { step: 'submitting' } | CheckInResult
@@ -12,6 +13,7 @@ type State = { step: 'loading' } | { step: 'locating' } | { step: 'submitting' }
 export default function QRCheckInPage() {
   const qrToken = useParams().token as string
   const { isLoaded, isSignedIn } = useAuth()
+  const noAccount = useClerkFailed()
   const [state, setState] = useState<State>({ step: 'loading' })
 
   const checkIn = useCallback(async () => {
@@ -34,7 +36,9 @@ export default function QRCheckInPage() {
     return () => window.clearTimeout(timer)
   }, [isLoaded, isSignedIn, checkIn])
 
-  const shown: State = !isLoaded ? { step: 'loading' } : !isSignedIn ? { step: 'need_login' } : state
+  const shown: State = noAccount
+    ? { step: 'failed', message: 'No pudimos abrir tu cuenta. Revisa tu conexión e inténtalo de nuevo.' }
+    : !isLoaded ? { step: 'loading' } : !isSignedIn ? { step: 'need_login' } : state
 
   return (
     <CheckInScreen>
@@ -49,6 +53,7 @@ export default function QRCheckInPage() {
           <div className="mt-6 flex justify-center">
             <SignIn
               routing="hash"
+              fallback={<AuthFallback />}
               forceRedirectUrl={`/check-in/v/${qrToken}`}
               fallbackRedirectUrl={`/check-in/v/${qrToken}`}
               // Aquí no se crean cuentas: para marcar asistencia hay que estar inscrito en el club.
@@ -58,7 +63,7 @@ export default function QRCheckInPage() {
         </>
       )}
       {shown.step === 'done' && <CheckInDone name={shown.name} already={shown.already} details={[shown.time, shown.className, shown.venue]} />}
-      {shown.step === 'failed' && <CheckInFailed message={shown.message} onRetry={checkIn} />}
+      {shown.step === 'failed' && <CheckInFailed message={shown.message} onRetry={noAccount ? () => window.location.reload() : checkIn} />}
     </CheckInScreen>
   )
 }

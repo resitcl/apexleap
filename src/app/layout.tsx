@@ -57,7 +57,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ClerkProvider afterSignOutUrl="/" localization={clerkTexts} appearance={clerkLook}>
+    // Las dos direcciones van aquí y no solo en las variables de entorno: si falta la de crear cuenta, Clerk
+    // junta ambos formularios en uno, con otros textos.
+    <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up" afterSignOutUrl="/" localization={clerkTexts} appearance={clerkLook}>
       {/* `--font-inter` va en <html>: Tailwind define `--font-sans: var(--font-inter), …` en :root, y
           si la variable vive más abajo (en <body>) llega vacía a :root y toda la app cae en la
           fuente del sistema. Así estuvo hasta 2026-12: Inter se descargaba pero nunca se veía. */}

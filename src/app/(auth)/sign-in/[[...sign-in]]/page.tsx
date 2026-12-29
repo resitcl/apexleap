@@ -1,6 +1,7 @@
 import { SignIn } from "@clerk/nextjs"
 import { auth } from "@clerk/nextjs/server"
 import { redirect } from "next/navigation"
+import { AuthFallback } from "@/components/tenant/AuthFallback"
 import { Callout } from "@/components/ui/page-kit"
 import { getPostAuthRedirectPath } from "@/lib/auth/post-auth"
 
@@ -29,7 +30,7 @@ export default async function SignInPage({
           <Callout>No encontramos un club con ese enlace. Revisa que esté bien escrito o pídele a tu club el correcto.</Callout>
         </div>
       )}
-      <SignIn forceRedirectUrl="/post-auth" fallbackRedirectUrl="/post-auth" />
+      <SignIn fallback={<AuthFallback />} forceRedirectUrl="/post-auth" fallbackRedirectUrl="/post-auth" />
     </>
   )
 }

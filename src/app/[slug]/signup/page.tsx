@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation"
 import { SignUp } from "@clerk/nextjs"
 import { auth } from "@clerk/nextjs/server"
+import { AuthFallback } from "@/components/tenant/AuthFallback"
 import { TenantAuthPage } from "@/components/tenant/TenantAuthPage"
 import { getClubBySlug } from "@/lib/actions/onboarding"
 
@@ -24,6 +25,7 @@ export default async function TenantSignUpPage({ params }: PageProps) {
     <TenantAuthPage club={club} title={`Inscríbete en ${club.name}`}>
       <SignUp
         routing="hash"
+        fallback={<AuthFallback />}
         signInUrl={`/${club.slug}/signin`}
         forceRedirectUrl={join}
         fallbackRedirectUrl={join}
