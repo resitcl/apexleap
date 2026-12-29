@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { getClubId, assertClubStaff } from '@/lib/actions/club-context'
 import { getClubTimeZone } from '@/lib/club-timezone'
 import { calendarDateInTimeZone } from '@/lib/attendance/clubCheckIn'
@@ -51,7 +52,8 @@ async function attendanceRange(params?: { from?: string; to?: string; days?: num
   return dayRangeInTimeZone(from, to, timeZone)
 }
 
-export async function getAttendanceHistory(params?: {
+/** Asistencias del período y los filtros. Sin `limit` las trae todas, para exportar. */
+export async function getAttendanceHistory(params: {
   athleteId?: string
   scheduleId?: string
   categoryId?: string
@@ -60,40 +62,51 @@ export async function getAttendanceHistory(params?: {
   to?: string
   limit?: number
   page?: number
-}) {
+} = {}) {
   await assertClubStaff()
   const clubId = await getClubId()
   const supabase = createAdminClient()
 
-  const limit = params?.limit ?? 50
-  const page  = params?.page  ?? 1
+  const { limit, page = 1 } = params
   const { start: from, end: to } = await attendanceRange(params)
 
-  let query = supabase
-    .from('attendance')
-    .select('*, athletes(id, name, photo_url), schedules(id, name)', { count: 'exact' })
-    .eq('club_id', clubId)
-    .gte('checked_in_at', from)
-    .lt('checked_in_at', to)
-    .order('checked_in_at', { ascending: false })
-    .range((page - 1) * limit, page * limit - 1)
-
-  if (params?.athleteId) query = query.eq('athlete_id', params.athleteId)
-  if (params?.scheduleId) query = query.eq('schedule_id', params.scheduleId)
-  if (params?.categoryId) {
+  let athleteIds: string[] | null = null
+  if (params.categoryId) {
     const { data: catAthletes } = await supabase
       .from('athletes')
       .select('id')
       .eq('club_id', clubId)
       .eq('category_id', params.categoryId)
-    const ids = (catAthletes ?? []).map((a) => a.id)
-    if (ids.length === 0) return { records: [], total: 0 }
-    query = query.in('athlete_id', ids)
+    athleteIds = (catAthletes ?? []).map((a) => a.id)
+    if (athleteIds.length === 0) return { records: [], total: 0 }
   }
 
-  const { data, error, count } = await query
-  if (error) throw new Error(error.message)
-  return { records: data ?? [], total: count ?? 0 }
+  const buildQuery = () => {
+    let query = supabase
+      .from('attendance')
+      .select('*, athletes(id, name, photo_url), schedules(id, name)', { count: 'exact' })
+      .eq('club_id', clubId)
+      .gte('checked_in_at', from)
+      .lt('checked_in_at', to)
+      // El registro de una clase pasada guarda la misma hora para todos: sin el `id`, al cambiar de
+      // página se repetían o faltaban personas.
+      .order('checked_in_at', { ascending: false })
+      .order('id')
+    if (params.athleteId) query = query.eq('athlete_id', params.athleteId)
+    if (params.scheduleId) query = query.eq('schedule_id', params.scheduleId)
+    if (athleteIds) query = query.in('athlete_id', athleteIds)
+    return query
+  }
+
+  if (limit != null) {
+    const first = (page - 1) * limit
+    const { data, error, count } = await buildQuery().range(first, first + limit - 1)
+    if (error) throw new Error(error.message)
+    return { records: data ?? [], total: count ?? 0 }
+  }
+
+  const all = await fetchAllRows((start, end) => buildQuery().range(start, end))
+  return { records: all, total: all.length }
 }
 
 export async function checkIn(params: {
@@ -265,7 +278,6 @@ export async function getPastSessionsAttendance(params?: {
   from?: string
   to?: string
   scheduleId?: string
-  limit?: number
 }) {
   await assertClubStaff()
   const clubId = await getClubId()
@@ -274,20 +286,19 @@ export async function getPastSessionsAttendance(params?: {
   const timeZone = await getClubTimeZone()
   const { start: fromIso, end: toIso } = await attendanceRange(params)
 
-  let query = supabase
-    .from('attendance')
-    .select('id, athlete_id, schedule_id, checked_in_at, is_valid, notes, athletes(id, name, photo_url), schedules(id, name)')
-    .eq('club_id', clubId)
-    .gte('checked_in_at', fromIso)
-    .lt('checked_in_at', toIso)
-    .not('schedule_id', 'is', null)
-    .order('checked_in_at', { ascending: false })
-    .limit(params?.limit ?? 1000)
-
-  if (params?.scheduleId) query = query.eq('schedule_id', params.scheduleId)
-
-  const { data, error } = await query
-  if (error) throw new Error(error.message)
+  const data = await fetchAllRows((start, end) => {
+    const query = supabase
+      .from('attendance')
+      .select('id, athlete_id, schedule_id, checked_in_at, is_valid, notes, athletes(id, name, photo_url), schedules(id, name)', { count: 'exact' })
+      .eq('club_id', clubId)
+      .gte('checked_in_at', fromIso)
+      .lt('checked_in_at', toIso)
+      .not('schedule_id', 'is', null)
+      .order('checked_in_at', { ascending: false })
+      .order('id')
+      .range(start, end)
+    return params?.scheduleId ? query.eq('schedule_id', params.scheduleId) : query
+  })
 
   type Row = {
     id: string
@@ -309,7 +320,7 @@ export async function getPastSessionsAttendance(params?: {
     records: Row[]
   }>()
 
-  for (const r of (data ?? []) as unknown as Row[]) {
+  for (const r of data as unknown as Row[]) {
     if (!r.schedule_id || !r.schedules) continue
     const dateKey = calendarDateInTimeZone(new Date(r.checked_in_at), timeZone)
     const key = `${r.schedule_id}__${dateKey}`

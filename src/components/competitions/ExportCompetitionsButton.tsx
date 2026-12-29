@@ -18,7 +18,7 @@ export type ExportableCompetition = {
   rosters: { roster_athletes: { athletes: { name: string } | null }[] | null }[] | null
 }
 
-/** Descarga como planilla las competencias que se están viendo. */
+/** Descarga como planilla las competencias que cumplen los filtros, no solo las de la página visible. */
 export function ExportCompetitionsButton({ competitions, vocab }: { competitions: ExportableCompetition[]; vocab: SportVocab }) {
   const words = competitionWords(vocab)
 

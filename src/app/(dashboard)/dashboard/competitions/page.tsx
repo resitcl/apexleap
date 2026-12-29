@@ -31,31 +31,32 @@ type Filters = {
 
 type Competition = ExportableCompetition & { id: string; category_id: string | null }
 
-async function loadCompetitions(filters: Filters, page: number) {
+async function loadCompetitions(filters: Filters) {
   const { search, type, categoryId, location, sport, sort } = filters
-  const { competitions, total } = await getCompetitions({ status: filters.status, search, type, seasonId: filters.seasonId, page, limit: LIMIT })
+  // Todas: categoría, lugar y deporte se filtran aquí, y la planilla las lleva completas.
+  const { competitions } = await getCompetitions({ status: filters.status, search, type, seasonId: filters.seasonId, limit: 1000 })
   let rows = competitions as Competition[]
   if (categoryId) rows = rows.filter((c) => c.category_id === categoryId)
   if (location) rows = rows.filter((c) => c.location?.toLowerCase().includes(location.toLowerCase()))
   if (sport) rows = rows.filter((c) => c.sport?.toLowerCase() === sport.toLowerCase())
   if (sort === "date_asc") rows = [...rows].sort((a, b) => a.start_date.localeCompare(b.start_date))
   if (sort === "date_desc") rows = [...rows].sort((a, b) => b.start_date.localeCompare(a.start_date))
-  return { rows, total }
+  return rows
 }
 
 export default async function CompetitionsPage({ searchParams }: { searchParams: Promise<Filters> }) {
   const filters = await searchParams
-  const page = Number(filters.page ?? 1)
 
-  const [vocab, isStaff, result, categories, seasons, activeSeason] = await Promise.all([
+  const [vocab, isStaff, loaded, categories, seasons, activeSeason] = await Promise.all([
     getClubVocab(),
     getClubMembershipRole().then(isClubStaffRole).catch(() => false),
-    loadCompetitions(filters, page).catch(() => null),
+    loadCompetitions(filters).catch(() => null),
     getCategories(true).catch(() => []),
     getSeasons(true).catch(() => []),
     getActiveSeason().catch(() => null),
   ])
-  const rows = result?.rows ?? []
+  const rows = loaded ?? []
+  const page = Math.min(Math.max(1, Number(filters.page) || 1), Math.max(1, Math.ceil(rows.length / LIMIT)))
   const words = competitionWords(vocab)
 
   /** La misma vista con algo cambiado. Al filtrar vuelve a la primera página. */
@@ -75,7 +76,7 @@ export default async function CompetitionsPage({ searchParams }: { searchParams:
         more={isStaff && rows.length > 0 && <ExportCompetitionsButton competitions={rows} vocab={vocab} />}
       />
 
-      {!result && <Callout tone="danger">No se pudieron cargar {words.theMany}. Recarga la página para intentarlo de nuevo.</Callout>}
+      {!loaded && <Callout tone="danger">No se pudieron cargar {words.theMany}. Recarga la página para intentarlo de nuevo.</Callout>}
 
       {(rows.length > 0 || isFiltered) && (
         <div className="flex flex-col gap-3">
@@ -96,7 +97,7 @@ export default async function CompetitionsPage({ searchParams }: { searchParams:
         </div>
       )}
 
-      {result && rows.length === 0 && (isFiltered ? (
+      {loaded && rows.length === 0 && (isFiltered ? (
         <EmptyState
           title="Nada coincide con estos filtros"
           action={<Button asChild variant="outline"><Link href="/dashboard/competitions">Ver todo</Link></Button>}
@@ -113,7 +114,7 @@ export default async function CompetitionsPage({ searchParams }: { searchParams:
 
       {rows.length > 0 && (
         <RowList>
-          {rows.map((c) => {
+          {rows.slice((page - 1) * LIMIT, page * LIMIT).map((c) => {
             const status = competitionStatus(c.status)
             const dates = dateRange(c.start_date, c.end_date)
             const rosters = c.rosters?.length ?? 0
@@ -144,7 +145,7 @@ export default async function CompetitionsPage({ searchParams }: { searchParams:
         </RowList>
       )}
 
-      {result && <Pagination page={page} pageSize={LIMIT} total={result.total} href={(p) => href({ page: String(p) })} noun={words.many} />}
+      {loaded && <Pagination page={page} pageSize={LIMIT} total={rows.length} href={(p) => href({ page: String(p) })} noun={words.many} />}
     </Page>
   )
 }

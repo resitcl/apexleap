@@ -36,6 +36,13 @@ export default async function AttendancePage({ searchParams }: PageProps) {
   const scheduleId = params.scheduleId ?? ""
   const athleteId  = params.athleteId  ?? ""
   const categoryId = params.categoryId ?? ""
+  const filters = {
+    from: from || undefined,
+    to: to || undefined,
+    scheduleId: scheduleId || undefined,
+    athleteId: athleteId || undefined,
+    categoryId: categoryId || undefined,
+  }
 
   let todayRecords: Awaited<ReturnType<typeof getAttendanceToday>> = []
   let history: Awaited<ReturnType<typeof getAttendanceHistory>> = { records: [], total: 0 }
@@ -49,7 +56,7 @@ export default async function AttendancePage({ searchParams }: PageProps) {
   try {
     const [today, hist, sessionsHist, athletesResult, schedulesResult, catsData, venuesData] = await Promise.all([
       getAttendanceToday({ categoryId: categoryId || undefined }),
-      getAttendanceHistory({ from: from || undefined, to: to || undefined, days: 30, limit: 50, page, scheduleId: scheduleId || undefined, athleteId: athleteId || undefined, categoryId: categoryId || undefined }),
+      getAttendanceHistory({ ...filters, limit: 50, page }),
       tab === 'sessions'
         ? getPastSessionsAttendance({ from: from || undefined, to: to || undefined, days: 30, scheduleId: scheduleId || undefined })
         : Promise.resolve([] as SessionGroup[]),
@@ -114,14 +121,7 @@ export default async function AttendancePage({ searchParams }: PageProps) {
           <>
             <BulkHistoricalAttendance athletes={athletes} schedules={schedules} today={todayYmd(timeZone)} people={people} />
             {tab === "history" && (
-              <ExportAttendanceButton
-                timeZone={timeZone}
-                records={history.records.map((r) => ({
-                  ...r,
-                  athletes: r.athletes as { name: string } | null,
-                  schedules: r.schedules as { name: string } | null,
-                }))}
-              />
+              <ExportAttendanceButton timeZone={timeZone} filters={filters} />
             )}
           </>
         }
