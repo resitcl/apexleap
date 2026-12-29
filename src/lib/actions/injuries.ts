@@ -1,10 +1,11 @@
 'use server'
 
-import { auth } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { z } from 'zod'
 import { getClubId, assertClubStaff } from '@/lib/actions/club-context'
+import { todayYmd } from '@/lib/billing-utils'
+import { getClubTimeZone } from '@/lib/club-timezone'
 
 const injurySchema = z.object({
   athlete_id: z.string().uuid(),
@@ -51,7 +52,7 @@ export async function resolveInjury(injuryId: string, athleteId: string) {
 
   const { error } = await supabase
     .from('injuries')
-    .update({ actual_recovery: new Date().toISOString().split('T')[0] })
+    .update({ actual_recovery: todayYmd(await getClubTimeZone()) })
     .eq('id', injuryId)
     .eq('club_id', clubId)
 

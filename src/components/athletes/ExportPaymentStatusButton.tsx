@@ -2,31 +2,31 @@
 
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { FileSpreadsheet, Loader2 } from 'lucide-react'
+import { FileSpreadsheet } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { errorText } from '@/lib/error-text'
 
 const ENDPOINT = '/api/athletes/payment-status-export'
+const FAILED = 'No se pudo generar el archivo. Inténtalo de nuevo.'
 
 /**
  * Descarga el Excel de alumnos activos con su estado de pago, último pago y cuota del mes.
  * El archivo se arma en el servidor sobre TODOS los alumnos activos (no depende de la página ni
  * de los filtros de la tabla).
  */
-export function ExportPaymentStatusButton({ className }: { className?: string }) {
+export function ExportPaymentStatusButton() {
   const [loading, setLoading] = useState(false)
 
-  async function handleExport() {
+  async function download() {
     setLoading(true)
     try {
       const res = await fetch(ENDPOINT, { cache: 'no-store' })
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { error?: string } | null
-        throw new Error(body?.error ?? 'No se pudo generar el archivo')
+        throw new Error(body?.error ?? FAILED)
       }
       const blob = await res.blob()
-      const filename =
-        /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'estado-pagos.xlsx'
+      const filename = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'estado-pagos.xlsx'
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
@@ -35,23 +35,16 @@ export function ExportPaymentStatusButton({ className }: { className?: string })
       URL.revokeObjectURL(url)
       toast.success('Estado de pagos exportado')
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'No se pudo generar el archivo')
+      toast.error(errorText(e, FAILED))
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      className={cn('', className)}
-      onClick={handleExport}
-      disabled={loading}
-      title="Excel con los alumnos activos, su último pago y lo que deben pagar este mes"
-    >
-      {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSpreadsheet className="w-4 h-4" />}
-      Estado de pagos
+    <Button type="button" variant="outline" onClick={download} disabled={loading} title="Excel con el último pago y la cuota del mes de cada alumno activo">
+      <FileSpreadsheet />
+      {loading ? 'Exportando…' : 'Exportar estado de pagos'}
     </Button>
   )
 }

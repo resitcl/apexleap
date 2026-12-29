@@ -1,624 +1,228 @@
+import type { ReactNode } from "react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { getAthleteById, getAthleteBillingInfo } from "@/lib/actions/athletes"
-import { getAthleteMatchStats } from "@/lib/actions/matches"
+import { Plus } from "lucide-react"
 import { AthleteMatchStats } from "@/components/athletes/AthleteMatchStats"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { AttendanceTab } from "@/components/athletes/profile/AttendanceTab"
+import { readProfile, type AthleteProfile, type ProfilePlan } from "@/components/athletes/profile/data"
+import { DocumentsTab, SOON_DAYS } from "@/components/athletes/profile/DocumentsTab"
+import { HealthTab } from "@/components/athletes/profile/HealthTab"
+import { NotesForm } from "@/components/athletes/profile/NotesForm"
+import { RequestPaymentButton, ValidateTransferButton } from "@/components/athletes/profile/PaymentNotice"
+import { PaymentsTab } from "@/components/athletes/profile/PaymentsTab"
+import { ProfileMoreActions } from "@/components/athletes/profile/ProfileMoreActions"
+import { SummaryTab } from "@/components/athletes/profile/SummaryTab"
+import { classNoun } from "@/components/athlete/agenda"
+import { capitalize } from "@/components/calendar/format"
+import { isExpired, isExpiring } from "@/components/documents/documents"
+import { roleLabel } from "@/components/settings/team-roles"
+import { PageHeader, TabBar } from "@/components/shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
-import { PageHeader } from "@/components/shell/PageHeader"
+import { Button } from "@/components/ui/button"
+import { Callout, Page, Panel } from "@/components/ui/page-kit"
 import { PersonAvatar } from "@/components/ui/person-avatar"
-import { Separator } from "@/components/ui/separator"
-import { HealthStatusBadge } from "@/components/athletes/HealthStatusBadge"
-import { LogInjuryForm } from "@/components/athletes/LogInjuryForm"
-import { ResolveInjuryButton } from "@/components/athletes/ResolveInjuryButton"
-import { HealthStatusButton } from "@/components/athletes/HealthStatusButton"
-import { ExportAthleteButton } from "@/components/athletes/ExportAthleteButton"
-import { ArchiveAthleteButton } from "@/components/athletes/ArchiveAthleteButton"
-import { AthleteNotesButton } from "@/components/athletes/AthleteNotesButton"
-import { ManualCheckInButton } from "@/components/athletes/ManualCheckInButton"
-import { NewSubscriptionFromAthleteButton } from "@/components/athletes/NewSubscriptionFromAthleteButton"
-import { InviteAthleteButton } from "@/components/athletes/InviteAthleteButton"
-import { AthleteBillingDayControl } from "@/components/athletes/AthleteBillingDayControl"
-import { SuspendAthleteButton } from "@/components/athletes/SuspendAthleteButton"
-import { AthleteMessageButtons } from "@/components/athletes/AthleteMessageButtons"
-import {
-  Pencil, Phone, Mail, FileText, Plus,
-  Calendar, CreditCard, Activity, Heart, ClipboardCheck, Award,
-} from "lucide-react"
-import { getClubSportType, requireClubStaffPage } from "@/lib/actions/club-context"
-import { getSportConfig, getSportFieldDisplayValue } from "@/lib/sport-fields"
-import { getSportVocab } from "@/lib/sport-vocab"
-import { formatInClubZone, todayYmd } from "@/lib/billing-utils"
+import { getAthleteById } from "@/lib/actions/athletes"
+import { getCategories } from "@/lib/actions/categories"
+import { getClubMembershipRole, getClubSportType, getClubVocab, hasClubCapability, requireClubStaffPage } from "@/lib/actions/club-context"
+import { getPaymentReminderHistory } from "@/lib/actions/communications"
+import { getAthleteMatchStats } from "@/lib/actions/matches"
+import { getPlans } from "@/lib/actions/plans"
+import { getActiveClasses } from "@/lib/actions/schedules"
+import { describeAthlete, type AthleteListItem, type AthleteRow } from "@/lib/athlete-list"
+import { ATHLETE_STATUS_LABELS, HEALTH_LABELS } from "@/lib/athlete-rules"
+import { daysBetweenYmd, formatInClubZone, todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
+import { formatDay, formatMoney, plural } from "@/lib/format"
+import { reminderAge, type LastReminder } from "@/lib/payment-reminders"
+import { lowerFirst, sportIdentity } from "@/lib/sport-identity"
 
 interface PageProps {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ tab?: string }>
 }
 
-export default async function AthleteDetailPage({ params }: PageProps) {
+export default async function AthleteProfilePage({ params, searchParams }: PageProps) {
   await requireClubStaffPage()
-  const { id } = await params
+  const [{ id }, { tab: asked = "" }] = await Promise.all([params, searchParams])
 
-  let athlete
-  try {
-    athlete = await getAthleteById(id)
-  } catch {
-    notFound()
+  const [athlete, timeZone, vocab, sport, role, canCharge, categories, plans, classes, matchStats, reminders] = await Promise.all([
+    getAthleteById(id).catch(() => null),
+    getClubTimeZone(),
+    getClubVocab(),
+    getClubSportType().catch(() => null),
+    getClubMembershipRole(),
+    hasClubCapability("finances").catch(() => false),
+    getCategories().catch(() => []),
+    getPlans().catch(() => []),
+    getActiveClasses().catch(() => []),
+    getAthleteMatchStats(id).catch(() => null),
+    getPaymentReminderHistory([id]),
+  ])
+  if (!athlete) notFound()
+
+  const today = todayYmd(timeZone)
+  const profile = readProfile(athlete, timeZone)
+  const summary = describeAthlete(athlete as unknown as AthleteRow, today)
+  const { name, archivedAt } = profile
+  const canRequest = role === "admin" || role === "admin_athlete"
+  const noun = classNoun(vocab.session)
+
+  const toReview = profile.documents.filter((d) => isExpired(d, today) || isExpiring(d, today, SOON_DAYS)).length
+  const played = matchStats && matchStats.gamesPlayed > 0 ? matchStats : null
+  const tabs = [
+    { id: "", label: "Resumen" },
+    { id: "pagos", label: "Pagos" },
+    { id: "asistencia", label: "Asistencia" },
+    played && { id: "partidos", label: "Partidos" },
+    { id: "documentos", label: "Documentos", count: toReview },
+    { id: "salud", label: "Salud" },
+    { id: "notas", label: "Notas" },
+  ].filter((t) => !!t)
+  const tab = tabs.some((t) => t.id === asked) ? asked : ""
+  const tabHref = (to: string) => `/dashboard/athletes/${id}${to && `?tab=${to}`}`
+
+  const views: Record<string, () => ReactNode> = {
+    "": () => (
+      <SummaryTab
+        profile={profile}
+        summary={summary}
+        today={today}
+        timeZone={timeZone}
+        noun={noun}
+        sport={sport}
+        plans={plans.filter((p) => p.is_active).map(({ id, name, price, billing_cycle }): ProfilePlan => ({ id, name, price, billing_cycle }))}
+        canCharge={canCharge}
+        tabHref={tabHref}
+      />
+    ),
+    pagos: () => <PaymentsTab profile={profile} summary={summary} today={today} lastReminder={reminders[id]} canCharge={canCharge} canRequest={canRequest} />,
+    asistencia: () => <AttendanceTab visits={profile.visits} today={today} timeZone={timeZone} noun={noun} />,
+    partidos: () => played && <AthleteMatchStats data={played} />,
+    documentos: () => <DocumentsTab profile={profile} today={today} athleteLabel={vocab.athlete} />,
+    salud: () => <HealthTab profile={profile} timeZone={timeZone} />,
+    notas: () => <Panel title="Notas"><NotesForm key={profile.notes} athleteId={id} person={name} notes={profile.notes} /></Panel>,
   }
-
-  const billingInfo = await getAthleteBillingInfo(id).catch(() => ({
-    hasActiveSub: false, anchorDay: null, nextBilling: null, cycle: null,
-  }))
-
-  let sportType: string | null = null
-  try { sportType = await getClubSportType() } catch { /* silent */ }
-  const sportConfig = getSportConfig(sportType)
-  const vocab = getSportVocab(sportType)
-
-  let matchStats: Awaited<ReturnType<typeof getAthleteMatchStats>> = { gamesPlayed: 0, totals: {}, games: [] }
-  try { matchStats = await getAthleteMatchStats(id) } catch { /* silent */ }
-  const technicalMeta = (athlete as { technical_meta?: Record<string, unknown> }).technical_meta ?? {}
-
-  const payments = (athlete.payments ?? []) as Array<{
-    id: string; concept: string; amount: number;
-    status: string; due_date: string; paid_at: string | null
-  }>
-  const attendance = (athlete.attendance ?? []) as Array<{
-    id: string; checked_in_at: string; is_valid: boolean
-  }>
-  const injuries = (athlete.injuries ?? []) as Array<{
-    id: string; diagnosis: string; severity: string;
-    start_date: string; estimated_recovery: string | null; actual_recovery: string | null
-  }>
-  const documents = (athlete.documents ?? []) as Array<{
-    id: string; name: string; category: string;
-    status: string; expiry_date: string | null
-  }>
-  const subscriptions = (athlete.subscriptions ?? []) as Array<{
-    id: string; status: string; start_date: string; end_date: string | null;
-    plans: { name: string; billing_cycle: string } | null
-  }>
-
-  const archivedAt = (athlete as { archived_at?: string | null }).archived_at ?? null
-  const clubRole = (athlete as { clubRole?: 'admin' | 'admin_athlete' | 'coach' | 'athlete' | null }).clubRole ?? null
-  const isStaffOnly = clubRole === 'admin' || clubRole === 'coach'
-  const ROLE_LABEL: Record<NonNullable<typeof clubRole>, string> = {
-    admin: 'Administrador',
-    admin_athlete: 'Admin + jugador',
-    coach: 'Entrenador',
-    athlete: 'Jugador',
-  }
-  const activeSub = subscriptions.find((s) => s.status === "active")
-  const overduePayments = payments.filter((p) => p.status === "overdue")
-  const timeZone = await getClubTimeZone()
-  const billingOverdue = billingInfo.hasActiveSub && billingInfo.nextBilling
-    ? billingInfo.nextBilling <= todayYmd(timeZone)
-    : false
-  const debtCount = overduePayments.length + (billingOverdue && overduePayments.length === 0 ? 1 : 0)
-  const attendanceRate = attendance.length > 0
-    ? Math.round((attendance.filter((a) => a.is_valid).length / attendance.length) * 100)
-    : null
 
   return (
-    <div className="max-w-5xl mx-auto space-y-4 pb-12 pt-1">
-      {isStaffOnly && (
-        <div
-          role="alert"
-          className="rounded-lg border border-info/30 bg-info-soft px-4 py-3 text-sm"
-        >
-          <p className="font-semibold text-info">
-            Este usuario ahora es {ROLE_LABEL[clubRole!]}
-          </p>
-          <p className="mt-1 text-info">
-            Su rol en el club ya no incluye jugador, por lo que esta ficha quedó archivada y no aparece en la nómina ni en la toma de asistencia.
-          </p>
-          <p className="mt-1 text-xs text-info">
-            Para verlo y editarlo como staff, ve a <Link href="/dashboard/settings/team" className="underline font-medium">Equipo</Link>.
-          </p>
-        </div>
-      )}
-      {archivedAt && !isStaffOnly && (
-        <div
-          role="alert"
-          className="rounded-lg border border-warning/30 bg-warning-soft px-4 py-3 text-sm"
-        >
-          <p className="font-semibold text-warning">Alumno dado de baja</p>
-          <p className="mt-1 text-warning">
-            Ya no aparece en el listado ni puede fichar. El historial de pagos y sus registros en finanzas se conservan.
-          </p>
-          <p className="mt-1 text-xs text-warning">
-            Fecha de baja: {new Date(archivedAt).toLocaleString('es-CL', { dateStyle: 'medium' })}
-          </p>
-        </div>
-      )}
+    <Page>
       <PageHeader
-        back={{ href: '/dashboard/athletes', label: vocab.athletes }}
-        title={athlete.name}
-        lead={<PersonAvatar name={athlete.name} photoUrl={athlete.photo_url} className="size-14" />}
-        status={clubRole && clubRole !== 'athlete' && <Badge variant="secondary">{ROLE_LABEL[clubRole]}</Badge>}
+        back={{ href: "/dashboard/athletes", label: vocab.athletes }}
+        title={name}
+        lead={<PersonAvatar name={name} photoUrl={profile.photoUrl} className="size-14" />}
+        status={<Status profile={profile} athleteLabel={vocab.athlete} />}
+        description={describe(profile, sport, vocab.isTeamSport, categories.find((c) => c.id === profile.categoryId)?.name)}
         more={
-          <>
-            {!archivedAt && !isStaffOnly && (
-              <AthleteMessageButtons athleteId={id} hasEmail={!!(athlete.email && athlete.email.trim())} />
-            )}
-            {!archivedAt && <ManualCheckInButton athleteId={id} />}
-            {!archivedAt && <NewSubscriptionFromAthleteButton athleteId={id} />}
-            {!archivedAt && athlete.email && <InviteAthleteButton athleteId={id} athleteEmail={athlete.email} />}
-            {!archivedAt && <AthleteNotesButton athleteId={id} currentNotes={athlete.notes ?? null} />}
-            {!archivedAt && <LogInjuryForm athleteId={id} />}
-            {!archivedAt && (
-              <Button asChild variant="outline">
-                <Link href={`/dashboard/athletes/${id}/edit`}><Pencil />Editar datos</Link>
-              </Button>
-            )}
-            <ExportAthleteButton athlete={athlete} payments={payments} attendance={attendance} />
-            {!archivedAt && !isStaffOnly && (
-              <SuspendAthleteButton athleteId={id} status={(athlete as { status?: string }).status ?? 'active'} />
-            )}
-            {!archivedAt && <ArchiveAthleteButton athleteId={id} athleteName={athlete.name} />}
-          </>
+          <ProfileMoreActions
+            athlete={{ id, name, email: profile.email, status: profile.status, debt: summary.debt, hasAccount: profile.hasAccount, archived: !!archivedAt }}
+            lastReminder={reminders[id]}
+            classes={classes}
+            timeZone={timeZone}
+            canWrite={canRequest}
+          />
         }
-        actions={!archivedAt && (
-          <Button asChild>
-            <Link href={`/dashboard/payments/new?athleteId=${id}`}><Plus />Registrar pago</Link>
-          </Button>
+        actions={!archivedAt && canCharge && (
+          <Button asChild><Link href={`/dashboard/payments/new?athleteId=${id}`}><Plus />Registrar pago</Link></Button>
         )}
+        tabs={<TabBar label={name} current={tabHref(tab)} tabs={tabs.map((t) => ({ href: tabHref(t.id), label: t.label, count: t.count }))} />}
       />
 
-      {/* Profile Card */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex items-start gap-6">
-            <div className="flex-1">
-              <div className="flex items-center gap-3 flex-wrap">
-                <HealthStatusBadge status={athlete.health_status as "healthy" | "injured" | "observation"} />
-                <Badge variant={athlete.status === "active" ? "default" : "secondary"}>
-                  {athlete.status === "active" ? "Activo" : athlete.status === "inactive" ? "Inactivo" : "Suspendido"}
-                </Badge>
-              </div>
-              <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground flex-wrap">
-                {athlete.email && (
-                  <span className="flex items-center gap-1">
-                    <Mail className="w-4 h-4" /> {athlete.email}
-                  </span>
-                )}
-                {athlete.phone && (
-                  <span className="flex items-center gap-1">
-                    <Phone className="w-4 h-4" /> {athlete.phone}
-                  </span>
-                )}
-                {athlete.document_number && (
-                  <span className="flex items-center gap-1">
-                    <FileText className="w-4 h-4" /> {athlete.document_number}
-                  </span>
-                )}
-              </div>
-              {activeSub && (
-                <div className="mt-2 flex items-center gap-2 flex-wrap">
-                  <Badge variant="outline" className="text-xs">
-                    Plan: {activeSub.plans?.name ?? "—"}
-                  </Badge>
-                  {activeSub.end_date && (() => {
-                    const daysLeft = Math.ceil((new Date(activeSub.end_date!).getTime() - Date.now()) / 86400000)
-                    return daysLeft >= 0 ? (
-                      <Badge variant={daysLeft <= 7 ? "destructive" : "secondary"} className="text-xs">
-                        {daysLeft === 0 ? 'Vence hoy' : `${daysLeft}d restantes`}
-                      </Badge>
-                    ) : (
-                      <Badge variant="destructive" className="text-xs">Vencida</Badge>
-                    )
-                  })()}
-                </div>
-              )}
-              {athlete.notes && (
-                <div className="mt-2 p-2.5 bg-muted rounded-md border">
-                  <p className="text-xs font-medium text-muted-foreground mb-0.5">Notas</p>
-                  <p className="text-sm whitespace-pre-line">{athlete.notes}</p>
-                </div>
-              )}
-            </div>
-
-            {/* Semáforo */}
-            <div className="text-center shrink-0">
-              <div className={`w-16 h-16 rounded-full flex items-center justify-center text-2xl border-4 ${
-                athlete.health_status === "healthy" && debtCount === 0
-                  ? "bg-success-soft border-success"
-                  : athlete.health_status === "injured" || debtCount > 0
-                  ? "bg-danger-soft border-danger"
-                  : "bg-warning-soft border-warning"
-              }`}>
-                {athlete.health_status === "healthy" && debtCount === 0 ? "🟢" :
-                 athlete.health_status === "injured" || debtCount > 0 ? "🔴" : "🟡"}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">Elegibilidad</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* ── KPI ROW ── */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-
-        {/* Asistencia */}
-        <div className="rounded-xl bg-card p-5 h-full">
-          <div className="flex items-center gap-2.5 mb-5">
-            <ClipboardCheck className="w-5 h-5 shrink-0 text-muted-foreground" />
-            <p className="text-xs font-semibold text-muted-foreground">Asistencia</p>
-          </div>
-          <p className={`text-2xl font-semibold leading-tight ${attendanceRate !== null && attendanceRate >= 70 ? 'text-primary' : attendanceRate !== null && attendanceRate >= 40 ? 'text-warning' : attendanceRate !== null ? 'text-danger' : 'text-muted-foreground'}`}>
-            {attendanceRate !== null ? `${attendanceRate}%` : '—'}
-          </p>
-          <p className="text-sm text-muted-foreground mt-2 font-normal">tasa de asistencia</p>
-        </div>
-
-        {/* Pagos */}
-        <Link href={`/dashboard/payments?athleteId=${id}`} className="block">
-          <div className="rounded-xl bg-card p-5 hover:bg-accent transition-colors h-full">
-            <div className="flex items-center gap-2.5 mb-5">
-              <CreditCard className="w-5 h-5 shrink-0 text-muted-foreground" />
-              <p className="text-xs font-semibold text-muted-foreground">Pagos</p>
-            </div>
-            <p className={`text-2xl font-semibold leading-tight ${debtCount > 0 ? 'text-danger' : 'text-foreground'}`}>
-              {debtCount > 0 ? debtCount : 'Al día'}
-            </p>
-            <p className={`text-sm mt-2 font-normal ${debtCount > 0 ? 'text-muted-foreground' : 'text-primary'}`}>
-              {debtCount > 0 ? `pago${debtCount > 1 ? 's' : ''} vencido${debtCount > 1 ? 's' : ''}` : 'sin deuda'}
-            </p>
-          </div>
-        </Link>
-
-        {/* Salud */}
-        <div className="rounded-xl bg-card p-5 h-full">
-          <div className="flex items-center gap-2.5 mb-5">
-            <Activity className="w-5 h-5 shrink-0 text-muted-foreground" />
-            <p className="text-xs font-semibold text-muted-foreground">Salud</p>
-          </div>
-          <p className={`text-2xl font-semibold leading-tight ${
-            athlete.health_status === 'healthy' ? 'text-primary' :
-            athlete.health_status === 'injured' ? 'text-danger' : 'text-warning'
-          }`}>
-            {athlete.health_status === 'healthy' ? 'Apto' :
-             athlete.health_status === 'injured' ? 'Lesionado' : 'Obs.'}
-          </p>
-          <p className="text-sm text-muted-foreground mt-2 font-normal">estado físico actual</p>
-        </div>
-
-        {/* Documentos */}
-        <div className="rounded-xl bg-card p-5 h-full">
-          <div className="flex items-center gap-2.5 mb-5">
-            <FileText className="w-5 h-5 shrink-0 text-muted-foreground" />
-            <p className="text-xs font-semibold text-muted-foreground">Documentos</p>
-          </div>
-          <p className={`text-2xl font-semibold leading-tight ${
-            documents.filter(d => d.status === 'expired').length > 0 ? 'text-warning' : 'text-foreground'
-          }`}>
-            {documents.filter(d => d.status === 'expired').length > 0
-              ? documents.filter(d => d.status === 'expired').length
-              : documents.length > 0 ? 'OK' : '—'}
-          </p>
-          <p className="text-sm text-muted-foreground mt-2 font-normal">
-            {documents.filter(d => d.status === 'expired').length > 0
-              ? `vencido${documents.filter(d => d.status === 'expired').length > 1 ? 's' : ''}`
-              : `${documents.length} doc${documents.length !== 1 ? 's' : ''} en total`}
-          </p>
-        </div>
-      </div>
-
-      {/* Sport-specific technical data */}
-      {sportConfig && Object.keys(technicalMeta).length > 0 && (
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-2 mb-3">
-              <Award className="w-4 h-4 text-primary" />
-              <p className="text-sm font-semibold">{sportConfig.sectionTitle}</p>
-            </div>
-            <div className="flex flex-wrap gap-x-6 gap-y-2">
-              {sportConfig.fields
-                .filter((f) => technicalMeta[f.key] !== undefined && technicalMeta[f.key] !== null)
-                .map((f) => (
-                  <div key={f.key} className="text-sm">
-                    <span className="text-muted-foreground">{f.label}: </span>
-                    <span className="font-medium">
-                      {getSportFieldDisplayValue(sportType, f.key, technicalMeta[f.key])}
-                    </span>
-                  </div>
-                ))}
-            </div>
-          </CardContent>
-        </Card>
+      {archivedAt && <GoneNotice profile={profile} archivedAt={archivedAt} timeZone={timeZone} athleteLabel={vocab.athlete} />}
+      {!archivedAt && (tab === "" || tab === "pagos") && (
+        <PaymentNotices profile={profile} summary={summary} today={today} timeZone={timeZone} lastReminder={reminders[id]} canCharge={canCharge} canRequest={canRequest} />
       )}
 
-      {/* Estadísticas de partidos (derivadas de match_events) */}
-      <AthleteMatchStats data={matchStats} sport={sportType} />
+      {views[tab]()}
+    </Page>
+  )
+}
 
-      {/* Tabs: 4 pestañas de la Ficha 360° */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1fr_340px] gap-3 items-start">
+/** «Adulto, cinturón café con 4 grados». */
+function describe(profile: AthleteProfile, sport: string | null, isTeamSport: boolean, category?: string): string | null {
+  const who = sportIdentity(sport, profile.technicalMeta, profile.jerseyNumber, isTeamSport)
+  const level = who && `${lowerFirst(who.title)}${who.side ? `${who.belt ? " con " : ", "}${lowerFirst(who.side)}` : ""}`
+  return capitalize([category !== "General" && category, level].filter(Boolean).join(", ")) || null
+}
 
-        {/* 1. Pestaña Administrativa */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <CreditCard className="w-4 h-4 text-primary" />
-              Administrativa
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div>
-              <p className="text-xs text-muted-foreground">Plan Activo</p>
-              <p className="font-medium">{activeSub?.plans?.name ?? "Sin plan"}</p>
-            </div>
-            <Separator />
-            <AthleteBillingDayControl athleteId={id} initial={billingInfo} />
-            <Separator />
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-xs text-muted-foreground">Historial de Pagos</p>
-                {payments.length > 0 && (
-                  <Link href={`/dashboard/payments?athleteId=${id}`}
-                    className="text-xs text-primary hover:underline">
-                    Ver todos →
-                  </Link>
-                )}
-              </div>
-              {payments.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Sin registros</p>
-              ) : (
-                <div className="space-y-2">
-                  {payments.slice(0, 6).map((p) => (
-                    <div key={p.id} className="flex justify-between items-center text-sm gap-2">
-                      <div className="flex-1 min-w-0">
-                        <p className="truncate text-xs font-medium">{p.concept}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {new Date(p.due_date).toLocaleDateString("es-CL")}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="text-xs font-semibold">
-                          ${Number(p.amount).toLocaleString("es-CL")}
-                        </span>
-                        <Badge variant={
-                          p.status === "paid" ? "default" :
-                          p.status === "overdue" ? "destructive" : "secondary"
-                        } className="text-xs">
-                          {p.status === "paid" ? "✓" : p.status === "overdue" ? "!" : "·"}
-                        </Badge>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-            <Separator />
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-xs text-muted-foreground">Historial de Suscripciones</p>
-                <Link href={`/dashboard/subscriptions?athleteId=${id}`}
-                  className="text-xs text-primary hover:underline">Ver →</Link>
-              </div>
-              {subscriptions.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Sin suscripciones</p>
-              ) : (
-                <div className="space-y-1.5">
-                  {subscriptions.slice(0, 5).map((s) => (
-                    <div key={s.id} className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-medium truncate">{s.plans?.name ?? "Plan"}</span>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="text-muted-foreground">
-                          {new Date(s.start_date).toLocaleDateString("es-CL")}
-                          {s.end_date ? ` → ${new Date(s.end_date).toLocaleDateString("es-CL")}` : ""}
-                        </span>
-                        <Badge variant={
-                          s.status === "active" ? "default" :
-                          s.status === "expired" ? "outline" :
-                          s.status === "cancelled" ? "secondary" : "outline"
-                        } className="text-xs">
-                          {s.status === "active" ? "Activa" :
-                           s.status === "expired" ? "Expirada" :
-                           s.status === "cancelled" ? "Cancelada" : s.status}
-                        </Badge>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+function Status({ profile, athleteLabel }: { profile: AthleteProfile; athleteLabel: string }) {
+  const { status, health, clubRole, archivedAt } = profile
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      <Badge variant={!archivedAt && status === "active" ? "success" : "secondary"}>
+        {archivedAt ? "Dado de baja" : ATHLETE_STATUS_LABELS[status] ?? status}
+      </Badge>
+      {health !== "healthy" && <Badge variant="warning">{HEALTH_LABELS[health] ?? health}</Badge>}
+      {clubRole && clubRole !== "athlete" && <Badge variant="secondary">{roleLabel(clubRole, athleteLabel)}</Badge>}
+    </span>
+  )
+}
 
-        {/* 2. Pestaña Salud y Bienestar */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Heart className="w-4 h-4 text-primary" />
-              Salud y Bienestar
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex items-center justify-between">
-              <p className="text-xs text-muted-foreground">Estado actual</p>
-              <HealthStatusButton
-                athleteId={id}
-                current={athlete.health_status as "healthy" | "injured" | "observation"}
-              />
-            </div>
-            <Separator />
-            <div>
-              <p className="text-xs text-muted-foreground mb-2">Historial de Lesiones</p>
-              {injuries.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Sin lesiones registradas</p>
-              ) : (
-                <div className="space-y-2">
-                  {injuries.slice(0, 5).map((inj) => {
-                    const active = !inj.actual_recovery
-                    return (
-                      <div key={inj.id} className={`text-sm rounded-md p-2 ${active ? 'bg-danger-soft border border-danger/30' : 'bg-muted/50'}`}>
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="font-medium">{inj.diagnosis}</p>
-                          {active && <ResolveInjuryButton injuryId={inj.id} athleteId={id} />}
-                        </div>
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                          {new Date(inj.start_date).toLocaleDateString("es-CL")}
-                          {inj.actual_recovery
-                            ? ` → Alta: ${new Date(inj.actual_recovery).toLocaleDateString("es-CL")}`
-                            : inj.estimated_recovery
-                            ? ` → Est. alta: ${new Date(inj.estimated_recovery).toLocaleDateString("es-CL")}`
-                            : " → En curso"}
-                        </p>
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
-            {athlete.emergency_contact && (
-              <>
-                <Separator />
-                <div>
-                  <p className="text-xs text-muted-foreground">Contacto Emergencia</p>
-                  <p className="font-medium text-sm">{athlete.emergency_contact}</p>
-                  {athlete.emergency_phone && (
-                    <p className="text-sm text-muted-foreground">{athlete.emergency_phone}</p>
-                  )}
-                </div>
-              </>
-            )}
-          </CardContent>
-        </Card>
+/** Por qué esta ficha está fuera de la lista. */
+function GoneNotice({ profile, archivedAt, timeZone, athleteLabel }: {
+  profile: AthleteProfile
+  archivedAt: string
+  timeZone: string
+  athleteLabel: string
+}) {
+  if (profile.clubRole === "admin" || profile.clubRole === "coach") {
+    return (
+      <Callout tone="info" action={<Button asChild variant="outline" className="text-foreground"><Link href="/dashboard/settings/team">Ver en Equipo</Link></Button>}>
+        <strong className="font-semibold">Ahora es {roleLabel(profile.clubRole, athleteLabel).toLowerCase()}.</strong>{" "}
+        Como ya no entrena, su ficha no aparece en la lista ni al tomar asistencia.
+      </Callout>
+    )
+  }
+  return (
+    <Callout>
+      <strong className="font-semibold">Se dio de baja el {formatInClubZone(archivedAt, { day: "numeric", month: "long", year: "numeric" }, timeZone)}.</strong>{" "}
+      No aparece en la lista ni puede marcar asistencia. Sus pagos siguen en los reportes.
+    </Callout>
+  )
+}
 
-        {/* 3. Pestaña Rendimiento */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Activity className="w-4 h-4 text-primary" />
-              Rendimiento
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex items-center justify-between">
-              <p className="text-xs text-muted-foreground">Tasa de Asistencia</p>
-              <span className="font-semibold text-base">
-                {attendanceRate !== null ? (
-                  <span className={attendanceRate >= 70 ? "text-success" : attendanceRate >= 40 ? "text-warning" : "text-danger"}>
-                    {attendanceRate}%
-                  </span>
-                ) : "—"}
-              </span>
-            </div>
-            <Separator />
-            {(() => {
-              const now = new Date()
-              const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
-              const thisMonth = attendance.filter((a) => a.checked_in_at >= monthStart)
-              const validThisMonth = thisMonth.filter((a) => a.is_valid).length
-              return (
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-muted-foreground">Este mes</span>
-                    <span className="font-semibold text-success">{validThisMonth} sesiones</span>
-                  </div>
-                  {(() => {
-                    const sorted = attendance
-                      .filter((a) => a.is_valid)
-                      .map((a) => new Date(a.checked_in_at).toISOString().split('T')[0])
-                      .filter((v, i, arr) => arr.indexOf(v) === i)
-                      .sort((a, b) => b.localeCompare(a))
-                    let streak = 0
-                    for (let i = 0; i < sorted.length; i++) {
-                      const expected = new Date()
-                      expected.setDate(expected.getDate() - i)
-                      const eStr = expected.toISOString().split('T')[0]
-                      if (sorted[i] === eStr) streak++
-                      else break
-                    }
-                    if (streak === 0) return null
-                    return (
-                      <div className="flex justify-between items-center text-xs">
-                        <span className="text-muted-foreground">Racha actual</span>
-                        <span className={`font-semibold ${streak >= 7 ? 'text-warning' : streak >= 3 ? 'text-warning' : 'text-primary'}`}>
-                          🔥 {streak} día{streak !== 1 ? 's' : ''} consecutivo{streak !== 1 ? 's' : ''}
-                        </span>
-                      </div>
-                    )
-                  })()}
-                  <Separator />
-                  <div>
-                    <p className="text-xs text-muted-foreground mb-2">Últimas 20 asistencias</p>
-                    {attendance.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">Sin registros</p>
-                    ) : (
-                      <div className="space-y-1">
-                        {attendance.slice(0, 20).map((a) => (
-                          <div key={a.id} className="flex items-center justify-between text-xs">
-                            <span className="text-muted-foreground">
-                              {formatInClubZone(a.checked_in_at, { weekday: "short", day: "numeric", month: "short" }, timeZone)}
-                            </span>
-                            <span className={`font-medium ${a.is_valid ? "text-success" : "text-danger"}`}>
-                              {a.is_valid ? "✓ Válido" : "✗ Inválido"}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )
-            })()}
-          </CardContent>
-        </Card>
+/** Lo que debe y lo que ya transfirió, con el botón para resolverlo. */
+function PaymentNotices({ profile, summary, today, timeZone, lastReminder, canCharge, canRequest }: {
+  profile: AthleteProfile
+  summary: AthleteListItem
+  today: string
+  timeZone: string
+  lastReminder?: LastReminder
+  canCharge: boolean
+  canRequest: boolean
+}) {
+  const { payStatus, debt, transfer, dueOn, billingDay } = summary
+  // Vienen del más nuevo al más viejo.
+  const overdue = profile.payments.filter((p) => p.status === "overdue")
+  const oldest = overdue.at(-1)
+  const ago = (ymd: string) => plural(daysBetweenYmd(ymd, today), "día", "días")
 
-        {/* 4. Pestaña Documentos */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <FileText className="w-4 h-4 text-primary" />
-              Documentos
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {documents.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Sin documentos cargados</p>
-            ) : (
-              <div className="space-y-2">
-                {documents.map((doc) => (
-                  <div key={doc.id} className="flex justify-between items-center text-sm">
-                    <span className="truncate flex-1">{doc.name}</span>
-                    <Badge variant={
-                      doc.status === "approved" ? "default" :
-                      doc.status === "expired" ? "destructive" : "secondary"
-                    } className="ml-2 text-xs">
-                      {doc.status === "approved" ? "Vigente" :
-                       doc.status === "expired" ? "Vencido" :
-                       doc.status === "rejected" ? "Rechazado" : "Pendiente"}
-                    </Badge>
-                  </div>
-                ))}
-              </div>
-            )}
-            {athlete.birth_date && (
-              <>
-                <Separator />
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Calendar className="w-4 h-4" />
-                  <span>Nacimiento: {new Date(athlete.birth_date).toLocaleDateString("es-CL")}</span>
-                </div>
-              </>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Notas */}
-      {athlete.notes && (
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Notas Internas</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{athlete.notes}</p>
-          </CardContent>
-        </Card>
+  return (
+    <>
+      {payStatus === "overdue" && (
+        <Callout
+          tone="danger"
+          action={canRequest && profile.email && <RequestPaymentButton athleteId={profile.id} person={profile.name} debt={debt} lastReminder={lastReminder} />}
+        >
+          {overdue.length > 1 && oldest ? (
+            <><strong className="font-semibold">Debe {formatMoney(debt)} de {overdue.length} pagos.</strong> El más antiguo venció hace {ago(oldest.due_date)}.</>
+          ) : oldest ? (
+            <>
+              <strong className="font-semibold">Debe {formatMoney(debt)}{oldest.period_start && ` de ${formatDay(oldest.period_start, { month: "long" })}`}.</strong>{" "}
+              Venció hace {ago(oldest.due_date)}.
+            </>
+          ) : (
+            <>
+              <strong className="font-semibold">Debe {formatMoney(debt)}.</strong>
+              {dueOn && ` Le tocaba pagar el ${formatDay(dueOn, { day: "numeric", month: "long" })} y su cuota todavía no se emite.`}
+            </>
+          )}
+          {lastReminder && ` Último cobro enviado ${reminderAge(lastReminder.sentAt, timeZone)}.`}
+        </Callout>
       )}
-    </div>
+      {transfer && (
+        <Callout action={canCharge && <ValidateTransferButton payment={transfer} person={profile.name} billingDay={billingDay} />}>
+          <strong className="font-semibold">Avisó que transfirió {formatMoney(transfer.amount)}.</strong> Falta confirmar que llegó a la cuenta del club.
+        </Callout>
+      )}
+    </>
   )
 }
