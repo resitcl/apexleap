@@ -142,7 +142,6 @@ export default async function InventoryPage({ searchParams }: PageProps) {
                 {ITEM_CATEGORIES.map((c) => (
                   <FilterLink key={c.value} href={query({ category: c.value })} active={category === c.value}>{c.label}</FilterLink>
                 ))}
-                <span aria-hidden className="h-5 w-px shrink-0 bg-border" />
                 <FilterLink href={query({ lowStock: lowStock ? "" : "1" })} active={!!lowStock}>Poco stock</FilterLink>
               </FilterRow>
             }

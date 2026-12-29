@@ -29,7 +29,7 @@ export function NewItemForm({ athletes }: { athletes: { id: string; name: string
         name: form.name,
         category: form.category as 'equipment' | 'uniform' | 'infrastructure' | 'other',
         description: null,
-        quantity: Number(form.quantity) || 1,
+        quantity: Number(form.quantity || 1),
         quantity_min: Number(form.quantity_min) || 0,
         condition: form.condition as 'good' | 'fair' | 'poor' | 'broken',
         assigned_to: form.assigned_to || null,
@@ -87,7 +87,7 @@ export function NewItemForm({ athletes }: { athletes: { id: string; name: string
               <span className="text-xs text-muted-foreground">Esa cantidad o menos. Con 0 avisa solo cuando se acaba.</span>
             </label>
             <label className="grid content-start gap-1.5">
-              <span className="leading-none font-medium">Precio de compra por unidad (opcional)</span>
+              <span className="leading-none font-medium">Precio por unidad (opcional)</span>
               <input type="number" min="0" value={form.purchase_price} onChange={(e) => set('purchase_price', e.target.value)} className="field w-full" />
             </label>
             <label className="grid content-start gap-1.5">
