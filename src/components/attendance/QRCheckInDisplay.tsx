@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Panel } from '@/components/ui/page-kit'
+import { printQr } from '@/lib/print-qr'
 
 interface Venue {
   id: string
@@ -19,9 +20,6 @@ interface Venue {
 }
 
 const subscribe = () => () => {}
-
-const escapeHtml = (text: string) =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 /** El código que se escanea al llegar, con su versión para imprimir. */
 export function QRCheckInDisplay({ venues, people }: {
@@ -57,29 +55,12 @@ export function QRCheckInDisplay({ venues, people }: {
   }
 
   function print() {
-    const image = qrRef.current?.querySelector('canvas')?.toDataURL('image/png')
-    const page = window.open('', '_blank')
-    if (!image || !page) { toast.error('No se pudo abrir la impresión. Permite las ventanas emergentes e inténtalo de nuevo.'); return }
-    page.document.write(`<!DOCTYPE html>
-<html lang="es">
-<head>
-  <title>Código QR de ${escapeHtml(venue.name)}</title>
-  <style>
-    body { font-family: system-ui, sans-serif; text-align: center; padding: 40px; }
-    img { width: 300px; height: 300px; margin: 24px 0; }
-    h1 { font-size: 24px; margin: 0 0 4px; }
-    p { color: #555; font-size: 14px; margin: 0; }
-  </style>
-</head>
-<body>
-  <h1>${escapeHtml(venue.name)}</h1>
-  ${venue.address ? `<p>${escapeHtml(venue.address)}</p>` : ''}
-  <img src="${image}" alt="">
-  <p>Escanea este código con tu celular para marcar tu asistencia.</p>
-</body>
-</html>`)
-    page.document.close()
-    page.onload = () => { page.print(); page.close() }
+    const opened = printQr(qrRef.current?.querySelector('canvas'), {
+      title: venue.name,
+      subtitle: venue.address,
+      instructions: 'Escanea este código con tu celular para marcar tu asistencia.',
+    })
+    if (!opened) toast.error('No se pudo abrir la impresión. Permite las ventanas emergentes e inténtalo de nuevo.')
   }
 
   return (

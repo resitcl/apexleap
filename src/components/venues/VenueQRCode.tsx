@@ -1,9 +1,11 @@
 'use client'
 
 import { useRef } from 'react'
+import { Download, Printer } from 'lucide-react'
 import { QRCodeCanvas } from 'qrcode.react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Printer, Download } from 'lucide-react'
+import { printQr } from '@/lib/print-qr'
 
 interface Props {
   venueId: string
@@ -21,91 +23,12 @@ export function VenueQRCode({ venueId, venueName, clubName, clubSlug }: Props) {
     : `/check-in/venue/${venueId}`
 
   function handlePrint() {
-    const content = printRef.current
-    if (!content) return
-    
-    const printWindow = window.open('', '_blank')
-    if (!printWindow) return
-    
-    printWindow.document.write(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Código QR de ${venueName}</title>
-          <style>
-            * { margin: 0; padding: 0; box-sizing: border-box; }
-            body { 
-              font-family: system-ui, -apple-system, sans-serif;
-              display: flex;
-              flex-direction: column;
-              align-items: center;
-              justify-content: center;
-              min-height: 100vh;
-              padding: 40px;
-              background: white;
-            }
-            .container {
-              text-align: center;
-              border: 3px solid #000;
-              border-radius: 24px;
-              padding: 40px;
-              max-width: 400px;
-            }
-            .club-name {
-              font-size: 14px;
-              color: #666;
-              text-transform: uppercase;
-              letter-spacing: 2px;
-              margin-bottom: 8px;
-            }
-            .venue-name {
-              font-size: 28px;
-              font-weight: bold;
-              margin-bottom: 24px;
-            }
-            .qr-container {
-              background: white;
-              padding: 20px;
-              border-radius: 16px;
-              display: inline-block;
-              margin-bottom: 24px;
-            }
-            .instructions {
-              font-size: 18px;
-              font-weight: 600;
-              margin-bottom: 8px;
-            }
-            .sub-instructions {
-              font-size: 14px;
-              color: #666;
-            }
-            .footer {
-              margin-top: 24px;
-              font-size: 12px;
-              color: #999;
-            }
-            @media print {
-              body { padding: 0; }
-              .container { border-width: 2px; }
-            }
-          </style>
-        </head>
-        <body>
-          <div class="container">
-            <p class="club-name">${clubName}</p>
-            <h1 class="venue-name">${venueName}</h1>
-            <div class="qr-container">
-              ${content.querySelector('canvas')?.outerHTML || ''}
-            </div>
-            <p class="instructions">Escanea para marcar asistencia</p>
-            <p class="sub-instructions">Al escanearlo aparecen las clases del día</p>
-            <p class="footer">ApexLeap</p>
-          </div>
-          <script>window.onload = () => { window.print(); window.close(); }</script>
-        </body>
-      </html>
-    `)
-    printWindow.document.close()
+    const opened = printQr(printRef.current?.querySelector('canvas'), {
+      title: venueName,
+      subtitle: clubName,
+      instructions: 'Escanea este código con tu celular y escribe tu RUT para marcar tu asistencia.',
+    })
+    if (!opened) toast.error('No se pudo abrir la impresión. Permite las ventanas emergentes e inténtalo de nuevo.')
   }
 
   function handleDownload() {
