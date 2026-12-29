@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Panel, StatStrip } from '@/components/ui/page-kit'
 import { PersonAvatar } from '@/components/ui/person-avatar'
 import { clubThemeCss } from '@/lib/club-branding'
-import { getSportFieldDisplayValue } from '@/lib/sport-fields'
+import { sportIdentity } from '@/lib/sport-identity'
 import { getSportVocab } from '@/lib/sport-vocab'
 import { TrialForm } from './TrialForm'
 
@@ -59,7 +59,7 @@ interface Props {
   /** Hoy en el club, YYYY-MM-DD. */
   today: string
   coaches: { id: string; name: string; specialty: string | null; bio: string | null; photo_url: string | null }[]
-  athletes: { id: string; name: string; photo_url: string | null; technical_meta: Record<string, unknown> | null }[]
+  athletes: { id: string; name: string; photo_url: string | null; jersey_number: number | null; technical_meta: Record<string, unknown> | null }[]
   categories: { id: string; name: string; description: string | null }[]
   media: { id: string; title: string; type: string; url: string; thumbnail_url: string | null }[]
   results: PublicMatch[]
@@ -155,8 +155,9 @@ export function ClubLandingPage({ club, today, coaches, athletes, categories, me
           <Section title={vocab.athletes}>
             <ul className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
               {athletes.map((athlete) => {
-                const { number, position } = athlete.technical_meta ?? {}
-                const detail = [number && `N.º ${number}`, position && getSportFieldDisplayValue(club.sport_type, 'position', position)].filter(Boolean).join(', ')
+                // Solo camiseta y posición: el nivel o el peso de cada persona no se muestran en público.
+                const who = vocab.isTeamSport ? sportIdentity(club.sport_type, athlete.technical_meta, athlete.jersey_number, true) : null
+                const detail = [who?.title, who?.side].filter(Boolean).join(', ')
                 return (
                   <li key={athlete.id} className="flex items-center gap-3">
                     <PersonAvatar name={athlete.name} photoUrl={athlete.photo_url} className="size-10" />

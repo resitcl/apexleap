@@ -151,7 +151,7 @@ export async function getPublicClubAthletes(clubId: string) {
   const supabase = createAdminClient()
   const { data } = await supabase
     .from('athletes')
-    .select('id, name, photo_url, technical_meta')
+    .select('id, name, photo_url, jersey_number, technical_meta')
     .eq('club_id', clubId)
     .eq('status', 'active')
     .is('archived_at', null)
