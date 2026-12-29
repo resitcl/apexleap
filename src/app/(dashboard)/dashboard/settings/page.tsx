@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic"
 
 import { redirect } from "next/navigation"
 import { getClubSettings } from "@/lib/actions/settings"
-import { getClubMembershipRole, getClubVocab, getCoachPermissions } from "@/lib/actions/club-context"
+import { getClubMembershipRole, getClubVocab, getCoachPermissions, requireClubStaffPage } from "@/lib/actions/club-context"
 import { getCategories, type ClubCategory } from "@/lib/actions/categories"
 import { PageHeader } from "@/components/shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
@@ -24,6 +24,8 @@ interface PageProps {
 
 /** General, Categorías, Medios de pago y Correos. Las demás pestañas de Configuración tienen su propia página. */
 export default async function SettingsPage({ searchParams }: PageProps) {
+  await requireClubStaffPage()
+
   const { tab } = await searchParams
   const role = await getClubMembershipRole().catch(() => "athlete")
   const isAdmin = role === "admin" || role === "admin_athlete"
