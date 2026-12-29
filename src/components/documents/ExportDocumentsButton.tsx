@@ -1,29 +1,28 @@
 'use client'
 
-import { Button } from '@/components/ui/button'
 import { Download } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { categoryLabel, isExpired, statusLabel, type ClubDocument } from './documents'
 
-interface Doc {
-  id: string
-  name: string
-  category: string
-  status: string
-  expiry_date: string | null
-  athletes: { name: string } | null
-}
-
-export function ExportDocumentsButton({ docs, filename = 'documentos' }: { docs: Doc[]; filename?: string }) {
+/** Los documentos que se están viendo, tal como se ven. */
+export function ExportDocumentsButton({ docs, today, athleteLabel, filename }: {
+  docs: ClubDocument[]
+  /** Hoy en el club, AAAA-MM-DD. */
+  today: string
+  /** «Alumno», «Jugador»… */
+  athleteLabel: string
+  filename: string
+}) {
   function handleExport() {
-    const BOM = '\uFEFF'
-    const headers = ['Nombre', 'Categoría', 'Estado', 'Atleta', 'Vencimiento']
+    const headers = ['Nombre', 'Categoría', 'Estado', athleteLabel, 'Vencimiento']
     const rows = docs.map((d) => [
       d.name,
-      d.category,
-      d.status === 'approved' ? 'Aprobado' : d.status === 'pending' ? 'Pendiente' : d.status === 'expired' ? 'Vencido' : 'Rechazado',
+      categoryLabel(d.category),
+      statusLabel(isExpired(d, today) ? 'expired' : d.status),
       d.athletes?.name ?? '—',
       d.expiry_date ? new Date(d.expiry_date + 'T12:00:00').toLocaleDateString('es-CL') : '—',
     ])
-    const csv = BOM + [headers, ...rows].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
+    const csv = '\uFEFF' + [headers, ...rows].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -34,8 +33,8 @@ export function ExportDocumentsButton({ docs, filename = 'documentos' }: { docs:
   }
 
   return (
-    <Button variant="outline" size="sm" onClick={handleExport}>
-      <Download className="w-4 h-4" />
+    <Button type="button" variant="outline" onClick={handleExport}>
+      <Download />
       Exportar
     </Button>
   )

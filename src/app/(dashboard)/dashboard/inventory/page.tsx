@@ -1,570 +1,280 @@
 export const dynamic = "force-dynamic"
 
 import Link from "next/link"
-import { getInventoryItems } from "@/lib/actions/inventory"
-import { getAthletes } from "@/lib/actions/athletes"
-import { requireClubStaffPage } from "@/lib/actions/club-context"
-import { Card, CardContent } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Package, AlertTriangle } from "lucide-react"
-import { NewItemForm } from "@/components/inventory/NewItemForm"
-import { DeleteItemButton } from "@/components/inventory/DeleteItemButton"
-import { AssignItemButton } from "@/components/inventory/AssignItemButton"
-import { EditItemButton } from "@/components/inventory/EditItemButton"
 import { ExportInventoryButton } from "@/components/inventory/ExportInventoryButton"
+import { ItemActions } from "@/components/inventory/ItemActions"
+import { NewItemForm } from "@/components/inventory/NewItemForm"
+import { ITEM_CATEGORIES, ITEM_CONDITIONS, categoryLabel, conditionLabel, type InventoryItem } from "@/components/inventory/items"
+import { PageHeader } from "@/components/shell/PageHeader"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { FilterField, ListFilters } from "@/components/ui/list-filters"
+import { Callout, EmptyState, FilterLink, FilterRow, Page, Pagination, StatStrip } from "@/components/ui/page-kit"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { getAthleteNames } from "@/lib/actions/athletes"
+import { getClubVocab, requireClubStaffPage } from "@/lib/actions/club-context"
+import { getInventoryItems } from "@/lib/actions/inventory"
+import { todayYmd } from "@/lib/billing-utils"
+import { getClubTimeZone } from "@/lib/club-timezone"
+import { formatMoney, plural } from "@/lib/format"
+import { plain } from "@/lib/search-text"
 
-const CATEGORY_META: Record<string, { label: string; icon: string }> = {
-  equipment:      { label: "Equipamiento",   icon: "🥊" },
-  uniform:        { label: "Uniformes",      icon: "👕" },
-  infrastructure: { label: "Infraestructura",icon: "🏋️" },
-  other:          { label: "Otro",           icon: "📦" },
-}
+const PAGE_SIZE = 50
 
-const CONDITION_VARIANT: Record<string, "default" | "secondary" | "destructive"> = {
-  good: "default", fair: "secondary", poor: "destructive", broken: "destructive",
-}
-const CONDITION_LABEL: Record<string, string> = {
-  good: "Bueno", fair: "Regular", poor: "Malo", broken: "Roto",
-}
+const CONDITION_BADGE: Record<string, "warning" | "destructive"> = { poor: "warning", broken: "destructive" }
+const PERSON_STATUS: Record<string, string> = { inactive: "Inactivo", suspended: "Suspendido" }
+
+const isShort = (i: InventoryItem) => i.quantity === 0 || (i.quantity_min > 0 && i.quantity <= i.quantity_min)
+const isDamaged = (i: InventoryItem) => i.condition === "poor" || i.condition === "broken"
 
 interface PageProps {
-  searchParams: Promise<{ category?: string; condition?: string; lowStock?: string; search?: string; page?: string; athleteId?: string; priceMin?: string; priceMax?: string; sortBy?: string; serialSearch?: string; dateFrom?: string; dateTo?: string }>
+  searchParams: Promise<{ category?: string; condition?: string; lowStock?: string; search?: string; athleteId?: string; page?: string }>
 }
 
 export default async function InventoryPage({ searchParams }: PageProps) {
   await requireClubStaffPage()
-  const { category, condition, lowStock, search, page: pageStr, athleteId, priceMin: priceMinStr, priceMax: priceMaxStr, sortBy, serialSearch, dateFrom, dateTo } = await searchParams
-  const isLowStock = lowStock === '1'
-  const page = Number(pageStr ?? 1)
-  const limit = 50
-  const priceMin = priceMinStr ? Number(priceMinStr) : undefined
-  const priceMax = priceMaxStr ? Number(priceMaxStr) : undefined
+  const params = await searchParams
+  const category  = params.category  ?? ""
+  /** Además de cada estado acepta `bad`: lo malo y lo roto juntos. */
+  const condition = params.condition ?? ""
+  const lowStock  = params.lowStock === "1" ? "1" : ""
+  const search    = params.search    ?? ""
+  const athleteId = params.athleteId ?? ""
+  const page      = Math.max(1, Number(params.page) || 1)
 
-  type InvItem = Awaited<ReturnType<typeof getInventoryItems>>['items'][number]
-  let items: InvItem[] = []
-  let allItems: InvItem[] = []
-  let total = 0
-  let athleteList: { id: string; name: string }[] = []
+  let all: InventoryItem[] = []
+  let athletes: { id: string; name: string }[] = []
+  let failed = false
 
   try {
-    const [inv, allInv, ath] = await Promise.all([
-      getInventoryItems({ category, condition, lowStock: isLowStock || undefined, search: search || undefined, page, limit, athleteId: athleteId || undefined, priceMin, priceMax }),
-      getInventoryItems({ category, condition, lowStock: isLowStock || undefined, search: search || undefined, limit: 10000, athleteId: athleteId || undefined, priceMin, priceMax }),
-      getAthletes({ limit: 200 }),
+    const [inventory, people] = await Promise.all([
+      // Completo y sin filtros: las cifras y los avisos hablan de todo el inventario.
+      getInventoryItems({ limit: 10000 }),
+      getAthleteNames(),
     ])
-    items = inv.items
-    allItems = allInv.items
-    total = inv.total
-    athleteList = ath.athletes.map((a) => ({ id: a.id, name: a.name }))
-  } catch { /* empty */ }
-
-  const lowStockItems = allItems.filter((i) => i.quantity <= i.quantity_min && i.quantity_min > 0)
-  const counts = allItems.reduce<Record<string, number>>((acc, i) => {
-    acc[i.category] = (acc[i.category] ?? 0) + 1
-    return acc
-  }, {})
-  const conditionCounts = allItems.reduce<Record<string, number>>((acc, i) => {
-    acc[i.condition] = (acc[i.condition] ?? 0) + 1
-    return acc
-  }, {})
-  const newestItem = allItems.slice().sort((a, b) =>
-    new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime()
-  )[0]
-
-  if (sortBy === 'value') {
-    items = items.slice().sort((a, b) => {
-      const va = (a.purchase_price ?? 0) * a.quantity
-      const vb = (b.purchase_price ?? 0) * b.quantity
-      return vb - va
-    })
+    all = inventory.items as InventoryItem[]
+    athletes = people.map((a) => ({ id: a.id, name: a.name }))
+  } catch {
+    failed = true
   }
 
-  if (sortBy === 'assigned') {
-    items = items.slice().sort((a, b) => {
-      const aA = a.assigned_to ? 1 : 0
-      const bA = b.assigned_to ? 1 : 0
-      return bA - aA
-    })
-  }
+  const [vocab, timeZone] = await Promise.all([getClubVocab(), getClubTimeZone()])
 
-  if (sortBy === 'purchase_date') {
-    items = items.slice().sort((a, b) => {
-      const dA = a.purchase_date ?? ''
-      const dB = b.purchase_date ?? ''
-      return dB.localeCompare(dA)
-    })
-  }
+  const filtered = !!(category || condition || lowStock || search || athleteId)
+  const text = plain(search).trim()
+  const items = all.filter((i) =>
+    (!category || i.category === category) &&
+    (!condition || (condition === "bad" ? isDamaged(i) : i.condition === condition)) &&
+    (!lowStock || isShort(i)) &&
+    (!athleteId || i.athletes?.id === athleteId) &&
+    (!text || plain(i.name).includes(text) || plain(i.serial_number).includes(text)))
 
-  if (dateFrom || dateTo) {
-    items = items.filter((i) => {
-      if (!i.purchase_date) return false
-      if (dateFrom && i.purchase_date < dateFrom) return false
-      if (dateTo && i.purchase_date > dateTo) return false
-      return true
-    })
-  }
+  const short = all.filter(isShort)
+  const outOfStock = short.filter((i) => i.quantity === 0).length
+  const damaged = all.filter(isDamaged).length
+  const unpriced = all.filter((i) => !i.purchase_price).length
 
-  if (sortBy === 'category') {
-    const CAT_ORDER: Record<string, number> = { equipment: 0, uniform: 1, infrastructure: 2, other: 3 }
-    items = items.slice().sort((a, b) => (CAT_ORDER[a.category] ?? 9) - (CAT_ORDER[b.category] ?? 9))
-  }
+  const serials = new Map<string, number>()
+  for (const { serial_number: serial } of all) if (serial) serials.set(serial, (serials.get(serial) ?? 0) + 1)
+  const repeated = [...serials].filter(([, count]) => count > 1)
 
-  if (serialSearch) {
-    items = items.filter((i) => i.serial_number && i.serial_number.toLowerCase().includes(serialSearch.toLowerCase()))
+  /** Dirección de esta misma página con algún filtro cambiado. Lo vacío no se escribe. */
+  const query = (patch: Record<string, string>) => {
+    const q = new URLSearchParams({ category, condition, lowStock, search, athleteId, ...patch })
+    for (const [key, value] of [...q]) if (!value) q.delete(key)
+    return `/dashboard/inventory?${q}`
   }
-
-  const CONDITION_ORDER: Record<string, number> = { broken: 0, poor: 1, fair: 2, good: 3 }
-  if (sortBy === 'condition') {
-    items = items.slice().sort((a, b) =>
-      (CONDITION_ORDER[a.condition] ?? 2) - (CONDITION_ORDER[b.condition] ?? 2)
-    )
-  }
-
-  const totalValue = allItems.reduce((sum, i) => sum + (i.purchase_price ?? 0) * i.quantity, 0)
-  const brokenCount = conditionCounts['broken'] ?? 0
-  const criticalCount = (conditionCounts['poor'] ?? 0) + brokenCount
-  const goodCount = conditionCounts['good'] ?? 0
-  const goodPct = allItems.length > 0 ? Math.round((goodCount / allItems.length) * 100) : 0
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Inventario</h1>
-          <p className="text-sm text-muted-foreground flex flex-wrap items-center gap-x-2">
-            <span>{total} ítem{total !== 1 ? 's' : ''}</span>
-            {totalValue > 0 && <span className="font-medium">· ${totalValue.toLocaleString('es-CL')} total</span>}
-            {allItems.length > 0 && (
-              <span className={goodPct >= 70 ? 'text-success font-medium' : goodPct >= 40 ? 'text-warning font-medium' : 'text-danger font-medium'}>
-                · {goodPct}% buen estado
-              </span>
-            )}
-            {lowStockItems.length > 0 && <span className="text-warning font-medium">· {lowStockItems.length} bajo stock</span>}
-            {criticalCount > 0 && <span className="text-danger font-medium">· {criticalCount} en mal estado</span>}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <ExportInventoryButton items={allItems} />
-          <NewItemForm athletes={athleteList} />
-        </div>
-      </div>
+    <Page>
+      <PageHeader
+        more={items.length > 0 && <ExportInventoryButton items={items} filename={`inventario_${todayYmd(timeZone)}`} />}
+        actions={<NewItemForm athletes={athletes} />}
+      />
 
-      {(() => {
-        const assignable = allItems.filter((i) => i.category === 'equipment' || i.category === 'uniform')
-        if (assignable.length < 5) return null
-        const unassigned = assignable.filter((i) => !i.assigned_to).length
-        const pct = Math.round((unassigned / assignable.length) * 100)
-        if (pct < 20) return null
-        return (
-          <Card className="border-border bg-muted">
-            <CardContent className="py-3 flex items-center gap-3">
-              <Package className="w-5 h-5 text-muted-foreground shrink-0" />
-              <p className="text-sm text-foreground font-medium">
-                {pct}% del inventario asignable ({unassigned}/{assignable.length} ítems) no tiene asignación
-              </p>
-            </CardContent>
-          </Card>
-        )
-      })()}
+      {failed && <Callout tone="danger">No pudimos cargar el inventario. Recarga la página para intentarlo de nuevo.</Callout>}
 
-      {(() => {
-        if (allItems.length < 5) return null
-        const curMonth = new Date().toISOString().slice(0, 7)
-        const purchased = allItems.filter((i) => (i.purchase_date ?? '').startsWith(curMonth)).length
-        if (purchased > 0) return null
-        const withDates = allItems.filter((i) => i.purchase_date).length
-        if (withDates < 3) return null
-        return (
-          <Card className="border-border bg-muted">
-            <CardContent className="py-2.5 flex items-center gap-3">
-              <Package className="w-4 h-4 text-muted-foreground shrink-0" />
-              <p className="text-xs text-muted-foreground">Sin compras de inventario registradas este mes</p>
-            </CardContent>
-          </Card>
-        )
-      })()}
+      {all.length > 0 && (
+        <>
+          <StatStrip
+            stats={[
+              { label: "Artículos", value: all.length },
+              {
+                label: "Valor de compra",
+                value: formatMoney(all.reduce((sum, i) => sum + (i.purchase_price ?? 0) * i.quantity, 0)),
+                hint: unpriced > 0 && `Sin contar ${unpriced} sin precio`,
+              },
+              {
+                label: "Poco stock",
+                value: short.length,
+                hint: outOfStock > 0 && `${outOfStock} sin unidades`,
+                tone: short.length > 0 ? "warning" : undefined,
+                href: short.length > 0 ? "/dashboard/inventory?lowStock=1" : undefined,
+              },
+              {
+                label: "En mal estado",
+                value: damaged,
+                tone: damaged > 0 ? "danger" : undefined,
+                href: damaged > 0 ? "/dashboard/inventory?condition=bad" : undefined,
+              },
+            ]}
+          />
 
-      {(() => {
-        const serials = allItems.map((i) => (i as { serial_number?: string | null }).serial_number).filter(Boolean) as string[]
-        const dupes = serials.filter((s, i, a) => a.indexOf(s) !== i)
-        if (dupes.length === 0) return null
-        const dupeItems = allItems.filter((i) => dupes.includes((i as { serial_number?: string | null }).serial_number ?? ''))
-        return (
-          <Card className="border-warning/30 bg-warning-soft">
-            <CardContent className="py-3 flex items-center gap-3">
-              <AlertTriangle className="w-5 h-5 text-warning shrink-0" />
-              <p className="text-sm text-warning font-medium">
-                {[...new Set(dupes)].length} número{[...new Set(dupes)].length !== 1 ? 's' : ''} de serie duplicado{[...new Set(dupes)].length !== 1 ? 's' : ''}: {dupeItems.slice(0, 3).map((i) => i.name).join(', ')}{dupeItems.length > 3 ? '…' : ''}
-              </p>
-            </CardContent>
-          </Card>
-        )
-      })()}
+          {repeated.length > 0 && (
+            <Callout
+              action={
+                <Button asChild variant="outline" size="sm">
+                  <Link href={`/dashboard/inventory?${new URLSearchParams({ search: repeated[0][0] })}`}>Revisar</Link>
+                </Button>
+              }
+            >
+              {repeated.length > 1 && `Hay ${repeated.length} números de serie repetidos. `}
+              El número de serie {repeated[0][0]} está en {repeated[0][1]} artículos.
+            </Callout>
+          )}
 
-      {(() => {
-        const noPrice = allItems.filter((i) => !i.purchase_price && i.is_active !== false)
-        if (noPrice.length < 3) return null
-        return (
-          <Card className="border-border bg-muted">
-            <CardContent className="py-3 flex items-center gap-3">
-              <AlertTriangle className="w-5 h-5 text-muted-foreground shrink-0" />
-              <p className="text-sm text-foreground font-medium">
-                {noPrice.length} ítem{noPrice.length !== 1 ? 's' : ''} sin precio de compra registrado:{' '}
-                {noPrice.slice(0, 3).map((i) => i.name).join(', ')}{noPrice.length > 3 ? `… +${noPrice.length - 3}` : ''}
-              </p>
-            </CardContent>
-          </Card>
-        )
-      })()}
-
-      {(() => {
-        const zeroStock = allItems.filter((i) => i.quantity === 0)
-        if (zeroStock.length === 0) return null
-        return (
-          <Card className="border-danger/30 bg-danger-soft">
-            <CardContent className="py-3 flex items-center gap-3">
-              <AlertTriangle className="w-5 h-5 text-danger shrink-0" />
-              <p className="text-sm text-danger font-medium">
-                {zeroStock.length} ítem{zeroStock.length > 1 ? 's' : ''} sin stock (0 unidades):{' '}
-                {zeroStock.slice(0, 3).map((i: { name: string }) => i.name).join(', ')}{zeroStock.length > 3 ? '…' : ''}
-              </p>
-            </CardContent>
-          </Card>
-        )
-      })()}
-
-      {(() => {
-        const inactiveAssigned = allItems.filter((i) => {
-          const ath = i.athletes as { id: string; status?: string } | null
-          return ath && (ath.status === 'inactive' || ath.status === 'suspended')
-        })
-        if (inactiveAssigned.length === 0) return null
-        return (
-          <Card className="border-warning/30 bg-warning-soft">
-            <CardContent className="py-3 flex items-center gap-3">
-              <AlertTriangle className="w-5 h-5 text-warning shrink-0" />
-              <p className="text-sm text-warning font-medium">
-                {inactiveAssigned.length} ítem{inactiveAssigned.length !== 1 ? 's' : ''} asignado{inactiveAssigned.length !== 1 ? 's' : ''} a atleta{inactiveAssigned.length !== 1 ? 's' : ''} dado{inactiveAssigned.length !== 1 ? 's' : ''} de baja:{' '}
-                {inactiveAssigned.slice(0, 3).map((i) => i.name).join(', ')}{inactiveAssigned.length > 3 ? '…' : ''}
-              </p>
-            </CardContent>
-          </Card>
-        )
-      })()}
-
-      {lowStockItems.length > 0 && (
-        <Card className="border-warning/30 bg-warning-soft">
-          <CardContent className="py-3 flex items-center gap-3">
-            <AlertTriangle className="w-5 h-5 text-warning shrink-0" />
-            <p className="text-sm text-warning font-medium">
-              {lowStockItems.length} ítem{lowStockItems.length > 1 ? "s" : ""} bajo stock mínimo:{" "}
-              {lowStockItems.map((i: { name: string }) => i.name).join(", ")}
-            </p>
-          </CardContent>
-        </Card>
-      )}
-
-      {(() => {
-        const brokenItems = allItems.filter((i) => i.condition === 'broken')
-        if (brokenItems.length === 0) return null
-        const thirtyAgo = new Date(); thirtyAgo.setDate(thirtyAgo.getDate() - 30)
-        const oldBroken = brokenItems.filter((i) => i.updated_at && new Date(i.updated_at) < thirtyAgo)
-        const recentBroken = brokenItems.filter((i) => !i.updated_at || new Date(i.updated_at) >= thirtyAgo)
-        return (
-          <>
-            {oldBroken.length > 0 && (
-              <Card className="border-danger/30 bg-danger-soft">
-                <CardContent className="py-3 flex items-center gap-3">
-                  <Package className="w-5 h-5 text-danger shrink-0" />
-                  <p className="text-sm text-danger font-medium">
-                    ⚠ {oldBroken.length} ítem{oldBroken.length > 1 ? 's' : ''} roto{oldBroken.length > 1 ? 's' : ''} sin reparar hace +30 días:{' '}
-                    {oldBroken.map((i) => i.name).join(', ')}
-                  </p>
-                </CardContent>
-              </Card>
-            )}
-            {recentBroken.length > 0 && (
-              <Card className="border-danger/30 bg-danger-soft">
-                <CardContent className="py-3 flex items-center gap-3">
-                  <Package className="w-5 h-5 text-danger shrink-0" />
-                  <p className="text-sm text-danger font-medium">
-                    {recentBroken.length} ítem{recentBroken.length > 1 ? 's' : ''} roto{recentBroken.length > 1 ? 's' : ''}:{' '}
-                    {recentBroken.map((i) => i.name).join(', ')}
-                  </p>
-                </CardContent>
-              </Card>
-            )}
-          </>
-        )
-      })()}
-
-      {/* Monthly acquisition value comparison alert */}
-      {(() => {
-        const curMonth  = new Date().toISOString().slice(0, 7)
-        const prevDate  = new Date(); prevDate.setMonth(prevDate.getMonth() - 1)
-        const prevMonth = prevDate.toISOString().slice(0, 7)
-        const value = (month: string) => allItems
-          .filter((i) => (i.purchase_date ?? '').slice(0, 7) === month && i.purchase_price)
-          .reduce((s, i) => s + (i.purchase_price ?? 0) * i.quantity, 0)
-        const cur  = value(curMonth)
-        const prev = value(prevMonth)
-        if (prev === 0 || cur >= prev) return null
-        const drop = Math.round(((prev - cur) / prev) * 100)
-        return (
-          <Card className="border-warning/30 bg-warning-soft">
-            <CardContent className="py-3 flex items-center gap-3">
-              <AlertTriangle className="w-5 h-5 text-warning shrink-0" />
-              <p className="text-sm text-warning font-medium">
-                Adquisiciones este mes (${cur.toLocaleString('es-CL')}) son {drop}% menores al mes anterior (${prev.toLocaleString('es-CL')})
-              </p>
-            </CardContent>
-          </Card>
-        )
-      })()}
-
-      {/* High-value unassigned alert */}
-      {(() => {
-        const priced = allItems.filter((i) => !i.assigned_to && i.purchase_price && i.purchase_price > 0)
-        if (priced.length === 0) return null
-        const sorted = priced.slice().sort((a, b) => (b.purchase_price ?? 0) - (a.purchase_price ?? 0))
-        const median = sorted[Math.floor(sorted.length / 2)]?.purchase_price ?? 0
-        const threshold = Math.max(median * 2, 50000)
-        const highValue = sorted.filter((i) => (i.purchase_price ?? 0) >= threshold)
-        if (highValue.length === 0) return null
-        return (
-          <Card className="border-warning/30 bg-warning-soft">
-            <CardContent className="py-3">
-              <div className="flex items-center gap-3">
-                <span className="text-warning text-base">⚠</span>
-                <p className="text-sm text-warning font-medium">
-                  {highValue.length} ítem{highValue.length !== 1 ? 's' : ''} de alto valor sin asignar
-                  {highValue.length <= 2 && <span className="ml-1 font-normal">— {highValue.map((i) => `${i.name} ($${Number(i.purchase_price).toLocaleString('es-CL')})`).join(', ')}</span>}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        )
-      })()}
-
-      {/* Search */}
-      <form method="get" action="/dashboard/inventory" className="flex flex-wrap items-center gap-2">
-        {category  && <input type="hidden" name="category"  value={category} />}
-        {condition && <input type="hidden" name="condition" value={condition} />}
-        {isLowStock && <input type="hidden" name="lowStock" value="1" />}
-        {sortBy && <input type="hidden" name="sortBy" value={sortBy} />}
-        {dateFrom && <input type="hidden" name="dateFrom" value={dateFrom} />}
-        {dateTo && <input type="hidden" name="dateTo" value={dateTo} />}
-        <input type="text" name="search" defaultValue={search ?? ''} placeholder="Buscar ítem..."
-          className="field w-52" />
-        {athleteList.length > 0 && (
-          <select name="athleteId" defaultValue={athleteId ?? ''}
-            className="field">
-            <option value="">Todos los atletas</option>
-            {athleteList.map((a) => (
-              <option key={a.id} value={a.id}>{a.name}</option>
-            ))}
-          </select>
-        )}
-        <input type="date" name="dateFrom" defaultValue={dateFrom ?? ''}
-          className="field w-34" title="Fecha compra desde" />
-        <input type="date" name="dateTo" defaultValue={dateTo ?? ''}
-          className="field w-34" title="Fecha compra hasta" />
-        <input type="text" name="serialSearch" defaultValue={serialSearch ?? ''} placeholder="N° serie..."
-          className="field w-32" />
-        <input type="number" name="priceMin" defaultValue={priceMinStr ?? ''} min={0} placeholder="Precio mín."
-          className="field w-28" />
-        <input type="number" name="priceMax" defaultValue={priceMaxStr ?? ''} min={0} placeholder="Precio máx."
-          className="field w-28" />
-        <button type="submit" className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors">Buscar</button>
-        {(search || athleteId || priceMinStr || priceMaxStr || dateFrom || dateTo || serialSearch) && (
-          <Link href={`/dashboard/inventory?${new URLSearchParams({ ...(category ? { category } : {}), ...(condition ? { condition } : {}), ...(isLowStock ? { lowStock: '1' } : {}) }).toString()}`}
-            className="text-xs text-muted-foreground hover:text-foreground">✕ Limpiar</Link>
-        )}
-      </form>
-
-      {/* Condition + low stock + sort filters */}
-      <div className="flex flex-wrap gap-2">
-        <Link href={`/dashboard/inventory?${new URLSearchParams({ ...(category ? { category } : {}), ...(condition ? { condition } : {}), ...(search ? { search } : {}), ...(isLowStock ? {} : { lowStock: '1' }), ...(sortBy ? { sortBy } : {}) }).toString()}`}>
-          <button className={`h-8 px-3 rounded-md border text-xs font-medium transition-colors ${
-            isLowStock ? 'bg-warning text-background border-warning' : 'bg-background border-input hover:bg-accent'
-          }`}>Stock bajo</button>
-        </Link>
-        <Link href={`/dashboard/inventory?${new URLSearchParams({ ...(category ? { category } : {}), ...(condition ? { condition } : {}), ...(search ? { search } : {}), ...(isLowStock ? { lowStock: '1' } : {}), ...(sortBy === 'value' ? {} : { sortBy: 'value' }) }).toString()}`}>
-          <button className={`h-8 px-3 rounded-md border text-xs font-medium transition-colors ${
-            sortBy === 'value' ? 'bg-primary text-primary-foreground border-primary' : 'bg-background border-input hover:bg-accent'
-          }`}>Mayor valor</button>
-        </Link>
-        <Link href={`/dashboard/inventory?${new URLSearchParams({ ...(category ? { category } : {}), ...(condition ? { condition } : {}), ...(search ? { search } : {}), ...(isLowStock ? { lowStock: '1' } : {}), ...(sortBy === 'assigned' ? {} : { sortBy: 'assigned' }) }).toString()}`}>
-          <button className={`h-8 px-3 rounded-md border text-xs font-medium transition-colors ${
-            sortBy === 'assigned' ? 'bg-primary text-primary-foreground border-primary' : 'bg-background border-input hover:bg-accent'
-          }`}>Asignados primero</button>
-        </Link>
-        <Link href={`/dashboard/inventory?${new URLSearchParams({ ...(category ? { category } : {}), ...(condition ? { condition } : {}), ...(search ? { search } : {}), ...(isLowStock ? { lowStock: '1' } : {}), ...(sortBy === 'purchase_date' ? {} : { sortBy: 'purchase_date' }) }).toString()}`}>
-          <button className={`h-8 px-3 rounded-md border text-xs font-medium transition-colors ${
-            sortBy === 'purchase_date' ? 'bg-primary text-primary-foreground border-primary' : 'bg-background border-input hover:bg-accent'
-          }`}>Última compra</button>
-        </Link>
-        <Link href={`/dashboard/inventory?${new URLSearchParams({ ...(category ? { category } : {}), ...(condition ? { condition } : {}), ...(search ? { search } : {}), ...(isLowStock ? { lowStock: '1' } : {}), ...(sortBy === 'condition' ? {} : { sortBy: 'condition' }) }).toString()}`}>
-          <button className={`h-8 px-3 rounded-md border text-xs font-medium transition-colors ${
-            sortBy === 'condition' ? 'bg-primary text-primary-foreground border-primary' : 'bg-background border-input hover:bg-accent'
-          }`}>Peor condición</button>
-        </Link>
-        <Link href={`/dashboard/inventory?${new URLSearchParams({ ...(condition ? { condition } : {}), ...(search ? { search } : {}), ...(isLowStock ? { lowStock: '1' } : {}), ...(sortBy === 'category' ? {} : { sortBy: 'category' }) }).toString()}`}>
-          <button className={`h-8 px-3 rounded-md border text-xs font-medium transition-colors ${
-            sortBy === 'category' ? 'bg-primary text-primary-foreground border-primary' : 'bg-background border-input hover:bg-accent'
-          }`}>Por categoría</button>
-        </Link>
-        {([['', 'Todos'], ['good', 'Bueno'], ['fair', 'Regular'], ['poor', 'Malo'], ['broken', 'Roto']] as [string, string][]).map(([val, lbl]) => {
-          const isActive = (val === '' && !condition) || condition === val
-          const cnt = val ? (conditionCounts[val] ?? 0) : null
-          return (
-            <Link key={val} href={`/dashboard/inventory?${new URLSearchParams({ ...(category ? { category } : {}), ...(isLowStock ? { lowStock: '1' } : {}), ...(search ? { search } : {}), ...(val ? { condition: val } : {}) }).toString()}`}>
-              <button className={`h-8 px-3 rounded-md border text-xs font-medium transition-colors flex items-center gap-1.5 ${
-                isActive ? 'bg-primary text-primary-foreground border-primary' : 'bg-background border-input hover:bg-accent'
-              }`}>
-                {lbl}
-                {cnt !== null && cnt > 0 && (
-                  <span className={`rounded-full text-xs font-semibold px-1.5 leading-4 ${isActive ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>{cnt}</span>
+          <ListFilters
+            searchLabel="Nombre o número de serie"
+            active={[condition, athleteId].filter(Boolean).length}
+            chips={
+              <FilterRow label="Categoría y stock">
+                <FilterLink href={query({ category: "" })} active={!category}>Todo</FilterLink>
+                {ITEM_CATEGORIES.map((c) => (
+                  <FilterLink key={c.value} href={query({ category: c.value })} active={category === c.value}>{c.label}</FilterLink>
+                ))}
+                <span aria-hidden className="h-5 w-px shrink-0 bg-border" />
+                <FilterLink href={query({ lowStock: lowStock ? "" : "1" })} active={!!lowStock}>Poco stock</FilterLink>
+              </FilterRow>
+            }
+            fields={
+              <>
+                <FilterField label="Estado">
+                  <select name="condition" defaultValue={condition} className="field w-full font-normal">
+                    <option value="">Cualquiera</option>
+                    {ITEM_CONDITIONS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                    <option value="bad">Malo o roto</option>
+                  </select>
+                </FilterField>
+                {athletes.length > 0 && (
+                  <FilterField label="Asignado a">
+                    <select name="athleteId" defaultValue={athleteId} className="field w-full font-normal">
+                      <option value="">Todos los {vocab.athletes.toLowerCase()}</option>
+                      {athletes.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                    </select>
+                  </FilterField>
                 )}
-              </button>
-            </Link>
-          )
-        })}
-        {(condition || isLowStock || category) && (
-          <Link href={`/dashboard/inventory?${search ? `search=${encodeURIComponent(search)}` : ''}`}
-            className="text-xs text-muted-foreground hover:text-foreground flex items-center ml-1">
-            ✕ Limpiar filtros
-          </Link>
-        )}
-      </div>
+              </>
+            }
+          />
 
-      <div className="grid gap-3 sm:grid-cols-4">
-        {Object.entries(CATEGORY_META).map(([key, meta]) => (
-          <Link key={key} href={`/dashboard/inventory?${new URLSearchParams({ ...(category === key ? {} : { category: key }), ...(condition ? { condition } : {}), ...(search ? { search } : {}), ...(isLowStock ? { lowStock: '1' } : {}) }).toString()}`}>
-            <Card className={`cursor-pointer transition-colors hover:bg-accent ${category === key ? "border-primary bg-primary-soft" : ""}`}>
-              <CardContent className="py-4 text-center">
-                <span className="text-2xl">{meta.icon}</span>
-                <p className="font-semibold text-sm mt-1">{meta.label}</p>
-                <p className="text-2xl font-semibold">{counts[key] ?? 0}</p>
-              </CardContent>
-            </Card>
-          </Link>
-        ))}
-      </div>
+          {filtered && items.length > 0 && (
+            <p className="-mb-2 text-muted-foreground">
+              {plural(items.length, "artículo", "artículos")}
+              {" · "}
+              <Link href="/dashboard/inventory" className="font-medium text-foreground underline-offset-4 hover:underline">Quitar filtros</Link>
+            </p>
+          )}
+        </>
+      )}
 
-      {items.length === 0 ? (
-        <Card>
-          <CardContent className="py-16 text-center">
-            <Package className="w-14 h-14 mx-auto mb-3 text-muted-foreground opacity-40" />
-            <h3 className="font-semibold text-base mb-1">Sin ítems en inventario</h3>
-            <p className="text-muted-foreground text-sm mb-4">Agrega equipamiento, uniformes o infraestructura del club</p>
-            <NewItemForm athletes={athleteList} />
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-2">
-          {items.map((item) => {
-            const meta = CATEGORY_META[item.category]
-            const assigned = item.athletes as unknown as { id: string; name: string } | null
-            const isLow = item.quantity <= item.quantity_min && item.quantity_min > 0
-            return (
-              <Card key={item.id} className={isLow ? "border-warning/30" : ""}>
-                <CardContent className="py-3">
-                  <div className="flex items-center gap-4">
-                    <span className="text-2xl shrink-0">{meta?.icon ?? "📦"}</span>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-medium truncate">{item.name}</span>
-                        <Badge variant={CONDITION_VARIANT[item.condition] ?? "secondary"} className="text-xs">
-                          {CONDITION_LABEL[item.condition] ?? item.condition}
-                        </Badge>
-                        {isLow && <Badge variant="secondary" className="text-xs text-warning bg-warning-soft">⚠ Stock bajo</Badge>}
-                        {(item as { notes?: string | null }).notes && (
-                          <Badge className="text-xs bg-muted text-muted-foreground border-border hover:bg-accent" title={(item as { notes?: string | null }).notes ?? ''}>📝 Nota</Badge>
-                        )}
-                        {item.purchase_date && (() => {
-                          const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 7)
-                          return new Date(item.purchase_date) >= weekAgo ? (
-                            <Badge className="text-xs bg-success-soft text-success border-success/30 hover:bg-success-soft">🛒 Compra reciente</Badge>
-                          ) : null
-                        })()}
-                        {assigned && item.updated_at && (() => {
-                          const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 7)
-                          return new Date(item.updated_at) >= weekAgo ? (
-                            <Badge className="text-xs bg-info-soft text-info border-info/30 hover:bg-info-soft">🆕 Esta semana</Badge>
-                          ) : null
-                        })()}
-                      </div>
-                      <div className="flex gap-3 text-xs text-muted-foreground mt-0.5 flex-wrap">
-                        <span>{meta?.label ?? item.category}</span>
-                        {item.purchase_price && item.purchase_price > 0 && (
-                          <span className="text-muted-foreground">${Number(item.purchase_price).toLocaleString('es-CL')}</span>
-                        )}
-                        {item.serial_number && <span>S/N: {item.serial_number}</span>}
-                        {assigned && (
-                          <Link href={`/dashboard/athletes/${assigned.id}`} className="hover:underline text-primary">
-                            → {assigned.name}
-                          </Link>
-                        )}
-                        {assigned && item.updated_at && (
-                          <span title="Último movimiento">
-                            asignado {new Date(item.updated_at).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: '2-digit' })}
+      {!failed && all.length === 0 && (
+        <EmptyState
+          title="Todavía no hay artículos"
+          description="Anota el equipamiento, los uniformes y lo demás que tenga el club, para saber cuánto queda y quién lo tiene."
+          action={<NewItemForm athletes={athletes} />}
+        />
+      )}
+
+      {all.length > 0 && items.length === 0 && (
+        <EmptyState
+          title="Ningún artículo coincide"
+          description="Prueba con otra búsqueda o quita los filtros."
+          action={<Button asChild variant="outline"><Link href="/dashboard/inventory">Quitar filtros</Link></Button>}
+        />
+      )}
+
+      {items.length > 0 && (
+        <>
+          <div className="overflow-hidden rounded-xl border bg-card">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="pl-4 md:pl-5">Artículo</TableHead>
+                  <TableHead className="max-md:hidden">Estado</TableHead>
+                  <TableHead>Cantidad</TableHead>
+                  <TableHead className="max-md:hidden">Asignado a</TableHead>
+                  <TableHead className="text-right max-md:hidden">Valor de compra</TableHead>
+                  <TableHead className="pr-4 md:pr-5"><span className="sr-only">Acciones</span></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((item) => {
+                  const person = item.athletes
+                  const details = [item.description, item.notes].filter(Boolean).join(" · ")
+                  return (
+                    <TableRow key={item.id}>
+                      <TableCell className="min-w-40 whitespace-normal pl-4 md:pl-5">
+                        <span className="block font-medium">{item.name}</span>
+                        <span className="block text-muted-foreground">
+                          {categoryLabel(item.category)}
+                          {item.serial_number && ` · Serie ${item.serial_number}`}
+                        </span>
+                        {details && <span className="line-clamp-2 text-muted-foreground">{details}</span>}
+                        <span className="block text-muted-foreground md:hidden">
+                          {conditionLabel(item.condition)}
+                          {person && ` · Lo tiene ${person.name}`}
+                        </span>
+                      </TableCell>
+                      <TableCell className="max-md:hidden">
+                        {CONDITION_BADGE[item.condition]
+                          ? <Badge variant={CONDITION_BADGE[item.condition]}>{conditionLabel(item.condition)}</Badge>
+                          : conditionLabel(item.condition)}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-x-2 gap-y-1 max-md:flex-col max-md:items-start">
+                          <span>
+                            <span className="font-medium tabular-nums">{item.quantity}</span>
+                            {item.quantity_min > 0 && <span className="text-subtle-foreground tabular-nums"> · mín. {item.quantity_min}</span>}
                           </span>
+                          {isShort(item) && (
+                            <Badge variant={item.quantity === 0 ? "destructive" : "warning"}>
+                              {item.quantity === 0 ? "Sin stock" : "Poco stock"}
+                            </Badge>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="max-md:hidden">
+                        {person ? (
+                          <span className="flex items-center gap-2">
+                            <Link href={`/dashboard/athletes/${person.id}`} className="hover:underline">{person.name}</Link>
+                            {PERSON_STATUS[person.status ?? ""] && <Badge variant="warning">{PERSON_STATUS[person.status ?? ""]}</Badge>}
+                          </span>
+                        ) : (
+                          <span className="text-subtle-foreground">Sin asignar</span>
                         )}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <div className="text-right mr-1">
-                        <div className={`text-base font-semibold ${isLow ? "text-warning" : ""}`}>{item.quantity}</div>
-                        <div className="text-xs text-muted-foreground">unidades</div>
-                      </div>
-                      <EditItemButton item={item} />
-                      <AssignItemButton
-                        itemId={item.id}
-                        currentAssignedId={assigned?.id ?? null}
-                        athletes={athleteList}
-                      />
-                      <DeleteItemButton itemId={item.id} />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            )
-          })}
-        </div>
-      )}
-      {/* Pagination */}
-      {total > limit && (
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">
-            Mostrando {(page - 1) * limit + 1}–{Math.min(page * limit, total)} de {total}
-          </p>
-          <div className="flex gap-2">
-            {page > 1 && (
-              <Link href={`/dashboard/inventory?${new URLSearchParams({
-                ...(category  ? { category }  : {}),
-                ...(condition ? { condition } : {}),
-                ...(search    ? { search }    : {}),
-                ...(isLowStock ? { lowStock: '1' } : {}),
-                page: String(page - 1),
-              }).toString()}`}>
-                <button className="h-9 px-4 rounded-md border border-input bg-background text-sm hover:bg-accent transition-colors">← Anterior</button>
-              </Link>
-            )}
-            {page * limit < total && (
-              <Link href={`/dashboard/inventory?${new URLSearchParams({
-                ...(category  ? { category }  : {}),
-                ...(condition ? { condition } : {}),
-                ...(search    ? { search }    : {}),
-                ...(isLowStock ? { lowStock: '1' } : {}),
-                page: String(page + 1),
-              }).toString()}`}>
-                <button className="h-9 px-4 rounded-md border border-input bg-background text-sm hover:bg-accent transition-colors">Siguiente →</button>
-              </Link>
-            )}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums max-md:hidden">
+                        {item.purchase_price ? (
+                          <>
+                            <span className="block font-medium">{formatMoney(item.purchase_price * item.quantity)}</span>
+                            {item.quantity !== 1 && <span className="block text-xs text-subtle-foreground">{formatMoney(item.purchase_price)} cada uno</span>}
+                          </>
+                        ) : (
+                          <span className="text-subtle-foreground">Sin precio</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="w-0 pr-3 text-right md:pr-4">
+                        <ItemActions item={item} athletes={athletes} />
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
           </div>
-        </div>
+          <Pagination page={page} pageSize={PAGE_SIZE} total={items.length} href={(n) => query({ page: String(n) })} noun="artículos" />
+        </>
       )}
-    </div>
+    </Page>
   )
 }

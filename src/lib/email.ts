@@ -627,7 +627,7 @@ function buildAdminPaymentAlertHtml(opts: {
 
               <p style="margin:24px 0 0;font-size:13px;color:#a1a1aa;line-height:1.6;">
                 Recibes este aviso porque administras ${escapeHtml(opts.clubName)} en ApexLeap.
-                Puedes desactivarlo en Configuración → Plantillas automáticas.
+                Puedes desactivarlo en Configuración → Correos.
               </p>
             </td>
           </tr>

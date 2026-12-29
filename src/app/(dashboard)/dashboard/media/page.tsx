@@ -2,144 +2,34 @@ export const dynamic = "force-dynamic"
 
 import Link from "next/link"
 import { redirect } from "next/navigation"
+import { MediaCard } from "@/components/media/MediaCard"
+import { NewMediaForm } from "@/components/media/NewMediaForm"
+import { mediaCategories, type MediaCategory, type MediaItem, type MediaType } from "@/components/media/media"
+import { PageHeader } from "@/components/shell/PageHeader"
+import { Button } from "@/components/ui/button"
+import { FilterField, ListFilters } from "@/components/ui/list-filters"
+import { Callout, EmptyState, FilterLink, FilterRow, Page, Pagination } from "@/components/ui/page-kit"
+import { getClubVocab, requireClubStaffPage } from "@/lib/actions/club-context"
+import { getMediaByMonth, getMediaItems, getMediaWeekBuckets, getMediaYears } from "@/lib/actions/media"
 import { checkUserHasClub } from "@/lib/actions/onboarding"
-import { requireClubStaffPage } from "@/lib/actions/club-context"
-import { getMediaItems, getMediaStats, getMediaByMonth, getMediaYears, getMediaWeekBuckets } from "@/lib/actions/media"
-import { groupMediaByWeek, weekLabelEs, monthLabelEs, defaultContentDateForUpload, effectiveMediaDay } from "@/lib/media-archive"
-import { AthleteSectionHeader } from "@/components/athlete/AthleteSectionHeader"
-import { Badge } from "@/components/ui/badge"
-import { MediaUploadButton } from "@/components/media/MediaUploadModal"
-import { DeleteMediaButton } from "@/components/media/DeleteMediaButton"
-import { LandingFeaturedButton } from "@/components/media/LandingFeaturedButton"
-import { MediaPlayerDialog } from "@/components/media/MediaPlayerDialog"
-import {
-  Film, Image, ExternalLink, FileText, PlayCircle, Video as VideoIcon,
-  Calendar, Star, Eye, ChevronLeft, ChevronRight, Search, Filter, Sparkles,
-} from "lucide-react"
+import { todayYmd } from "@/lib/billing-utils"
+import { getClubTimeZone } from "@/lib/club-timezone"
+import { formatDay, plural } from "@/lib/format"
+import { groupMediaByWeek, monthLabelEs, weekOfMonthRange } from "@/lib/media-archive"
 
-const CATEGORY_META: Record<string, { label: string; emoji: string; color: string }> = {
-  match:     { label: "Partido",        emoji: "⚽", color: "emerald" },
-  highlight: { label: "Highlight",      emoji: "✨", color: "amber" },
-  training:  { label: "Entrenamiento",  emoji: "🏋️", color: "blue" },
-  technique: { label: "Técnica",        emoji: "🥋", color: "violet" },
-  analysis:  { label: "Análisis",       emoji: "📊", color: "cyan" },
-  event:     { label: "Evento",         emoji: "🎉", color: "pink" },
-  promo:     { label: "Promocional",    emoji: "📣", color: "orange" },
-  photo:     { label: "Foto",           emoji: "📸", color: "rose" },
-  other:     { label: "Otro",           emoji: "📁", color: "slate" },
-}
+const PAGE_SIZE = 24
+/** Un mes se muestra entero, separado por semanas. */
+const MONTH_LIMIT = 500
+const WEEKS = [1, 2, 3, 4, 5]
 
-const TYPE_ICON: Record<string, React.ElementType> = {
-  video:    PlayCircle,
-  photo:    Image,
-  document: FileText,
-}
-
-const MONTHS_ES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
-
-type MediaItemRow = NonNullable<Awaited<ReturnType<typeof getMediaItems>>['items']>[number]
-
-function MediaHubCard({ item }: { item: MediaItemRow }) {
-  const catMeta = CATEGORY_META[item.category as string] ?? CATEGORY_META.other
-  const TypeIcon = TYPE_ICON[item.type as string] ?? VideoIcon
-  const thumb =
-    (item.thumbnail_url as string | null) ??
-    (item.type === 'video' ? getYoutubeThumbnail(item.url as string) : null)
-  const isFeatured = (item as Record<string, unknown>).is_featured as boolean
-  const mediaDate = effectiveMediaDay({
-    media_date: (item as Record<string, unknown>).media_date as string | null,
-    created_at: (item as Record<string, unknown>).created_at as string | null,
-  })
-
-  return (
-    <div className="group overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-input">
-      <MediaPlayerDialog title={item.title as string} url={item.url as string}>
-        <button type="button" className="relative aspect-video bg-black/50 overflow-hidden w-full text-left cursor-pointer">
-          {thumb ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={thumb}
-              alt={item.title as string}
-              className="w-full h-full object-cover transition-transform duration-500"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-muted/30 to-muted/50">
-              <TypeIcon className="w-12 h-12 text-muted-foreground" />
-            </div>
-          )}
-          {item.type === 'video' && (
-            <div className="absolute inset-0 flex items-center justify-center bg-muted group-hover:bg-black/40 transition-colors">
-              <PlayCircle className="w-14 h-14 text-white/80 transition-transform" />
-            </div>
-          )}
-          <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-            <Badge className="text-xs font-semibold bg-black/70 text-white border-0 backdrop-blur-md px-2 py-1">
-              {catMeta.emoji} {catMeta.label}
-            </Badge>
-            {isFeatured && (
-              <Badge className="text-xs font-semibold bg-warning text-background border-0 px-2 py-1">
-                <Star className="w-3 h-3 mr-1" /> Destacado
-              </Badge>
-            )}
-          </div>
-          {mediaDate && (
-            <div className="absolute bottom-3 right-3">
-              <span className="text-xs font-semibold bg-black/70 text-white/80 backdrop-blur-md px-2 py-1 rounded">
-                {new Date(mediaDate + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}
-              </span>
-            </div>
-          )}
-        </button>
-      </MediaPlayerDialog>
-      <div className="p-4">
-        <div className="flex items-start justify-between gap-2 mb-2">
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold truncate group-hover:text-primary transition-colors">{item.title as string}</p>
-            {(item.description as string | null) && (
-              <p className="text-xs text-muted-foreground truncate mt-1">{item.description as string}</p>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center justify-between border-t border-border pt-3">
-          <div className="flex items-center gap-1">
-            <LandingFeaturedButton
-              id={item.id as string}
-              initialFeatured={(item as Record<string, unknown>).landing_featured as boolean ?? false}
-            />
-          </div>
-          <div className="flex items-center gap-1">
-            <a
-              href={item.url as string}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
-            >
-              <ExternalLink className="w-4 h-4" />
-            </a>
-            <DeleteMediaButton id={item.id as string} title={item.title as string} />
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function getYoutubeThumbnail(url: string): string | null {
-  const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/)
-  if (match) return `https://img.youtube.com/vi/${match[1]}/mqdefault.jpg`
-  return null
-}
+const TYPES = [
+  { value: "", label: "Todo" },
+  { value: "video", label: "Videos" },
+  { value: "photo", label: "Fotos" },
+]
 
 interface PageProps {
-  searchParams: Promise<{
-    type?: string
-    category?: string
-    search?: string
-    page?: string
-    month?: string
-    year?: string
-    week?: string
-  }>
+  searchParams: Promise<{ type?: string; category?: string; search?: string; page?: string; month?: string; year?: string; week?: string }>
 }
 
 export default async function MediaPage({ searchParams }: PageProps) {
@@ -147,381 +37,203 @@ export default async function MediaPage({ searchParams }: PageProps) {
   if (!hasClub) redirect("/onboarding")
   await requireClubStaffPage()
 
-  const params = await searchParams
+  const params   = await searchParams
   const type     = params.type     ?? ""
   const category = params.category ?? ""
   const search   = params.search   ?? ""
-  const month    = params.month    ?? ""
-  const page     = Math.max(1, parseInt(params.page ?? "1", 10) || 1)
-  const currentYear = new Date().getFullYear()
-  const selectedYear = Math.min(
-    currentYear + 1,
-    Math.max(2000, parseInt(params.year ?? String(currentYear), 10) || currentYear)
+  const month    = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month ?? "") ? params.month! : ""
+  const week     = month && /^[1-5]$/.test(params.week ?? "") ? Number(params.week) : undefined
+  const year     = !month && /^\d{4}$/.test(params.year ?? "") ? Number(params.year) : undefined
+  const page     = Math.max(1, Number(params.page) || 1)
+  const wholeMonth = !!month && !week
+  const filtered = !!(type || category || search || month || year)
+
+  const [vocab, timeZone, data] = await Promise.all([
+    getClubVocab(),
+    getClubTimeZone(),
+    load({ type, category, search, month, week, year, page: wholeMonth ? 1 : page, limit: wholeMonth ? MONTH_LIMIT : PAGE_SIZE })
+      .catch((e) => {
+        console.error("[contenido] no se pudo cargar:", e)
+        return null
+      }),
+  ])
+
+  if (!data?.available) {
+    return (
+      <Page>
+        <PageHeader />
+        <Callout tone="danger">
+          {data
+            ? "El contenido todavía no está disponible en este club."
+            : "No pudimos cargar el contenido. Recarga la página para intentarlo de nuevo."}
+        </Callout>
+      </Page>
+    )
+  }
+
+  const { items, total, months, weekCounts } = data
+  const today = todayYmd(timeZone)
+  const categories = mediaCategories(vocab.isTeamSport)
+  const weeks = WEEKS.filter((w) => weekCounts[w - 1] > 0 || w === week)
+  const byWeek = groupMediaByWeek(items)
+
+  /** Dirección de esta misma página con algún filtro cambiado. Lo vacío no se escribe. */
+  const query = (patch: Record<string, string>) => {
+    const q = new URLSearchParams({ search, type, category, month, week: week ? String(week) : "", year: year ? String(year) : "", ...patch })
+    for (const [key, value] of [...q]) if (!value) q.delete(key)
+    return `/dashboard/media?${q}`
+  }
+
+  // Lo que se agrega mirando un mes o una semana es, casi siempre, de esos días.
+  const days = month ? (week && weekOfMonthRange(month, week)) || { start: `${month}-01`, end: `${month}-31` } : null
+  const newMedia = (
+    <NewMediaForm
+      date={days && (today < days.start || today > days.end) ? days.start : today}
+      type={(type || undefined) as MediaType | undefined}
+      category={(category || undefined) as MediaCategory | undefined}
+      categories={categories}
+      peopleLabel={vocab.athletes.toLowerCase()}
+    />
   )
-  const weekRaw = params.week ?? ""
-  const weekNum =
-    weekRaw && /^[1-5]$/.test(weekRaw) ? parseInt(weekRaw, 10) : undefined
 
-  const suggestedUploadDate = defaultContentDateForUpload(selectedYear, month || undefined, weekNum)
+  const grid = (list: MediaItem[]) => (
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {list.map((item) => (
+        <MediaCard key={item.id} item={item} today={today} category={categories.find((c) => c.value === item.category)?.label} />
+      ))}
+    </ul>
+  )
 
-  const archiveMonthNoWeek = Boolean(month) && weekNum === undefined
-  const listLimit = archiveMonthNoWeek ? 500 : 24
-  const listPage = archiveMonthNoWeek ? 1 : page
+  if (total === 0 && !filtered) {
+    return (
+      <Page>
+        <PageHeader actions={newMedia} />
+        <EmptyState
+          title="Todavía no hay contenido"
+          description={`Reúne aquí los videos y las fotos de las clases, para que tus ${vocab.athletes.toLowerCase()} puedan repasarlos.`}
+          action={newMedia}
+        />
+      </Page>
+    )
+  }
 
-  // Fetch data
-  let result: Awaited<ReturnType<typeof getMediaItems>> = { items: [], total: 0, tableExists: true }
-  let stats: Awaited<ReturnType<typeof getMediaStats>> = null
-  let monthlyData: Awaited<ReturnType<typeof getMediaByMonth>> = {}
-  let mediaYears: number[] = [currentYear]
-  let weekBuckets: number[] = [0, 0, 0, 0, 0]
+  return (
+    <Page>
+      <PageHeader actions={newMedia} />
 
-  try {
-    result = await getMediaItems({
+      <ListFilters
+        searchLabel="Título o descripción"
+        active={[month, category, year].filter(Boolean).length}
+        chips={
+          <FilterRow label="Tipo de contenido">
+            {TYPES.map((t) => <FilterLink key={t.value} href={query({ type: t.value })} active={type === t.value}>{t.label}</FilterLink>)}
+          </FilterRow>
+        }
+        fields={
+          <>
+            <FilterField label="Mes">
+              <select name="month" defaultValue={month} className="field w-full font-normal">
+                <option value="">Todos</option>
+                {month && !months.some(([key]) => key === month) && <option value={month}>{monthLabelEs(month)}</option>}
+                {months.map(([key, count]) => <option key={key} value={key}>{monthLabelEs(key)} ({count})</option>)}
+              </select>
+            </FilterField>
+            <FilterField label="Categoría">
+              <select name="category" defaultValue={category} className="field w-full font-normal">
+                <option value="">Todas</option>
+                {categories.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+              </select>
+            </FilterField>
+            {/* Vacíos: con otro mes no quedan puestos la semana ni el año de antes. */}
+            <input type="hidden" name="week" value="" />
+            <input type="hidden" name="year" value="" />
+          </>
+        }
+      />
+
+      {month && weeks.length > 1 && (
+        <FilterRow label="Semana">
+          <FilterLink href={query({ week: "" })} active={!week}>Todo el mes</FilterLink>
+          {weeks.map((w) => <FilterLink key={w} href={query({ week: String(w) })} active={w === week}>{weekDays(month, w)}</FilterLink>)}
+        </FilterRow>
+      )}
+
+      {filtered && total > 0 && (
+        <p className="-mb-2 text-muted-foreground">
+          {plural(total, "resultado", "resultados")}{month ? ` en ${formatDay(`${month}-01`, { month: "long", year: "numeric" })}` : year ? ` en ${year}` : ""}
+          {" · "}
+          <Link href="/dashboard/media" className="font-medium text-foreground underline-offset-4 hover:underline">Quitar filtros</Link>
+        </p>
+      )}
+
+      {total === 0 ? (
+        <EmptyState
+          title="Nada coincide"
+          description="Prueba con otra palabra, otro mes u otra categoría."
+          action={<Button asChild variant="outline"><Link href="/dashboard/media">Quitar filtros</Link></Button>}
+        />
+      ) : wholeMonth ? (
+        <>
+          {total > MONTH_LIMIT && <Callout>Aquí están los primeros {MONTH_LIMIT}. Para ver el resto, elige una semana o busca por título.</Callout>}
+          {WEEKS.map((w) => byWeek.has(w) && (
+            <section key={w} className="flex flex-col gap-3">
+              <h2 className="text-base font-semibold">{weekDays(month, w)} de {formatDay(`${month}-01`, { month: "long" })}</h2>
+              {grid(byWeek.get(w)!)}
+            </section>
+          ))}
+        </>
+      ) : (
+        <>
+          {grid(items)}
+          <Pagination page={page} pageSize={PAGE_SIZE} total={total} href={(n) => query({ page: String(n) })} noun="publicaciones" />
+        </>
+      )}
+    </Page>
+  )
+}
+
+/** «8 al 14», los días del mes que cubre esa semana. */
+function weekDays(month: string, week: number) {
+  const range = weekOfMonthRange(month, week)
+  if (!range) return ""
+  const [from, to] = [range.start, range.end].map((ymd) => Number(ymd.slice(8)))
+  return from === to ? String(from) : `${from} al ${to}`
+}
+
+/** La página pedida de la lista y lo que necesitan los filtros. */
+async function load({ type, category, search, month, week, year, page, limit }: {
+  type: string
+  category: string
+  search: string
+  month: string
+  week: number | undefined
+  year: number | undefined
+  page: number
+  limit: number
+}) {
+  const [list, months, weekCounts] = await Promise.all([
+    getMediaItems({
       type: type || undefined,
       category: category || undefined,
       search: search || undefined,
       month: month || undefined,
-      weekOfMonth: weekNum,
-      year: month ? undefined : selectedYear,
-      page: listPage,
-      limit: listLimit,
-    })
-  } catch (err) {
-    console.error('[MediaHub] getMediaItems failed:', err)
+      weekOfMonth: week,
+      year,
+      page,
+      limit,
+    }),
+    // Si fallan, se pierden esos filtros pero no la página.
+    getMediaYears().then((years) => Promise.all(years.map((y) => getMediaByMonth(y)))).catch(() => []),
+    month ? getMediaWeekBuckets(month).catch(() => []) : [],
+  ])
+  return {
+    available: list.tableExists,
+    items: list.items as MediaItem[],
+    total: list.total,
+    /** Solo los meses con algo publicado, del más nuevo al más antiguo. */
+    months: months
+      .flatMap((byMonth) => Object.entries(byMonth).map(([key, m]): [string, number] => [key, m.total]))
+      .sort(([a], [b]) => b.localeCompare(a)),
+    weekCounts,
   }
-
-  try { stats = await getMediaStats() } catch { /* stats are optional */ }
-  try { monthlyData = await getMediaByMonth(selectedYear) } catch { /* optional */ }
-  try { mediaYears = await getMediaYears() } catch { /* optional */ }
-  try { if (month) weekBuckets = await getMediaWeekBuckets(month) } catch { /* optional */ }
-
-  const { items, total, tableExists } = result
-  const perPage = listLimit
-  const totalPages = Math.ceil(total / perPage)
-  const itemsWithDate = items.filter((i) =>
-    Boolean(effectiveMediaDay({ media_date: (i as Record<string, unknown>).media_date as string | null, created_at: (i as Record<string, unknown>).created_at as string | null })),
-  )
-  const itemsNoDate = items.filter(
-    (i) => !effectiveMediaDay({ media_date: (i as Record<string, unknown>).media_date as string | null, created_at: (i as Record<string, unknown>).created_at as string | null }),
-  )
-  const groupedByWeek = archiveMonthNoWeek ? groupMediaByWeek(itemsWithDate) : null
-
-  function buildHref(overrides: Record<string, string | undefined>) {
-    const merged: Record<string, string> = {
-      year: String(selectedYear),
-      ...(type ? { type } : {}),
-      ...(category ? { category } : {}),
-      ...(search ? { search } : {}),
-      ...(month ? { month } : {}),
-      ...(weekNum ? { week: String(weekNum) } : {}),
-      ...(page > 1 && !archiveMonthNoWeek ? { page: String(page) } : {}),
-    }
-    for (const [k, v] of Object.entries(overrides)) {
-      if (v === undefined || v === '') delete (merged as Record<string, string>)[k]
-      else (merged as Record<string, string>)[k] = v
-    }
-    const p = new URLSearchParams()
-    for (const [k, v] of Object.entries(merged)) {
-      if (v) p.set(k, v)
-    }
-    const s = p.toString()
-    return `/dashboard/media${s ? `?${s}` : ""}`
-  }
-
-  return (
-    <div className="space-y-6 pb-12">
-      <AthleteSectionHeader
-        icon={Film}
-        title="Media Hub"
-        description="Archivo del año: el coach documenta qué se trabaja por mes y semana; los alumnos buscan o repasan clase a clase."
-        endSlot={<MediaUploadButton suggestedMediaDate={suggestedUploadDate} defaultType={(type || undefined) as 'video' | 'photo' | 'document' | undefined} defaultCategory={(category || undefined) as 'match' | 'highlight' | 'training' | 'technique' | 'analysis' | 'event' | 'promo' | 'photo' | 'other' | undefined} />}
-      />
-
-      {!tableExists ? (
-        <div className="rounded-xl border border-dashed border-border bg-muted/50 p-12 text-center">
-          <Film className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
-          <h3 className="text-base font-semibold mb-2">Tabla no configurada</h3>
-          <p className="text-muted-foreground text-sm max-w-md mx-auto">
-            Ejecuta la migración <code className="bg-muted px-1.5 py-0.5 rounded text-xs font-mono">030_media_hub_enhanced.sql</code> para habilitar el Media Hub.
-          </p>
-        </div>
-      ) : (
-        <>
-          {/* ── KPI ROW ── */}
-          {stats && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
-              <div className="rounded-lg border border-border bg-card p-4">
-                <p className="text-xs font-semibold text-muted-foreground mb-1">Total</p>
-                <p className="text-2xl font-semibold text-foreground">{stats.total}</p>
-              </div>
-              <div className="rounded-lg border border-border bg-card p-4">
-                <p className="text-xs font-semibold text-muted-foreground mb-1 flex items-center gap-1">
-                  <PlayCircle className="w-3 h-3" /> Videos
-                </p>
-                <p className="text-2xl font-semibold text-foreground">{stats.videos}</p>
-              </div>
-              <div className="rounded-lg border border-border bg-card p-4">
-                <p className="text-xs font-semibold text-muted-foreground mb-1 flex items-center gap-1">
-                  <Image className="w-3 h-3" /> Fotos
-                </p>
-                <p className="text-2xl font-semibold text-success">{stats.photos}</p>
-              </div>
-              <div className="rounded-lg border border-border bg-card p-4">
-                <p className="text-xs font-semibold text-muted-foreground mb-1 flex items-center gap-1">
-                  <Star className="w-3 h-3" /> Destacados
-                </p>
-                <p className="text-2xl font-semibold text-warning">{stats.featured}</p>
-              </div>
-              <div className="rounded-lg border border-border bg-card p-4">
-                <p className="text-xs font-semibold text-muted-foreground mb-1 flex items-center gap-1">
-                  <Eye className="w-3 h-3" /> Públicos
-                </p>
-                <p className="text-2xl font-semibold text-info">{stats.public}</p>
-              </div>
-              <div className="rounded-lg border border-border bg-card p-4">
-                <p className="text-xs font-semibold text-muted-foreground mb-1">Partidos</p>
-                <p className="text-2xl font-semibold text-primary">{stats.matches}</p>
-              </div>
-            </div>
-          )}
-
-          {/* ── AÑO + CALENDARIO MENSUAL ── */}
-          <div className="space-y-4 rounded-lg border border-border bg-card p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs font-semibold text-muted-foreground flex items-center gap-2">
-                <Calendar className="w-3.5 h-3.5" /> Archivo por mes
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-muted-foreground">Año</span>
-                <div className="flex flex-wrap gap-1">
-                  {mediaYears.map((y) => (
-                    <Link
-                      key={y}
-                      href={buildHref({ year: String(y), month: undefined, week: undefined, page: undefined })}
-                      className={`h-8 min-w-[2.5rem] px-2 rounded-lg text-xs font-semibold flex items-center justify-center transition-colors ${
-                        selectedYear === y
-                          ? 'bg-primary text-primary-foreground'
-                          : 'border border-border bg-muted text-muted-foreground hover:bg-muted'
-                      }`}
-                    >
-                      {y}
-                    </Link>
-                  ))}
-                </div>
-                {month && (
-                  <Link href={buildHref({ month: undefined, week: undefined, page: '1' })} className="text-xs font-semibold text-primary hover:underline">
-                    Ver año completo
-                  </Link>
-                )}
-              </div>
-            </div>
-            <div className="grid grid-cols-6 md:grid-cols-12 gap-1.5">
-              {MONTHS_ES.map((m, i) => {
-                const monthKey = `${selectedYear}-${String(i + 1).padStart(2, '0')}`
-                const data = monthlyData[monthKey]
-                const isActive = month === monthKey
-                const hasContent = data && data.total > 0
-
-                return (
-                  <Link key={monthKey} href={buildHref({ month: isActive ? undefined : monthKey, week: undefined, page: '1' })}>
-                    <div
-                      className={`p-2 rounded-lg text-center transition-colors cursor-pointer ${
-                        isActive
-                          ? 'bg-primary text-primary-foreground'
-                          : hasContent
-                            ? 'border border-border bg-muted/50 hover:bg-accent'
-                            : 'bg-muted/50 text-muted-foreground'
-                      }`}
-                    >
-                      <p className="text-xs font-semibold">{m}</p>
-                      {hasContent && (
-                        <p className={`text-xs font-semibold mt-0.5 ${isActive ? '' : 'text-primary'}`}>{data.total}</p>
-                      )}
-                    </div>
-                  </Link>
-                )
-              })}
-            </div>
-
-            {/* Semanas del mes (1–5) */}
-            {month && (
-              <div className="border-t border-border pt-2">
-                <p className="text-xs font-semibold text-muted-foreground mb-2">
-                  {monthLabelEs(month)} — por semana
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {[1, 2, 3, 4, 5].map((w) => {
-                    const count = weekBuckets[w - 1] ?? 0
-                    const isWeek = weekNum === w
-                    return (
-                      <Link key={w} href={buildHref({ week: isWeek ? undefined : String(w), page: '1' })}>
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                            isWeek
-                              ? 'bg-primary text-primary-foreground'
-                              : 'border border-border bg-muted text-muted-foreground hover:bg-muted'
-                          }`}
-                        >
-                          {weekLabelEs(month, w)}
-                          {count > 0 && <span className="opacity-80">({count})</span>}
-                        </span>
-                      </Link>
-                    )
-                  })}
-                </div>
-                <p className="text-xs text-muted-foreground mt-2">
-                  Sin filtro de semana se agrupa todo el mes por bloques del 1–7, 8–14, etc.
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* ── FILTERS ── */}
-          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/50 p-4">
-            {/* Search */}
-            <form method="get" action="/dashboard/media" className="flex items-center gap-2 flex-wrap">
-              <input type="hidden" name="year" value={String(selectedYear)} />
-              {type     && <input type="hidden" name="type"     value={type}     />}
-              {category && <input type="hidden" name="category" value={category} />}
-              {month    && <input type="hidden" name="month"    value={month}    />}
-              {weekNum  && <input type="hidden" name="week"     value={String(weekNum)} />}
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <input 
-                  type="text" 
-                  name="search" 
-                  defaultValue={search}
-                  placeholder="Buscar contenido..."
-                  className="field w-full min-w-[12rem] max-w-sm pl-10 pr-4" 
-                />
-              </div>
-              <button type="submit" className="h-10 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors">
-                Buscar
-              </button>
-            </form>
-
-            <div className="mx-1 hidden h-8 w-px bg-border sm:block" />
-
-            {/* Type filters */}
-            <div className="flex items-center gap-1.5">
-              {[["", "Todo"], ["video", "Videos"], ["photo", "Fotos"]].map(([val, lbl]) => (
-                <Link key={val || 'all'} href={buildHref({ type: val || undefined, page: '1' })}>
-                  <button className={`h-9 px-4 rounded-full text-xs font-semibold transition-colors ${
-                    (val === "" && !type) || type === val
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted text-muted-foreground hover:bg-muted hover:text-foreground"
-                  }`}>{lbl}</button>
-                </Link>
-              ))}
-            </div>
-
-            <div className="mx-1 hidden h-8 w-px bg-border sm:block" />
-
-            {/* Category filters */}
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {Object.entries(CATEGORY_META).slice(0, 5).map(([val, meta]) => (
-                <Link key={val} href={buildHref({ category: category === val ? undefined : val, page: '1' })}>
-                  <button className={`h-9 px-3 rounded-full text-xs font-semibold transition-colors flex items-center gap-1.5 ${
-                    category === val 
-                      ? "border border-primary/30 bg-primary-soft text-primary" 
-                      : "border border-transparent bg-muted/50 text-muted-foreground hover:bg-accent hover:text-foreground"
-                  }`}>
-                    <span>{meta.emoji}</span> {meta.label}
-                  </button>
-                </Link>
-              ))}
-            </div>
-
-            {(type || category || search || month || weekNum || selectedYear !== currentYear) && (
-              <Link href="/dashboard/media" className="ml-auto text-xs text-danger hover:text-danger font-semibold flex items-center gap-1">
-                <Filter className="w-3.5 h-3.5" /> Limpiar
-              </Link>
-            )}
-          </div>
-
-          {/* ── CONTENT GRID ── */}
-          {items.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border bg-muted/50 p-16 text-center">
-              <Sparkles className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
-              <h3 className="text-base font-semibold mb-2">Sin contenido</h3>
-              <p className="text-muted-foreground text-sm mb-6">Agrega videos, fotos e highlights del club</p>
-              <MediaUploadButton suggestedMediaDate={suggestedUploadDate} defaultType={(type || undefined) as 'video' | 'photo' | 'document' | undefined} defaultCategory={(category || undefined) as 'match' | 'highlight' | 'training' | 'technique' | 'analysis' | 'event' | 'promo' | 'photo' | 'other' | undefined} />
-            </div>
-          ) : (
-            <>
-              <p className="text-sm text-muted-foreground font-medium">
-                {total} archivo{total !== 1 ? 's' : ''}{' '}
-                {month && `en ${MONTHS_ES[parseInt(month.split('-')[1] ?? '1', 10) - 1]} ${month.split('-')[0]}`}
-                {archiveMonthNoWeek && total > 500 && (
-                  <span className="text-warning"> — Mostrando los primeros 500; acota por semana o busca.</span>
-                )}
-              </p>
-
-              {archiveMonthNoWeek && month && (groupedByWeek && groupedByWeek.size > 0 || itemsNoDate.length > 0) ? (
-                <div className="space-y-10">
-                  {[1, 2, 3, 4, 5].map((w) => {
-                    const list = groupedByWeek?.get(w) ?? []
-                    if (!list.length) return null
-                    return (
-                      <section key={w} className="space-y-3">
-                        <h3 className="border-b border-border pb-2 text-sm font-semibold text-primary">
-                          {weekLabelEs(month, w)}
-                        </h3>
-                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                          {list.map((item) => (
-                            <MediaHubCard key={item.id as string} item={item} />
-                          ))}
-                        </div>
-                      </section>
-                    )
-                  })}
-                  {itemsNoDate.length > 0 && (
-                    <section className="space-y-3">
-                      <h3 className="border-b border-border pb-2 text-sm font-semibold text-muted-foreground">
-                        Sin fecha en el archivo
-                      </h3>
-                      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                        {itemsNoDate.map((item) => (
-                          <MediaHubCard key={item.id as string} item={item} />
-                        ))}
-                      </div>
-                    </section>
-                  )}
-                </div>
-              ) : (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                  {items.map((item) => (
-                    <MediaHubCard key={item.id as string} item={item} />
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-
-          {/* ── PAGINATION ── */}
-          {!archiveMonthNoWeek && totalPages > 1 && (
-            <div className="flex items-center justify-center gap-3">
-              {page > 1 && (
-                <Link href={buildHref({ page: String(page - 1) })}>
-                  <button type="button" className="flex h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-xs font-semibold transition-colors hover:bg-muted">
-                    <ChevronLeft className="w-4 h-4" /> Anterior
-                  </button>
-                </Link>
-              )}
-              <span className="text-sm text-muted-foreground font-medium px-4">
-                Página {page} de {totalPages}
-              </span>
-              {page < totalPages && (
-                <Link href={buildHref({ page: String(page + 1) })}>
-                  <button type="button" className="flex h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-xs font-semibold transition-colors hover:bg-muted">
-                    Siguiente <ChevronRight className="w-4 h-4" />
-                  </button>
-                </Link>
-              )}
-            </div>
-          )}
-        </>
-      )}
-    </div>
-  )
 }

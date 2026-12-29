@@ -62,7 +62,7 @@ export const AUTO_TEMPLATE_META: Record<
   },
   payment_failed: {
     label: "Pago rechazado",
-    trigger: "Se envía cuando la pasarela (Flow / MercadoPago) rechaza o no completa un pago.",
+    trigger: "Se envía cuando la pasarela (Flow o Mercado Pago) rechaza o no completa un pago.",
     variables: ["nombre", "club", "plan", "monto"],
     hasDetailsCard: true,
   },

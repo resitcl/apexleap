@@ -447,6 +447,7 @@ export async function sendPaymentRequest(
 
   revalidatePath('/dashboard/athletes')
   revalidatePath(`/dashboard/athletes/${athleteId}`)
+  revalidatePath('/dashboard/payments')
   return res.success ? { ok: true } : { ok: false, error: res.error ?? 'No se pudo enviar.' }
 }
 

@@ -4,21 +4,22 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getOpenAI } from '@/lib/openai-client'
 
 const PAGE_LABELS: Record<string, string> = {
-  '/dashboard':              'Panel principal (resumen general del club)',
-  '/dashboard/athletes':     'Listado de alumnos',
-  '/dashboard/payments':     'Gestión de pagos',
-  '/dashboard/subscriptions':'Suscripciones y planes',
-  '/dashboard/attendance':   'Control de asistencia',
-  '/dashboard/calendar':     'Calendario y horarios',
-  '/dashboard/documents':    'Documentos del club',
-  '/dashboard/finances':     'Finanzas y egresos',
+  '/dashboard':              'Inicio (resumen general del club)',
+  '/dashboard/athletes':     'Alumnos',
+  '/dashboard/payments':     'Cobros: pagos',
+  '/dashboard/subscriptions':'Cobros: suscripciones',
+  '/dashboard/plans':        'Cobros: planes',
+  '/dashboard/attendance':   'Clases: asistencia',
+  '/dashboard/calendar':     'Clases: calendario',
+  '/dashboard/documents':    'Alumnos: documentos',
+  '/dashboard/finances':     'Finanzas: ingresos, gastos y balance',
   '/dashboard/inventory':    'Inventario',
-  '/dashboard/coach':        'Vista del entrenador',
+  '/dashboard/coach':        'Clases: vista de quien enseña',
   '/dashboard/rosters':      'Nóminas y convocatorias',
-  '/dashboard/stats':        'Estadísticas y rendimiento',
+  '/dashboard/stats':        'Reportes',
   '/dashboard/competitions': 'Competencias y torneos',
-  '/dashboard/media':        'Media Hub',
-  '/dashboard/rules':        'Motor de reglas',
+  '/dashboard/media':        'Comunicación: contenido',
+  '/dashboard/rules':        'Configuración: reglas',
 }
 
 export async function POST(req: Request) {

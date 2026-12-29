@@ -1,87 +1,88 @@
 export const dynamic = "force-dynamic"
 
-import { Megaphone, History } from "lucide-react"
-import { getCommunicationsAthletes, getMessageTemplates, getCommunicationLogs } from "@/lib/actions/communications"
-import { getPlans } from "@/lib/actions/plans"
+import { MessageComposer } from "@/components/communications/MessageComposer"
+import { PageHeader } from "@/components/shell/PageHeader"
+import { Callout, EmptyState, Page, Panel, rowClass } from "@/components/ui/page-kit"
 import { getCategories } from "@/lib/actions/categories"
-import { requireClubAdminPage } from "@/lib/actions/club-context"
-import { CommunicationsClient } from "@/components/communications/CommunicationsClient"
+import { getClubVocab, requireClubAdminPage } from "@/lib/actions/club-context"
+import { getCommunicationLogs, getCommunicationsAthletes, getMessageTemplates, type CommunicationLog } from "@/lib/actions/communications"
+import { getPlans } from "@/lib/actions/plans"
 import { formatInClubZone } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
+import { plural } from "@/lib/format"
+import { cn } from "@/lib/utils"
 
-const KIND_LABEL: Record<string, string> = {
-  broadcast: "Masivo",
-  individual: "Individual",
-  payment_request: "Solicitud de pago",
+const SENT_TO: Record<string, string> = {
+  individual: "A una persona",
+  payment_request: "Cobro a una persona",
+  all: "A todos",
+  filter: "A un grupo",
+  selection: "A personas elegidas",
 }
-const AUDIENCE_LABEL: Record<string, string> = {
-  all: "Todos",
-  filter: "Filtro",
-  selection: "Selección",
-  athlete: "Individual",
-}
+const sentTo = (log: CommunicationLog) => SENT_TO[log.kind] ?? SENT_TO[log.audience_type ?? ""]
 
 export default async function CommunicationsPage() {
   await requireClubAdminPage()
-  const [athletes, templates, plansRaw, categoriesRaw, logs, timeZone] = await Promise.all([
-    getCommunicationsAthletes().catch(() => []),
+  const [athletes, templates, plansRaw, categoriesRaw, logs, vocab, timeZone] = await Promise.all([
+    getCommunicationsAthletes().catch(() => null),
     getMessageTemplates().catch(() => []),
     getPlans().catch(() => [] as Array<{ id: string; name: string }>),
     getCategories().catch(() => [] as Array<{ id: string; name: string }>),
     getCommunicationLogs(30).catch(() => []),
+    getClubVocab(),
     getClubTimeZone(),
   ])
 
   const plans = (plansRaw as Array<{ id: string; name: string }>).map((p) => ({ id: p.id, name: p.name }))
   const categories = (categoriesRaw as Array<{ id: string; name: string }>).map((c) => ({ id: c.id, name: c.name }))
+  const people = vocab.athletes.toLowerCase()
 
   return (
-    <div className="space-y-6 pb-12 pt-1">
-      <div className="flex items-center gap-3">
-        <div className="w-11 h-11 rounded-xl bg-primary-soft flex items-center justify-center shrink-0">
-          <Megaphone className="w-6 h-6 text-primary" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-semibold">Comunicaciones</h1>
-          <p className="text-sm text-muted-foreground">
-            Envía mensajes por correo a tus alumnos: a todos, por filtro o por selección.
-          </p>
-        </div>
-      </div>
+    <Page>
+      <PageHeader />
 
-      <CommunicationsClient athletes={athletes} templates={templates} plans={plans} categories={categories} />
+      {!athletes && <Callout tone="danger">No pudimos cargar a tus {people}. Recarga la página para intentarlo de nuevo.</Callout>}
 
-      <div className="rounded-xl border border-border bg-card">
-        <div className="flex items-center gap-2 px-5 py-4 border-b border-border">
-          <History className="w-4 h-4 text-primary" />
-          <h2 className="text-base font-semibold">Historial de envíos</h2>
-        </div>
+      {athletes?.length === 0 && (
+        <EmptyState title={`Todavía no hay ${people} a quienes escribir`} description="Cuando los agregues, podrás enviarles correos desde aquí." />
+      )}
+
+      {!!athletes?.length && (
+        <MessageComposer
+          athletes={athletes}
+          templates={templates}
+          plans={plans}
+          categories={categories}
+          person={vocab.athlete.toLowerCase()}
+          people={people}
+        />
+      )}
+
+      <Panel title="Mensajes enviados" flush>
         {logs.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm text-muted-foreground">Aún no hay envíos registrados.</p>
+          <p className="border-t border-row px-5 py-10 text-center text-muted-foreground">Todavía no has enviado mensajes.</p>
         ) : (
-          <div className="divide-y divide-row">
-            {logs.map((l) => (
-              <div key={l.id} className="flex items-center gap-4 px-5 py-3 text-sm">
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium truncate">{l.subject || "(sin asunto)"}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {KIND_LABEL[l.kind] ?? l.kind}
-                    {l.audience_type ? ` · ${AUDIENCE_LABEL[l.audience_type] ?? l.audience_type}` : ""}
-                    {" · "}
-                    {formatInClubZone(l.created_at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }, timeZone)}
+          <ul>
+            {logs.map((log) => (
+              <li key={log.id} className={cn(rowClass, "border-t")}>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{log.subject || "Sin asunto"}</p>
+                  <p className="text-muted-foreground">
+                    {[
+                      formatInClubZone(log.created_at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }, timeZone),
+                      sentTo(log),
+                    ].filter(Boolean).join(" · ")}
                   </p>
                 </div>
-                <div className="text-right shrink-0">
-                  <p className="text-sm font-semibold text-primary">{l.sent_count} enviados</p>
-                  {l.failed_count > 0 && (
-                    <p className="text-xs text-destructive">{l.failed_count} fallidos</p>
-                  )}
+                <div className="shrink-0 text-right tabular-nums">
+                  <p>{plural(log.sent_count, "enviado", "enviados")}</p>
+                  {log.failed_count > 0 && <p className="text-danger">{plural(log.failed_count, "no salió", "no salieron")}</p>}
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </div>
-    </div>
+      </Panel>
+    </Page>
   )
 }

@@ -1,294 +1,279 @@
 export const dynamic = "force-dynamic"
 
 import Link from "next/link"
-import { getDocuments } from "@/lib/actions/documents"
-import { getAthletes } from "@/lib/actions/athletes"
-import { requireClubStaffPage } from "@/lib/actions/club-context"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import {
-  DashboardEmptyState,
-  DashboardMetricCard,
-  DashboardPage,
-  DashboardPageHeader,
-} from "@/components/ui/dashboard-kit"
-import { FolderOpen, AlertTriangle, ExternalLink, Users } from "lucide-react"
-import { NewDocumentForm } from "@/components/documents/NewDocumentForm"
-import { DeleteDocumentButton } from "@/components/documents/DeleteDocumentButton"
-import { EditDocumentButton } from "@/components/documents/EditDocumentButton"
-import { AssignDocumentAthleteButton } from "@/components/documents/AssignDocumentAthleteButton"
+import { DocumentActions } from "@/components/documents/DocumentActions"
 import { ExportDocumentsButton } from "@/components/documents/ExportDocumentsButton"
-import { DismissibleAlert } from "@/components/ui/DismissibleAlert"
+import { NewDocumentForm } from "@/components/documents/NewDocumentForm"
+import { DOCUMENT_CATEGORIES, categoryLabel, isExpired, isExpiring, statusLabel, type ClubDocument } from "@/components/documents/documents"
+import { PageHeader } from "@/components/shell/PageHeader"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { FilterField, ListFilters } from "@/components/ui/list-filters"
+import { Callout, EmptyState, FilterLink, FilterRow, Page, Pagination, RowList, StatStrip, rowClass } from "@/components/ui/page-kit"
+import { PersonAvatar } from "@/components/ui/person-avatar"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { getAthleteNames } from "@/lib/actions/athletes"
+import { getClubVocab, requireClubStaffPage } from "@/lib/actions/club-context"
+import { getDocuments } from "@/lib/actions/documents"
+import { daysBetweenYmd, todayYmd } from "@/lib/billing-utils"
+import { getClubTimeZone } from "@/lib/club-timezone"
+import { formatDay, plural } from "@/lib/format"
+import { plain } from "@/lib/search-text"
 
-const CATEGORY_LABELS: Record<string, { label: string; icon: string }> = {
-  medical:       { label: "Ficha médica",    icon: "🏥" },
-  authorization: { label: "Autorización",    icon: "📋" },
-  institutional: { label: "Institucional",   icon: "🏛️" },
-  other:         { label: "Otro",            icon: "📁" },
-}
+const PAGE_SIZE = 50
+/** Con cuánta anticipación se avisa que un documento va a vencer. */
+const SOON_DAYS = 30
 
-const STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive"> = {
-  approved: "default", pending: "secondary", expired: "destructive", rejected: "destructive",
-}
-
-const STATUS_LABELS: Record<string, string> = {
-  approved: 'Aprobado', pending: 'Pendiente', expired: 'Vencido', rejected: 'Rechazado',
+const STATUS_BADGE: Record<string, "success" | "secondary" | "destructive"> = {
+  approved: "success", expired: "destructive", rejected: "destructive",
 }
 
 interface PageProps {
-  searchParams: Promise<{ category?: string; status?: string; search?: string; expiring?: string }>
+  searchParams: Promise<{ category?: string; status?: string; search?: string; expiring?: string; page?: string }>
 }
 
 export default async function DocumentsPage({ searchParams }: PageProps) {
   await requireClubStaffPage()
-  const { category, status, search, expiring } = await searchParams
+  const params = await searchParams
+  const category = params.category ?? ""
+  /** Además de cada estado acepta `missing`: quiénes no tienen ningún documento. */
+  const status   = params.status   ?? ""
+  const search   = params.search   ?? ""
+  const expiring = params.expiring ?? ""
+  const page     = Math.max(1, Number(params.page) || 1)
 
-  let docs: Awaited<ReturnType<typeof getDocuments>> = []
-  let athleteList: { id: string; name: string }[] = []
-
-  const now = new Date()
-  const expiryBefore = expiring
-    ? new Date(now.getTime() + Number(expiring) * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
-    : undefined
+  let all: ClubDocument[] = []
+  let people: Awaited<ReturnType<typeof getAthleteNames>> = []
+  let failed = false
 
   try {
-    const [d, a] = await Promise.all([
-      getDocuments({ category, status, search: search || undefined }),
-      getAthletes({ limit: 200 }),
+    const [docs, athletes] = await Promise.all([
+      // Sin filtros: las cifras hablan de todos los documentos, no de los que se están viendo.
+      getDocuments(),
+      getAthleteNames(),
     ])
-    docs = d
-    athleteList = a.athletes.map((x) => ({ id: x.id, name: x.name }))
-  } catch { /* empty */ }
-
-  if (expiryBefore) {
-    const todayStr = new Date().toISOString().split('T')[0]
-    docs = docs.filter((d) => d.expiry_date && d.expiry_date >= todayStr && d.expiry_date <= expiryBefore)
+    all = docs as ClubDocument[]
+    people = athletes
+  } catch {
+    failed = true
   }
 
-  const today = new Date().toISOString().split('T')[0]
-  const expiringThreshold = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000)
-  const expiringSoon = docs.filter((d) => d.expiry_date && d.expiry_date > today &&
-    new Date(d.expiry_date) < expiringThreshold).length
-  const expired = docs.filter((d) => d.status === 'expired' || (d.expiry_date && d.expiry_date < today)).length
+  const [vocab, timeZone] = await Promise.all([getClubVocab(), getClubTimeZone()])
+  const today = todayYmd(timeZone)
+  const peopleLabel = vocab.athletes.toLowerCase()
 
-  const counts = docs.reduce<Record<string, number>>((acc, d) => {
-    acc[d.category] = (acc[d.category] ?? 0) + 1
-    return acc
-  }, {})
-  const uniqueAthletesCount = new Set(docs.map((d) => (d.athletes as { id: string } | null)?.id).filter(Boolean)).size
+  const options = people.map((a) => ({ id: a.id, name: a.name }))
+  const active = people.filter((a) => a.status === "active")
+  const covered = new Set(all.map((d) => d.athletes?.id))
+  const missing = active.filter((a) => !covered.has(a.id))
+
+  /** Primero lo vencido y luego lo que está por vencer, por fecha. El resto queda como viene: lo último arriba. */
+  const urgency = (d: ClubDocument) => (isExpired(d, today) ? 0 : isExpiring(d, today, SOON_DAYS) ? 1 : 2)
+  const text = plain(search).trim()
+  const matches = (name: string | null | undefined) => plain(name).includes(text)
+  const docs = all
+    .filter((d) =>
+      (!category || d.category === category) &&
+      (!status || (isExpired(d, today) ? "expired" : d.status) === status) &&
+      (!expiring || isExpiring(d, today, Number(expiring))) &&
+      (!text || matches(d.name) || matches(d.athletes?.name)))
+    .sort((a, b) =>
+      urgency(a) - urgency(b) ||
+      (urgency(a) < 2 ? (a.expiry_date ?? "").localeCompare(b.expiry_date ?? "") : 0))
+
+  const showMissing = status === "missing"
+  const missingShown = missing.filter((a) => !text || matches(a.name))
+  const expired = all.filter((d) => isExpired(d, today)).length
+  const soon = all.filter((d) => isExpiring(d, today, SOON_DAYS)).length
+
+  /** Dirección de esta misma página con algún filtro cambiado. Lo vacío no se escribe. */
+  const query = (patch: Record<string, string>) => {
+    const q = new URLSearchParams({ category, status, search, expiring, ...patch })
+    for (const [key, value] of [...q]) if (!value) q.delete(key)
+    return `/dashboard/documents?${q}`
+  }
+  const views = [
+    { label: "Todos", status: "", expiring: "" },
+    { label: "Vencidos", status: "expired", expiring: "" },
+    { label: "Por vencer", status: "", expiring: String(SOON_DAYS) },
+    { label: "Por revisar", status: "pending", expiring: "" },
+    { label: "Aprobados", status: "approved", expiring: "" },
+    { label: "Rechazados", status: "rejected", expiring: "" },
+  ]
+
+  const expiry = (d: ClubDocument) => {
+    if (!d.expiry_date) return null
+    const days = daysBetweenYmd(today, d.expiry_date)
+    return {
+      date: formatDay(d.expiry_date, { day: "numeric", month: "short", year: "numeric" }),
+      note: days < 0 ? `Venció hace ${plural(-days, "día", "días")}`
+        : !isExpiring(d, today, SOON_DAYS) ? null
+        : days === 0 ? "Vence hoy" : `Vence en ${plural(days, "día", "días")}`,
+      tone: days < 0 ? "text-danger" : "text-warning",
+    }
+  }
+
+  const newDocument = <NewDocumentForm athletes={options} athleteLabel={vocab.athlete} />
 
   return (
-    <DashboardPage>
-      <DashboardPageHeader
-        title="Documentos"
-        subtitle={
-          <>
-            {docs.length} documento{docs.length !== 1 ? "s" : ""} registrado{docs.length !== 1 ? "s" : ""}
-            {uniqueAthletesCount > 0 && <span className="ml-2 font-medium text-primary">· {uniqueAthletesCount} atleta{uniqueAthletesCount !== 1 ? 's' : ''} con documentos</span>}
-            {expired > 0 && <span className="ml-2 text-danger font-medium">· {expired} vencido{expired !== 1 ? 's' : ''}</span>}
-            {expiringSoon > 0 && <span className="ml-2 text-warning font-medium">· {expiringSoon} vence{expiringSoon !== 1 ? 'n' : ''} en 30 días</span>}
-          </>
-        }
-        icon={<FolderOpen className="w-10 h-10" />}
-        actions={
-          <div className="flex gap-2 flex-wrap">
-            <ExportDocumentsButton
-              docs={docs.map((d) => ({ ...d, athletes: d.athletes as { name: string } | null }))}
-              filename={`documentos${category ? `-${category}` : ''}${status ? `-${status}` : ''}`}
-            />
-            <NewDocumentForm athletes={athleteList} />
-          </div>
-        }
+    <Page>
+      <PageHeader
+        more={!showMissing && docs.length > 0 && (
+          <ExportDocumentsButton docs={docs} today={today} athleteLabel={vocab.athlete} filename={`documentos_${today}`} />
+        )}
+        actions={newDocument}
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <DashboardMetricCard
-          label="Total"
-          value={docs.length}
-          description="Documentos visibles"
-          icon={<FolderOpen className="w-4 h-4" />}
-          tone="default"
-          valueClassName="text-2xl"
-        />
-        <DashboardMetricCard
-          label="Atletas con docs"
-          value={uniqueAthletesCount}
-          description="Cobertura documental"
-          icon={<Users className="w-4 h-4" />}
-          tone="info"
-          valueClassName="text-2xl"
-        />
-        <DashboardMetricCard
-          label="Vencidos"
-          value={expired}
-          description="Requieren acción"
-          icon={<AlertTriangle className="w-4 h-4" />}
-          tone={expired > 0 ? "danger" : "success"}
-          valueClassName="text-2xl"
-        />
-        <DashboardMetricCard
-          label="Próximos a vencer"
-          value={expiringSoon}
-          description="Ventana 30 días"
-          icon={<AlertTriangle className="w-4 h-4" />}
-          tone={expiringSoon > 0 ? "warning" : "default"}
-          valueClassName="text-2xl"
-        />
-      </div>
+      {failed && <Callout tone="danger">No pudimos cargar los documentos. Recarga la página para intentarlo de nuevo.</Callout>}
 
-      {expiringSoon > 0 && (
-        <DismissibleAlert dismissKey={`docs-expiring-${expiringSoon}`}>
-          <Card>
-            <CardHeader className="pb-0 pt-4 px-5">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-warning shrink-0" />
-                <CardTitle className="text-sm font-semibold">Alertas de documentos</CardTitle>
-              </div>
-            </CardHeader>
-            <CardContent className="px-5 pt-1 pb-2">
-              <div className="py-3 flex items-center gap-3">
-                <div className="w-0.5 h-10 rounded-full bg-warning shrink-0" />
-                <div className="flex-1">
-                  <p className="text-sm font-medium">
-                    {expiringSoon} documento{expiringSoon > 1 ? "s" : ""} vence{expiringSoon === 1 ? "" : "n"} en los próximos 30 días
-                  </p>
-                  <p className="text-xs text-muted-foreground">Revisar y renovar antes del vencimiento</p>
-                </div>
-                <Link href="/dashboard/documents?expiring=30" className="text-xs text-primary hover:underline shrink-0">Ver →</Link>
-              </div>
-            </CardContent>
-          </Card>
-        </DismissibleAlert>
+      {!failed && (all.length > 0 || showMissing) && (
+        <>
+          <StatStrip
+            stats={[
+              {
+                label: "Vencidos",
+                value: expired,
+                tone: expired > 0 ? "danger" : undefined,
+                href: expired > 0 ? "/dashboard/documents?status=expired" : undefined,
+              },
+              {
+                label: "Por vencer",
+                value: soon,
+                hint: `En los próximos ${SOON_DAYS} días`,
+                tone: soon > 0 ? "warning" : undefined,
+                href: soon > 0 ? `/dashboard/documents?expiring=${SOON_DAYS}` : undefined,
+              },
+              people.length > 0 && {
+                label: `${vocab.athletes} sin documentos`,
+                value: missing.length,
+                hint: `De ${plural(active.length, "activo", "activos")}`,
+                href: missing.length > 0 ? "/dashboard/documents?status=missing" : undefined,
+              },
+            ]}
+          />
+
+          <ListFilters
+            searchLabel={showMissing ? "Nombre" : `Documento o ${vocab.athlete.toLowerCase()}`}
+            active={category ? 1 : 0}
+            chips={
+              <FilterRow label="Estado">
+                {views.map((v) => (
+                  <FilterLink
+                    key={v.label}
+                    href={query({ status: v.status, expiring: v.expiring })}
+                    active={status === v.status && (v.expiring ? !!expiring : !expiring)}
+                  >
+                    {v.label}
+                  </FilterLink>
+                ))}
+                {showMissing && <FilterLink href={query({ status: "" })} active>Sin documentos</FilterLink>}
+              </FilterRow>
+            }
+            fields={!showMissing && (
+              <FilterField label="Categoría">
+                <select name="category" defaultValue={category} className="field w-full font-normal">
+                  <option value="">Todas</option>
+                  {DOCUMENT_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                </select>
+              </FilterField>
+            )}
+          />
+
+          {!showMissing && docs.length > 0 && (category || status || search || expiring) && (
+            <p className="-mb-2 text-muted-foreground">
+              {plural(docs.length, "documento", "documentos")}
+              {" · "}
+              <Link href="/dashboard/documents" className="font-medium text-foreground underline-offset-4 hover:underline">Quitar filtros</Link>
+            </p>
+          )}
+        </>
       )}
 
-      {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2">
-        <form method="get" action="/dashboard/documents" className="flex items-center gap-2">
-          {category && <input type="hidden" name="category" value={category} />}
-          {status   && <input type="hidden" name="status"   value={status}   />}
-          {expiring && <input type="hidden" name="expiring" value={expiring}  />}
-          <input type="text" name="search" defaultValue={search ?? ''}
-            placeholder="Buscar documento..."
-            className="field w-48" />
-          <button type="submit" className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90">Buscar</button>
-        </form>
-        <div className="w-px h-5 bg-border mx-1" />
-        {(['', 'approved', 'pending', 'expired', 'rejected'] as const).map((s) => (
-          <Link
-            key={s}
-            href={`/dashboard/documents?${new URLSearchParams({ ...(category ? { category } : {}), ...(expiring ? { expiring } : {}), ...(search ? { search } : {}), ...(s ? { status: s } : {}) }).toString()}`}
-          >
-            <button className={`h-8 px-3 rounded-md border text-xs font-medium transition-colors ${
-              (s === '' && !status) || status === s
-                ? 'bg-primary text-primary-foreground border-primary'
-                : 'bg-background border-input hover:bg-accent'
-            }`}>
-              {s === '' ? 'Todos' : STATUS_LABELS[s]}
-            </button>
-          </Link>
-        ))}
-        <div className="w-px h-5 bg-border mx-1" />
-        {[['7', 'Vence en 7d'], ['30', 'Vence en 30d']].map(([val, lbl]) => (
-          <Link key={val} href={`/dashboard/documents?${new URLSearchParams({
-            ...(category ? { category } : {}),
-            ...(status   ? { status }   : {}),
-            ...(search   ? { search }   : {}),
-            ...(expiring === val ? {} : { expiring: val }),
-          }).toString()}`}>
-            <button className={`h-8 px-3 rounded-md border text-xs font-medium transition-colors ${
-              expiring === val ? 'bg-warning text-background border-warning' : 'bg-background border-input hover:bg-accent'
-            }`}>{lbl}</button>
-          </Link>
-        ))}
-        {(search || status || expiring) && (
-          <Link href={`/dashboard/documents${category ? `?category=${category}` : ''}`}
-            className="text-xs text-muted-foreground hover:text-foreground ml-1">✕ Limpiar</Link>
-        )}
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-4">
-        {Object.entries(CATEGORY_LABELS).map(([key, meta]) => (
-          <Link key={key} href={`/dashboard/documents?${new URLSearchParams({ ...(category === key ? {} : { category: key }), ...(status ? { status } : {}), ...(search ? { search } : {}), ...(expiring ? { expiring } : {}) }).toString()}`}>
-            <Card className={`cursor-pointer transition-colors hover:bg-accent ${category === key ? "border-primary bg-primary-soft" : ""}`}>
-              <CardContent className="py-4 text-center">
-                <span className="text-2xl">{meta.icon}</span>
-                <p className="font-semibold text-sm mt-1">{meta.label}</p>
-                <p className="text-2xl font-semibold">{counts[key] ?? 0}</p>
-              </CardContent>
-            </Card>
-          </Link>
-        ))}
-      </div>
-
-      {docs.length === 0 ? (
-        <DashboardEmptyState
-          icon={<FolderOpen className="w-8 h-8" />}
-          title="Sin documentos registrados"
-          description={category ? `No hay documentos en la categoría "${CATEGORY_LABELS[category]?.label ?? category}".` : "Sube el primer documento del club para activar el archivo central."}
-          action={<NewDocumentForm athletes={athleteList} />}
+      {!failed && all.length === 0 && !showMissing && (
+        <EmptyState
+          title="Todavía no hay documentos"
+          description="Guarda aquí las fichas médicas, las autorizaciones y los papeles del club. Te avisamos cuando estén por vencer."
+          action={newDocument}
         />
-      ) : (
-        <div className="space-y-2">
-          {docs.map((doc) => {
-            const isExpired = doc.expiry_date && doc.expiry_date < today
-            const cat = CATEGORY_LABELS[doc.category]
-            const athlete = doc.athletes as { id: string; name: string } | null
-            return (
-              <Card key={doc.id} className={isExpired ? "border-danger/30" : ""}>
-                <CardContent className="py-3">
-                  <div className="flex items-center gap-4">
-                    <span className="text-2xl shrink-0">{cat?.icon ?? "📁"}</span>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-medium truncate">{doc.name}</span>
-                        <Badge variant={STATUS_VARIANT[doc.status] ?? "secondary"} className="text-xs">
-                          {STATUS_LABELS[doc.status] ?? doc.status}
-                        </Badge>
-                        {isExpired && <Badge variant="destructive" className="text-xs">⚠ Vencido</Badge>}
-                      </div>
-                      <div className="flex gap-3 text-xs text-muted-foreground mt-0.5 flex-wrap">
-                        <span>{cat?.label ?? doc.category}</span>
-                        {athlete && (
-                          <Link href={`/dashboard/athletes/${athlete.id}`} className="hover:underline text-primary">
-                            {athlete.name}
-                          </Link>
+      )}
+
+      {((all.length > 0 && !showMissing && docs.length === 0) || (showMissing && missingShown.length === 0)) && (
+        <EmptyState
+          title={showMissing ? "No falta nadie" : "Ningún documento coincide"}
+          description={showMissing && !text ? `Todos los ${peopleLabel} activos tienen algún documento.` : "Prueba con otra búsqueda o quita los filtros."}
+          action={<Button asChild variant="outline"><Link href="/dashboard/documents">Ver todos los documentos</Link></Button>}
+        />
+      )}
+
+      {showMissing && missingShown.length > 0 && (
+        <RowList>
+          {missingShown.map((a) => (
+            <li key={a.id} className={rowClass}>
+              <PersonAvatar name={a.name} photoUrl={a.photo_url} />
+              <Link href={`/dashboard/athletes/${a.id}`} className="min-w-0 flex-1 truncate font-medium hover:underline">{a.name}</Link>
+            </li>
+          ))}
+        </RowList>
+      )}
+
+      {!showMissing && docs.length > 0 && (
+        <>
+          <div className="overflow-hidden rounded-xl border bg-card">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="pl-4 md:pl-5">Documento</TableHead>
+                  <TableHead className="max-md:hidden">{vocab.athlete}</TableHead>
+                  <TableHead className="max-md:hidden">Vencimiento</TableHead>
+                  <TableHead>Estado</TableHead>
+                  <TableHead className="pr-4 md:pr-5"><span className="sr-only">Acciones</span></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {docs.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((doc) => {
+                  const state = isExpired(doc, today) ? "expired" : doc.status
+                  const due = expiry(doc)
+                  return (
+                    <TableRow key={doc.id}>
+                      <TableCell className="min-w-40 whitespace-normal pl-4 md:pl-5">
+                        {doc.file_url
+                          ? <a href={doc.file_url} target="_blank" rel="noopener noreferrer" className="block font-medium hover:underline">{doc.name}</a>
+                          : <span className="block font-medium">{doc.name}</span>}
+                        <span className="block text-muted-foreground">{categoryLabel(doc.category)}</span>
+                        <span className="block text-muted-foreground md:hidden">
+                          {doc.athletes?.name ?? "Del club"}
+                          {due && <> · <span className={due.note ? due.tone : undefined}>{due.note ?? `Vence el ${due.date}`}</span></>}
+                        </span>
+                        {doc.notes && <span className="line-clamp-2 text-muted-foreground">{doc.notes}</span>}
+                      </TableCell>
+                      <TableCell className="max-md:hidden">
+                        {doc.athletes
+                          ? <Link href={`/dashboard/athletes/${doc.athletes.id}`} className="hover:underline">{doc.athletes.name}</Link>
+                          : <span className="text-subtle-foreground">Del club</span>}
+                      </TableCell>
+                      <TableCell className="max-md:hidden">
+                        {due ? (
+                          <>
+                            <span className="block">{due.date}</span>
+                            {due.note && <span className={`block text-xs ${due.tone}`}>{due.note}</span>}
+                          </>
+                        ) : (
+                          <span className="text-subtle-foreground">Sin fecha</span>
                         )}
-                        {doc.expiry_date && (() => {
-                          const exp = new Date(doc.expiry_date + 'T12:00:00')
-                          const diffDays = Math.ceil((exp.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
-                          return (
-                            <span className={isExpired ? "text-destructive font-medium" : diffDays <= 30 ? "text-warning font-medium" : ""}>
-                              Vence: {exp.toLocaleDateString("es-CL")}
-                              {!isExpired && diffDays <= 30 && ` (${diffDays}d)`}
-                              {isExpired && ` (hace ${Math.abs(diffDays)}d)`}
-                            </span>
-                          )
-                        })()}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      {doc.file_url && (
-                        <a href={doc.file_url} target="_blank" rel="noopener noreferrer"
-                          className="text-primary hover:text-primary">
-                          <ExternalLink className="w-4 h-4" />
-                        </a>
-                      )}
-                      <AssignDocumentAthleteButton
-                        documentId={doc.id}
-                        documentName={doc.name}
-                        currentAthleteId={athlete?.id ?? null}
-                        currentAthleteName={athlete?.name ?? null}
-                      />
-                      <EditDocumentButton doc={doc} />
-                      <DeleteDocumentButton documentId={doc.id} />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            )
-          })}
-        </div>
+                      </TableCell>
+                      <TableCell><Badge variant={STATUS_BADGE[state] ?? "secondary"}>{statusLabel(state)}</Badge></TableCell>
+                      <TableCell className="w-0 pr-3 text-right md:pr-4">
+                        <DocumentActions doc={doc} athletes={options} athleteLabel={vocab.athlete} />
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </div>
+          <Pagination page={page} pageSize={PAGE_SIZE} total={docs.length} href={(n) => query({ page: String(n) })} noun="documentos" />
+        </>
       )}
-    </DashboardPage>
+    </Page>
   )
 }
