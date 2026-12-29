@@ -17,7 +17,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Plus, DollarSign, Clock, AlertTriangle, TrendingUp, CreditCard, ArrowUpRight, ChevronLeft, ChevronRight, CalendarClock, Target, Wallet, BarChart3, ArrowDownRight, Activity, Users } from "lucide-react"
 import { InfoTooltip } from "@/components/ui/info-tooltip"
-import { MobileMoreActions } from "@/components/ui/mobile-more-actions"
+import { PageHeader } from "@/components/shell/PageHeader"
 import { PaymentsFilter } from "@/components/payments/PaymentsFilter"
 import { PaymentRowClient } from "@/components/payments/PaymentRowClient"
 import { ExportPaymentsButton } from "@/components/payments/ExportPaymentsButton"
@@ -108,7 +108,6 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
     methodMix: [] as Array<{ method: string; amount: number; count: number; pct: number }>,
     overdueAging: { upTo30Days: 0, from31To60Days: 0, over60Days: 0 },
   }
-  const currentMonthLabel = new Date(`${currentMonthIso}-01T12:00:00`).toLocaleDateString('es-CL', { month: 'long', year: 'numeric' })
   // 100 % solo cuando de verdad no falta nada: 99,6 % redondeado también decía "100 %".
   const expectedProgress = dashboard.expectedMonthTotal > 0
     ? Math.min(dashboard.collectionGap > 0 ? 99 : 100, Math.round((dashboard.actualIncome / dashboard.expectedMonthTotal) * 100))
@@ -171,39 +170,9 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
     // baja. Antes había que scrollear ~15 tarjetas antes de llegar a lo accionable.
     <div className="flex flex-col gap-5 pb-12 pt-1 md:gap-8">
 
-      {/* ═══════════ HEADER ═══════════ */}
-      <div className="order-1 flex flex-col gap-4 md:order-none md:gap-6 lg:flex-row items-start lg:items-end justify-between">
-        <div className="space-y-3">
-          <div className="flex items-center gap-3">
-            <CreditCard className="w-10 h-10 text-primary" />
-            <div>
-              <h1 className="text-2xl font-semibold leading-tight text-foreground">
-                Pagos
-              </h1>
-              <p className="mt-2 text-sm md:text-base text-muted-foreground font-medium">
-                Tablero de cobranza para {currentMonthLabel}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline" className="rounded-full border-success/30 bg-success-soft text-success">
-              {formatCurrency(dashboard.actualIncome)} cobrados este mes
-            </Badge>
-            <Badge variant="outline" className="rounded-full">
-              {formatCurrency(dashboard.expectedMonthTotal)} esperados
-            </Badge>
-            {dashboard.totalOverdue > 0 && (
-              <Badge variant="outline" className="rounded-full border-danger/30 bg-danger-soft text-destructive">
-                {formatCurrency(dashboard.totalOverdue)} en mora
-              </Badge>
-            )}
-          </div>
-        </div>
-
-        <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:gap-3">
-          <MobileMoreActions>
-            <SyncOverdueButton />
+      <PageHeader
+        more={
+          <>
             <ExportPaymentsButton
               payments={allPayments.map((p) => ({
                 ...p,
@@ -214,14 +183,15 @@ export default async function PaymentsPage({ searchParams }: PageProps) {
             />
             <ExportPaymentStatusButton />
             <ImportPaymentsButton />
-          </MobileMoreActions>
-          <Link href="/dashboard/payments/new" className="order-first md:order-none">
-            <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
-              <Plus className="w-4 h-4" /> Registrar Pago
-            </Button>
-          </Link>
-        </div>
-      </div>
+            <SyncOverdueButton />
+          </>
+        }
+        actions={
+          <Button asChild>
+            <Link href="/dashboard/payments/new"><Plus />Registrar pago</Link>
+          </Button>
+        }
+      />
 
       {/* Athlete filter banner */}
       {athleteId && (

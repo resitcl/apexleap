@@ -6,7 +6,8 @@ import { AthleteMatchStats } from "@/components/athletes/AthleteMatchStats"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { PageHeader } from "@/components/shell/PageHeader"
+import { PersonAvatar } from "@/components/ui/person-avatar"
 import { Separator } from "@/components/ui/separator"
 import { HealthStatusBadge } from "@/components/athletes/HealthStatusBadge"
 import { LogInjuryForm } from "@/components/athletes/LogInjuryForm"
@@ -22,9 +23,8 @@ import { AthleteBillingDayControl } from "@/components/athletes/AthleteBillingDa
 import { SuspendAthleteButton } from "@/components/athletes/SuspendAthleteButton"
 import { AthleteMessageButtons } from "@/components/athletes/AthleteMessageButtons"
 import {
-  ChevronLeft, Pencil, Phone, Mail, FileText,
-  Calendar, CreditCard, CheckSquare, Activity, Heart,
-  Repeat2, ClipboardCheck, DollarSign, Award
+  Pencil, Phone, Mail, FileText, Plus,
+  Calendar, CreditCard, Activity, Heart, ClipboardCheck, Award,
 } from "lucide-react"
 import { getClubSportType, requireClubStaffPage } from "@/lib/actions/club-context"
 import { getSportConfig, getSportFieldDisplayValue } from "@/lib/sport-fields"
@@ -132,102 +132,46 @@ export default async function AthleteDetailPage({ params }: PageProps) {
           </p>
         </div>
       )}
-      {/* ── GREETING ── */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold leading-tight flex items-center gap-3 flex-wrap">
-            <span>
-              {isStaffOnly ? `${ROLE_LABEL[clubRole!]}:` : 'Alumno:'}{' '}
-              <span className="text-primary">{athlete.name.split(' ')[0]}.</span>
-            </span>
-            {clubRole && (
-              <Badge
-                variant="outline"
-                className={`text-xs font-semibold shrink-0 ${
-                  clubRole === 'admin' || clubRole === 'admin_athlete'
-                    ? 'border-info/30 text-info'
-                    : clubRole === 'coach'
-                      ? 'border-border text-foreground'
-                      : 'border-border text-muted-foreground'
-                }`}
-              >
-                {ROLE_LABEL[clubRole]}
-              </Badge>
+      <PageHeader
+        back={{ href: '/dashboard/athletes', label: vocab.athletes }}
+        title={athlete.name}
+        lead={<PersonAvatar name={athlete.name} photoUrl={athlete.photo_url} className="size-14" />}
+        status={clubRole && clubRole !== 'athlete' && <Badge variant="secondary">{ROLE_LABEL[clubRole]}</Badge>}
+        more={
+          <>
+            {!archivedAt && !isStaffOnly && (
+              <AthleteMessageButtons athleteId={id} hasEmail={!!(athlete.email && athlete.email.trim())} />
             )}
-          </h1>
-          <p className="text-sm text-muted-foreground font-normal mt-2 leading-relaxed">
-            {activeSub ? `Plan: ${activeSub.plans?.name ?? ''}` : 'Sin plan activo'}
-            {debtCount > 0 && ` · ${debtCount} pago${debtCount > 1 ? 's' : ''} vencido${debtCount > 1 ? 's' : ''}`}
-            {athlete.status !== 'active' && ` · ${athlete.status === 'inactive' ? 'Inactivo' : 'Suspendido'}`}
-          </p>
-        </div>
-        <div className="hidden sm:flex items-center gap-2.5 text-xs font-semibold text-muted-foreground shrink-0 border border-border rounded-lg px-4 py-3 bg-card">
-          <Calendar className="w-4 h-4" />
-          <span>{new Date().toLocaleDateString("es-CL", { weekday: "short", day: "numeric", month: "short" })}</span>
-        </div>
-      </div>
-
-      {/* Header */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <Link href="/dashboard/athletes">
-          <Button variant="ghost" size="sm">
-            <ChevronLeft className="w-4 h-4" />
-            {vocab.athletes}
+            {!archivedAt && <ManualCheckInButton athleteId={id} />}
+            {!archivedAt && <NewSubscriptionFromAthleteButton athleteId={id} />}
+            {!archivedAt && athlete.email && <InviteAthleteButton athleteId={id} athleteEmail={athlete.email} />}
+            {!archivedAt && <AthleteNotesButton athleteId={id} currentNotes={athlete.notes ?? null} />}
+            {!archivedAt && <LogInjuryForm athleteId={id} />}
+            {!archivedAt && (
+              <Button asChild variant="outline">
+                <Link href={`/dashboard/athletes/${id}/edit`}><Pencil />Editar datos</Link>
+              </Button>
+            )}
+            <ExportAthleteButton athlete={athlete} payments={payments} attendance={attendance} />
+            {!archivedAt && !isStaffOnly && (
+              <SuspendAthleteButton athleteId={id} status={(athlete as { status?: string }).status ?? 'active'} />
+            )}
+            {!archivedAt && <ArchiveAthleteButton athleteId={id} athleteName={athlete.name} />}
+          </>
+        }
+        actions={!archivedAt && (
+          <Button asChild>
+            <Link href={`/dashboard/payments/new?athleteId=${id}`}><Plus />Registrar pago</Link>
           </Button>
-        </Link>
-        <div className="flex-1" />
-        {!archivedAt && athlete.email && (
-          <InviteAthleteButton athleteId={id} athleteEmail={athlete.email} />
         )}
-        {!archivedAt && (
-          <AthleteNotesButton athleteId={id} currentNotes={athlete.notes ?? null} />
-        )}
-        {!archivedAt && <LogInjuryForm athleteId={id} />}
-        <ExportAthleteButton
-          athlete={athlete}
-          payments={payments}
-          attendance={attendance}
-        />
-        {!archivedAt && <NewSubscriptionFromAthleteButton athleteId={id} />}
-        {!archivedAt && (
-          <Link href={`/dashboard/payments/new?athleteId=${id}`}>
-            <Button variant="outline" size="sm">
-              <DollarSign className="w-3.5 h-3.5" />
-              Registrar Pago
-            </Button>
-          </Link>
-        )}
-        {!archivedAt && <ManualCheckInButton athleteId={id} />}
-        {!archivedAt && !isStaffOnly && (
-          <SuspendAthleteButton athleteId={id} status={(athlete as { status?: string }).status ?? 'active'} />
-        )}
-        {!archivedAt && !isStaffOnly && (
-          <AthleteMessageButtons athleteId={id} hasEmail={!!(athlete.email && athlete.email.trim())} />
-        )}
-        {!archivedAt && (
-          <Link href={`/dashboard/athletes/${id}/edit`}>
-            <Button size="sm">
-              <Pencil className="w-3.5 h-3.5" />
-              Editar
-            </Button>
-          </Link>
-        )}
-        {!archivedAt && <ArchiveAthleteButton athleteId={id} athleteName={athlete.name} />}
-      </div>
+      />
 
       {/* Profile Card */}
       <Card>
         <CardContent className="pt-6">
           <div className="flex items-start gap-6">
-            <Avatar className="w-20 h-20">
-              <AvatarImage src={athlete.photo_url ?? undefined} />
-              <AvatarFallback className="text-2xl font-semibold">
-                {athlete.name.slice(0, 2).toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
             <div className="flex-1">
               <div className="flex items-center gap-3 flex-wrap">
-                <h1 className="text-2xl font-semibold">{athlete.name}</h1>
                 <HealthStatusBadge status={athlete.health_status as "healthy" | "injured" | "observation"} />
                 <Badge variant={athlete.status === "active" ? "default" : "secondary"}>
                   {athlete.status === "active" ? "Activo" : athlete.status === "inactive" ? "Inactivo" : "Suspendido"}

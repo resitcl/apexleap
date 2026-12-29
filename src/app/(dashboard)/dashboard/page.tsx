@@ -30,6 +30,9 @@ import { getActiveSeason } from "@/lib/actions/seasons"
 import { getClubSettings } from "@/lib/actions/settings"
 import { getSportVocab } from "@/lib/sport-vocab"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Page } from "@/components/ui/page-kit"
+import { PageHeader } from "@/components/shell/PageHeader"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   Users, DollarSign, AlertCircle, AlertTriangle, UserPlus,
@@ -68,12 +71,10 @@ export default async function DashboardPage() {
 
   // Get club settings for sport type
   let sportType: string | null = null
-  let clubName = 'Tu Club'
   try {
     const settings = await getClubSettings()
     const s = settings as { sport_type?: string | null; name?: string | null }
     sportType = s?.sport_type ?? null
-    clubName = s?.name ?? 'Tu Club'
   } catch { /* silent */ }
 
   const vocab = getSportVocab(sportType)
@@ -185,8 +186,6 @@ export default async function DashboardPage() {
 
   const today = new Date()
   const todayDate = today.toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" })
-  const hour = today.getHours()
-  const greeting = hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches"
 
   // Revenue trend
   const curRev = monthlyRevenue[monthlyRevenue.length - 1]
@@ -212,7 +211,15 @@ export default async function DashboardPage() {
   ].filter(Boolean).length
 
   return (
-    <div className="space-y-6 pb-12 pt-1">
+    <Page>
+      <PageHeader
+        description={todayDate}
+        actions={
+          <Button asChild>
+            <Link href="/dashboard/athletes/new"><UserPlus />Nuevo {vocab.athlete.toLowerCase()}</Link>
+          </Button>
+        }
+      />
 
       {/* Active Season Banner */}
       {activeSeason && (
@@ -231,47 +238,6 @@ export default async function DashboardPage() {
           </Link>
         </div>
       )}
-
-      {role === 'admin_athlete' && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 rounded-lg border border-border bg-muted text-sm">
-          <span className="font-semibold text-foreground">
-            También entrenas como jugador
-          </span>
-          <span className="text-muted-foreground hidden sm:inline">·</span>
-          <Link
-            href="/dashboard/athlete"
-            className="font-semibold text-foreground underline-offset-2 hover:underline"
-          >
-            Mi portal de atleta →
-          </Link>
-        </div>
-      )}
-
-      {/* ── GREETING ── */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold leading-tight">
-            {greeting}, <span className="text-primary">Admin.</span>
-          </h1>
-          <p className="text-base text-muted-foreground mt-2 font-medium">
-            {summary.totalAthletes > 0
-              ? `${summary.totalAthletes} ${vocab.athletes.toLowerCase()} activos · ${summary.activeSubscriptions} con plan`
-              : `Gestiona ${clubName} desde aquí.`}
-          </p>
-        </div>
-        <div className="flex items-center gap-3 shrink-0">
-          <Link href="/dashboard/athletes/new">
-            <button className="h-11 px-5 rounded-full bg-primary text-primary-foreground font-semibold text-sm flex items-center gap-2 hover:bg-primary/90 transition-colors">
-              <UserPlus className="w-4 h-4" />
-              Nuevo {vocab.athlete}
-            </button>
-          </Link>
-          <div className="hidden sm:flex items-center gap-2.5 text-xs font-semibold text-muted-foreground border border-border rounded-xl px-4 py-3 bg-card">
-            <Calendar className="w-4 h-4 text-primary" />
-            <span>{todayDate}</span>
-          </div>
-        </div>
-      </div>
 
       {/* ── KPI ROW ── */}
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-[1fr_1fr_1fr_1fr_1.6fr] gap-4">
@@ -1000,6 +966,6 @@ export default async function DashboardPage() {
           )}
         </div>
       </div>
-    </div>
+    </Page>
   )
 }

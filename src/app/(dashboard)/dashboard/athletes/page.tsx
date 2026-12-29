@@ -4,20 +4,18 @@ import Link from "next/link"
 import { getAthletes } from "@/lib/actions/athletes"
 import { getPlans } from "@/lib/actions/plans"
 import { getCategories } from "@/lib/actions/categories"
-import { getPendingEnrollments } from "@/lib/actions/athlete-enrollment"
 import { getClubVocab, hasClubCapability, requireClubStaffPage } from "@/lib/actions/club-context"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { DashboardEmptyState, DashboardMetaPill, DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-kit"
-import { UserPlus, AlertCircle, Clock, Users, TrendingUp, UserCheck, Activity, CheckCircle2, ChevronLeft, ChevronRight, Sparkles, MailCheck } from "lucide-react"
+import { DashboardEmptyState, DashboardPage } from "@/components/ui/dashboard-kit"
+import { UserPlus, AlertCircle, Clock, Users, TrendingUp, UserCheck, Activity, CheckCircle2, ChevronLeft, ChevronRight, MailCheck } from "lucide-react"
 import { AthletesFilter } from "@/components/athletes/AthletesFilter"
 import { HealthStatusBadge } from "@/components/athletes/HealthStatusBadge"
 import { ExportAthletesButton } from "@/components/athletes/ExportAthletesButton"
 import { ExportPaymentStatusButton } from "@/components/athletes/ExportPaymentStatusButton"
 import { ImportPaymentsButton } from "@/components/payments/ImportPaymentsButton"
-import { MobileMoreActions } from "@/components/ui/mobile-more-actions"
+import { PageHeader } from "@/components/shell/PageHeader"
 import { BulkActionsWrapper } from "@/components/athletes/BulkActionsWrapper"
 import { SendInvitationDialog } from "@/components/athletes/SendInvitationDialog"
 import { AthleteRowActions } from "@/components/athletes/AthleteRowActions"
@@ -166,7 +164,6 @@ export default async function AthletesPage({ searchParams }: PageProps) {
   let error: string | null = null
   let plans: { id: string; name: string }[] = []
   let categories: { id: string; name: string; color: string | null }[] = []
-  let pendingEnrollmentsCount = 0
   let reminders: Record<string, LastReminder> = {}
 
   const now = new Date()
@@ -174,7 +171,6 @@ export default async function AthletesPage({ searchParams }: PageProps) {
   // Día calendario del club (no el de UTC): de noche en Chile ya es "mañana" en UTC.
   const timeZone = await getClubTimeZone()
   const today = todayYmd(timeZone)
-  const currentMonth = today.slice(0, 7)
   const thirtyDaysAgoISO = new Date(nowMs - 30 * 24 * 60 * 60 * 1000).toISOString()
   const fourteenDaysAgoISO = new Date(nowMs - 14 * 24 * 60 * 60 * 1000).toISOString()
   const sixtyDaysAgo = new Date(nowMs - 60 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
@@ -206,7 +202,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
       categoryId: params.categoryId || undefined,
       sort: sort || undefined,
     }
-    const [result, allResult, plansData, catsData, pendingEnrollments] = await Promise.all([
+    const [result, allResult, plansData, catsData] = await Promise.all([
       // Si todo se resuelve en SQL usamos la paginación del servidor (soporta clubes grandes);
       // si no, la página se recorta después sobre `allAthletes`.
       hasInMemoryFilter
@@ -215,12 +211,10 @@ export default async function AthletesPage({ searchParams }: PageProps) {
       getAthletes({ ...filterParams, page: 1, limit: ALL_ATHLETES_LIMIT }),
       getPlans(),
       getCategories(true).catch(() => []),
-      getPendingEnrollments().catch(() => []),
     ])
     allAthletes = allResult.athletes
     plans = plansData.map((p) => ({ id: p.id, name: p.name }))
     categories = catsData.map((c) => ({ id: c.id, name: c.name, color: c.color ?? null }))
-    pendingEnrollmentsCount = pendingEnrollments.length
 
     if (hasInMemoryFilter) {
       let filtered = allAthletes.slice()
@@ -331,7 +325,6 @@ export default async function AthletesPage({ searchParams }: PageProps) {
     0,
   )
 
-  const newThisMonth = allAthletes.filter((a) => (a.created_at ?? '').startsWith(currentMonth)).length
   const visibleStart = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1
   const visibleEnd = Math.min(page * PAGE_SIZE, total)
   const thirtyDaysAgoDate = new Date(nowMs - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
@@ -351,49 +344,19 @@ export default async function AthletesPage({ searchParams }: PageProps) {
 
   return (
     <DashboardPage className="gap-5 md:gap-8">
-      {/* ── GREETING ── */}
-      <DashboardPageHeader
-        className="order-1 md:order-none"
-        title={<>Gestión de <span className="text-primary">{vocab.athletes}.</span></>}
-        subtitle={
+      <PageHeader
+        more={
           <>
-            <span>{total.toLocaleString('es-CL')} registrados en total</span>
-            {newThisMonth > 0 && <span className="text-primary font-medium"> · +{newThisMonth} nuevo{newThisMonth !== 1 ? 's' : ''} este mes</span>}
-            {totalDebt > 0 && <span className="text-danger font-medium"> · Deuda: ${totalDebt.toLocaleString('es-CL')}</span>}
-            {avgAttendanceRate !== null && avgAttendanceRate > 0 && <span> · ~{avgAttendanceRate} check-ins/activo (30d)</span>}
+            <ExportAthletesButton athletes={allAthletes} />
+            {canSeeFinances && <ExportPaymentStatusButton />}
+            {canSeeFinances && <ImportPaymentsButton />}
+            <SendInvitationDialog />
           </>
         }
-        meta={
-          <DashboardMetaPill className="hidden md:inline-flex" icon={<Sparkles className="w-4 h-4" />} tone="success">
-            Mostrando {visibleStart}-{visibleEnd} de {total.toLocaleString('es-CL')}
-          </DashboardMetaPill>
-        }
         actions={
-          <div className="flex items-center gap-2 flex-wrap">
-            {pendingEnrollmentsCount > 0 && (
-              <Link href="/dashboard/athletes/pending">
-                <Button variant="outline" className="border-warning/30 bg-warning-soft hover:bg-warning-soft text-warning">
-                  <Clock className="w-4 h-4" />
-                  Pendientes
-                  <Badge variant="secondary" className="ml-1 bg-warning-soft text-warning border-warning/30">
-                    {pendingEnrollmentsCount}
-                  </Badge>
-                </Button>
-              </Link>
-            )}
-            <MobileMoreActions>
-              <ExportAthletesButton athletes={allAthletes} />
-              {canSeeFinances && <ExportPaymentStatusButton />}
-              {canSeeFinances && <ImportPaymentsButton />}
-              <SendInvitationDialog />
-            </MobileMoreActions>
-            <Link href="/dashboard/athletes/new" className="order-first md:order-none">
-              <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
-                <UserPlus className="w-4 h-4" />
-                Nuevo Alumno
-              </Button>
-            </Link>
-          </div>
+          <Button asChild>
+            <Link href="/dashboard/athletes/new"><UserPlus />Nuevo {vocab.athlete.toLowerCase()}</Link>
+          </Button>
         }
       />
 
