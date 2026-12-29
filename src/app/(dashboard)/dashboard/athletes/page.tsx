@@ -24,8 +24,9 @@ import { AthleteRowActions } from "@/components/athletes/AthleteRowActions"
 import { getPaymentReminderHistory } from "@/lib/actions/communications"
 import { formatReminderAge, type LastReminder } from "@/lib/payment-reminders"
 import { ONLINE_GATEWAY_IDS } from "@/lib/payment-methods"
-import { todayYmd } from "@/lib/billing-utils"
+import { formatInClubZone, todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
+import { formatPlanPrice } from "@/lib/format"
 import {
   ATHLETE_PAYMENT_STATUSES,
   ATHLETE_PAYMENT_STATUS_META,
@@ -171,7 +172,8 @@ export default async function AthletesPage({ searchParams }: PageProps) {
   const now = new Date()
   const nowMs = now.getTime()
   // Día calendario del club (no el de UTC): de noche en Chile ya es "mañana" en UTC.
-  const today = todayYmd(await getClubTimeZone())
+  const timeZone = await getClubTimeZone()
+  const today = todayYmd(timeZone)
   const currentMonth = today.slice(0, 7)
   const thirtyDaysAgoISO = new Date(nowMs - 30 * 24 * 60 * 60 * 1000).toISOString()
   const fourteenDaysAgoISO = new Date(nowMs - 14 * 24 * 60 * 60 * 1000).toISOString()
@@ -870,7 +872,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
                         <span className="min-w-0 truncate font-semibold text-foreground/80">{planLabel}</span>
                         <span className="shrink-0 text-muted-foreground/70">
                           {lastPaid?.paid_at
-                            ? `Últ. pago ${new Date(lastPaid.paid_at).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}`
+                            ? `Últ. pago ${formatInClubZone(lastPaid.paid_at, { day: 'numeric', month: 'short' }, timeZone)}`
                             : payHint}
                         </span>
                       </div>
@@ -932,7 +934,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
                         <>
                           <p className="mb-0.5 truncate text-[13px] font-bold text-foreground">{activeSub.plans.name}</p>
                           <p className="text-[11px] text-muted-foreground/60 font-medium">
-                            {activeSub.plans.price ? `$${activeSub.plans.price.toLocaleString('es-CL')}/` : ''}{activeSub.plans.billing_cycle === 'monthly' ? 'mes' : activeSub.plans.billing_cycle === 'annual' ? 'año' : activeSub.plans.billing_cycle ?? ''}
+                            {formatPlanPrice(activeSub.plans.price, activeSub.plans.billing_cycle)}
                           </p>
                         </>
                       ) : expiredSub ? (
@@ -951,7 +953,7 @@ export default async function AthletesPage({ searchParams }: PageProps) {
                       {lastPaid?.paid_at ? (
                         <>
                           <p className="mb-0.5 text-[13px] font-bold text-foreground">
-                            {new Date(lastPaid.paid_at).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}
+                            {formatInClubZone(lastPaid.paid_at, { day: 'numeric', month: 'short' }, timeZone)}
                           </p>
                           <p className="text-[11px] text-muted-foreground/60 font-medium">último cobro</p>
                         </>

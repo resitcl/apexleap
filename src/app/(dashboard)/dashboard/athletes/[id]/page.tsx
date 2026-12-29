@@ -29,7 +29,7 @@ import {
 import { getClubSportType, requireClubStaffPage } from "@/lib/actions/club-context"
 import { getSportConfig, getSportFieldDisplayValue } from "@/lib/sport-fields"
 import { getSportVocab } from "@/lib/sport-vocab"
-import { todayYmd } from "@/lib/billing-utils"
+import { formatInClubZone, todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
 
 interface PageProps {
@@ -91,8 +91,9 @@ export default async function AthleteDetailPage({ params }: PageProps) {
   }
   const activeSub = subscriptions.find((s) => s.status === "active")
   const overduePayments = payments.filter((p) => p.status === "overdue")
+  const timeZone = await getClubTimeZone()
   const billingOverdue = billingInfo.hasActiveSub && billingInfo.nextBilling
-    ? billingInfo.nextBilling <= todayYmd(await getClubTimeZone())
+    ? billingInfo.nextBilling <= todayYmd(timeZone)
     : false
   const debtCount = overduePayments.length + (billingOverdue && overduePayments.length === 0 ? 1 : 0)
   const attendanceRate = attendance.length > 0
@@ -606,7 +607,7 @@ export default async function AthleteDetailPage({ params }: PageProps) {
                         {attendance.slice(0, 20).map((a) => (
                           <div key={a.id} className="flex items-center justify-between text-xs">
                             <span className="text-muted-foreground">
-                              {new Date(a.checked_in_at).toLocaleDateString("es-CL", { weekday: "short", day: "numeric", month: "short" })}
+                              {formatInClubZone(a.checked_in_at, { weekday: "short", day: "numeric", month: "short" }, timeZone)}
                             </span>
                             <span className={`font-medium ${a.is_valid ? "text-green-600" : "text-red-500"}`}>
                               {a.is_valid ? "✓ Válido" : "✗ Inválido"}

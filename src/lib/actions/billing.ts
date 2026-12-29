@@ -115,8 +115,8 @@ export async function getPaymentMetrics(month?: string) {
     previousMonthActual: 0,
     monthOverMonthChange: 0,
 
-    // Expected target for the current month
-    expectedMonthTotal: expectedMonth.total,
+    // Meta del mes: lo ya cobrado más lo que falta. Se completa al final, con lo cobrado sumado.
+    expectedMonthTotal: 0,
     expectedMonthFromScheduled: expectedMonth.fromScheduled,
     expectedMonthFromSubscriptions: expectedMonth.fromSubscriptions,
     expectedMonthDetails: expectedMonth.details,
@@ -237,9 +237,10 @@ export async function getPaymentMetrics(month?: string) {
   if (metrics.projectedIncome > 0) {
     metrics.collectionRate = Math.round((metrics.actualIncome / metrics.projectedIncome) * 100)
   }
-  if (metrics.expectedMonthTotal > 0) {
-    metrics.collectionGap = Math.max(metrics.expectedMonthTotal - metrics.actualIncome, 0)
-  }
+  // `expectedMonth` trae solo lo que FALTA cobrar (cuotas impagas y cobros por generar). Restarle lo
+  // cobrado daba brecha $0 y "meta cubierta" con alumnos todavía sin pagar.
+  metrics.collectionGap = expectedMonth.total
+  metrics.expectedMonthTotal = metrics.actualIncome + expectedMonth.total
 
   // Month-over-month change
   if (metrics.previousMonthActual > 0) {

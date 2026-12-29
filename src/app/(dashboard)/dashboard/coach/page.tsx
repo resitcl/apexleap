@@ -10,6 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Users, Clock, CheckCircle, AlertTriangle, Activity, Calendar, TrendingUp, Shield } from "lucide-react"
 import { SessionAttendanceView } from "@/components/coach/SessionAttendanceView"
+import { formatInClubZone } from "@/lib/billing-utils"
+import { getClubTimeZone } from "@/lib/club-timezone"
 
 const SEMAFORO_CONFIG = {
   green:  { label: "Apto",        bg: "bg-green-500",  text: "text-green-700",  border: "border-green-200",  card: "bg-green-50",  emoji: "🟢" },
@@ -48,7 +50,7 @@ export default async function CoachPage() {
   const { athletes, checkedInTodayIds, sessions, nextSession, semaforoCount } = data
   const checkedInSet = new Set(checkedInTodayIds)
 
-  const todayDate = new Date().toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" })
+  const todayDate = formatInClubZone(new Date(), { weekday: "long", day: "numeric", month: "long" }, await getClubTimeZone())
 
   const green  = athletes.filter((a) => a.semaforo === "green")
   const yellow = athletes.filter((a) => a.semaforo === "yellow")

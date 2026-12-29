@@ -25,6 +25,7 @@ import { MonthPicker } from "@/components/finances/MonthPicker"
 import { ExportCoachesButton } from "@/components/finances/ExportCoachesButton"
 import { FinancialProjection } from "@/components/finances/FinancialProjection"
 import { todayYmd } from "@/lib/billing-utils"
+import { formatMoney } from "@/lib/format"
 import { getClubTimeZone } from "@/lib/club-timezone"
 import {
   DashboardPage,
@@ -226,7 +227,7 @@ export default async function FinancesPage({ searchParams }: PageProps) {
         <DashboardMetricCard
           icon={<DollarSign className="w-4 h-4" />}
           label="Balance Neto"
-          value={`$${summary.netBalance.toLocaleString("es-CL")}`}
+          value={formatMoney(summary.netBalance)}
           description="ingresos − egresos"
           tone={summary.netBalance >= 0 ? "success" : "danger"}
         />
@@ -590,7 +591,7 @@ export default async function FinancesPage({ searchParams }: PageProps) {
               ].map((row) => (
                 <div key={row.label} className="flex items-center justify-between text-sm border-b border-border pb-2 last:border-0 last:pb-0">
                   <span className="text-muted-foreground">{row.label}</span>
-                  <span className={row.color}>${Math.abs(row.amount).toLocaleString("es-CL")}</span>
+                  <span className={row.color}>{formatMoney(row.amount)}</span>
                 </div>
               ))}
             </CardContent>

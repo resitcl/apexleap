@@ -4,9 +4,8 @@ import Link from "next/link"
 import { getAgreementTemplates } from "@/lib/actions/agreements"
 import { requireClubStaffPage } from "@/lib/actions/club-context"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { FileText, Plus, Settings, CheckCircle, Clock } from "lucide-react"
+import { ChevronLeft, FileText, Settings, CheckCircle, Clock } from "lucide-react"
 import { NewAgreementTemplateButton } from "@/components/agreements/NewAgreementTemplateButton"
 import { EditAgreementTemplateButton } from "@/components/agreements/EditAgreementTemplateButton"
 
@@ -29,6 +28,9 @@ export default async function AgreementsSettingsPage() {
       {/* Header */}
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
+          <Link href="/dashboard/settings" className="mb-1 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+            <ChevronLeft className="h-4 w-4" /> Configuración
+          </Link>
           <h1 className="text-3xl font-bold">Acuerdos y Contratos</h1>
           <p className="text-muted-foreground">
             Configura los documentos que los alumnos deben leer y aceptar para usar la plataforma

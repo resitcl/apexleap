@@ -3,6 +3,9 @@
 import { auth } from '@clerk/nextjs/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getClubId } from '@/lib/actions/club-context'
+import { getClubTimeZone } from '@/lib/club-timezone'
+import { calendarDateInTimeZone } from '@/lib/attendance/clubCheckIn'
+import { dayRangeInTimeZone, nowInTimeZone, todayYmd } from '@/lib/billing-utils'
 import { clerkClient } from '@clerk/nextjs/server'
 
 
@@ -186,13 +189,14 @@ export async function getCoachDashboard() {
   const clubId = await getClubId()
   const supabase = createAdminClient()
 
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const tomorrow = new Date(today)
-  tomorrow.setDate(tomorrow.getDate() + 1)
-  const todayStr = today.toISOString().split('T')[0]
-  const monthStart = new Date(today.getFullYear(), today.getMonth(), 1).toISOString()
-  const todayDow = today.getDay()
+  // Días del club: con la hora del servidor (UTC), desde las 20–21 h la pantalla mostraba las
+  // sesiones de mañana y dejaba fuera a quienes ya habían marcado.
+  const timeZone = await getClubTimeZone()
+  const now = nowInTimeZone(timeZone)
+  const today = todayYmd(timeZone)
+  const day = dayRangeInTimeZone(today, today, timeZone)
+  const monthStart = dayRangeInTimeZone(`${today.slice(0, 7)}-01`, today, timeZone).start
+  const todayDow = now.getDay()
 
   const [athletesRes, overdueRes, attendanceTodayRes, sessionsRes, monthAttRes] = await Promise.all([
     supabase
@@ -213,8 +217,8 @@ export async function getCoachDashboard() {
       .from('attendance')
       .select('id, athlete_id, is_valid, checked_in_at, schedule_id, athletes(id, name, health_status, photo_url)')
       .eq('club_id', clubId)
-      .gte('checked_in_at', today.toISOString())
-      .lt('checked_in_at', tomorrow.toISOString())
+      .gte('checked_in_at', day.start)
+      .lt('checked_in_at', day.end)
       .order('checked_in_at', { ascending: false }),
 
     supabase
@@ -263,7 +267,7 @@ export async function getCoachDashboard() {
     capacity: s.capacity as number | null,
   }))
 
-  const nowTime = today.toTimeString().slice(0, 5)
+  const nowTime = now.toTimeString().slice(0, 5)
   const nextSession = sessions.find((s) => s.start_time >= nowTime) ?? sessions[sessions.length - 1] ?? null
 
   return {
@@ -449,8 +453,9 @@ export async function getUpcomingSchedules() {
 export async function getTodaySessions() {
   const clubId = await getClubId()
   const supabase = createAdminClient()
-  const todayDow = new Date().getDay()
-  const todayStr = new Date().toISOString().split('T')[0]
+  const timeZone = await getClubTimeZone()
+  const todayDow = nowInTimeZone(timeZone).getDay()
+  const todayStr = todayYmd(timeZone)
 
   const { data } = await supabase
     .from('schedules')
@@ -461,7 +466,7 @@ export async function getTodaySessions() {
 
   return (data ?? []).sort((a, b) => a.start_time.localeCompare(b.start_time)).map((s) => {
     const att = (s.attendance as Array<{ id: string; is_valid: boolean; checked_in_at: string }> | null) ?? []
-    const todayAtt = att.filter((a) => a.checked_in_at.startsWith(todayStr))
+    const todayAtt = att.filter((a) => calendarDateInTimeZone(new Date(a.checked_in_at), timeZone) === todayStr)
     return {
       id: s.id,
       name: s.name,

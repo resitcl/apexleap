@@ -45,7 +45,7 @@ import { getSportVocab } from "@/lib/sport-vocab"
 import { isSuperAdmin } from "@/lib/actions/super-admin"
 import { AgreementGateWrapper } from "@/components/agreements/AgreementGateWrapper"
 import { ClubBrandingRoot } from "@/components/layouts/ClubBrandingRoot"
-import { getClubInfo, getClubMembershipRole, getCoachPermissions, isClubStaffRole } from "@/lib/actions/club-context"
+import { getClubInfo, getClubMembershipRole, getCoachPermissions, hasOwnAthleteProfile, isClubStaffRole } from "@/lib/actions/club-context"
 
 export async function generateMetadata(): Promise<Metadata> {
   try {
@@ -219,11 +219,13 @@ export default async function DashboardLayout({
   // repetía por dentro `getClubId()` (cookies + consulta a user_clubs): ~10 viajes encadenados
   // a la base antes del primer byte, que en el arranque de la PWA se veían como pantalla negra.
   // `getClubId` y `getClubMembershipRole` están cacheados por request, así que no se duplican.
-  const [alertsRes, settingsRes, superAdminRes, roleRes] = await Promise.allSettled([
+  const [alertsRes, settingsRes, superAdminRes, roleRes, ownProfileRes] = await Promise.allSettled([
     getSidebarAlerts(),
     getClubSettings(),
     isSuperAdmin(),
     getClubMembershipRole(),
+    // Solo hace falta para admin y coach: alumnos y admin + alumno siempre tienen portal.
+    getClubMembershipRole().then((r) => (r === 'admin' || r === 'coach' ? hasOwnAthleteProfile() : true)),
   ])
 
   if (alertsRes.status === 'fulfilled') alerts = alertsRes.value
@@ -233,6 +235,7 @@ export default async function DashboardLayout({
       : null
   const superAdmin = superAdminRes.status === 'fulfilled' ? superAdminRes.value : false
   const membershipRole = roleRes.status === 'fulfilled' ? roleRes.value : 'admin'
+  const hasPortal = ownProfileRes.status === 'fulfilled' ? ownProfileRes.value : false
 
   const isAthleteOnly = membershipRole === 'athlete'
   const isAdminAthlete = membershipRole === 'admin_athlete'
@@ -251,7 +254,7 @@ export default async function DashboardLayout({
     ? buildAthleteNavGroups(vocab, sportType)
     : isAdminAthlete
       ? buildAdminAthleteNavGroups(vocab, sportType)
-      : buildNavGroups(vocab)
+      : buildNavGroups(vocab, { accountHideMiPortal: !hasPortal })
 
   // El coach ve el menú de staff, pero ocultamos las secciones que el admin no le haya delegado.
   if (isCoach && coachPerms) {
