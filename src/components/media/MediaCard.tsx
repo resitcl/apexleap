@@ -1,12 +1,11 @@
-import { FileText, ImageIcon, Play } from 'lucide-react'
+import { FileText } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { formatDay } from '@/lib/format'
 import { effectiveMediaDay } from '@/lib/media-archive'
 import { MediaActions } from './MediaActions'
 import { MediaPlayerDialog } from './MediaPlayerDialog'
-import { thumbnailOf, type MediaItem } from './media'
+import { MEDIA_ICONS, thumbnailOf, type MediaItem } from './media'
 
-const TYPE_ICON: Record<string, typeof Play> = { video: Play, photo: ImageIcon }
 /** Solo se avisa cuando los alumnos no lo ven. */
 const HIDDEN_FROM_PEOPLE: Record<string, string> = { coaches: 'Solo equipo técnico', private: 'Solo administradores' }
 
@@ -14,7 +13,7 @@ export function MediaCard({ item, today, category }: { item: MediaItem; today: s
   const day = effectiveMediaDay(item)
   const date = day && formatDay(day, { day: 'numeric', month: 'short', ...(day.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }) })
   const thumbnail = thumbnailOf(item)
-  const Icon = TYPE_ICON[item.type] ?? FileText
+  const Icon = MEDIA_ICONS[item.type] ?? FileText
   const details = [date, category, HIDDEN_FROM_PEOPLE[item.visibility ?? '']]
 
   return (

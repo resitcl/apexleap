@@ -1,3 +1,4 @@
+import { FileText, ImageIcon, Play } from 'lucide-react'
 import type { MediaInput } from '@/lib/actions/media'
 
 /** Un video, una foto o un documento, tal como lo entrega `getMediaItems`. */
@@ -37,9 +38,13 @@ export const mediaCategories = (isTeamSport: boolean): { value: MediaCategory; l
 const youtubeId = (url: string) => url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/)?.[1]
 const vimeoId = (url: string) => url.match(/vimeo\.com\/(\d+)/)?.[1]
 
-/** Imagen de la tarjeta: la que se puso a mano o, en los videos de YouTube, la del propio video. */
+/** Ícono de cada tipo de contenido, para cuando no hay imagen. */
+export const MEDIA_ICONS: Record<string, typeof Play | undefined> = { video: Play, photo: ImageIcon, document: FileText }
+
+/** Imagen de la tarjeta: la que se puso a mano, la propia foto o, en los videos de YouTube, la del video. */
 export function thumbnailOf(item: Pick<MediaItem, 'type' | 'url' | 'thumbnail_url'>): string | null {
   if (item.thumbnail_url) return item.thumbnail_url
+  if (item.type === 'photo' && /\.(jpe?g|png|webp|gif|avif)(\?.*)?$/i.test(item.url)) return item.url
   const id = item.type === 'video' && youtubeId(item.url)
   return id ? `https://img.youtube.com/vi/${id}/mqdefault.jpg` : null
 }

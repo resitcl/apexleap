@@ -2,8 +2,8 @@ export const dynamic = "force-dynamic"
 
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { FileText, Image as ImageIcon, Play, type LucideIcon } from "lucide-react"
-import { mediaCategories, thumbnailOf, type MediaItem } from "@/components/media/media"
+import { mediaCategories, type MediaItem } from "@/components/media/media"
+import { MediaTile } from "@/components/media/MediaTile"
 import { PageHeader } from "@/components/shell/PageHeader"
 import { Button } from "@/components/ui/button"
 import { FilterField, ListFilters } from "@/components/ui/list-filters"
@@ -32,7 +32,6 @@ const TYPES = [
   { value: "photo", label: "Fotos" },
 ]
 
-const TYPE_ICON: Record<string, LucideIcon> = { video: Play, photo: ImageIcon }
 
 /** «1 al 7», los días del mes que cubre esa semana. */
 function weekDays(month: string, week: number) {
@@ -101,10 +100,17 @@ export default async function AthleteContentPage({ searchParams }: PageProps) {
     return `${PATH}${query.size > 0 ? `?${query}` : ""}`
   }
 
+  /** «5 dic · Técnica», con el año si no es el actual. */
+  const detailOf = (item: MediaItem) => {
+    const day = effectiveMediaDay(item)
+    const date = day && formatDay(day, { day: "numeric", month: "short", ...(day.slice(0, 4) !== today.slice(0, 4) && { year: "numeric" }) })
+    return [date, categories.find((c) => c.value === item.category)?.label].filter(Boolean).join(" · ")
+  }
+
   const grid = (list: MediaItem[]) => (
     <ul className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 md:gap-x-4 xl:grid-cols-4">
       {list.map((item) => (
-        <MediaTile key={item.id} item={item} today={today} category={categories.find((c) => c.value === item.category)?.label} />
+        <MediaTile key={item.id} item={item} detail={detailOf(item)} />
       ))}
     </ul>
   )
@@ -237,35 +243,4 @@ async function load({ type, category, search, month, week, year, page, limit, fe
     weekCounts,
     featured: highlights as MediaItem[],
   }
-}
-
-function MediaTile({ item, today, category }: { item: MediaItem; today: string; category?: string }) {
-  const thumbnail = thumbnailOf(item)
-  const Icon = TYPE_ICON[item.type] ?? FileText
-  const day = effectiveMediaDay(item)
-  const date = day && formatDay(day, { day: "numeric", month: "short", ...(day.slice(0, 4) !== today.slice(0, 4) && { year: "numeric" }) })
-
-  return (
-    <li>
-      <a
-        href={item.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group block rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-      >
-        <span className="relative flex aspect-video items-center justify-center overflow-hidden rounded-xl border bg-muted">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {thumbnail && <img src={thumbnail} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />}
-          {(!thumbnail || item.type === "video") && (
-            <span className="relative flex size-9 items-center justify-center rounded-full bg-background text-foreground md:size-11">
-              <Icon aria-hidden className="size-4 md:size-5" />
-            </span>
-          )}
-        </span>
-        <span className="mt-2 line-clamp-2 font-medium break-words group-hover:underline">{item.title}</span>
-        <span className="block text-muted-foreground">{[date, category].filter(Boolean).join(" · ")}</span>
-        {item.description && <span className="block truncate text-muted-foreground">{item.description}</span>}
-      </a>
-    </li>
-  )
 }

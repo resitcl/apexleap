@@ -7,7 +7,7 @@ import { z } from 'zod'
 
 const CLUB_LANDING_FIELDS = [
   'id','name','slug','sport_type','logo_url','primary_color','secondary_color',
-  'city','country','address','phone','email','website','description',
+  'city','country','address','phone','email','website','description','timezone',
   'landing_enabled','landing_headline','landing_description','landing_cta_label',
   'landing_show_team','landing_show_athletes','landing_show_about',
   'landing_trial_enabled','landing_trial_description','landing_trial_contact',
@@ -107,8 +107,8 @@ export async function getPublicRecentResults(clubId: string) {
   return data ?? []
 }
 
-export async function getPublicUpcomingSchedule(clubId: string) {
-  const today = new Date().toISOString().slice(0, 10)
+/** `today` es la fecha del club: con la del servidor, el partido de hoy desaparecía por la noche. */
+export async function getPublicUpcomingSchedule(clubId: string, today: string) {
   const supabase = createAdminClient()
   const { data } = await supabase
     .from('matches')
@@ -178,7 +178,7 @@ export async function submitTrialRequest(
   message: string
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!name.trim() || !email.includes('@')) {
-    return { ok: false, error: 'Nombre y email válido requeridos' }
+    return { ok: false, error: 'Escribe tu nombre y un correo válido.' }
   }
   const supabase = createAdminClient()
   const { error } = await supabase
@@ -187,7 +187,7 @@ export async function submitTrialRequest(
   if (error) {
     // Table might not exist yet — fail gracefully
     console.error('[trial_requests] insert error:', error.message)
-    return { ok: false, error: 'No se pudo enviar la solicitud. Contacta al club directamente.' }
+    return { ok: false, error: 'No se pudo enviar la solicitud. Inténtalo de nuevo o escribe directamente al club.' }
   }
   return { ok: true }
 }

@@ -9,7 +9,8 @@ import {
   getPublicUpcomingSchedule,
   getPublicClubStats,
 } from '@/lib/actions/landing'
-import { ClubLandingPage } from '@/components/landing/ClubLandingPage'
+import { ClubLandingPage, type PublicClub } from '@/components/landing/ClubLandingPage'
+import { todayYmd } from '@/lib/billing-utils'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,22 +47,20 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ClubLandingRoute({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const club = await getPublicClubLanding(slug)
+  const club = await getPublicClubLanding(slug) as unknown as PublicClub | null
   if (!club) notFound()
 
-  const c = club as Record<string, unknown>
-  const clubId = c.id as string
+  const today = todayYmd(club.timezone)
 
   const [coaches, athletes, categories, media, results, schedule, stats] = await Promise.all([
-    (c.landing_show_team as boolean)     ? getPublicClubCoaches(clubId)       : Promise.resolve([]),
-    (c.landing_show_athletes as boolean) ? getPublicClubAthletes(clubId)      : Promise.resolve([]),
-    (c.landing_show_about as boolean)    ? getPublicClubCategories(clubId)    : Promise.resolve([]),
-    (c.landing_show_media as boolean)    ? getPublicFeaturedMedia(clubId)     : Promise.resolve([]),
-    (c.landing_show_results as boolean)  ? getPublicRecentResults(clubId)     : Promise.resolve([]),
-    (c.landing_show_schedule as boolean) ? getPublicUpcomingSchedule(clubId)  : Promise.resolve([]),
-    (c.landing_show_stats as boolean)    ? getPublicClubStats(clubId)         : Promise.resolve(null),
+    club.landing_show_team ? getPublicClubCoaches(club.id) : [],
+    club.landing_show_athletes ? getPublicClubAthletes(club.id) : [],
+    club.landing_show_about ? getPublicClubCategories(club.id) : [],
+    club.landing_show_media ? getPublicFeaturedMedia(club.id) : [],
+    club.landing_show_results ? getPublicRecentResults(club.id) : [],
+    club.landing_show_schedule ? getPublicUpcomingSchedule(club.id, today) : [],
+    club.landing_show_stats ? getPublicClubStats(club.id) : null,
   ])
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return <ClubLandingPage club={club as any} coaches={coaches} athletes={athletes} categories={categories} media={media} results={results} schedule={schedule} stats={stats} />
+  return <ClubLandingPage club={club} today={today} coaches={coaches} athletes={athletes} categories={categories} media={media} results={results} schedule={schedule} stats={stats} />
 }
