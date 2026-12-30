@@ -2,12 +2,13 @@
 
 import { randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
-import { assertClubStaff, getClubId } from '@/lib/actions/club-context'
+import { assertClubStaff, getClubId, resolveCurrentAthleteIdInClub } from '@/lib/actions/club-context'
+import { changeAthleteMeta } from '@/lib/athlete-meta'
 import { isYmd } from '@/lib/belt-progression'
 import { tournamentIdIn, type Tournament } from '@/lib/smoothcomp'
 import { parseTournamentHistory, type TournamentHistoryEntry } from '@/lib/sport-fields'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getMyEntries, getTournaments } from '@/lib/tournaments'
+import { getTournaments } from '@/lib/tournaments'
 
 /** Lo que no se puede guardar vuelve en `error`: el mensaje de un error lanzado no llega a la pantalla en producción. */
 type Result = { error?: string }
@@ -20,16 +21,13 @@ const refresh = () => revalidatePath('/dashboard', 'layout')
 
 /** Cambia los campeonatos anotados en la ficha de quien tiene la sesión abierta. */
 async function updateMine(change: (entries: TournamentHistoryEntry[]) => TournamentHistoryEntry[]): Promise<Result> {
-  const mine = await getMyEntries()
-  if (!mine) return { error: 'No encontramos tu ficha.' }
-  const { error } = await createAdminClient()
-    .from('athletes')
-    .update({ technical_meta: { ...mine.meta, tournament_history: change(mine.entries) } })
-    .eq('id', mine.athleteId)
-    .eq('club_id', await getClubId())
-  if (error) throw new Error(error.message)
+  const athleteId = await resolveCurrentAthleteIdInClub()
+  if (!athleteId) return { error: 'No encontramos tu ficha.' }
+  const result = await changeAthleteMeta(athleteId, ({ technical_meta }) => ({
+    meta: { ...technical_meta, tournament_history: change(parseTournamentHistory(technical_meta)) },
+  }))
   refresh()
-  return {}
+  return result
 }
 
 /** El alumno avisa que va a un campeonato, o que ya no. La inscripción se hace en Smoothcomp. */

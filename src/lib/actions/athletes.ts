@@ -6,6 +6,7 @@ import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { z } from 'zod'
 import { getClubId, getClubInfo, getClubSportType, assertClubStaff } from '@/lib/actions/club-context'
 import { isBjj, keepRank } from '@/lib/belt-progression'
+import { changeAthleteMeta } from '@/lib/athlete-meta'
 import { sendInvitationEmail, sendMembershipStatusEmail } from '@/lib/email'
 import { archiveAthleteForUser } from '@/lib/admin-athlete-sync'
 import { cancelPriorSubscriptions } from '@/lib/subscription-activation'
@@ -184,35 +185,41 @@ export async function createAthlete(input: AthleteInput) {
   return data
 }
 
+/** La ficha deportiva que llega del formulario, con lo que se cambia en otra parte tal como está guardado. */
+function sheetFromForm(saved: Record<string, unknown> | null, incoming: Record<string, unknown>, sport: string | null) {
+  const sheet = { ...incoming }
+  // Los campeonatos vienen solo si se cambiaron ahí: el alumno también los anota, desde su portal.
+  if (!sheet.tournament_history && saved?.tournament_history) sheet.tournament_history = saved.tournament_history
+  return isBjj(sport) ? keepRank(saved, sheet) : sheet
+}
+
 export async function updateAthlete(id: string, input: Partial<AthleteInput>) {
   await assertClubStaff()
   const clubId = await getClubId()
   const supabase = createAdminClient()
 
   // Lista blanca de columnas: solo los campos del formulario (nunca `club_id`, `user_id`, etc.).
-  const safeUpdate = pickSchemaFields(athleteSchema, input)
+  const { technical_meta: sheet, ...safeUpdate } = pickSchemaFields(athleteSchema, input)
   // Fecha de nacimiento vacía → NULL (columna DATE), no '' (error de Postgres).
   if (safeUpdate.birth_date === '') safeUpdate.birth_date = null
 
   // Estado anterior, para saber si esta edición suspende, reactiva o da de baja al alumno.
   let previousStatus: string | null = null
-  // En jiu-jitsu el cinturón se cambia graduando o corrigiendo, no desde el formulario.
-  const keepsRank = !!safeUpdate.technical_meta && isBjj(await getClubSportType())
-  if (typeof safeUpdate.status === 'string' || keepsRank) {
-    const { data: before, error: readError } = await supabase
+  if (typeof safeUpdate.status === 'string') {
+    const { data: before } = await supabase
       .from('athletes')
-      .select('status, technical_meta')
+      .select('status')
       .eq('id', id)
       .eq('club_id', clubId)
       .maybeSingle()
-    if (readError) throw new Error(readError.message)
     previousStatus = (before?.status as string | null) ?? null
-    if (keepsRank) {
-      safeUpdate.technical_meta = keepRank(
-        before?.technical_meta as Record<string, unknown> | null,
-        safeUpdate.technical_meta as Record<string, unknown>,
-      )
-    }
+  }
+
+  if (sheet) {
+    const sport = await getClubSportType()
+    const saved = await changeAthleteMeta(id, ({ technical_meta }) =>
+      ({ meta: sheetFromForm(technical_meta, sheet as Record<string, unknown>, sport) }))
+    if (saved.error) throw new Error(saved.error)
   }
 
   const { data, error } = await supabase

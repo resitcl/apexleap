@@ -18,7 +18,7 @@ const ALIASES: Record<string, string> = {
   '/dashboard': 'dashboard resumen panel',
   '/dashboard/athletes': 'alumnos jugadores atletas',
   '/dashboard/athletes/pending': 'inscripciones pendientes aprobar',
-  '/dashboard/graduations': 'cinturones grados progresion',
+  '/dashboard/graduations': 'cinturones grados progresion configurar clases requisitos',
   '/dashboard/calendar': 'horarios sesiones eventos',
   '/dashboard/attendance': 'check-in qr presentes',
   '/dashboard/coach': 'entrenador profesor salud lesiones',

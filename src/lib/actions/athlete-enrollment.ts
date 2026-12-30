@@ -4,6 +4,7 @@ import { auth, clerkClient } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getClubId, getClubSportType, getUserRole } from '@/lib/actions/club-context'
+import { changeAthleteMeta } from '@/lib/athlete-meta'
 import { isBjj, keepRank } from '@/lib/belt-progression'
 import {
   calculatePeriodEnd,
@@ -1235,13 +1236,17 @@ export async function saveAthleteProfileSelf(profile: {
 
   const { data: athlete } = await supabase
     .from('athletes')
-    .select('id, technical_meta')
+    .select('id')
     .eq('club_id', clubId)
     .ilike('email', ilikeExact(email))
     .is('archived_at', null)
     .maybeSingle()
 
   if (!athlete) throw new Error('No se encontró tu perfil de atleta')
+
+  const sheet = await changeAthleteMeta(athlete.id, async ({ technical_meta }) =>
+    ({ meta: await ownTechnicalMeta(technical_meta, profile.technical_meta) }))
+  if (sheet.error) throw new Error(sheet.error)
 
   const { error } = await supabase
     .from('athletes')
@@ -1251,7 +1256,6 @@ export async function saveAthleteProfileSelf(profile: {
       birth_date: profile.birth_date ?? null,
       emergency_contact: profile.emergency_contact ?? null,
       emergency_phone: profile.emergency_phone ?? null,
-      technical_meta: await ownTechnicalMeta(athlete.technical_meta as Record<string, unknown> | null, profile.technical_meta),
     })
     .eq('id', athlete.id)
     .eq('club_id', clubId)

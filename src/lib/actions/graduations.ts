@@ -18,6 +18,7 @@ import {
   type BeltProgression,
   type Rank,
 } from '@/lib/belt-progression'
+import { changeAthleteMeta } from '@/lib/athlete-meta'
 import { addDaysYmd, startOfDayInTimeZone, todayYmd } from '@/lib/billing-utils'
 import { getClubTimeZone } from '@/lib/club-timezone'
 import { getClubProgression } from '@/lib/graduations'
@@ -29,25 +30,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
  */
 type Result = { error?: string }
 
-type Meta = Record<string, unknown> | null
-type Student = { id: string; name: string; technical_meta: Meta }
-
-async function getStudents(ids: string[]): Promise<Student[]> {
-  const { data, error } = await createAdminClient()
-    .from('athletes')
-    .select('id, name, technical_meta')
-    .eq('club_id', await getClubId())
-    .is('archived_at', null)
-    .in('id', ids)
-  if (error) throw new Error(error.message)
-  return data
-}
-
-async function saveMeta(id: string, technical_meta: Record<string, unknown>) {
-  const { error } = await createAdminClient()
-    .from('athletes').update({ technical_meta }).eq('id', id).eq('club_id', await getClubId())
-  if (error) throw new Error(error.message)
-}
+type Student = { id: string; technical_meta: Record<string, unknown> | null }
 
 const refresh = () => revalidatePath('/dashboard', 'layout')
 
@@ -98,18 +81,18 @@ export async function graduateAthletes(steps: ({ id: string } & Rank)[], date: s
   const timeZone = await getClubTimeZone()
   if (!steps.every(isRank)) return { error: 'Elige el cinturón y los grados.' }
   if (!isYmd(date) || date > todayYmd(timeZone)) return { error: 'La fecha de la graduación no puede ser futura.' }
-  const [students, { settings }] = await Promise.all([getStudents(steps.map((s) => s.id)), getClubProgression()])
+  const { settings } = await getClubProgression()
 
-  const results = await Promise.all(steps.map(async ({ id, belt, stripes }) => {
-    const student = students.find((s) => s.id === id)
-    if (!student) return 'una ficha que ya no está en la lista'
-    const result = graduate(student.technical_meta, { belt, stripes }, date, await classesUntil(student, date, settings, timeZone))
-    if ('error' in result) return `${student.name}: ${result.error}`
-    await saveMeta(id, result.meta)
-    return null
+  const failed: string[] = []
+  await Promise.all(steps.map(async ({ id, belt, stripes }) => {
+    let name = 'alguien de la lista'
+    const { error } = await changeAthleteMeta(id, async (student) => {
+      name = student.name
+      return graduate(student.technical_meta, { belt, stripes }, date, await classesUntil(student, date, settings, timeZone))
+    })
+    if (error) failed.push(`${name}: ${error.replace(/\.$/, '')}`)
   }))
   refresh()
-  const failed = results.filter((r) => r !== null)
   return failed.length > 0 ? { error: `No se pudo graduar a ${failed.join('; ')}.` } : {}
 }
 
@@ -119,20 +102,18 @@ export async function correctAthleteRank(id: string, rank: Rank, date: string | 
   if (!isRank(rank)) return { error: 'Elige el cinturón y los grados.' }
   if (date !== null && (!isYmd(date) || date > todayYmd(await getClubTimeZone()))) return { error: 'La fecha de la última graduación no puede ser futura.' }
   if (!Number.isInteger(extra) || extra < 0 || extra > 9999) return { error: 'Revisa las clases sin registrar.' }
-  const [student] = await getStudents([id])
-  if (!student) return { error: 'No encontramos su ficha. Recarga la página.' }
-  await saveMeta(id, correctRank(student.technical_meta, rank, date, extra))
+  const result = await changeAthleteMeta(id, ({ technical_meta }) => ({ meta: correctRank(technical_meta, rank, date, extra) }))
   refresh()
-  return {}
+  return result
 }
 
 /** Vuelve al cinturón y los grados que tenía antes de la última graduación. */
 export async function undoLastGraduation(id: string): Promise<Result> {
   await assertClubStaff()
-  const [student] = await getStudents([id])
-  const before = student && undoGraduation(student.technical_meta)
-  if (!before) return { error: 'No hay una graduación que deshacer.' }
-  await saveMeta(id, before)
+  const result = await changeAthleteMeta(id, ({ technical_meta }) => {
+    const meta = undoGraduation(technical_meta)
+    return meta ? { meta } : { error: 'No hay una graduación que deshacer.' }
+  })
   refresh()
-  return {}
+  return result
 }

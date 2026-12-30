@@ -67,9 +67,8 @@ export function AthleteForm({ athleteId, defaultValues, categories, sportType, p
     if (showMartialArtsTournaments) delete m.tournament_history
     return m
   })
-  const [tournamentEntries, setTournamentEntries] = useState<TournamentHistoryEntry[]>(() =>
-    showMartialArtsTournaments ? parseTournamentHistory(defaultTechnicalMeta ?? {}) : []
-  )
+  // Sin tocarlos no se mandan: mientras esta pantalla está abierta, el alumno puede anotar otro desde su portal.
+  const [changedTournaments, setChangedTournaments] = useState<TournamentHistoryEntry[] | null>(null)
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -102,8 +101,7 @@ export function AthleteForm({ athleteId, defaultValues, categories, sportType, p
       }
 
       if (showMartialArtsTournaments) {
-        const tournamentsClean = cleanTournamentHistoryEntries(tournamentEntries)
-        if (tournamentsClean) cleanMeta.tournament_history = tournamentsClean
+        if (changedTournaments) cleanMeta.tournament_history = cleanTournamentHistoryEntries(changedTournaments) ?? []
         delete cleanMeta.competition_record
         delete cleanMeta.fights
       }
@@ -235,9 +233,9 @@ export function AthleteForm({ athleteId, defaultValues, categories, sportType, p
         <Panel title={isBjj(sportType) ? 'Campeonatos' : 'Torneos y logros'}>
           <MartialArtsTournamentHistory
             sportType={sportType}
-            entries={tournamentEntries}
+            entries={changedTournaments ?? parseTournamentHistory(defaultTechnicalMeta ?? {})}
             defaults={competitorDefaults(technicalMeta, defaultValues?.birth_date, new Date().toISOString())}
-            onChange={setTournamentEntries}
+            onChange={setChangedTournaments}
           />
         </Panel>
       )}
