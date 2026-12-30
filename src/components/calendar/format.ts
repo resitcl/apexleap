@@ -9,8 +9,8 @@ export const WEEK = [1, 2, 3, 4, 5, 6, 0]
 
 export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
-/** «Lun». */
-export const shortWeekday = (day: number) => capitalize(WEEKDAYS[day].slice(0, 3))
+/** «Lun». La planilla de importación escribe el domingo como 7, y hay clases guardadas así. */
+export const shortWeekday = (day: number) => capitalize(WEEKDAYS[day % 7].slice(0, 3))
 
 /** Día de la semana de una fecha AAAA-MM-DD, sin que la zona horaria la corra. */
 export const weekdayOf = (ymd: string) => new Date(`${ymd.slice(0, 10)}T12:00:00Z`).getUTCDay()

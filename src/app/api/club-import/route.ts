@@ -45,9 +45,10 @@ function bool(v: unknown): boolean {
   const s = String(v).toLowerCase().trim()
   return s === 'true' || s === '1' || s === 'si' || s === 'sí' || s === 'yes'
 }
-function parseIntArray(v: unknown): number[] {
+/** «1,3,7» → [1, 3, 0]: en la planilla el domingo es 7 y la app lo guarda como 0. */
+function parseDays(v: unknown): number[] {
   if (!v) return []
-  return String(v).split(',').map((s) => parseInt(s.trim(), 10)).filter((n) => !isNaN(n))
+  return String(v).split(',').map((s) => parseInt(s.trim(), 10) % 7).filter((n) => !isNaN(n))
 }
 
 /** Por qué no se guardó una fila, en palabras. Lo que no se reconoce va tal como lo dijo la base. */
@@ -264,7 +265,7 @@ export async function POST(req: NextRequest) {
           venue_id:    venueId,
           name,
           description: str(row['description']),
-          day_of_week: parseIntArray(row['day_of_week']),
+          day_of_week: parseDays(row['day_of_week']),
           start_time:  str(row['start_time']) ?? '09:00',
           end_time:    str(row['end_time'])   ?? '10:00',
           start_date:  new Date().toISOString().slice(0, 10),
