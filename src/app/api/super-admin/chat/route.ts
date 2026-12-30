@@ -145,13 +145,12 @@ async function executeTool(name: string, args: Record<string, unknown>, supabase
           supabase.from('clubs').select('*').eq('id', clubId).single(),
           supabase.from('athletes').select('id, name, status, health_status').eq('club_id', clubId).limit(50),
           supabase.from('payments').select('id, amount, status, due_date, concept').eq('club_id', clubId).order('created_at', { ascending: false }).limit(20),
-          supabase.from('subscriptions').select('id, status, plan_name, end_date').eq('club_id', clubId).eq('status', 'active').limit(20),
+          supabase.from('subscriptions').select('id', { count: 'exact', head: true }).eq('club_id', clubId).eq('status', 'active'),
         ])
         const club = clubRes.data
         if (!club) return 'Club no encontrado.'
         const athletes = athletesRes.data ?? []
         const payments = paymentsRes.data ?? []
-        const subs = subsRes.data ?? []
         const overdue = payments.filter(p => p.status === 'overdue')
         return [
           `CLUB: ${club.name} (${club.sport_type ?? 'N/A'})`,
@@ -159,7 +158,7 @@ async function executeTool(name: string, args: Record<string, unknown>, supabase
           `Estado: ${club.is_active ? 'Activo' : 'Inactivo'}`,
           `Atletas: ${athletes.length} (${athletes.filter(a => a.status === 'active').length} activos, ${athletes.filter(a => a.health_status === 'injured').length} lesionados)`,
           `Pagos vencidos: ${overdue.length}`,
-          `Suscripciones activas: ${subs.length}`,
+          `Suscripciones activas: ${subsRes.count ?? 'no se pudo leer'}`,
           athletes.length > 0 ? `\nAtletas:\n${athletes.slice(0, 20).map(a => `  - ${a.name} (${a.status}, ${a.health_status ?? 'sin lesión'})`).join('\n')}` : '',
           overdue.length > 0 ? `\nPagos vencidos:\n${overdue.map(p => `  - $${p.amount} | ${p.concept ?? 'N/A'} | vence: ${p.due_date ?? 'N/A'}`).join('\n')}` : '',
         ].filter(Boolean).join('\n')
@@ -219,8 +218,8 @@ async function executeTool(name: string, args: Record<string, unknown>, supabase
             email: email ?? null,
             phone: phone ?? null,
             birth_date: birth_date ?? null,
-            rut: rut ?? null,
-            category: category ?? null,
+            document_number: rut ?? null,
+            ...(category && { category }),
             status: 'active',
             health_status: 'healthy',
           })
