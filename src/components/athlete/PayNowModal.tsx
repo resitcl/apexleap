@@ -20,8 +20,10 @@ export type DueCharge = {
   paymentId: string | null
   concept: string
   amount: number
-  /** El alumno ya avisó este pago: solo puede reenviar el aviso, no pagarlo en línea. */
+  /** El alumno ya avisó este pago. */
   inReview: boolean
+  /** Lo avisó con comprobante: solo puede reenviarlo, no pagar además en línea. */
+  receiptSent: boolean
 }
 
 interface PayNowModalProps {
@@ -47,8 +49,9 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
   const [sentCharge, setSentCharge] = useState<{ charge: DueCharge | null } | null>(null)
   const dueCharge = sentCharge ? sentCharge.charge : (currentCharge ?? null)
   const inReview = dueCharge?.inReview ?? false
+  const receiptSent = dueCharge?.receiptSent ?? false
   const visibleMethods = PAYMENT_METHODS.filter(
-    (m) => (!enabledMethods || enabledMethods.includes(m.id)) && (!inReview || isOfflinePaymentMethod(m.id)),
+    (m) => (!enabledMethods || enabledMethods.includes(m.id)) && (!receiptSent || isOfflinePaymentMethod(m.id)),
   )
   const router = useRouter()
   const [, startTransition] = useTransition()
@@ -248,10 +251,12 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
             >
               {inReview && (
                 <p className="rounded-xl bg-muted px-4 py-3">
-                  Ya avisaste este pago y está en revisión. Puedes reenviar el aviso. Para pagarlo en línea, pide a la administración que anule el aviso anterior.
+                  {receiptSent
+                    ? 'Ya avisaste este pago y está en revisión. Puedes reenviar el aviso. Para pagarlo en línea, pide a la administración que anule el aviso anterior.'
+                    : 'Este pago está por confirmarse. Si prefieres, puedes pagarlo por otro medio.'}
                 </p>
               )}
-              {visibleMethods.length === 0 && !inReview && (
+              {visibleMethods.length === 0 && !receiptSent && (
                 <Callout>Todavía no hay medios de pago configurados. Escribe a la administración.</Callout>
               )}
             </PaymentMethodPicker>

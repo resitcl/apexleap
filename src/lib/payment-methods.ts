@@ -133,6 +133,8 @@ export function subscriptionRequiresPaymentConfirmation(paymentMethod: string): 
  * (transferencia, efectivo). Las pasarelas online NO son offline: el alumno paga en la pasarela y
  * se confirma por webhook, así que no debe quedar encerrado en la pantalla de "confirmación del admin".
  */
+export const OFFLINE_METHOD_IDS = ['transfer', 'cash']
+
 export function isOfflinePaymentMethod(paymentMethod: string): boolean {
-  return paymentMethod === 'transfer' || paymentMethod === 'cash'
+  return OFFLINE_METHOD_IDS.includes(paymentMethod)
 }

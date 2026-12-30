@@ -3,6 +3,7 @@ import { isOfflinePaymentMethod } from '@/lib/payment-methods'
 type OwedRow = {
   status: string
   payment_method?: string | null
+  notes?: string | null
   plan_id?: string | null
   period_start?: string | null
 }
@@ -15,12 +16,23 @@ export function isAwaitingReview(p: Pick<OwedRow, 'status' | 'payment_method'>):
   return (p.status === 'pending' || p.status === 'overdue') && isOfflinePaymentMethod(p.payment_method ?? '')
 }
 
+/** Lo que deja en las notas quien manda su comprobante. */
+export const RECEIPT = /comprobante|http/i
+
+/**
+ * Mandó un comprobante: quizás el dinero ya salió, así que no se le cobra además en línea. Quien solo avisó que
+ * paga en efectivo puede arrepentirse y elegir otro medio.
+ */
+export function sentReceipt(p: Pick<OwedRow, 'status' | 'payment_method' | 'notes'>): boolean {
+  return isAwaitingReview(p) && RECEIPT.test(p.notes ?? '')
+}
+
 /**
  * Qué cuota paga el alumno desde el portal. La usan el servidor (para cobrar) y la pantalla (para
  * mostrarla), así no pueden discrepar:
  * 1. La más antigua que aún no avisa. Antes se tomaba la más antigua a secas: con una cuota ya
  *    transferida y otra vencida, el segundo pago volvía a cobrar la primera.
- * 2. Si ya avisó todas, la más antigua en revisión (`inReview`): solo se puede reenviar el aviso.
+ * 2. Si ya avisó todas, la más antigua en revisión (`inReview`): con comprobante, solo se puede reenviar.
  * 3. `null` si no debe nada (pago adelantado).
  */
 export function pickSelfPayCharge<T extends OwedRow>(

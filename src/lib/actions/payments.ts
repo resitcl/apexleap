@@ -12,6 +12,7 @@ import {
   getBillingAnchorDay,
   paidDay,
   parseYmd,
+  todayYmd,
   ymdFromDate,
   type BillingCycle,
 } from '@/lib/billing-utils'
@@ -587,7 +588,7 @@ export async function deletePayment(id: string): Promise<{ ok: boolean; error?: 
 
   const { data: existing } = await supabase
     .from('payments')
-    .select('status')
+    .select('status, subscription_id')
     .eq('id', id)
     .eq('club_id', clubId)
     .maybeSingle()
@@ -602,6 +603,17 @@ export async function deletePayment(id: string): Promise<{ ok: boolean; error?: 
   const { error } = await supabase
     .from('payments').delete().eq('id', id).eq('club_id', clubId)
   if (error) throw new Error(error.message)
+
+  // Sin su pago, una inscripción en espera no se puede confirmar: se cancela para que la persona elija plan de nuevo.
+  if (existing?.subscription_id) {
+    await supabase
+      .from('subscriptions')
+      .update({ status: 'cancelled' })
+      .eq('id', existing.subscription_id)
+      .eq('club_id', clubId)
+      .eq('status', 'pending_payment')
+    revalidatePath('/dashboard/subscriptions')
+  }
   revalidatePath('/dashboard/payments')
   return { ok: true }
 }
@@ -610,19 +622,23 @@ export async function deletePayment(id: string): Promise<{ ok: boolean; error?: 
  * El dinero que alguien avisó no llegó: la cuota vuelve a estar por cobrar y se puede pagar por cualquier medio.
  * Sin su inscripción confirmada nadie entra al portal, así que esa se cancela junto con su pago y la persona vuelve
  * a elegir plan y medio.
+ *
+ * @param seenNotes las notas que se ven en pantalla: si la persona ya reenvió su comprobante, no se anula el nuevo.
  */
-export async function withdrawPaymentNotice(id: string): Promise<{ error?: string }> {
+export async function withdrawPaymentNotice(id: string, seenNotes: string | null): Promise<{ error?: string }> {
   await assertClubCapability('finances')
   const clubId = await getClubId()
   const supabase = createAdminClient()
 
   const { data: payment } = await supabase
     .from('payments')
-    .select('athlete_id, status, payment_method, notes, subscription_id')
+    .select('athlete_id, status, payment_method, notes, subscription_id, due_date, period_start')
     .eq('id', id)
     .eq('club_id', clubId)
     .maybeSingle()
-  if (!payment || !isAnnounced(payment)) return { error: 'Este pago ya cambió. Actualiza la página para ver cómo quedó.' }
+  if (!payment || !isAnnounced(payment) || (payment.notes ?? '') !== (seenNotes ?? '')) {
+    return { error: 'Este pago ya cambió. Actualiza la página para ver cómo quedó.' }
+  }
 
   let enrolling = false
   if (payment.subscription_id) {
@@ -637,9 +653,17 @@ export async function withdrawPaymentNotice(id: string): Promise<{ error?: strin
     enrolling = data.length > 0
   }
 
+  // Antes, un pago adelantado se guardaba con vencimiento el día del aviso. Ningún cobro vence antes de empezar su
+  // período, y mientras no empiece no es una deuda.
+  const early = payment.period_start > payment.due_date
+  const started = payment.period_start < todayYmd(await getClubTimeZone())
   const { error } = await supabase
     .from('payments')
-    .update(enrolling ? { status: 'cancelled' } : { payment_method: null, notes: withoutReceipt(payment.notes) })
+    .update(enrolling ? { status: 'cancelled' } : {
+      payment_method: null,
+      notes: withoutReceipt(payment.notes),
+      ...(early && { due_date: payment.period_start, ...(!started && { status: 'pending' }) }),
+    })
     .eq('id', id)
     .eq('club_id', clubId)
     .in('status', UNPAID_STATUSES)

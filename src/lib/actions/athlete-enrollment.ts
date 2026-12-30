@@ -22,9 +22,11 @@ import {
   assertPaymentMethodEnabled,
   subscriptionRequiresPaymentConfirmation,
   isOfflinePaymentMethod,
+  OFFLINE_METHOD_IDS,
   ONLINE_GATEWAY_IDS,
 } from '@/lib/payment-methods'
-import { pickSelfPayCharge } from '@/lib/self-pay'
+import { isGatewayPayment, UNPAID_STATUSES } from '@/lib/payment-status'
+import { pickSelfPayCharge, sentReceipt } from '@/lib/self-pay'
 import { cancelPriorSubscriptions } from '@/lib/subscription-activation'
 import { getClubTimeZone } from '@/lib/club-timezone'
 import { notifyAdminsPaymentSubmitted } from '@/lib/admin-notifications'
@@ -346,6 +348,8 @@ export async function getOnboardingData(): Promise<OnboardingData> {
         .eq('club_id', clubId)
         .eq('athlete_id', athlete.id)
         .eq('status', 'pending_payment')
+        .in('payment_method', OFFLINE_METHOD_IDS)
+        .limit(1)
         .maybeSingle()
       // Solo los medios OFFLINE (transferencia/efectivo) muestran "pendiente de confirmación del
       // admin". Una pasarela online pendiente = pago no completado → el alumno puede reintentar
@@ -476,6 +480,8 @@ export async function getAthleteFinancialAccessState(): Promise<AthleteFinancial
     .eq('club_id', clubId)
     .eq('athlete_id', athlete.id)
     .eq('status', 'pending_payment')
+    .in('payment_method', OFFLINE_METHOD_IDS)
+    .limit(1)
     .maybeSingle()
 
   // Solo transferencia/efectivo bloquean el portal esperando confirmación del admin. Una pasarela
@@ -882,11 +888,36 @@ export async function enrollWithPayment(
       .neq('status', 'active')
   }
 
+  // Con un plan activo o un aviso por confirmar, el asistente ya no se muestra. Desde una pestaña vieja cancelaba el
+  // plan recién pagado, o tapaba el comprobante enviado.
+  const { data: current, error: currentErr } = await supabase
+    .from('subscriptions')
+    .select('id, status, payment_method')
+    .eq('club_id', clubId)
+    .eq('athlete_id', athlete.id)
+    .in('status', ['active', 'pending_payment'])
+  if (currentErr) throw new Error(currentErr.message)
+  if (current.some((s) => s.status === 'active' || isOfflinePaymentMethod(s.payment_method ?? ''))) {
+    return { error: 'Ya tienes una inscripción registrada, así que no creamos otra.' }
+  }
+
   // Cancel existing active or pending_payment subscriptions
   await cancelPriorSubscriptions(supabase, clubId, athlete.id)
 
   const startDate = nowInTimeZone(await getClubTimeZone())
   const startStr = ymdFromDate(startDate)
+
+  // El pago de un intento anterior que no se confirmó quedaría como deuda de un plan que nunca tuvo. El de este
+  // mismo plan y día se reutiliza más abajo.
+  if (current.length) {
+    await supabase
+      .from('payments')
+      .update({ status: 'cancelled' })
+      .eq('club_id', clubId)
+      .in('subscription_id', current.map((s) => s.id))
+      .in('status', UNPAID_STATUSES)
+      .or(`plan_id.neq.${plan.id},period_start.neq.${startStr}`)
+  }
   const cycle = plan.billing_cycle as BillingCycle
   const periodEnd = calculatePeriodEnd(startDate, cycle)
   const endStr = periodEnd ? ymdFromDate(periodEnd) : null
@@ -902,7 +933,9 @@ export async function enrollWithPayment(
       throw new Error('Adjunta el comprobante o indica que lo enviarás por WhatsApp.')
     }
   }
-  const pending = subscriptionRequiresPaymentConfirmation(paymentMethod)
+  const totalAmount = (plan.price ?? 0) + (plan.enrollment_fee ?? 0)
+  // Un plan gratis no tiene pago que confirmar: parte activo.
+  const pending = totalAmount > 0 && subscriptionRequiresPaymentConfirmation(paymentMethod)
   const subStatus = pending ? ('pending_payment' as const) : ('active' as const)
 
   // Create subscription
@@ -928,7 +961,6 @@ export async function enrollWithPayment(
   if (subErr || !newSub) throw new Error('Error al crear la suscripción: ' + (subErr?.message ?? ''))
 
   // Create payment record
-  const totalAmount = (plan.price ?? 0) + (plan.enrollment_fee ?? 0)
   const concept = plan.enrollment_fee && plan.enrollment_fee > 0
     ? `Inscripción + Matrícula – ${plan.name}`
     : `Inscripción – ${plan.name}`
@@ -1042,22 +1074,26 @@ export async function enrollWithPayment(
           : null
       : null
 
-    await supabase
-      .from('payments')
-      .insert({
-        club_id: clubId,
-        athlete_id: athlete.id,
-        plan_id: plan.id,
-        subscription_id: newSub.id,
+    try {
+      await ensureSelfPayPayment(supabase, {
+        clubId,
+        athleteId: athlete.id,
+        planId: plan.id,
+        subscriptionId: newSub.id,
         concept,
         amount: totalAmount,
-        status: 'pending',
-        due_date: startStr,
-        payment_method: paymentMethod,
+        dueDate: startStr,
+        method: paymentMethod,
+        periodStartStr: startStr,
+        periodEndStr: endStr,
         notes,
-        period_start: startStr,
-        period_end: endStr,
+        reuse: 'overwrite',
       })
+    } catch (e) {
+      // Sin su pago nadie podría confirmar esta inscripción, y la persona quedaría esperando.
+      await supabase.from('subscriptions').update({ status: 'cancelled' }).eq('id', newSub.id).eq('club_id', clubId)
+      throw e
+    }
 
     // Aviso al admin: inscripción con pago pendiente de validación.
     await notifyAdminsPaymentSubmitted(supabase, {
@@ -1626,11 +1662,14 @@ async function ensureSelfPayPayment(
 ): Promise<{ id: string; created: boolean; amount: number }> {
   const { clubId, athleteId, planId, subscriptionId, concept, amount, dueDate, method, periodStartStr, periodEndStr, notes, reuse } = params
   const isGateway = (ONLINE_GATEWAY_IDS as readonly string[]).includes(method)
+  // Un pago adelantado que se avisa vence cuando empieza su período: con la fecha de hoy, mañana sería un atraso.
+  // El de una pasarela sí vence hoy: el proceso diario descarta así los intentos abandonados.
+  const due = !isGateway && periodStartStr && periodStartStr > dueDate ? periodStartStr : dueDate
 
   if (periodStartStr) {
     const { data: existing } = await supabase
       .from('payments')
-      .select('id, amount, notes')
+      .select('id, amount, notes, payment_method')
       .eq('club_id', clubId)
       .eq('athlete_id', athleteId)
       .eq('plan_id', planId)
@@ -1660,6 +1699,8 @@ async function ensureSelfPayPayment(
         patch = { subscription_id: subscriptionId }
         if (!isGateway) {
           patch.payment_method = method
+          // Era un intento en línea, no una deuda con su propio vencimiento.
+          if (isGatewayPayment(existing)) patch.due_date = due
           if (notes) {
             // El aviso más reciente va primero: el admin lee el primer "Comprobante: <ruta>".
             const prev = ((existing.notes as string | null) ?? '').trim()
@@ -1675,12 +1716,15 @@ async function ensureSelfPayPayment(
         }
       }
 
-      const { error: updErr } = await supabase
+      const { data: updated, error: updErr } = await supabase
         .from('payments')
         .update(patch)
         .eq('id', existing.id)
         .eq('club_id', clubId)
-      if (updErr) throw new Error('No se pudo preparar el pago pendiente')
+        // Si se confirmó justo ahora, ya no es una deuda que reescribir.
+        .in('status', UNPAID_STATUSES)
+        .select('id')
+      if (updErr || !updated?.length) throw new Error('No se pudo preparar el pago pendiente')
       return { id: existing.id, created: false, amount: chargeAmount }
     }
   }
@@ -1695,7 +1739,7 @@ async function ensureSelfPayPayment(
       concept,
       amount,
       status: 'pending',
-      due_date: dueDate,
+      due_date: due,
       payment_method: method,
       notes: notes ?? null,
       period_start: periodStartStr,
@@ -1721,7 +1765,7 @@ async function ensureSelfPayPayment(
  * pasarela y ocultaría la deuda.
  *
  * Devuelve `{ error }` (no lanza: en producción Next oculta el mensaje de los errores lanzados) si:
- *  - se intenta pagar en línea una cuota ya avisada, que el alumno quizás ya transfirió, o
+ *  - se intenta pagar en línea una cuota avisada con comprobante, que quizás ya se transfirió, o
  *  - la cuota que vio el alumno (`expectedPaymentId`) ya no es la que corresponde cobrar: sin esto,
  *    un envío repetido o una pantalla vieja dejaría el comprobante en la cuota siguiente.
  */
@@ -1743,7 +1787,7 @@ async function resolveSelfPayPeriod(
 
   const { data: owedRows, error: owedErr } = await supabase
     .from('payments')
-    .select('id, status, payment_method, plan_id, period_start, period_end')
+    .select('id, status, payment_method, notes, plan_id, period_start, period_end')
     .eq('club_id', clubId)
     .eq('athlete_id', athleteId)
     .eq('plan_id', planId)
@@ -1756,7 +1800,7 @@ async function resolveSelfPayPeriod(
   if (expectedPaymentId && charge?.payment.id !== expectedPaymentId) {
     return { error: 'Esta cuota cambió de estado. Revisa la cuota y el monto antes de volver a pagar.' }
   }
-  if (charge?.inReview && !isOfflinePaymentMethod(method)) {
+  if (charge && sentReceipt(charge.payment) && !isOfflinePaymentMethod(method)) {
     return { error: 'Ya avisaste el pago de esta cuota y está en revisión. No se cobró nada.' }
   }
 

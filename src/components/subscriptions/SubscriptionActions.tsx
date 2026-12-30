@@ -24,6 +24,7 @@ export function SubscriptionActions({ id, status, endDate, currentPeriodEnd, per
   const [dialog, setDialog] = useState<'dates' | 'renew' | 'cancel' | null>(null)
   const close = () => setDialog(null)
   const ofPlan = plan ? ` de ${plan}` : ''
+  const unconfirmed = status === 'pending_payment'
 
   async function setStatus(next: 'active' | 'paused') {
     const saving = toast.loading(next === 'active' ? 'Activando…' : 'Pausando…')
@@ -44,8 +45,8 @@ export function SubscriptionActions({ id, status, endDate, currentPeriodEnd, per
           (status === 'expired' || status === 'cancelled') && { label: 'Renovar desde hoy', icon: RotateCcw, onSelect: () => setDialog('renew') },
           (status === 'paused' || status === 'expired') && { label: 'Activar', icon: Play, onSelect: () => setStatus('active') },
           status === 'active' && { label: 'Pausar', icon: Pause, onSelect: () => setStatus('paused') },
-          (status === 'active' || status === 'paused') && {
-            label: 'Cancelar suscripción', icon: CircleX, destructive: true, onSelect: () => setDialog('cancel'),
+          (status === 'active' || status === 'paused' || unconfirmed) && {
+            label: unconfirmed ? 'Cancelar inscripción' : 'Cancelar suscripción', icon: CircleX, destructive: true, onSelect: () => setDialog('cancel'),
           },
         ]}
       />
@@ -63,14 +64,16 @@ export function SubscriptionActions({ id, status, endDate, currentPeriodEnd, per
       <ConfirmDialog
         open={dialog === 'cancel'}
         onClose={close}
-        title={`¿Cancelar la suscripción de ${person}?`}
-        description={`Se dejan de generar las cuotas${ofPlan}. Los pagos que ya existen siguen igual.`}
-        action="Cancelar suscripción"
+        title={`¿Cancelar la ${unconfirmed ? 'inscripción' : 'suscripción'} de ${person}?`}
+        description={unconfirmed
+          ? 'Hazlo si su pago no llegó. Se anula también el cobro y podrá elegir un plan de nuevo.'
+          : `Se dejan de generar las cuotas${ofPlan}. Los pagos que ya existen siguen igual.`}
+        action={unconfirmed ? 'Cancelar inscripción' : 'Cancelar suscripción'}
         dismiss="Volver"
         destructive
         run={() => updateSubscriptionStatus(id, 'cancelled')}
-        done="Suscripción cancelada"
-        failed="No se pudo cancelar la suscripción. Inténtalo de nuevo."
+        done={unconfirmed ? 'Inscripción cancelada' : 'Suscripción cancelada'}
+        failed="No se pudo cancelar. Inténtalo de nuevo."
       />
       <Dialog open={dialog === 'dates'} onOpenChange={(open) => { if (!open) close() }}>
         <DialogContent className="sm:max-w-md">

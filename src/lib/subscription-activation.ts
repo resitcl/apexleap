@@ -384,6 +384,33 @@ export type MarkPaidResult =
   | { won: false; alreadyPaid: false }
 
 /**
+ * Cancela el otro cobro impago del mismo período: la base no admite dos. Pasa cuando se descartó un intento en línea,
+ * la persona avisó por otro medio y después entró el dinero del primero.
+ *
+ * @returns las notas del que se canceló: si traía un comprobante, quizás pagó dos veces.
+ */
+async function cancelUnpaidTwin(supabase: SupabaseAdmin, paymentId: string, clubId: string): Promise<string | null> {
+  const { data: payment } = await supabase
+    .from('payments')
+    .select('athlete_id, plan_id, period_start')
+    .eq('id', paymentId)
+    .eq('club_id', clubId)
+    .maybeSingle()
+  if (!payment?.plan_id || !payment.period_start) return null
+  const { data: twins } = await supabase
+    .from('payments')
+    .update({ status: 'cancelled' })
+    .eq('club_id', clubId)
+    .eq('athlete_id', payment.athlete_id)
+    .eq('plan_id', payment.plan_id)
+    .eq('period_start', payment.period_start)
+    .neq('id', paymentId)
+    .in('status', ['pending', 'overdue'])
+    .select('notes')
+  return twins?.[0]?.notes ?? null
+}
+
+/**
  * Marca un pago como pagado de forma idempotente.
  * Solo el proceso que gana la carrera (filas afectadas > 0) debe activar la suscripción.
  */
@@ -398,14 +425,14 @@ export async function markPaymentPaidIdempotent(
     notes?: string | null
   },
 ): Promise<MarkPaidResult> {
-  const { data, error } = await supabase
+  const mark = (notes = update.notes) => supabase
     .from('payments')
     .update({
       status: 'paid',
       paid_at: update.paid_at,
       payment_method: update.payment_method,
       ...(update.transaction_id !== undefined ? { transaction_id: update.transaction_id } : {}),
-      ...(update.notes !== undefined ? { notes: update.notes } : {}),
+      ...(notes !== undefined ? { notes } : {}),
     })
     .eq('id', paymentId)
     .eq('club_id', clubId)
@@ -413,6 +440,11 @@ export async function markPaymentPaidIdempotent(
     .select('id, athlete_id, plan_id, period_start, period_end, amount')
     .maybeSingle()
 
+  let { data, error } = await mark()
+  if (error?.code === '23505') {
+    const twinNotes = await cancelUnpaidTwin(supabase, paymentId, clubId)
+    ;({ data, error } = await mark(twinNotes ? [update.notes, twinNotes].filter(Boolean).join('\n') : update.notes))
+  }
   if (error) throw new Error(error.message)
 
   if (data) {

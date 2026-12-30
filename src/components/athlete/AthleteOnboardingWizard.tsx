@@ -180,6 +180,12 @@ export function AthleteOnboardingWizard({ data }: { data: OnboardingData }) {
         receiptUrl,
         transferSource
       )
+      if (result.error) {
+        // La página muestra en qué quedó la que ya estaba.
+        toast.error(result.error)
+        startTransition(() => router.refresh())
+        return
+      }
       // Pasarela online (MercadoPago / Flow): redirige al checkout. La página navega fuera; no cambiamos de paso.
       const gatewayUrl =
         (result as { initPoint?: string }).initPoint ?? (result as { checkoutUrl?: string }).checkoutUrl

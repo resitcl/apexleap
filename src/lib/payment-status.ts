@@ -10,7 +10,7 @@
  */
 
 import { ONLINE_GATEWAY_IDS } from '@/lib/payment-methods'
-import { isAwaitingReview } from '@/lib/self-pay'
+import { isAwaitingReview, RECEIPT } from '@/lib/self-pay'
 import { one } from '@/lib/supabase/one'
 
 /** Cuotas que el club todavía no recibe. */
@@ -22,9 +22,6 @@ export function isGatewayPayment(payment: { payment_method?: string | null }): b
 }
 
 type Announceable = { status: string; payment_method?: string | null; notes?: string | null }
-
-/** Lo que deja en las notas quien manda su comprobante. */
-const RECEIPT = /comprobante|http/i
 
 /** El alumno avisó que transfirió y falta que el club lo confirme. */
 export function awaitsValidation(payment: Announceable): boolean {

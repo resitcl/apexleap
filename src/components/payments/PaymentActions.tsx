@@ -74,7 +74,7 @@ export function PaymentActions({ payment, lastReminder, canRequest, onProfile }:
         action="Anular aviso"
         dismiss="Volver"
         run={async () => {
-          const { error } = await withdrawPaymentNotice(payment.id)
+          const { error } = await withdrawPaymentNotice(payment.id, payment.notes)
           if (error) throw new Error(error)
         }}
         done="Aviso anulado"
@@ -84,7 +84,7 @@ export function PaymentActions({ payment, lastReminder, canRequest, onProfile }:
         open={dialog === 'delete'}
         onClose={close}
         title={`¿Eliminar el pago de ${person}?`}
-        description={`Son ${formatMoney(payment.amount)} por ${payment.concept}. Desaparece de la contabilidad y no se puede recuperar.`}
+        description={`Son ${formatMoney(payment.amount)} por ${payment.concept}. Desaparece de la contabilidad y no se puede recuperar.${unpaid ? ' Si es el de su inscripción, tendrá que elegir de nuevo su plan.' : ''}`}
         action="Eliminar"
         destructive
         run={async () => {

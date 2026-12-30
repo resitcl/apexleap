@@ -17,6 +17,7 @@ import {
 } from '@/lib/billing-utils'
 import { cancelPriorSubscriptions } from '@/lib/subscription-activation'
 import { getClubTimeZone } from '@/lib/club-timezone'
+import { UNPAID_STATUSES } from '@/lib/payment-status'
 
 const subscriptionSchema = z.object({
   athlete_id: z.string().uuid(),
@@ -146,6 +147,26 @@ export async function updateSubscriptionStatus(
   await assertClubCapability('finances')
   const clubId = await getClubId()
   const supabase = createAdminClient()
+
+  // Una inscripción que nunca se confirmó no deja deuda: su pago se cancela con ella.
+  if (status === 'cancelled') {
+    const { data: unconfirmed } = await supabase
+      .from('subscriptions')
+      .select('id')
+      .eq('id', id)
+      .eq('club_id', clubId)
+      .eq('status', 'pending_payment')
+      .maybeSingle()
+    if (unconfirmed) {
+      const { error: payError } = await supabase
+        .from('payments')
+        .update({ status: 'cancelled' })
+        .eq('club_id', clubId)
+        .eq('subscription_id', id)
+        .in('status', UNPAID_STATUSES)
+      if (payError) throw new Error(payError.message)
+    }
+  }
 
   const { data, error } = await supabase
     .from('subscriptions')

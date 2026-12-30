@@ -811,13 +811,12 @@ export function planPaymentImport(
         }
 
         let paidAt: string | null = null
-        let m: string | null = methodId
+        // Solo lo pagado lleva medio: en una cuota por cobrar diría que la persona ya avisó que pagó.
+        let m: string | null = null
         if (fileStatus === 'paid') {
           const d = paidDefaults(null)
           paidAt = d.at
           m = d.method
-        } else if (methodIsGateway) {
-          m = null
         }
         if (rowErrors.length === 0) {
           const st: 'pending' | 'overdue' | 'paid' = fileStatus === 'paid' ? 'paid' : dueYmd! < today ? 'overdue' : 'pending'
