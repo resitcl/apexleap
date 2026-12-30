@@ -1,152 +1,70 @@
 'use client'
 
-import { useState } from 'react'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
+import { useState, type FormEvent } from 'react'
+import { toast } from 'sonner'
+import { Mail } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { sendClubInvitationEmail } from '@/lib/actions/athletes'
-import { Mail, Loader2, CheckCircle2, Send } from 'lucide-react'
+import { errorText } from '@/lib/error-text'
 
+const FAILED = 'No se pudo enviar la invitación. Inténtalo de nuevo.'
+
+/** Invita a alguien que todavía no tiene ficha a inscribirse en el club. */
 export function SendInvitationDialog() {
   const [open, setOpen] = useState(false)
   const [email, setEmail] = useState('')
-  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
-  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [sending, setSending] = useState(false)
 
-  function handleClose(value: boolean) {
-    if (!value) {
-      // Reset al cerrar
-      setEmail('')
-      setStatus('idle')
-      setErrorMsg(null)
-    }
-    setOpen(value)
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
+  async function send(e: FormEvent) {
     e.preventDefault()
-    if (!email.trim()) return
-    setStatus('loading')
-    setErrorMsg(null)
-
-    const result = await sendClubInvitationEmail(email.trim())
-
-    if (result.ok) {
-      setStatus('success')
-    } else {
-      setStatus('error')
-      setErrorMsg(result.error)
+    setSending(true)
+    try {
+      const result = await sendClubInvitationEmail(email.trim())
+      if (result.ok) {
+        toast.success(`Invitación enviada a ${email.trim()}`)
+        // Queda abierto y vacío, para invitar a la siguiente persona.
+        setEmail('')
+      } else {
+        toast.error(result.error || FAILED)
+      }
+    } catch (err) {
+      toast.error(errorText(err, FAILED))
+    } finally {
+      setSending(false)
     }
-  }
-
-  function handleSendAnother() {
-    setEmail('')
-    setStatus('idle')
-    setErrorMsg(null)
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button
-          variant="outline"
-          className="gap-2 h-10 rounded-xl font-black uppercase tracking-widest text-xs"
-        >
-          <Mail className="w-4 h-4" />
-          Enviar invitación
-        </Button>
+        <Button type="button" variant="outline"><Mail />Invitar por correo</Button>
       </DialogTrigger>
-
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Mail className="w-5 h-5" />
-            Invitar a la academia
-          </DialogTitle>
-          <DialogDescription>
-            Ingresa el correo de la persona que quieres invitar. Le llegará un email
-            con un link para inscribirse en tu club.
-          </DialogDescription>
-        </DialogHeader>
-
-        {status === 'success' ? (
-          <div className="py-6 flex flex-col items-center gap-4 text-center">
-            <div className="w-14 h-14 rounded-full bg-green-500/10 flex items-center justify-center">
-              <CheckCircle2 className="w-8 h-8 text-green-500" />
-            </div>
-            <div>
-              <p className="font-semibold text-foreground">¡Invitación enviada!</p>
-              <p className="text-sm text-muted-foreground mt-1">
-                Se envió el correo a <strong>{email}</strong> con el link de inscripción.
-              </p>
-            </div>
-            <div className="flex gap-2 w-full">
-              <Button variant="outline" className="flex-1" onClick={handleSendAnother}>
-                Enviar otra
-              </Button>
-              <Button className="flex-1" onClick={() => handleClose(false)}>
-                Cerrar
-              </Button>
-            </div>
+        <form onSubmit={send} className="grid gap-4">
+          <DialogHeader>
+            <DialogTitle>Invitar por correo</DialogTitle>
+            <DialogDescription>Le llegará un enlace para crear su cuenta e inscribirse.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-1.5">
+            <Label htmlFor="invite-email">Correo</Label>
+            <Input
+              id="invite-email"
+              type="email"
+              required
+              autoComplete="off"
+              placeholder="nombre@ejemplo.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="invite-email">Correo electrónico</Label>
-              <Input
-                id="invite-email"
-                type="email"
-                placeholder="nombre@ejemplo.com"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                disabled={status === 'loading'}
-                autoFocus
-                required
-              />
-            </div>
-
-            {errorMsg && (
-              <p className="text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">
-                {errorMsg}
-              </p>
-            )}
-
-            <p className="text-xs text-muted-foreground">
-              La persona recibirá un correo con el link para crear su cuenta e inscribirse en tu academia.
-            </p>
-
-            <div className="flex gap-2 justify-end pt-1">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => handleClose(false)}
-                disabled={status === 'loading'}
-              >
-                Cancelar
-              </Button>
-              <Button
-                type="submit"
-                disabled={status === 'loading' || !email.trim()}
-                className="gap-2"
-              >
-                {status === 'loading' ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Send className="w-4 h-4" />
-                )}
-                {status === 'loading' ? 'Enviando...' : 'Enviar invitación'}
-              </Button>
-            </div>
-          </form>
-        )}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cerrar</Button>
+            <Button type="submit" disabled={sending}>{sending ? 'Enviando…' : 'Enviar invitación'}</Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   )

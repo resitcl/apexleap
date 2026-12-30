@@ -208,8 +208,8 @@ export async function getRuleAffectedCounts() {
       .from('documents')
       .select('id', { count: 'exact' })
       .eq('club_id', clubId)
-      .not('expires_at', 'is', null)
-      .lte('expires_at', expiringSoon.toISOString().split('T')[0]),
+      .not('expiry_date', 'is', null)
+      .lte('expiry_date', expiringSoon.toISOString().split('T')[0]),
   ])
 
   return {

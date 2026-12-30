@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { z } from 'zod'
 import { getClubId, assertClubStaff } from '@/lib/actions/club-context'
+import { isYmd } from '@/lib/belt-progression'
 
 const eventSchema = z.object({
   name: z.string().min(2, 'El nombre debe tener al menos 2 caracteres'),
@@ -29,7 +30,9 @@ export async function getEvents(params?: { from?: string; to?: string; type?: st
     .eq('club_id', clubId)
     .order('event_date', { ascending: true })
 
-  if (params?.from) query = query.gte('event_date', params.from)
+  const from = params?.from
+  // Uno de varios días cuenta hasta que termina.
+  if (isYmd(from)) query = query.or(`event_date.gte.${from},end_date.gte.${from}`)
   if (params?.to) query = query.lte('event_date', params.to)
   if (params?.type) query = query.eq('event_type', params.type)
 

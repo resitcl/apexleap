@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic"
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { ClerkProvider } from "@clerk/nextjs";
+import { clerkLook, clerkTexts } from "@/lib/clerk-ui";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
 import { RegisterServiceWorker } from "@/components/pwa/RegisterServiceWorker";
@@ -27,8 +28,8 @@ const inter = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "ApexLeap - Performance Hub para Clubes Deportivos",
-  description: "Plataforma SaaS de gestión integral para academias de artes marciales y clubes deportivos",
+  title: { default: "ApexLeap", template: "%s | ApexLeap" },
+  description: "Alumnos, graduaciones, clases, asistencia y cobros de tu academia de jiu-jitsu, en un solo lugar.",
   applicationName: "ApexLeap",
   appleWebApp: {
     capable: true,
@@ -45,8 +46,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#111113" },
   ],
 };
 
@@ -56,14 +57,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ClerkProvider afterSignOutUrl="/">
+    // Las dos direcciones van aquí y no solo en las variables de entorno: si falta la de crear cuenta, Clerk
+    // junta ambos formularios en uno, con otros textos.
+    <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up" afterSignOutUrl="/" localization={clerkTexts} appearance={clerkLook}>
       {/* `--font-inter` va en <html>: Tailwind define `--font-sans: var(--font-inter), …` en :root, y
           si la variable vive más abajo (en <body>) llega vacía a :root y toda la app cae en la
           fuente del sistema. Así estuvo hasta 2026-12: Inter se descargaba pero nunca se veía. */}
       <html lang="es" className={inter.variable} suppressHydrationWarning>
         <body className="font-sans antialiased">
 
-          {/* PWA splash loader — inline so it renders before any JS/CSS bundle */}
+          {/* Pantalla de arranque de la app instalada, en línea para que salga antes que cualquier JS o CSS.
+              En el navegador no va: la página ya llega dibujada y solo la taparía un instante. */}
           <div
             id="__splash"
             style={{
@@ -73,18 +77,20 @@ export default function RootLayout({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              background: '#fafafa',
+              background: '#ffffff',
               transition: 'opacity .3s ease',
             }}
           >
             <style dangerouslySetInnerHTML={{ __html: `
-              @media(prefers-color-scheme:dark){#__splash{background:#000!important}}
+              @media(display-mode:browser){#__splash{display:none!important}}
+              @media(prefers-color-scheme:dark){#__splash{background:#111113!important}}
               @keyframes __sp{0%,100%{opacity:.6;transform:scale(1)}50%{opacity:1;transform:scale(1.05)}}
               #__splash svg{animation:__sp 1.8s ease-in-out infinite}
             `}} />
-            <svg width="64" height="64" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect width="512" height="512" rx="96" fill="#34d399"/>
-              <path fill="white" d="M156 352V160h56l80 120V160h64v192h-56l-80-120v120H156z"/>
+            {/* La misma imagen de `public/icons/pwa-icon.svg`. */}
+            <svg width="64" height="64" viewBox="0 0 512 512" aria-hidden="true">
+              <rect width="512" height="512" rx="112" fill="#08724f"/>
+              <path fill="#fff" d="M120 398 217 114H293L392 398H328L282 261Q274 234 266 203Q257 171 248 134H260Q251 171 243 203Q236 235 228 261L184 398ZM180 332V286H332V332Z"/>
             </svg>
           </div>
 

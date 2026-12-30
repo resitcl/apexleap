@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { AlertTriangle, CheckCircle2, FileUp, Loader2, Upload, XCircle } from 'lucide-react'
@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { FileDrop } from '@/components/ui/file-drop'
 import { cn } from '@/lib/utils'
 import { formatClp } from '@/lib/payment-import-format'
 import type { ImportChangeKind, ImportIssue, ImportPlan, PlannedChange } from '@/lib/payment-import'
@@ -21,11 +22,11 @@ const ENDPOINT = '/api/athletes/payment-status-import'
 
 /** Orden y textos de los grupos del resumen. */
 const KINDS: { kind: ImportChangeKind; label: string; tone: string }[] = [
-  { kind: 'pay', label: 'Se marcarán como pagadas', tone: 'text-emerald-600 dark:text-emerald-400' },
-  { kind: 'create', label: 'Cobros nuevos', tone: 'text-sky-600 dark:text-sky-400' },
-  { kind: 'update', label: 'Cuotas impagas que cambian', tone: 'text-amber-600 dark:text-amber-400' },
-  { kind: 'waive', label: 'Se condonarán', tone: 'text-violet-600 dark:text-violet-400' },
-  { kind: 'correct', label: 'Pagos ya registrados que se corrigen', tone: 'text-slate-600 dark:text-slate-300' },
+  { kind: 'pay', label: 'Se marcarán como pagadas', tone: 'text-success' },
+  { kind: 'create', label: 'Cobros nuevos', tone: 'text-info' },
+  { kind: 'update', label: 'Cuotas impagas que cambian', tone: 'text-warning' },
+  { kind: 'waive', label: 'Se condonarán', tone: 'text-foreground' },
+  { kind: 'correct', label: 'Pagos ya registrados que se corrigen', tone: 'text-muted-foreground' },
 ]
 
 type Preview = {
@@ -57,9 +58,8 @@ function issueLine(i: ImportIssue): string {
  * Sube la hoja "Cuotas" editada del Excel de estado de pagos: valida, muestra el resumen de cambios
  * y, solo al confirmar, los aplica. Si el archivo tiene un solo error no se aplica nada.
  */
-export function ImportPaymentsButton({ className }: { className?: string }) {
+export function ImportPaymentsButton() {
   const router = useRouter()
-  const inputRef = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const [step, setStep] = useState<Step>({ name: 'upload' })
@@ -69,7 +69,6 @@ export function ImportPaymentsButton({ className }: { className?: string }) {
     setFile(null)
     setSendReceipts(false)
     setStep({ name: 'upload' })
-    if (inputRef.current) inputRef.current.value = ''
   }
 
   function handleOpenChange(next: boolean) {
@@ -122,20 +121,14 @@ export function ImportPaymentsButton({ className }: { className?: string }) {
       router.refresh()
       if (result.failed.length === 0) toast.success(`Importación lista: ${result.applied} cambios aplicados`)
     } catch {
-      showFailure({ ok: false, error: 'Se perdió la conexión mientras se aplicaban los cambios. Revisa Pagos antes de volver a importar.' })
+      showFailure({ ok: false, error: 'Se perdió la conexión mientras se aplicaban los cambios. Revisa Cobros antes de volver a importar.' })
     }
   }
 
   return (
     <>
-      <Button
-        variant="outline"
-        size="sm"
-        className={cn('gap-2', className)}
-        onClick={() => setOpen(true)}
-        title="Sube el Excel de estado de pagos con la hoja Cuotas editada"
-      >
-        <FileUp className="w-4 h-4" />
+      <Button type="button" variant="outline" onClick={() => setOpen(true)} title="Sube el Excel de estado de pagos con la hoja Cuotas editada">
+        <FileUp />
         Importar pagos
       </Button>
 
@@ -148,7 +141,7 @@ export function ImportPaymentsButton({ className }: { className?: string }) {
             <DialogTitle>Importar pagos desde Excel</DialogTitle>
             <DialogDescription>
               {step.name === 'upload' || step.name === 'checking'
-                ? 'Sube el archivo de "Estado de pagos" con la hoja Cuotas editada. Antes de aplicar nada verás un resumen de los cambios.'
+                ? 'Sube el Excel de estado de pagos con la hoja Cuotas editada. Antes de aplicar nada verás un resumen de los cambios.'
                 : step.name === 'errors'
                   ? 'El archivo tiene problemas. No se aplicó ningún cambio.'
                   : step.name === 'done'
@@ -161,7 +154,6 @@ export function ImportPaymentsButton({ className }: { className?: string }) {
             {(step.name === 'upload' || step.name === 'checking') && (
               <UploadStep
                 file={file}
-                inputRef={inputRef}
                 disabled={step.name === 'checking'}
                 onFile={(f) => setFile(f)}
               />
@@ -184,7 +176,7 @@ export function ImportPaymentsButton({ className }: { className?: string }) {
                 <Button variant="outline" onClick={() => handleOpenChange(false)} disabled={step.name === 'checking'}>
                   Cancelar
                 </Button>
-                <Button onClick={check} disabled={!file || step.name === 'checking'} className="gap-2">
+                <Button onClick={check} disabled={!file || step.name === 'checking'}>
                   {step.name === 'checking' && <Loader2 className="w-4 h-4 animate-spin" />}
                   {step.name === 'checking' ? 'Revisando el archivo…' : 'Revisar archivo'}
                 </Button>
@@ -195,7 +187,7 @@ export function ImportPaymentsButton({ className }: { className?: string }) {
                 <Button variant="outline" onClick={() => handleOpenChange(false)}>
                   Cerrar
                 </Button>
-                <Button onClick={reset} className="gap-2">
+                <Button onClick={reset}>
                   <Upload className="w-4 h-4" /> Subir otro archivo
                 </Button>
               </>
@@ -218,20 +210,17 @@ export function ImportPaymentsButton({ className }: { className?: string }) {
 
 function UploadStep({
   file,
-  inputRef,
   disabled,
   onFile,
 }: {
   file: File | null
-  inputRef: React.RefObject<HTMLInputElement | null>
   disabled: boolean
   onFile: (f: File | null) => void
 }) {
-  const [dragging, setDragging] = useState(false)
   return (
     <div className="space-y-4">
       <ol className="space-y-1.5 text-sm text-muted-foreground list-decimal pl-5">
-        <li>Descarga <span className="font-medium text-foreground">Estado de pagos</span> (botón al lado).</li>
+        <li>Descarga el archivo con <span className="font-medium text-foreground">Exportar estado de pagos</span>, en este mismo menú.</li>
         <li>
           Edita la hoja <span className="font-medium text-foreground">Cuotas</span>: marca pagos, cambia montos o
           fechas, condona o agrega cobros. La hoja <span className="font-medium text-foreground">Instrucciones</span>{' '}
@@ -240,45 +229,7 @@ function UploadStep({
         <li>Súbelo aquí. No hace falta adjuntar comprobantes.</li>
       </ol>
 
-      <label
-        onDragOver={(e) => {
-          e.preventDefault()
-          setDragging(true)
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e) => {
-          e.preventDefault()
-          setDragging(false)
-          const f = e.dataTransfer.files?.[0]
-          if (f && !disabled) onFile(f)
-        }}
-        className={cn(
-          'flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-8 text-center cursor-pointer transition-colors',
-          dragging ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50 hover:bg-muted/40',
-          disabled && 'pointer-events-none opacity-60',
-        )}
-      >
-        <FileUp className="w-7 h-7 text-muted-foreground" />
-        {file ? (
-          <>
-            <span className="text-sm font-medium break-all">{file.name}</span>
-            <span className="text-xs text-muted-foreground">Haz clic para elegir otro archivo</span>
-          </>
-        ) : (
-          <>
-            <span className="text-sm font-medium">Arrastra el archivo aquí o haz clic para elegirlo</span>
-            <span className="text-xs text-muted-foreground">Excel (.xlsx)</span>
-          </>
-        )}
-        <input
-          ref={inputRef}
-          type="file"
-          accept=".xlsx,.xls,.xlsm,.csv"
-          className="sr-only"
-          disabled={disabled}
-          onChange={(e) => onFile(e.target.files?.[0] ?? null)}
-        />
-      </label>
+      <FileDrop file={file} onFile={onFile} accept=".xlsx,.xls,.xlsm,.csv" hint="Excel (.xlsx)" disabled={disabled} />
     </div>
   )
 }
@@ -287,11 +238,13 @@ function ErrorsStep({ errors }: { errors: ImportIssue[] }) {
   const sorted = [...errors].sort((a, b) => (a.row ?? 0) - (b.row ?? 0))
   return (
     <div className="space-y-3">
-      <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
+      <div className="flex items-start gap-2 rounded-md border border-danger/30 bg-danger-soft px-3 py-2.5 text-sm text-danger">
         <XCircle className="w-4 h-4 mt-0.5 shrink-0" />
         <p>
-          {errors.length === 1 ? 'Hay 1 problema' : `Hay ${errors.length} problemas`}. Corrígelos en el Excel y vuelve a
-          subirlo; mientras haya alguno no se importa nada.
+          {errors.length === 1
+            ? 'Hay 1 problema. Corrígelo en el Excel y vuelve a subirlo.'
+            : `Hay ${errors.length} problemas. Corrígelos en el Excel y vuelve a subirlo.`}
+          {' '}Por ahora no se importó nada.
         </p>
       </div>
       <ul className="divide-y rounded-md border text-sm">
@@ -343,7 +296,7 @@ function ReviewStep({
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {groups.map((g) => (
               <div key={g.kind} className="rounded-md border px-3 py-2">
-                <div className={cn('text-lg font-semibold tabular-nums', g.tone)}>{g.items.length}</div>
+                <div className={cn('text-base font-semibold tabular-nums', g.tone)}>{g.items.length}</div>
                 <div className="text-xs text-muted-foreground leading-tight">{g.label}</div>
                 <div className="text-xs font-medium tabular-nums mt-0.5">{formatClp(totals.byKind[g.kind].amount)}</div>
               </div>
@@ -356,12 +309,12 @@ function ReviewStep({
       )}
 
       {warnings.length > 0 && (
-        <details className="rounded-md border border-amber-200 bg-amber-50 text-sm dark:border-amber-900/50 dark:bg-amber-950/30" open={warnings.length <= 5}>
-          <summary className="cursor-pointer px-3 py-2 font-medium text-amber-800 dark:text-amber-300 flex items-center gap-2">
+        <details className="rounded-md border border-warning/30 bg-warning-soft text-sm" open={warnings.length <= 5}>
+          <summary className="cursor-pointer px-3 py-2 font-medium text-warning flex items-center gap-2">
             <AlertTriangle className="w-4 h-4" />
             {warnings.length === 1 ? '1 advertencia' : `${warnings.length} advertencias`} (no impiden importar)
           </summary>
-          <ul className="px-3 pb-2 space-y-1 text-amber-900 dark:text-amber-200">
+          <ul className="px-3 pb-2 space-y-1 text-warning">
             {warnings.map((w, i) => (
               <li key={i}>{issueLine(w)}</li>
             ))}
@@ -434,7 +387,7 @@ function ReviewActions({
       <Button variant="outline" onClick={onCancel} disabled={applying}>
         Cancelar
       </Button>
-      <Button onClick={onConfirm} disabled={applying} className="gap-2">
+      <Button onClick={onConfirm} disabled={applying}>
         {applying ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
         {applying ? 'Aplicando cambios…' : `Confirmar e importar ${n === 1 ? '1 cambio' : `${n} cambios`}`}
       </Button>
@@ -473,10 +426,10 @@ function DoneStep({ preview, result }: { preview: Preview; result: Applied }) {
 
 function Notice({ tone, children }: { tone: 'amber' | 'slate' | 'emerald'; children: React.ReactNode }) {
   const styles = {
-    amber: 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200',
-    slate: 'border-border bg-muted/40 text-foreground',
+    amber: 'border-warning/30 bg-warning-soft text-warning',
+    slate: 'border-border bg-muted/50 text-foreground',
     emerald:
-      'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200',
+      'border-success/30 bg-success-soft text-success',
   }[tone]
   const Icon = tone === 'emerald' ? CheckCircle2 : AlertTriangle
   return (

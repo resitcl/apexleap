@@ -1,49 +1,33 @@
 export const dynamic = "force-dynamic"
 
-import { getSeasons } from "@/lib/actions/seasons"
-import { requireClubStaffPage } from "@/lib/actions/club-context"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Calendar, Trophy } from "lucide-react"
+import { NewSeasonButton } from "@/components/seasons/NewSeasonButton"
 import { SeasonsList } from "@/components/seasons/SeasonsList"
-import { NewSeasonForm } from "@/components/seasons/NewSeasonForm"
+import { PageHeader } from "@/components/shell/PageHeader"
+import { EmptyState, Page } from "@/components/ui/page-kit"
+import { getClubVocab, requireClubStaffPage } from "@/lib/actions/club-context"
+import { getSeasons } from "@/lib/actions/seasons"
+import { todayYmd } from "@/lib/billing-utils"
+import { getClubTimeZone } from "@/lib/club-timezone"
+import { competitionWords } from "@/lib/sport-vocab"
+
+export const metadata = { title: "Temporadas" }
 
 export default async function SeasonsPage() {
   await requireClubStaffPage()
-  const seasons = await getSeasons(true)
+  const [seasons, today, vocab] = await Promise.all([getSeasons(true), getClubTimeZone().then(todayYmd), getClubVocab()])
+  const words = competitionWords(vocab)
+  const newButton = <NewSeasonButton year={Number(today.slice(0, 4))} />
 
   return (
-    <div className="space-y-6 max-w-3xl">
-      <div>
-        <h1 className="text-2xl font-bold">Temporadas</h1>
-        <p className="text-muted-foreground text-sm mt-0.5">
-          Gestiona las temporadas del club (Apertura / Clausura). La temporada activa
-          se aplica como contexto en competencias, partidos y estadísticas.
-        </p>
-      </div>
-
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Calendar className="w-4 h-4" />
-            Nueva Temporada
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <NewSeasonForm />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Trophy className="w-4 h-4" />
-            Temporadas del Club
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <SeasonsList seasons={seasons} />
-        </CardContent>
-      </Card>
-    </div>
+    <Page>
+      <PageHeader description={`La temporada activa se elige sola al crear ${words.a}.`} actions={newButton} />
+      {seasons.length > 0 ? <SeasonsList seasons={seasons} vocab={vocab} /> : (
+        <EmptyState
+          title="Todavía no hay temporadas"
+          description={`Sirven para separar ${words.theMany} de cada semestre.`}
+          action={newButton}
+        />
+      )}
+    </Page>
   )
 }

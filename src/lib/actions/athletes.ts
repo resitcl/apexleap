@@ -1,22 +1,22 @@
 'use server'
 
-import { auth } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { z } from 'zod'
-import { getClubId, getClubInfo, assertClubStaff } from '@/lib/actions/club-context'
+import { getClubId, getClubInfo, getClubSportType, assertClubStaff } from '@/lib/actions/club-context'
+import { changeAthleteMeta, sheetFromForm } from '@/lib/athlete-meta'
 import { sendInvitationEmail, sendMembershipStatusEmail } from '@/lib/email'
-import {
-  syncAdminAthletesForClub,
-  cleanupStaffOnlyAthletesForClub,
-  archiveAthleteForUser,
-} from '@/lib/admin-athlete-sync'
+import { archiveAthleteForUser } from '@/lib/admin-athlete-sync'
 import { cancelPriorSubscriptions } from '@/lib/subscription-activation'
-import { calculateNextPeriodStart, calculatePeriodStartForPayment, getBillingAnchorDay, nowInTimeZone, ymdFromDate, type BillingCycle } from '@/lib/billing-utils'
+import { calculateNextPeriodStart, calculatePeriodStartForPayment, getBillingAnchorDay, nowInTimeZone, todayYmd, ymdFromDate, type BillingCycle } from '@/lib/billing-utils'
 import { getClubTimeZone } from '@/lib/club-timezone'
 import { resolveAutoEmail, getAutoTemplate, renderTemplateVars } from '@/lib/auto-templates'
 import { pickSchemaFields } from '@/lib/safe-update'
+import { getAthleteSheet } from '@/lib/athlete-list'
+import type { AthleteFilters } from '@/components/athletes/filters'
+import { readProfile } from '@/components/athletes/profile/data'
+import { profileSheet } from '@/components/athletes/profile/sheet'
 
 const athleteSchema = z.object({
   name: z.string().min(2, 'El nombre debe tener al menos 2 caracteres'),
@@ -42,117 +42,34 @@ function translateAthleteError(msg: string): string {
   return msg
 }
 
-/** Evita filas duplicadas en UI si ya existían dos fichas (mismo email o mismo user_id). */
-function dedupeAthletesForDisplay<
-  T extends { id: string; user_id: string | null; email: string | null },
->(rows: T[]): T[] {
-  const seenUid = new Set<string>()
-  const seenEmail = new Set<string>()
-  const ordered = [...rows].sort((a, b) => {
-    if (a.user_id && !b.user_id) return -1
-    if (!a.user_id && b.user_id) return 1
-    return 0
-  })
-  const out: T[] = []
-  for (const r of ordered) {
-    if (r.user_id) {
-      if (seenUid.has(r.user_id)) continue
-      seenUid.add(r.user_id)
-      out.push(r)
-      const e = r.email?.trim().toLowerCase()
-      if (e) seenEmail.add(e)
-      continue
-    }
-    const e = r.email?.trim().toLowerCase()
-    if (e && seenEmail.has(e)) continue
-    if (e) seenEmail.add(e)
-    out.push(r)
-  }
-  return out
-}
-
 export type AthleteInput = z.infer<typeof athleteSchema>
 
+/** Filas de la planilla con todos los alumnos que cumplen los filtros de la lista. */
+export async function exportAthletes(filters: AthleteFilters) {
+  return getAthleteSheet(filters)
+}
 
-export async function getAthletes(params?: {
-  search?: string
-  status?: string
-  healthStatus?: string
-  planId?: string
-  subscriptionStatus?: string
-  categoryId?: string
-  page?: number
-  limit?: number
-  sort?: string
-}) {
+/** Filas de la planilla con la ficha de una sola persona. */
+export async function exportAthlete(id: string) {
+  const [athlete, timeZone, sport] = await Promise.all([getAthleteById(id), getClubTimeZone(), getClubSportType()])
+  return profileSheet(readProfile(athlete, timeZone), todayYmd(timeZone), sport)
+}
+
+/** Todos los alumnos del club con lo justo para elegirlos de una lista. */
+export async function getAthleteNames(): Promise<{ id: string; name: string; status: string; photo_url: string | null }[]> {
   await assertClubStaff()
   const clubId = await getClubId()
   const supabase = createAdminClient()
-
-  // Backfill idempotente:
-  //  1) asegurar fichas `athletes` para miembros `admin_athlete` (aparezcan en nómina);
-  //  2) archivar fichas viejas de miembros que ahora son sólo `admin`/`coach`
-  //     (no deben aparecer en nómina, asistencia ni estadísticas).
-  try {
-    await Promise.all([
-      syncAdminAthletesForClub(clubId),
-      cleanupStaffOnlyAthletesForClub(clubId),
-    ])
-  } catch (e) {
-    console.error('[getAthletes] backfill failed:', e)
-  }
-
-  const page = params?.page ?? 1
-  const limit = params?.limit ?? 20
-  const from = (page - 1) * limit
-  const to = from + limit - 1
-
-  let query = supabase
-    .from('athletes')
-    .select('*, subscriptions(id, status, plan_id, current_period_end, next_billing_date, billing_anchor_day, plans(name, price, billing_cycle)), payments(id, status, paid_at, payment_method, amount, due_date, notes, concept, plan_id, period_start, period_end), attendance(id, checked_in_at), documents(id, expiry_date)', { count: 'exact' })
-    .eq('club_id', clubId)
-    .is('archived_at', null)
-    .order(
-      params?.sort === 'created_at'      ? 'created_at' :
-      params?.sort === 'status'          ? 'status' :
-      params?.sort === 'last_attendance' ? 'name' :
-      'name',
-      { ascending: params?.sort !== 'created_at' }
-    )
-    .range(from, to)
-
-  if (params?.search) {
-    query = query.or(
-      `name.ilike.%${params.search}%,email.ilike.%${params.search}%,document_number.ilike.%${params.search}%,phone.ilike.%${params.search}%`
-    )
-  }
-  if (params?.status) {
-    query = query.eq('status', params.status)
-  }
-  if (params?.healthStatus) {
-    query = query.eq('health_status', params.healthStatus)
-  }
-  if (params?.categoryId) {
-    query = query.eq('category_id', params.categoryId)
-  }
-  if (params?.planId || params?.subscriptionStatus) {
-    // Paginado y sin repetidos: hay una fila de suscripción por cada pago confirmado, así que un
-    // mismo alumno aparece muchas veces y una sola consulta (tope 1.000) dejaba alumnos fuera.
-    const subData = await fetchAllRows((from, to) => {
-      let subQ = supabase.from('subscriptions').select('athlete_id', { count: 'exact' }).eq('club_id', clubId)
-      if (params.planId)            subQ = subQ.eq('plan_id', params.planId)
-      if (params.subscriptionStatus) subQ = subQ.eq('status', params.subscriptionStatus)
-      return subQ.order('id').range(from, to)
-    })
-    const ids = [...new Set(subData.map((s) => s.athlete_id as string).filter(Boolean))]
-    if (ids.length === 0) return { athletes: [], total: 0 }
-    query = query.in('id', ids)
-  }
-
-  const { data, error, count } = await query
-
-  if (error) throw new Error(error.message)
-  return { athletes: dedupeAthletesForDisplay(data ?? []), total: count ?? 0 }
+  return fetchAllRows((from, to) =>
+    supabase
+      .from('athletes')
+      .select('id, name, status, photo_url', { count: 'exact' })
+      .eq('club_id', clubId)
+      .is('archived_at', null)
+      .order('name')
+      .order('id')
+      .range(from, to),
+  )
 }
 
 export async function getAthleteById(id: string) {
@@ -165,13 +82,19 @@ export async function getAthleteById(id: string) {
     .select(`
       *,
       subscriptions(*, plans(*)),
-      payments(id, concept, amount, status, due_date, paid_at),
-      attendance(id, checked_in_at, is_valid),
-      injuries(id, diagnosis, severity, start_date, estimated_recovery, actual_recovery),
-      documents(id, name, category, status, expiry_date)
+      payments(*, plans(id, name, billing_cycle)),
+      attendance(id, checked_in_at, is_valid, schedules(name)),
+      injuries(*),
+      documents(*)
     `)
     .eq('id', id)
     .eq('club_id', clubId)
+    // Cada historial, de lo más nuevo a lo más viejo.
+    .order('created_at', { referencedTable: 'subscriptions', ascending: false })
+    .order('due_date', { referencedTable: 'payments', ascending: false })
+    .order('checked_in_at', { referencedTable: 'attendance', ascending: false })
+    .order('start_date', { referencedTable: 'injuries', ascending: false })
+    .order('created_at', { referencedTable: 'documents', ascending: false })
     .single()
 
   if (error) throw new Error(error.message)
@@ -268,8 +191,9 @@ export async function updateAthlete(id: string, input: Partial<AthleteInput>) {
 
   // Lista blanca de columnas: solo los campos del formulario (nunca `club_id`, `user_id`, etc.).
   const safeUpdate = pickSchemaFields(athleteSchema, input)
-  // Fecha de nacimiento vacía → NULL (columna DATE), no '' (error de Postgres).
+  // Vacíos → NULL: '' no es una fecha, y el índice único de correos admite un solo '' por club.
   if (safeUpdate.birth_date === '') safeUpdate.birth_date = null
+  if (safeUpdate.email === '') safeUpdate.email = null
 
   // Estado anterior, para saber si esta edición suspende, reactiva o da de baja al alumno.
   let previousStatus: string | null = null
@@ -283,15 +207,17 @@ export async function updateAthlete(id: string, input: Partial<AthleteInput>) {
     previousStatus = (before?.status as string | null) ?? null
   }
 
-  const { data, error } = await supabase
-    .from('athletes')
-    .update(safeUpdate)
-    .eq('id', id)
-    .eq('club_id', clubId)
-    .select()
-    .single()
-
-  if (error) throw new Error(translateAthleteError(error.message))
+  const { technical_meta: sheet, ...columns } = safeUpdate
+  if (sheet) {
+    const sport = await getClubSportType()
+    const saved = await changeAthleteMeta(id, ({ technical_meta }) =>
+      ({ meta: sheetFromForm(technical_meta, sheet as Record<string, unknown>, sport), columns }))
+      .catch((err: Error) => ({ error: translateAthleteError(err.message) }))
+    if (saved.error) throw new Error(saved.error)
+  } else {
+    const { error } = await supabase.from('athletes').update(columns).eq('id', id).eq('club_id', clubId).select('id').single()
+    if (error) throw new Error(translateAthleteError(error.message))
+  }
 
   if (typeof safeUpdate.status === 'string' && previousStatus && previousStatus !== safeUpdate.status) {
     await applyMembershipStatusChange(supabase, clubId, [id], safeUpdate.status)
@@ -299,7 +225,6 @@ export async function updateAthlete(id: string, input: Partial<AthleteInput>) {
 
   revalidatePath('/dashboard/athletes')
   revalidatePath(`/dashboard/athletes/${id}`)
-  return data
 }
 
 /** Quita al alumno del club sin borrar pagos ni historial contable (marca archived_at). */
@@ -413,7 +338,7 @@ export async function sendClubInvitationEmail(
       <tr>
         <td style="background:${brandBg};padding:28px 40px;text-align:center;">
           ${logoHtml}
-          <p style="margin:0;color:${brandFg};font-size:20px;font-weight:700;">🥋 ${clubInfo.name}</p>
+          <p style="margin:0;color:${brandFg};font-size:20px;font-weight:700;">${clubInfo.name}</p>
         </td>
       </tr>
       <tr>
@@ -459,7 +384,7 @@ export async function sendClubInvitationEmail(
       from: process.env.RESEND_FROM_EMAIL ?? 'ApexLeap <onboarding@resend.dev>',
       to: z_email,
       ...(replyTo ? { reply_to: replyTo } : {}),
-      subject: `Te invitan a unirte a ${clubInfo.name} 🥋`,
+      subject: `Te invitan a unirte a ${clubInfo.name}`,
       html,
     })
 
@@ -524,45 +449,13 @@ export async function sendAthleteInvitation(
   }
 }
 
-export type AthleteBillingInfo = {
-  hasActiveSub: boolean
-  anchorDay: number | null
-  nextBilling: string | null
-  cycle: string | null
-}
-
-/** Info del día de cobro (billing anchor) de la suscripción activa del alumno, para la ficha. */
-export async function getAthleteBillingInfo(athleteId: string): Promise<AthleteBillingInfo> {
-  await assertClubStaff()
-  const clubId = await getClubId()
-  const supabase = createAdminClient()
-
-  const { data: sub } = await supabase
-    .from('subscriptions')
-    .select('billing_anchor_day, next_billing_date, plans(billing_cycle)')
-    .eq('club_id', clubId)
-    .eq('athlete_id', athleteId)
-    .eq('status', 'active')
-    .maybeSingle()
-
-  if (!sub) return { hasActiveSub: false, anchorDay: null, nextBilling: null, cycle: null }
-  const plansData = sub.plans as unknown
-  const plan = Array.isArray(plansData) ? plansData[0] : (plansData as { billing_cycle: string } | null)
-  return {
-    hasActiveSub: true,
-    anchorDay: (sub.billing_anchor_day as number | null) ?? null,
-    nextBilling: (sub.next_billing_date as string | null) ?? null,
-    cycle: plan?.billing_cycle ?? null,
-  }
-}
-
 /**
  * Fija el día de cobro (billing anchor) de la suscripción activa del alumno y realinea el ciclo:
  * el período actual (que contiene hoy, según el nuevo día) se considera cubierto y el próximo
  * cobro cae en el día elegido del período siguiente. No genera deuda retroactiva ni toca cuotas
  * vencidas existentes; solo reordena la facturación futura (y con ella los recordatorios).
  */
-export async function setAthleteBillingDay(athleteId: string, day: number): Promise<AthleteBillingInfo> {
+export async function setAthleteBillingDay(athleteId: string, day: number): Promise<void> {
   await assertClubStaff()
   const clubId = await getClubId()
   const supabase = createAdminClient()
@@ -610,7 +503,6 @@ export async function setAthleteBillingDay(athleteId: string, day: number): Prom
   revalidatePath(`/dashboard/athletes/${athleteId}`)
   revalidatePath('/dashboard/athletes')
   revalidatePath('/dashboard/payments')
-  return { hasActiveSub: true, anchorDay, nextBilling: nextBillingStr, cycle }
 }
 
 /**

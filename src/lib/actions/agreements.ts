@@ -372,7 +372,7 @@ export async function acceptMyAgreement(templateId: string, version: number): Pr
 
     const clubId = await getClubId()
     const athleteId = await resolveCurrentAthleteIdInClub()
-    if (!athleteId) return { ok: false, error: 'No encontramos tu ficha de alumno en este club.' }
+    if (!athleteId) return { ok: false, error: 'No encontramos tu ficha.' }
 
     const supabase = createAdminClient()
 
@@ -388,7 +388,7 @@ export async function acceptMyAgreement(templateId: string, version: number): Pr
     if (Number(template.version ?? 1) !== Number(version)) {
       return {
         ok: false,
-        error: 'El club actualizó este documento. Revisa la versión vigente antes de aceptar.',
+        error: 'Este documento cambió. Revisa la versión vigente antes de aceptar.',
         outdated: true,
       }
     }

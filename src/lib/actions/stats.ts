@@ -1,77 +1,68 @@
 'use server'
 
-import { auth } from '@clerk/nextjs/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { getClubId, assertClubStaff } from '@/lib/actions/club-context'
-
+import { getClubTimeZone } from '@/lib/club-timezone'
+import { dayRangeInTimeZone, nowInTimeZone, ymdFromDate } from '@/lib/billing-utils'
 
 export async function getClubStats() {
   await assertClubStaff()
-  const clubId = await getClubId()
+  const [clubId, timeZone] = await Promise.all([getClubId(), getClubTimeZone()])
   const supabase = createAdminClient()
 
-  const now = new Date()
-  const months: { key: string; label: string }[] = []
-  for (let i = 5; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-    const label = d.toLocaleDateString('es-CL', { month: 'short', year: '2-digit' })
-    months.push({ key, label })
-  }
-  const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1).toISOString()
+  // Meses del club, no del servidor (UTC): una clase de la noche del último día contaba para el mes siguiente.
+  const now = nowInTimeZone(timeZone)
+  const months = [5, 4, 3, 2, 1, 0].map((ago) => {
+    const first = new Date(now.getFullYear(), now.getMonth() - ago, 1)
+    const last = new Date(now.getFullYear(), now.getMonth() - ago + 1, 0)
+    const { start, end } = dayRangeInTimeZone(ymdFromDate(first), ymdFromDate(last), timeZone)
+    return {
+      key: ymdFromDate(first).slice(0, 7),
+      label: first.toLocaleDateString('es-CL', { month: 'short', year: '2-digit' }),
+      from: Date.parse(start),
+      to: Date.parse(end),
+    }
+  })
+  const sixMonthsAgo = new Date(months[0].from).toISOString()
 
-  const [athletesRes, attendanceRes, paymentsRes, injuriesRes] = await Promise.all([
-    supabase
-      .from('athletes')
-      .select('id, name, status, health_status, created_at, birth_date, performance_meta')
-      .eq('club_id', clubId)
-      .order('name'),
-
-    supabase
-      .from('attendance')
-      .select('athlete_id, checked_in_at, is_valid, athletes(id, name)')
-      .eq('club_id', clubId)
-      .eq('is_valid', true)
-      .gte('checked_in_at', sixMonthsAgo)
-      .order('checked_in_at'),
-
-    supabase
-      .from('payments')
-      .select('athlete_id, amount, status, paid_at')
-      .eq('club_id', clubId)
-      .gte('paid_at', sixMonthsAgo),
-
+  const [athletes, attendance, injuriesRes] = await Promise.all([
+    fetchAllRows((from, to) =>
+      supabase
+        .from('athletes')
+        .select('status, health_status, created_at', { count: 'exact' })
+        .eq('club_id', clubId)
+        .order('id')
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) =>
+      supabase
+        .from('attendance')
+        .select('checked_in_at, athletes(id, name)', { count: 'exact' })
+        .eq('club_id', clubId)
+        .eq('is_valid', true)
+        .gte('checked_in_at', sixMonthsAgo)
+        .order('id')
+        .range(from, to),
+    ),
     supabase
       .from('injuries')
-      .select('athlete_id, severity, start_date, actual_recovery')
+      .select('start_date')
       .eq('club_id', clubId)
-      .gte('start_date', sixMonthsAgo),
+      .gte('start_date', `${months[0].key}-01`),
   ])
-
-  const athletes = athletesRes.data ?? []
-  const attendance = attendanceRes.data ?? []
-  const payments = paymentsRes.data ?? []
   const injuries = injuriesRes.data ?? []
 
-  // Asistencia por mes (club total)
-  const attendanceByMonth = months.map(({ key, label }) => ({
-    label,
-    count: attendance.filter((a) => a.checked_in_at.startsWith(key)).length,
-  }))
+  const countByMonth = (instants: (string | null)[]) => {
+    const times = instants.map((at) => Date.parse(at ?? ''))
+    return months.map(({ label, from, to }) => ({ label, count: times.filter((t) => t >= from && t < to).length }))
+  }
 
-  // Ingresos por mes
-  const revenueByMonth = months.map(({ key, label }) => ({
-    label,
-    amount: payments
-      .filter((p) => p.status === 'paid' && p.paid_at?.startsWith(key))
-      .reduce((s, p) => s + Number(p.amount), 0),
-  }))
+  // Asistencia por mes (club total)
+  const attendanceByMonth = countByMonth(attendance.map((a) => a.checked_in_at))
 
   // Altas por mes
-  const newAthletesByMonth = months.map(({ key, label }) => ({
-    label,
-    count: athletes.filter((a) => (a.created_at ?? '').startsWith(key)).length,
-  }))
+  const newAthletesByMonth = countByMonth(athletes.map((a) => a.created_at))
 
   // Top 10 atletas por asistencia (últimos 6 meses)
   const attByAthlete = attendance.reduce<Record<string, { id: string; name: string; count: number }>>((acc, r) => {
@@ -106,9 +97,7 @@ export async function getClubStats() {
   const avgDailyCheckIns = activeAthletes > 0 ? Math.round((recentAtt.length / 30) * 10) / 10 : 0
 
   return {
-    months: months.map((m) => m.label),
     attendanceByMonth,
-    revenueByMonth,
     newAthletesByMonth,
     injuriesByMonth,
     topByAttendance,

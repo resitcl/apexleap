@@ -248,6 +248,48 @@ export async function resolveCurrentAthleteIdInClub(): Promise<string | null> {
   return data?.id ? String(data.id) : null
 }
 
+/**
+ * ¿La cuenta actual tiene ficha de alumno en el club? Por `user_id` o por correo, igual que el portal.
+ * El staff sin ficha no debe ver "Mi Portal": lo llevaba a "No se encontró tu perfil de atleta".
+ */
+export const hasOwnAthleteProfile = cache(async function hasOwnAthleteProfile(): Promise<boolean> {
+  const { userId } = await auth()
+  if (!userId) return false
+  const supabase = createAdminClient()
+  const clubId = await getClubId()
+
+  const { data: byUserId } = await supabase
+    .from('athletes')
+    .select('id')
+    .eq('club_id', clubId)
+    .eq('user_id', userId)
+    .is('archived_at', null)
+    .limit(1)
+  if (byUserId?.length) return true
+
+  const clerk = await clerkClient()
+  const user = await clerk.users.getUser(userId)
+  const email = user.emailAddresses[0]?.emailAddress
+  if (!email) return false
+
+  const { data: byEmail } = await supabase
+    .from('athletes')
+    .select('id')
+    .eq('club_id', clubId)
+    .ilike('email', ilikeExact(email))
+    .is('archived_at', null)
+    .limit(1)
+  return !!byEmail?.length
+})
+
+/** Nombre y correo de la cuenta, desde la copia local de Clerk: evita otra llamada a su API. */
+export const getAccountIdentity = cache(async function getAccountIdentity(): Promise<{ name: string | null; email: string | null }> {
+  const { userId } = await auth()
+  if (!userId) return { name: null, email: null }
+  const { data } = await createAdminClient().from('users').select('name, email').eq('clerk_id', userId).maybeSingle()
+  return { name: (data?.name as string | null) ?? null, email: (data?.email as string | null) ?? null }
+})
+
 export async function getClubSportType(): Promise<string | null> {
   const clubId = await getClubId()
   const supabase = createAdminClient()

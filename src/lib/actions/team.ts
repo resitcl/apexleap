@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getClubId, assertClubCapability } from '@/lib/actions/club-context'
 import { ensureAthleteRecordForUser, archiveAthleteForUser } from '@/lib/admin-athlete-sync'
+import { getUsersInfo } from '@/lib/user-directory'
 
 function clerkErrMsg(err: unknown): string {
   if (!err) return 'Error desconocido'
@@ -53,7 +54,7 @@ export async function inviteUserToClub(
     } catch (err: unknown) {
       const msg = clerkErrMsg(err)
       if (msg.toLowerCase().includes('already') || msg.toLowerCase().includes('duplicate')) {
-        return { ok: false, error: 'Este email ya tiene una cuenta. Pídele que se una desde el onboarding del club.' }
+        return { ok: false, error: 'Ese correo ya tiene una cuenta. Pídele que se inscriba con ella desde tu enlace de ingreso.' }
       }
       return { ok: false, error: `Error al crear invitación en Clerk: ${msg}` }
     }
@@ -160,26 +161,7 @@ export async function updateTeamMemberRole(
 
     // Si el nuevo rol es admin+atleta o atleta, asegurar registro en `athletes`.
     if (role === 'admin_athlete' || role === 'athlete') {
-      const { data: userRow } = await supabase
-        .from('users')
-        .select('email, name')
-        .eq('clerk_id', clerkUserId)
-        .maybeSingle()
-
-      let email = (userRow?.email as string | null) ?? null
-      let name = (userRow?.name as string | null) ?? null
-
-      if (!email || !name) {
-        try {
-          const clerk = await clerkClient()
-          const u = await clerk.users.getUser(clerkUserId)
-          email = email ?? (u.emailAddresses?.[0]?.emailAddress ?? null)
-          name = name ?? ([u.firstName, u.lastName].filter(Boolean).join(' ') || email)
-        } catch {
-          /* fallback silencioso */
-        }
-      }
-
+      const { email, name } = (await getUsersInfo([clerkUserId]))[clerkUserId]
       await ensureAthleteRecordForUser({
         clubId,
         userId: clerkUserId,
@@ -230,50 +212,10 @@ export async function getTeamData() {
   ])
 
   const members = membersRes.data ?? []
-  const userIds = members.map((m) => m.user_id)
-
-  let userInfoById: Record<string, { name: string | null; email: string | null }> = {}
-  if (userIds.length > 0) {
-    const { data: usersData } = await supabase
-      .from('users')
-      .select('clerk_id, name, email')
-      .in('clerk_id', userIds)
-
-    userInfoById = Object.fromEntries(
-      (usersData ?? []).map((u) => [
-        u.clerk_id as string,
-        { name: (u.name as string | null) ?? null, email: (u.email as string | null) ?? null },
-      ]),
-    )
-
-    // Fallback: completar nombre/email directamente desde Clerk para miembros antiguos
-    // que aún no tengan fila en `users`.
-    const missingIds = userIds.filter((id) => {
-      const info = userInfoById[id]
-      return !info || (!info.name && !info.email)
-    })
-
-    if (missingIds.length > 0) {
-      try {
-        const clerk = await clerkClient()
-        const clerkUsers = await clerk.users.getUserList({ userId: missingIds, limit: missingIds.length })
-        for (const u of clerkUsers.data) {
-          const email = u.emailAddresses?.[0]?.emailAddress ?? null
-          const name = [u.firstName, u.lastName].filter(Boolean).join(' ') || email || null
-          userInfoById[u.id] = { name, email }
-        }
-      } catch {
-        // Si Clerk falla, mantenemos fallback al user_id sin romper la vista.
-      }
-    }
-  }
+  const info = await getUsersInfo(members.map((m) => m.user_id))
 
   return {
-    members: members.map((m) => ({
-      ...m,
-      name: userInfoById[m.user_id]?.name ?? null,
-      email: userInfoById[m.user_id]?.email ?? null,
-    })),
+    members: members.map((m) => ({ ...m, ...info[m.user_id] })),
     invitations: invitationsRes.data ?? [],
     clubSlug: clubRes.data?.slug ?? '',
   }

@@ -6,7 +6,9 @@
  * deploy del código no queda acoplado al momento en que se aplica la migración.
  */
 
-import { createAdminClient } from '@/lib/supabase/admin'
+import { nowInTimeZone, todayYmd, ymdFromDate } from '@/lib/billing-utils'
+import { dayAgo } from '@/lib/format'
+import type { createAdminClient } from '@/lib/supabase/admin'
 
 type SupabaseAdmin = ReturnType<typeof createAdminClient>
 
@@ -74,7 +76,7 @@ export async function getLastRemindersByAthlete(
       .order('created_at', { ascending: false })
       .limit(2000)
 
-    if (athleteIds && athleteIds.length > 0) {
+    if (athleteIds) {
       const unique = [...new Set(athleteIds.filter(Boolean))]
       if (unique.length === 0) return {}
       query = query.in('athlete_id', unique)
@@ -107,16 +109,7 @@ export async function getLastRemindersByAthlete(
   }
 }
 
-/** Días completos transcurridos desde un envío, respecto de `nowMs`. */
-export function daysSince(iso: string, nowMs: number): number {
-  return Math.floor((nowMs - new Date(iso).getTime()) / 86400000)
-}
-
-/** Texto corto para la fila: "Cobro hoy", "Cobro hace 3d", "Cobro 12 ago". */
-export function formatReminderAge(iso: string, nowMs: number): string {
-  const days = daysSince(iso, nowMs)
-  if (days <= 0) return 'Cobro hoy'
-  if (days === 1) return 'Cobro ayer'
-  if (days < 30) return `Cobro hace ${days}d`
-  return `Cobro ${new Date(iso).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}`
+/** Cuándo se envió el último cobro: «hoy», «ayer», «hace 3 días» o «el 12 ago». */
+export function reminderAge(sentAt: string, timeZone?: string | null): string {
+  return dayAgo(ymdFromDate(nowInTimeZone(timeZone, new Date(sentAt))), todayYmd(timeZone))
 }

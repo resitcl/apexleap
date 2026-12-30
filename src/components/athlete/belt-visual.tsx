@@ -1,10 +1,11 @@
-/**
- * Representación visual de cinta + franjas (BJJ y otras artes con cinturón).
- * Usar `instanceId` cuando pueda haber varias instancias en la misma vista (evita colisión de ids SVG).
- */
+import { cn } from '@/lib/utils'
 
-export const BELT_COLOR: Record<string, string> = {
+/**
+ * Colores reales de los cinturones: los únicos de la app que no salen de su paleta.
+ */
+const BELT_COLOR: Record<string, string> = {
   white: '#F2F2F2',
+  gray: '#8A9099',
   yellow: '#F5C518',
   white_yellow: '#F0D070',
   orange: '#F97316',
@@ -19,67 +20,52 @@ export const BELT_COLOR: Record<string, string> = {
   red: '#EF4444',
   red_black: '#B91C1C',
 }
-const BLACK_BELT = '#1A1A1A'
+const BLACK = '#1A1A1A'
 
-export function getBeltColor(belt: string): string {
-  if (belt?.startsWith('black')) return BLACK_BELT
-  return BELT_COLOR[belt] ?? '#888'
+/** Su color y, en los infantiles de jiu-jitsu, el de la franja que lleva al centro («gray_white»). */
+function colorsOf(belt: string): { color: string; center?: string } {
+  if (belt.startsWith('black')) return { color: BLACK }
+  if (BELT_COLOR[belt]) return { color: BELT_COLOR[belt] }
+  const [base, center] = belt.split('_')
+  return { color: BELT_COLOR[base] ?? '#888', center: center === 'black' ? BLACK : center && BELT_COLOR[center] }
 }
 
-export function isLightBelt(belt: string): boolean {
-  return ['white', 'yellow', 'white_yellow', 'orange', 'yellow_green'].includes(belt)
-}
-
-export function BeltSVG({
-  belt,
-  stripes,
-  instanceId,
-  className,
-}: {
+/**
+ * Dibujo del cinturón. Con `stripes` agrega la punta donde van los grados, que es propia del
+ * jiu-jitsu: negra, o roja en el cinturón negro.
+ */
+export function Belt({ belt, stripes, label, small }: {
   belt: string
-  stripes: number
-  /** Sufijo único para gradientes SVG (ej. useId en cliente) */
-  instanceId?: string
-  className?: string
+  stripes?: number
+  /** Lo que oye un lector de pantalla. Sobra si al lado ya está escrito. */
+  label?: string
+  /** Para las filas de una lista. */
+  small?: boolean
 }) {
-  const color = getBeltColor(belt)
-  const isLight = isLightBelt(belt)
-  const border = isLight ? '#C0C0C0' : 'transparent'
-  const uid = instanceId ?? belt.replace(/[^a-z0-9]/g, '')
-  const n = Math.min(Math.max(stripes, 0), 4)
+  const { color, center } = colorsOf(belt)
+  const grades = Math.min(Math.max(stripes ?? 0, 0), 4)
 
   return (
-    <svg
-      viewBox="0 0 320 56"
-      className={className ?? 'w-full max-w-[300px] drop-shadow-lg'}
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden
+    <span
+      {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
+      className={cn('flex overflow-hidden outline -outline-offset-1 outline-black/10 dark:outline-white/25', small ? 'h-3.5 w-14 shrink-0 rounded-sm' : 'h-7 rounded-md')}
+      style={{ backgroundColor: color }}
     >
-      <defs>
-        <linearGradient id={`belt-shade-${uid}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="rgba(255,255,255,0.18)" />
-          <stop offset="40%" stopColor="rgba(255,255,255,0)" />
-          <stop offset="100%" stopColor="rgba(0,0,0,0.18)" />
-        </linearGradient>
-      </defs>
-
-      <rect x="0" y="6" width="244" height="44" rx="6" fill={color} stroke={border} strokeWidth={isLight ? 1 : 0} />
-      <rect x="0" y="6" width="244" height="44" rx="6" fill={`url(#belt-shade-${uid})`} />
-      <line
-        x1="0"
-        y1="28"
-        x2="244"
-        y2="28"
-        stroke={isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.08)'}
-        strokeWidth="1.5"
+      <span
+        className={cn('flex-1 border-t-white/15 border-b-black/15 bg-clip-padding', small ? 'border-t-[5px] border-b-[5px]' : 'border-t-[9px] border-b-[9px]')}
+        style={{ backgroundColor: center }}
       />
-
-      <rect x="244" y="6" width="76" height="44" rx="0 6 6 0" fill="#111" />
-      <rect x="244" y="6" width="76" height="44" rx="0 6 6 0" fill="rgba(255,255,255,0.06)" />
-
-      {Array.from({ length: n }).map((_, i) => (
-        <rect key={i} x={257 + i * 15} y="11" width="9" height="34" rx="3" fill="white" opacity="0.88" />
-      ))}
-    </svg>
+      {stripes !== undefined && (
+        <>
+          <span
+            className={cn('flex', small ? 'w-5.5 gap-0.5 px-1' : 'w-23 gap-2 px-3.5')}
+            style={{ backgroundColor: belt.startsWith('black') ? BELT_COLOR.red_black : BLACK }}
+          >
+            {Array.from({ length: grades }, (_, i) => <span key={i} className={cn('bg-white', small ? 'w-0.5' : 'w-2')} />)}
+          </span>
+          <span className={small ? 'w-1' : 'w-3.5'} />
+        </>
+      )}
+    </span>
   )
 }

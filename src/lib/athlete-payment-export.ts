@@ -28,6 +28,8 @@ export interface ExportPaymentRow {
   period_start?: string | null
   paid_at: string | null
   payment_method?: string | null
+  /** Dicen si avisó que transfirió (ver `awaitsValidation`). */
+  notes?: string | null
   concept?: string | null
 }
 

@@ -9,10 +9,10 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Separator } from '@/components/ui/separator'
+import { Panel } from '@/components/ui/page-kit'
 import { createPlan, updatePlan } from '@/lib/actions/plans'
 import type { PlanInput } from '@/lib/actions/plans'
+import { ATHLETE_OVERDUE_HARD_BLOCK_DAYS } from '@/lib/athlete-enrollment-shared'
 
 const optionalPositiveInt = z.preprocess(
   (value) => value === '' || value == null ? null : value,
@@ -38,9 +38,11 @@ type FormValues = z.infer<typeof formSchema>
 interface Props {
   planId?: string
   defaultValues?: Partial<FormValues>
+  /** «alumnos», «jugadores»: como les dice el club, en minúscula. */
+  people: string
 }
 
-export function PlanForm({ planId, defaultValues }: Props) {
+export function PlanForm({ planId, defaultValues, people }: Props) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const isEditing = !!planId
@@ -74,157 +76,120 @@ export function PlanForm({ planId, defaultValues }: Props) {
 
       if (isEditing) {
         await updatePlan(planId, input)
-        toast.success('Plan actualizado correctamente')
+        toast.success('Plan guardado')
         router.push(`/dashboard/plans/${planId}`)
       } else {
         const plan = await createPlan(input)
-        toast.success('Plan creado correctamente')
+        toast.success('Plan creado')
         router.push(`/dashboard/plans/${plan.id}`)
       }
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Error inesperado')
+    } catch {
+      toast.error('No se pudo guardar el plan. Revisa los datos e inténtalo de nuevo.')
     } finally {
       setLoading(false)
     }
   }
 
-  return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-      {/* Info básica */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Información del Plan</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2 space-y-1.5">
-            <Label htmlFor="name">Nombre del plan *</Label>
-            <Input id="name" {...form.register('name')} placeholder="Ej: Plan Básico Mensual" />
-            {form.formState.errors.name && (
-              <p className="text-sm text-destructive">{form.formState.errors.name.message}</p>
-            )}
-          </div>
+  const { errors } = form.formState
 
-          <div className="sm:col-span-2 space-y-1.5">
-            <Label htmlFor="description">Descripción</Label>
+  return (
+    <form onSubmit={form.handleSubmit(onSubmit)} className="flex max-w-xl flex-col gap-6">
+      <Panel title="Datos del plan">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-1.5 sm:col-span-2">
+            <Label htmlFor="name">Nombre</Label>
+            <Input id="name" {...form.register('name')} aria-invalid={!!errors.name} placeholder="Ej.: Mensual adulto" />
+            {errors.name && <p className="text-xs text-danger">{errors.name.message}</p>}
+          </div>
+          <div className="grid gap-1.5 sm:col-span-2">
+            <Label htmlFor="description">Descripción (opcional)</Label>
             <textarea
               id="description"
               {...form.register('description')}
               rows={2}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-              placeholder="Describe qué incluye este plan..."
+              className="field field-area w-full resize-none"
+              placeholder="Qué incluye"
             />
           </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="price">Precio *</Label>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
-              <Input id="price" type="number" className="pl-7" {...form.register('price')} min="0" step="100" />
-            </div>
-            {form.formState.errors.price && (
-              <p className="text-sm text-destructive">{form.formState.errors.price.message}</p>
-            )}
+          <div className="grid content-start gap-1.5">
+            <Label htmlFor="price">Precio</Label>
+            <Money id="price" invalid={!!errors.price} {...form.register('price')} />
+            {errors.price && <p className="text-xs text-danger">{errors.price.message}</p>}
           </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="enrollment_fee">Matrícula (pago inicial)</Label>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
-              <Input id="enrollment_fee" type="number" className="pl-7" {...form.register('enrollment_fee')} min="0" step="100" />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="billing_cycle">Ciclo de Facturación</Label>
-            <select
-              id="billing_cycle"
-              {...form.register('billing_cycle')}
-              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            >
-              <option value="monthly">Mensual</option>
-              <option value="quarterly">Trimestral</option>
-              <option value="semiannual">Semestral</option>
-              <option value="annual">Anual</option>
-              <option value="single">Pago único</option>
+          <div className="grid content-start gap-1.5">
+            <Label htmlFor="billing_cycle">Se cobra</Label>
+            <select id="billing_cycle" {...form.register('billing_cycle')} className="field w-full">
+              <option value="monthly">Cada mes</option>
+              <option value="quarterly">Cada trimestre</option>
+              <option value="semiannual">Cada semestre</option>
+              <option value="annual">Cada año</option>
+              <option value="single">Una sola vez</option>
             </select>
           </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="grace_period_days">Días de gracia post-vencimiento</Label>
-            <Input id="grace_period_days" type="number" {...form.register('grace_period_days')} min="0" />
+          <div className="grid content-start gap-1.5">
+            <Label htmlFor="enrollment_fee">Matrícula</Label>
+            <Money id="enrollment_fee" {...form.register('enrollment_fee')} />
+            <p className="text-xs text-muted-foreground">Se paga una vez, al inscribirse. Deja 0 si no cobras.</p>
           </div>
-        </CardContent>
-      </Card>
-
-      {/* Reglas de acceso */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Reglas de Acceso</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="session_limit">Límite de sesiones por ciclo</Label>
-            <Input
-              id="session_limit"
-              type="number"
-              {...form.register('session_limit')}
-              min="1"
-              placeholder="Dejar vacío = ilimitado"
-            />
+          <div className="grid content-start gap-1.5">
+            <Label htmlFor="grace_period_days">Días de gracia</Label>
+            <Input id="grace_period_days" type="number" inputMode="numeric" {...form.register('grace_period_days')} min="0" />
+            <p className="text-xs text-muted-foreground">Es una referencia: el portal siempre se limita a los {ATHLETE_OVERDUE_HARD_BLOCK_DAYS} días de atraso.</p>
           </div>
+        </div>
+      </Panel>
 
-          <div className="space-y-1.5">
+      <Panel title="Qué incluye">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid content-start gap-1.5">
+            <Label htmlFor="session_limit">Clases por ciclo (opcional)</Label>
+            <Input id="session_limit" type="number" inputMode="numeric" {...form.register('session_limit')} min="1" placeholder="Sin límite" />
+          </div>
+          <div className="grid content-start gap-1.5">
             <Label htmlFor="content_level">Nivel de contenido</Label>
-            <select
-              id="content_level"
-              {...form.register('content_level')}
-              className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            >
+            <select id="content_level" {...form.register('content_level')} className="field w-full">
               <option value="">Sin restricción</option>
               <option value="basic">Básico</option>
               <option value="intermediate">Intermedio</option>
               <option value="pro">Pro</option>
             </select>
           </div>
+          <Check title="Todas las sedes" help="Permite entrenar en cualquiera de tus sedes." {...form.register('multi_sede')} />
+        </div>
+      </Panel>
 
-          <div className="sm:col-span-2 flex flex-col gap-3">
-            <label className="flex items-center gap-3 cursor-pointer">
-              <input type="checkbox" {...form.register('multi_sede')} className="w-4 h-4" />
-              <div>
-                <p className="font-medium text-sm">Acceso Multisede</p>
-                <p className="text-xs text-muted-foreground">El alumno puede entrenar en cualquier sucursal</p>
-              </div>
-            </label>
+      <Panel title="Venta">
+        <div className="grid gap-4">
+          <Check title="Activo" help="Desmárcalo para dejar de venderlo. Quienes ya lo tienen siguen igual." {...form.register('is_active')} />
+          <Check title="Visible en el portal" help={`Tus ${people} lo ven y pueden elegirlo al inscribirse.`} {...form.register('is_visible')} />
+        </div>
+      </Panel>
 
-            <label className="flex items-center gap-3 cursor-pointer">
-              <input type="checkbox" {...form.register('is_visible')} className="w-4 h-4" />
-              <div>
-                <p className="font-medium text-sm">Visible en catálogo</p>
-                <p className="text-xs text-muted-foreground">Mostrar para compra online</p>
-              </div>
-            </label>
-
-            <label className="flex items-center gap-3 cursor-pointer">
-              <input type="checkbox" {...form.register('is_active')} className="w-4 h-4" />
-              <div>
-                <p className="font-medium text-sm">Plan activo</p>
-                <p className="text-xs text-muted-foreground">Deshabilitar para dejar de venderlo</p>
-              </div>
-            </label>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Separator />
-
-      <div className="flex justify-end gap-3">
-        <Button type="button" variant="outline" onClick={() => router.back()} disabled={loading}>
-          Cancelar
-        </Button>
-        <Button type="submit" disabled={loading}>
-          {loading ? 'Guardando...' : isEditing ? 'Guardar Cambios' : 'Crear Plan'}
-        </Button>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <Button type="button" variant="outline" onClick={() => router.back()} disabled={loading}>Cancelar</Button>
+        <Button type="submit" disabled={loading}>{loading ? 'Guardando…' : isEditing ? 'Guardar cambios' : 'Crear plan'}</Button>
       </div>
     </form>
+  )
+}
+
+function Money({ invalid, ...props }: React.ComponentProps<'input'> & { invalid?: boolean }) {
+  return (
+    <div className="relative">
+      <span aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">$</span>
+      <Input type="number" inputMode="numeric" min="0" step="1" aria-invalid={invalid} className="pl-7" {...props} />
+    </div>
+  )
+}
+
+function Check({ title, help, ...props }: React.ComponentProps<'input'> & { title: string; help: string }) {
+  return (
+    <label className="flex cursor-pointer gap-3 sm:col-span-2">
+      <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-primary" {...props} />
+      <span>
+        <span className="block font-medium">{title}</span>
+        <span className="block text-muted-foreground">{help}</span>
+      </span>
+    </label>
   )
 }

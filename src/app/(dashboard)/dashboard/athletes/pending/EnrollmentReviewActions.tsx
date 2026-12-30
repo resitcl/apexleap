@@ -1,159 +1,104 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
-import { CheckCircle, XCircle, Loader2 } from 'lucide-react'
 import { reviewEnrollment } from '@/lib/actions/athlete-enrollment'
+import { errorText } from '@/lib/error-text'
 
-interface Props {
-  athleteId: string
-  athleteName: string
+type Decision = 'approved' | 'rejected'
+
+const COPY = {
+  approved: {
+    title: (name: string) => `¿Aprobar a ${name}?`,
+    effect: 'Le escribiremos para que elija su plan y pague.',
+    label: 'Mensaje (opcional)',
+    placeholder: 'Ej.: ¡Te damos la bienvenida! Te esperamos en la clase del lunes.',
+    action: 'Aprobar',
+    done: (name: string) => `${name} ya puede elegir su plan`,
+  },
+  rejected: {
+    title: (name: string) => `¿Rechazar a ${name}?`,
+    effect: 'Le escribiremos para contarle la decisión.',
+    label: 'Motivo (opcional)',
+    placeholder: 'Ej.: Por ahora no tenemos cupos en ese horario.',
+    action: 'Rechazar',
+    done: (name: string) => `Rechazaste la solicitud de ${name}`,
+  },
 }
 
-export function EnrollmentReviewActions({ athleteId, athleteName }: Props) {
+/** Aprobar o rechazar a quien pidió entrar al club. */
+export function EnrollmentReviewActions({ athleteId, name, hasEmail }: { athleteId: string; name: string; hasEmail: boolean }) {
+  const [decision, setDecision] = useState<Decision | null>(null)
+  const close = () => setDecision(null)
+
+  return (
+    <>
+      <div className="flex gap-2 max-md:[&>*]:flex-1">
+        <Button type="button" variant="outline" onClick={() => setDecision('rejected')}>Rechazar</Button>
+        <Button type="button" onClick={() => setDecision('approved')}>Aprobar</Button>
+      </div>
+      <Dialog open={!!decision} onOpenChange={(open) => { if (!open) close() }}>
+        <DialogContent className="sm:max-w-md">
+          {decision && <ReviewForm athleteId={athleteId} name={name} hasEmail={hasEmail} decision={decision} onClose={close} />}
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}
+
+function ReviewForm({ athleteId, name, hasEmail, decision, onClose }: {
+  athleteId: string
+  name: string
+  hasEmail: boolean
+  decision: Decision
+  onClose: () => void
+}) {
   const router = useRouter()
-  const [isPending, startTransition] = useTransition()
-  const [loading, setLoading] = useState(false)
-  const [approveOpen, setApproveOpen] = useState(false)
-  const [rejectOpen, setRejectOpen] = useState(false)
   const [notes, setNotes] = useState('')
+  const [saving, setSaving] = useState(false)
+  const copy = COPY[decision]
 
-  async function handleApprove() {
-    setLoading(true)
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    setSaving(true)
     try {
-      await reviewEnrollment(athleteId, 'approved', notes || undefined)
-      toast.success(`${athleteName} ha sido aprobado. Se enviará un correo de notificación.`)
-      setApproveOpen(false)
-      setNotes('')
-      startTransition(() => {
-        router.refresh()
-      })
+      await reviewEnrollment(athleteId, decision, notes.trim() || undefined)
+      toast.success(copy.done(name))
+      onClose()
+      router.refresh()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Error al aprobar')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  async function handleReject() {
-    setLoading(true)
-    try {
-      await reviewEnrollment(athleteId, 'rejected', notes || undefined)
-      toast.success(`La solicitud de ${athleteName} ha sido rechazada.`)
-      setRejectOpen(false)
-      setNotes('')
-      startTransition(() => {
-        router.refresh()
-      })
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Error al rechazar')
-    } finally {
-      setLoading(false)
+      toast.error(errorText(err, 'No se pudo guardar tu decisión. Inténtalo de nuevo.'))
+      setSaving(false)
     }
   }
 
   return (
-    <div className="flex items-center gap-3 pt-2 border-t">
-      {/* Approve Dialog */}
-      <Dialog open={approveOpen} onOpenChange={setApproveOpen}>
-        <DialogTrigger asChild>
-          <Button className="flex-1 bg-green-600 hover:bg-green-700">
-            <CheckCircle className="w-4 h-4 mr-2" /> Aprobar
-          </Button>
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Aprobar Solicitud</DialogTitle>
-            <DialogDescription>
-              ¿Estás seguro de aprobar la solicitud de <strong>{athleteName}</strong>?
-              Se enviará un correo notificándole que puede proceder con el pago.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="approve-notes">Mensaje para el atleta (opcional)</Label>
-            <Textarea
-              id="approve-notes"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Ej: ¡Bienvenido al equipo! Te esperamos en los entrenamientos..."
-              rows={3}
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setApproveOpen(false)} disabled={loading || isPending}>
-              Cancelar
-            </Button>
-            <Button 
-              onClick={handleApprove} 
-              disabled={loading || isPending}
-              className="bg-green-600 hover:bg-green-700"
-            >
-              {loading || isPending ? (
-                <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Procesando...</>
-              ) : (
-                <><CheckCircle className="w-4 h-4 mr-2" /> Confirmar Aprobación</>
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Reject Dialog */}
-      <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>
-        <DialogTrigger asChild>
-          <Button variant="outline" className="flex-1 text-red-600 border-red-200 hover:bg-red-50">
-            <XCircle className="w-4 h-4 mr-2" /> Rechazar
-          </Button>
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Rechazar Solicitud</DialogTitle>
-            <DialogDescription>
-              ¿Estás seguro de rechazar la solicitud de <strong>{athleteName}</strong>?
-              Se enviará un correo notificándole la decisión.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="reject-notes">Motivo del rechazo (opcional)</Label>
-            <Textarea
-              id="reject-notes"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Ej: En este momento no tenemos cupos disponibles..."
-              rows={3}
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRejectOpen(false)} disabled={loading || isPending}>
-              Cancelar
-            </Button>
-            <Button 
-              onClick={handleReject} 
-              disabled={loading || isPending}
-              variant="destructive"
-            >
-              {loading || isPending ? (
-                <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Procesando...</>
-              ) : (
-                <><XCircle className="w-4 h-4 mr-2" /> Confirmar Rechazo</>
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+    <form onSubmit={save} className="grid gap-4">
+      <DialogHeader>
+        <DialogTitle>{copy.title(name)}</DialogTitle>
+        <DialogDescription>{hasEmail ? copy.effect : 'No dejó un correo, así que tendrás que avisarle por otro medio.'}</DialogDescription>
+      </DialogHeader>
+      <div className="grid gap-1.5">
+        <Label htmlFor="review-notes">{copy.label}</Label>
+        <textarea
+          id="review-notes"
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder={copy.placeholder}
+          rows={3}
+          className="field field-area w-full resize-none"
+        />
+      </div>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancelar</Button>
+        <Button type="submit" variant={decision === 'rejected' ? 'destructive' : 'default'} disabled={saving}>
+          {saving ? 'Guardando…' : copy.action}
+        </Button>
+      </DialogFooter>
+    </form>
   )
 }

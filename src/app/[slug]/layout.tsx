@@ -21,7 +21,7 @@ export async function generateMetadata({
   const description = `Acceso a ${club.name}`
 
   return {
-    title: `${club.name} | ApexLeap`,
+    title: { default: club.name, template: `%s | ${club.name}` },
     description,
     manifest: `/${club.slug}/manifest`,
     appleWebApp: {

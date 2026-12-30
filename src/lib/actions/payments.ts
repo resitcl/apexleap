@@ -6,15 +6,21 @@ import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { z } from 'zod'
 import { getClubId, assertClubCapability, getClubMembershipRole } from '@/lib/actions/club-context'
 import {
+  addDaysYmd,
   calculateNextPeriodStart,
   calculatePeriodStartForPayment,
   getBillingAnchorDay,
+  paidDay,
   parseYmd,
   todayYmd,
   ymdFromDate,
   type BillingCycle,
 } from '@/lib/billing-utils'
+import { getClubTimeZone } from '@/lib/club-timezone'
 import { ONLINE_GATEWAY_IDS } from '@/lib/payment-methods'
+import { isAnnounced, UNPAID_STATUSES, withoutReceipt } from '@/lib/payment-status'
+import { personMatch } from '@/lib/person-search'
+import type { PaymentFilters } from '@/components/payments/filters'
 import { activateSubscriptionForPaidPayment } from '@/lib/subscription-activation'
 
 const paymentSchema = z.object({
@@ -36,110 +42,116 @@ export type PaymentInput = z.infer<typeof paymentSchema>
 // Queries
 // ─────────────────────────────────────────────────────────────
 
-export async function getPayments(params?: {
-  status?: string
-  athleteId?: string
-  athleteName?: string
-  search?: string
-  page?: number
-  limit?: number
-  from?: string
-  to?: string
-  amountMin?: number
-  amountMax?: number
-  paymentMethod?: string
-  paidFrom?: string
-  paidTo?: string
-}) {
+export type PaymentRow = {
+  id: string
+  athlete_id: string
+  plan_id: string | null
+  concept: string
+  amount: number
+  status: string
+  due_date: string
+  /** El día (YYYY-MM-DD) en hora del club; la base guarda el instante. */
+  paid_at: string | null
+  created_at: string
+  payment_method: string | null
+  notes: string | null
+  period_start: string | null
+  period_end: string | null
+  athletes: { id: string; name: string; email: string | null } | null
+  plans: { id: string; name: string; billing_cycle: string } | null
+}
+
+/** Pagos del club según los filtros de Cobros. Sin `limit` los trae todos, para exportar. */
+export async function getPayments(
+  filters: Partial<PaymentFilters> & { page?: number; limit?: number } = {},
+): Promise<{ payments: PaymentRow[]; total: number }> {
   await assertClubCapability('finances')
-  const clubId = await getClubId()
+  const [clubId, timeZone] = await Promise.all([getClubId(), getClubTimeZone()])
   const supabase = createAdminClient()
-
-  const page = params?.page ?? 1
-  const limit = params?.limit
-
-  let athleteIdsByName: string[] | null = null
-  if (params?.athleteName) {
-    const { data: athlData } = await supabase
-      .from('athletes').select('id').eq('club_id', clubId)
-      .ilike('name', `%${params.athleteName}%`)
-    const ids = (athlData ?? []).map((a) => a.id as string)
-    if (ids.length === 0) return { payments: [], total: 0 }
-    athleteIdsByName = ids
-  }
+  const { status = 'all', search, page = 1, limit } = filters
+  const unpaidOnly = status === 'open' || status === 'overdue' || status === 'validate'
 
   // Se arma como función porque el modo "sin límite" la ejecuta una vez por página.
   const buildQuery = () => {
     let query = supabase
       .from('payments')
-      .select('*, athletes(id, name, photo_url), plans(id, name, billing_cycle)', { count: 'exact' })
+      // Con búsqueda la relación es obligatoria (`!inner`): si no, el pago vuelve igual, sin su alumno.
+      .select(`*, athletes${search ? '!inner' : ''}(id, name, email), plans(id, name, billing_cycle)`, { count: 'exact' })
       .eq('club_id', clubId)
-      .order('due_date', { ascending: false })
-      // Desempate estable: muchas cuotas comparten `due_date` y, sin él, dos páginas pueden
-      // repetir u omitir filas.
-      .order('id', { ascending: true })
 
-    if (params?.status)    query = query.eq('status', params.status)
-    if (params?.athleteId) query = query.eq('athlete_id', params.athleteId)
-    if (params?.search)    query = query.ilike('concept', `%${params.search}%`)
-    if (params?.from)      query = query.gte('due_date', params.from)
-    if (params?.to)        query = query.lte('due_date', params.to)
-    if (params?.amountMin != null) query = query.gte('amount', params.amountMin)
-    if (params?.amountMax != null) query = query.lte('amount', params.amountMax)
-    if (params?.paymentMethod)     query = query.eq('payment_method', params.paymentMethod)
-    if (params?.paidFrom)  query = query.gte('paid_at', `${params.paidFrom}T00:00:00`)
-    if (params?.paidTo)    query = query.lte('paid_at', `${params.paidTo}T23:59:59.999`)
-    if (athleteIdsByName)  query = query.in('athlete_id', athleteIdsByName)
-    return query
+    // Lo impago va de lo más atrasado a lo que vence después; lo demás, de lo más nuevo a lo más viejo.
+    query = status === 'paid'
+      ? query.order('paid_at', { ascending: false })
+      : query.order('due_date', { ascending: unpaidOnly })
+    // Desempate estable: muchas cuotas comparten fecha y, sin él, dos páginas pueden repetir u omitir filas.
+    query = query.order('id')
+
+    if (status === 'open' || status === 'validate') query = query.in('status', UNPAID_STATUSES)
+    if (status === 'overdue' || status === 'paid') query = query.eq('status', status)
+    if (status === 'validate') {
+      // La misma regla de `isAnnounced`. Los dos `or` se cumplen a la vez.
+      query = query
+        .or('payment_method.in.(transfer,cash),notes.ilike.%comprobante%,notes.ilike.%http%')
+        .or(`payment_method.is.null,payment_method.not.in.(${ONLINE_GATEWAY_IDS.join(',')})`)
+    }
+    if (search)                query = query.or(personMatch(search), { referencedTable: 'athletes' })
+    if (filters.athleteId)     query = query.eq('athlete_id', filters.athleteId)
+    if (filters.concept)       query = query.ilike('concept', `%${filters.concept}%`)
+    if (filters.from)          query = query.gte('due_date', filters.from)
+    if (filters.to)            query = query.lte('due_date', filters.to)
+    if (filters.amountMin)     query = query.gte('amount', Number(filters.amountMin))
+    if (filters.amountMax)     query = query.lte('amount', Number(filters.amountMax))
+    if (filters.paymentMethod) query = query.eq('payment_method', filters.paymentMethod)
+    if (filters.paidFrom)      query = query.gte('paid_at', `${filters.paidFrom}T00:00:00`)
+    if (filters.paidTo)        query = query.lte('paid_at', `${filters.paidTo}T23:59:59.999`)
+    return query.returns<PaymentRow[]>()
   }
+
+  const withDay = (p: PaymentRow): PaymentRow => ({ ...p, paid_at: p.paid_at && paidDay(p.paid_at, timeZone) })
 
   if (limit != null) {
-    const rangeFrom = (page - 1) * limit
-    const rangeTo = rangeFrom + limit - 1
-    const { data, error, count } = await buildQuery().range(rangeFrom, rangeTo)
+    const first = (page - 1) * limit
+    const { data, error, count } = await buildQuery().range(first, first + limit - 1)
     if (error) throw new Error(error.message)
-    return { payments: data ?? [], total: count ?? 0 }
+    return { payments: (data ?? []).map(withDay), total: count ?? 0 }
   }
 
-  // Sin límite (exportación CSV, detección de duplicados): todas las filas, paginando. Una sola
-  // consulta se corta en 1.000 filas y el CSV salía incompleto sin avisar.
+  // Una sola consulta se corta en 1.000 filas y el archivo salía incompleto sin avisar.
   const all = await fetchAllRows((from, to) => buildQuery().range(from, to))
-  return { payments: all, total: all.length }
+  return { payments: all.map(withDay), total: all.length }
 }
 
-/** Próxima fecha de cobro por atleta según suscripciones activas (`next_billing_date`, alineado al plan/ciclo). */
-export async function getNextBillingDateByAthleteIds(
-  athleteIds: string[],
-): Promise<Record<string, string | null>> {
-  const unique = [...new Set(athleteIds.filter(Boolean))]
-  if (unique.length === 0) return {}
-
+/**
+ * De estos pagos, los que parecen repetidos: hay otro de la misma persona, por lo mismo y que vence el
+ * mismo mes. Los anulados y fallidos no cuentan.
+ */
+export async function getRepeatedPaymentIds(payments: PaymentRow[]): Promise<string[]> {
   await assertClubCapability('finances')
+  if (payments.length === 0) return []
   const clubId = await getClubId()
   const supabase = createAdminClient()
 
-  const { data, error } = await supabase
-    .from('subscriptions')
-    .select('athlete_id, next_billing_date')
-    .eq('club_id', clubId)
-    .eq('status', 'active')
-    .in('athlete_id', unique)
+  const months = payments.map((p) => p.due_date.slice(0, 7)).sort()
+  const rows = await fetchAllRows((from, to) =>
+    supabase
+      .from('payments')
+      .select('athlete_id, plan_id, concept, due_date', { count: 'exact' })
+      .eq('club_id', clubId)
+      .in('status', [...UNPAID_STATUSES, 'paid'])
+      .in('athlete_id', [...new Set(payments.map((p) => p.athlete_id))])
+      .gte('due_date', `${months[0]}-01`)
+      .lte('due_date', addDaysYmd(`${months[months.length - 1]}-28`, 4))
+      .order('id')
+      .range(from, to),
+  )
 
-  if (error) throw new Error(error.message)
-
-  const map: Record<string, string | null> = {}
-  for (const row of data ?? []) {
-    const aid = row.athlete_id as string
-    const nb = row.next_billing_date as string | null
-    if (nb == null) {
-      if (!(aid in map)) map[aid] = null
-      continue
-    }
-    const cur = map[aid]
-    if (cur == null || nb < cur) map[aid] = nb
-  }
-
-  return map
+  const key = (p: { athlete_id: string; plan_id: string | null; concept: string; due_date: string }) =>
+    [p.athlete_id, p.plan_id ?? p.concept.trim().toLowerCase(), p.due_date.slice(0, 7)].join('|')
+  const times = new Map<string, number>()
+  for (const row of rows) times.set(key(row), (times.get(key(row)) ?? 0) + 1)
+  return payments
+    .filter((p) => [...UNPAID_STATUSES, 'paid'].includes(p.status) && (times.get(key(p)) ?? 0) > 1)
+    .map((p) => p.id)
 }
 
 export async function getPaymentSummary() {
@@ -576,7 +588,7 @@ export async function deletePayment(id: string): Promise<{ ok: boolean; error?: 
 
   const { data: existing } = await supabase
     .from('payments')
-    .select('status')
+    .select('status, subscription_id')
     .eq('id', id)
     .eq('club_id', clubId)
     .maybeSingle()
@@ -591,8 +603,77 @@ export async function deletePayment(id: string): Promise<{ ok: boolean; error?: 
   const { error } = await supabase
     .from('payments').delete().eq('id', id).eq('club_id', clubId)
   if (error) throw new Error(error.message)
+
+  // Sin su pago, una inscripción en espera no se puede confirmar: se cancela para que la persona elija plan de nuevo.
+  if (existing?.subscription_id) {
+    await supabase
+      .from('subscriptions')
+      .update({ status: 'cancelled' })
+      .eq('id', existing.subscription_id)
+      .eq('club_id', clubId)
+      .eq('status', 'pending_payment')
+    revalidatePath('/dashboard/subscriptions')
+  }
   revalidatePath('/dashboard/payments')
   return { ok: true }
+}
+
+/**
+ * El dinero que alguien avisó no llegó: la cuota vuelve a estar por cobrar y se puede pagar por cualquier medio.
+ * Sin su inscripción confirmada nadie entra al portal, así que esa se cancela junto con su pago y la persona vuelve
+ * a elegir plan y medio.
+ *
+ * @param seenNotes las notas que se ven en pantalla: si la persona ya reenvió su comprobante, no se anula el nuevo.
+ */
+export async function withdrawPaymentNotice(id: string, seenNotes: string | null): Promise<{ error?: string }> {
+  await assertClubCapability('finances')
+  const clubId = await getClubId()
+  const supabase = createAdminClient()
+
+  const { data: payment } = await supabase
+    .from('payments')
+    .select('athlete_id, status, payment_method, notes, subscription_id, due_date, period_start')
+    .eq('id', id)
+    .eq('club_id', clubId)
+    .maybeSingle()
+  if (!payment || !isAnnounced(payment) || (payment.notes ?? '') !== (seenNotes ?? '')) {
+    return { error: 'Este pago ya cambió. Actualiza la página para ver cómo quedó.' }
+  }
+
+  let enrolling = false
+  if (payment.subscription_id) {
+    const { data, error } = await supabase
+      .from('subscriptions')
+      .update({ status: 'cancelled' })
+      .eq('id', payment.subscription_id)
+      .eq('club_id', clubId)
+      .eq('status', 'pending_payment')
+      .select('id')
+    if (error) throw new Error(error.message)
+    enrolling = data.length > 0
+  }
+
+  // Antes, un pago adelantado se guardaba con vencimiento el día del aviso. Ningún cobro vence antes de empezar su
+  // período, y mientras no empiece no es una deuda.
+  const early = payment.period_start > payment.due_date
+  const started = payment.period_start < todayYmd(await getClubTimeZone())
+  const { error } = await supabase
+    .from('payments')
+    .update(enrolling ? { status: 'cancelled' } : {
+      payment_method: null,
+      notes: withoutReceipt(payment.notes),
+      ...(early && { due_date: payment.period_start, ...(!started && { status: 'pending' }) }),
+    })
+    .eq('id', id)
+    .eq('club_id', clubId)
+    .in('status', UNPAID_STATUSES)
+  if (error) throw new Error(error.message)
+
+  revalidatePath('/dashboard/payments')
+  revalidatePath('/dashboard/subscriptions')
+  revalidatePath(`/dashboard/athletes/${payment.athlete_id}`)
+  revalidatePath('/dashboard/athlete')
+  return {}
 }
 
 /**
@@ -706,7 +787,7 @@ export async function bulkMarkAsPaid(ids: string[], method = 'manual') {
       status: 'paid',
       paid_at: paidAtDate.toISOString(),
       payment_method: method,
-    })
+    }, { count: 'exact' })
     .in('id', eligibleIds)
     .eq('club_id', clubId)
     .in('status', ['pending', 'overdue'])
@@ -726,34 +807,6 @@ export async function bulkMarkAsPaid(ids: string[], method = 'manual') {
   }
 
   revalidatePath('/dashboard/payments')
-  return count ?? 0
-}
-
-/**
- * Sync overdue status: mark all pending payments past their due_date as overdue.
- * Call this from an admin action or a scheduled route to keep statuses current.
- * Returns the number of payments updated.
- */
-export async function syncOverduePayments() {
-  await assertClubCapability('finances')
-  const clubId = await getClubId()
-  const supabase = createAdminClient()
-
-  const today = todayYmd()
-
-  const gatewayFilter = ONLINE_GATEWAY_IDS.join(',')
-  const { error, count } = await supabase
-    .from('payments')
-    .update({ status: 'overdue' })
-    .eq('club_id', clubId)
-    .eq('status', 'pending')
-    .lt('due_date', today)
-    .or(`payment_method.is.null,payment_method.not.in.(${gatewayFilter})`)
-
-  if (error) throw new Error(error.message)
-
-  revalidatePath('/dashboard/payments')
-  revalidatePath('/dashboard/athlete/payments')
   return count ?? 0
 }
 

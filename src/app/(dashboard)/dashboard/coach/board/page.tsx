@@ -1,7 +1,9 @@
-import { TacticalBoard } from "@/components/coach/TacticalBoard"
+import { TacticalBoard, type Sport } from "@/components/coach/TacticalBoard"
 import { getClubSportType, requireClubStaffPage } from "@/lib/actions/club-context"
 
-function mapSportType(sportType: string | null): 'basketball' | 'soccer' | 'futsal' | 'volleyball' | 'handball' | 'generic' {
+export const metadata = { title: "Pizarra" }
+
+function mapSportType(sportType: string | null): Sport {
   if (!sportType) return 'generic'
   const s = sportType.toLowerCase()
   if (s.includes('básquet') || s.includes('basket') || s.includes('baloncesto')) return 'basketball'
@@ -14,18 +16,5 @@ function mapSportType(sportType: string | null): 'basketball' | 'soccer' | 'futs
 
 export default async function BoardPage() {
   await requireClubStaffPage()
-  const sportType = await getClubSportType()
-  const sport = mapSportType(sportType)
-
-  return (
-    <div className="flex flex-col h-[calc(100vh-3.5rem)] p-3 gap-3">
-      <div className="shrink-0">
-        <h1 className="text-lg font-bold leading-none">Pizarra Táctica</h1>
-        <p className="text-xs text-muted-foreground mt-0.5">Diseña jugadas · Arrastra jugadores · Guarda estrategias</p>
-      </div>
-      <div className="flex-1 min-h-0">
-        <TacticalBoard clubSport={sport} />
-      </div>
-    </div>
-  )
+  return <TacticalBoard sport={mapSportType(await getClubSportType())} />
 }

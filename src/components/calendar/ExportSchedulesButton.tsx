@@ -1,12 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { Download } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Download } from 'lucide-react'
+import { plural } from '@/lib/format'
+import { hhmm, shortWeekday } from './format'
 
 interface Schedule {
-  id: string
   name: string
   day_of_week: number[]
   start_time: string
@@ -15,66 +15,50 @@ interface Schedule {
   capacity: number | null
   description: string | null
   is_active: boolean
-  attendance?: Array<{ id: string; checked_in_at: string; athletes?: { name: string } | null }>
+  attendance?: Array<{ athletes?: { name: string } | null }>
 }
 
-const DAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
-
-export function ExportSchedulesButton({ schedules }: { schedules: Schedule[] }) {
-  const [loading, setLoading] = useState(false)
-
+export function ExportSchedulesButton({ schedules, today }: {
+  schedules: Schedule[]
+  /** AAAA-MM-DD en la hora del club, para el nombre del archivo. */
+  today: string
+}) {
   function handleExport() {
-    if (schedules.length === 0) { toast.error('Sin sesiones para exportar'); return }
-    setLoading(true)
-    try {
-      const headers = ['Nombre', 'Días', 'Inicio', 'Fin', 'Sede', 'Capacidad', 'Total Check-ins', 'Ocupación %', 'Asistentes', 'Descripción', 'Activa']
-      const rows = schedules.map((s) => {
-        const totalAtt = s.attendance?.length ?? 0
-        const occPct = s.capacity && s.capacity > 0
-          ? Math.round((totalAtt / s.capacity) * 100)
-          : null
-        const attendeeNames = (s.attendance ?? [])
-          .map((a) => a.athletes?.name ?? '')
-          .filter(Boolean)
-          .join('; ')
-        return [
-          s.name,
-          (s.day_of_week as number[]).map((d) => DAYS[d] ?? d).join(', '),
-          s.start_time,
-          s.end_time,
-          s.venue ?? '',
-          s.capacity != null ? String(s.capacity) : '',
-          String(totalAtt),
-          occPct != null ? `${occPct}%` : '',
-          attendeeNames,
-          s.description ?? '',
-          s.is_active ? 'Sí' : 'No',
-        ]
-      })
+    const headers = ['Nombre', 'Días', 'Inicio', 'Fin', 'Sede', 'Capacidad', 'Asistencias', 'Ocupación %', 'Asistentes', 'Descripción', 'Activa']
+    const rows = schedules.map((s) => {
+      const attendance = s.attendance ?? []
+      return [
+        s.name,
+        s.day_of_week.map(shortWeekday).join(', '),
+        hhmm(s.start_time),
+        hhmm(s.end_time),
+        s.venue ?? '',
+        s.capacity ?? '',
+        attendance.length,
+        s.capacity ? `${Math.round((attendance.length / s.capacity) * 100)}%` : '',
+        attendance.map((a) => a.athletes?.name ?? '').filter(Boolean).join('; '),
+        s.description ?? '',
+        s.is_active ? 'Sí' : 'No',
+      ]
+    })
 
-      const csv = [headers, ...rows]
-        .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
-        .join('\n')
+    const csv = [headers, ...rows]
+      .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+      .join('\n')
 
-      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `sesiones-${new Date().toISOString().split('T')[0]}.csv`
-      a.click()
-      URL.revokeObjectURL(url)
-      toast.success(`${schedules.length} sesiones exportadas`)
-    } catch {
-      toast.error('Error al exportar')
-    } finally {
-      setLoading(false)
-    }
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `clases-${today}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+    toast.success(plural(schedules.length, 'clase exportada', 'clases exportadas'))
   }
 
   return (
-    <Button variant="outline" size="sm" className="gap-2" onClick={handleExport} disabled={loading}>
-      <Download className="w-4 h-4" />
-      Exportar CSV
+    <Button type="button" variant="outline" onClick={handleExport}>
+      <Download />
+      Exportar
     </Button>
   )
 }

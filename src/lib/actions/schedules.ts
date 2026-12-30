@@ -1,6 +1,5 @@
 'use server'
 
-import { auth } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { z } from 'zod'
@@ -40,6 +39,20 @@ export async function getSchedules(filters?: { venueId?: string }) {
   const { data, error } = await q
   if (error) throw new Error(error.message)
   return data ?? []
+}
+
+/** Las clases activas, sin su asistencia: lo justo para elegir una. */
+export async function getActiveClasses() {
+  await assertClubStaff()
+  const clubId = await getClubId()
+  const { data, error } = await createAdminClient()
+    .from('schedules')
+    .select('id, name, start_time, end_time, day_of_week')
+    .eq('club_id', clubId)
+    .eq('is_active', true)
+    .order('start_time')
+  if (error) throw new Error(error.message)
+  return (data ?? []) as { id: string; name: string; start_time: string; end_time: string; day_of_week: number[] }[]
 }
 
 export async function createSchedule(input: ScheduleInput) {
