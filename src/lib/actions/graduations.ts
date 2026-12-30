@@ -12,7 +12,10 @@ import {
   graduate,
   isStepClasses,
   isYmd,
+  rankStamp,
   readBeltProgression,
+  readGraduations,
+  readRank,
   undoGraduation,
   unregisteredClasses,
   type BeltProgression,
@@ -30,7 +33,11 @@ import { createAdminClient } from '@/lib/supabase/admin'
  */
 type Result = { error?: string }
 
-type Student = { id: string; technical_meta: Record<string, unknown> | null }
+type Meta = Record<string, unknown> | null
+type Student = { id: string; technical_meta: Meta }
+
+const CHANGED = 'Su cinturón cambió mientras esta ventana estaba abierta. Revisa cómo quedó antes de seguir.'
+const isAsSeen = (meta: Meta, seen: string) => rankStamp(readRank(meta), readGraduations(meta)) === seen
 
 const refresh = () => revalidatePath('/dashboard', 'layout')
 
@@ -96,21 +103,29 @@ export async function graduateAthletes(steps: ({ id: string } & Rank)[], date: s
   return failed.length > 0 ? { error: `No se pudo graduar a ${failed.join('; ')}.` } : {}
 }
 
-/** Corrige el cinturón, los grados o desde cuándo se cuentan sus clases. No suma una graduación. */
-export async function correctAthleteRank(id: string, rank: Rank, date: string | null, extra: number): Promise<Result> {
+/**
+ * Corrige el cinturón, los grados o desde cuándo se cuentan sus clases. No suma una graduación.
+ * `seen` es el `rankStamp` de lo que mostraba la pantalla.
+ */
+export async function correctAthleteRank(id: string, seen: string, rank: Rank, date: string | null, extra: number): Promise<Result> {
   await assertClubStaff()
   if (!isRank(rank)) return { error: 'Elige el cinturón y los grados.' }
   if (date !== null && (!isYmd(date) || date > todayYmd(await getClubTimeZone()))) return { error: 'La fecha de la última graduación no puede ser futura.' }
   if (!Number.isInteger(extra) || extra < 0 || extra > 9999) return { error: 'Revisa las clases sin registrar.' }
-  const result = await changeAthleteMeta(id, ({ technical_meta }) => ({ meta: correctRank(technical_meta, rank, date, extra) }))
+  const result = await changeAthleteMeta(id, ({ technical_meta: meta }) =>
+    isAsSeen(meta, seen) ? { meta: correctRank(meta, rank, date, extra) } : { error: CHANGED })
   refresh()
   return result
 }
 
-/** Vuelve al cinturón y los grados que tenía antes de la última graduación. */
-export async function undoLastGraduation(id: string): Promise<Result> {
+/**
+ * Vuelve al cinturón y los grados que tenía antes de la última graduación. Con `seen` no deshace otra: si se
+ * repite porque no llegó la respuesta, la primera ya quedó deshecha.
+ */
+export async function undoLastGraduation(id: string, seen: string): Promise<Result> {
   await assertClubStaff()
   const result = await changeAthleteMeta(id, ({ technical_meta }) => {
+    if (!isAsSeen(technical_meta, seen)) return { error: CHANGED }
     const meta = undoGraduation(technical_meta)
     return meta ? { meta } : { error: 'No hay una graduación que deshacer.' }
   })

@@ -14,7 +14,7 @@ import { DataList, Panel } from '@/components/ui/page-kit'
 import { RowMenu } from '@/components/ui/row-menu'
 import { correctAthleteRank, graduateAthletes, undoLastGraduation } from '@/lib/actions/graduations'
 import {
-  BJJ_BELTS, isHigher, MAX_STRIPES, rankName, type BeltProgress, type Graduation, type Rank,
+  BJJ_BELTS, isHigher, MAX_STRIPES, rankName, rankStamp, type BeltProgress, type Graduation, type Rank,
 } from '@/lib/belt-progression'
 import { formatDay } from '@/lib/format'
 
@@ -91,8 +91,11 @@ export function BeltPanel({ readOnly, ...props }: Props & { readOnly?: boolean }
         description={last?.from && `${person} vuelve a tener ${rankName(last.from).toLowerCase()}, y sus clases se cuentan como antes.`}
         action="Deshacer"
         run={async () => {
-          const { error } = await undoLastGraduation(athleteId)
-          if (error) throw new Error(error)
+          const { error } = await undoLastGraduation(athleteId, rankStamp(rank, graduations))
+          if (!error) return
+          // Lo que se iba a deshacer ya no es lo último: se cierra para que se vea cómo quedó.
+          close()
+          throw new Error(error)
         }}
         done="Graduación deshecha"
         failed="No se pudo deshacer. Inténtalo de nuevo."
@@ -171,13 +174,15 @@ function GraduateForm({ athleteId, person, rank, progress, graduations, today, o
 
 function CorrectForm({ athleteId, rank, graduations, today, onClose }: Props & { onClose: () => void }) {
   const last = graduations.at(-1)
+  // De cuando se abrió: aunque la pantalla se actualice detrás, lo que se corrige es lo que se estaba viendo.
+  const [seen] = useState(() => rankStamp(rank, graduations))
   const [value, setValue] = useState(rank)
   const [date, setDate] = useState(last?.date ?? '')
   const [extra, setExtra] = useState(last?.extra ? String(last.extra) : '')
 
   async function save() {
     if (!value) return
-    const { error } = await correctAthleteRank(athleteId, value, date || null, Number(extra) || 0)
+    const { error } = await correctAthleteRank(athleteId, seen, value, date || null, Number(extra) || 0)
     if (error) throw new Error(error)
     toast.success(`Cinturón guardado: ${rankName(value).toLowerCase()}`)
     onClose()

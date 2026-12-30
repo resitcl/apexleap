@@ -246,6 +246,12 @@ export function correctRank(meta: Meta, rank: Rank, date: string | null, extra: 
   return withRank(meta, rank, date || extra > 0 || from ? [...before, start] : before)
 }
 
+/**
+ * Su cinturón y sus graduaciones en un texto. La pantalla lo manda con cada cambio: si ya no es el de la ficha,
+ * alguien la cambió después de abrirla.
+ */
+export const rankStamp = (rank: Rank | null, graduations: Graduation[]) => JSON.stringify([rank, graduations])
+
 /** La ficha como estaba antes de la última graduación, o `null` si no hay ninguna que deshacer. */
 export function undoGraduation(meta: Meta): Record<string, unknown> | null {
   const history = readGraduations(meta)
@@ -279,7 +285,7 @@ export type BeltProgress = {
   steps: StepClasses
   /** Ya cumplió las clases de lo próximo. */
   ready: boolean
-  /** Le faltan pocas: sirve para avisar con tiempo. */
+  /** Le faltan pocas y ya tiene la edad: sirve para avisar con tiempo. */
   isNear: boolean
   /** Cumple las clases, pero ese cinturón se entrega desde esta edad. */
   waitsForAge: number | null
@@ -309,7 +315,7 @@ export function beltProgress(rank: Rank, classes: number, settings: BeltProgress
     belt: goal({ belt: following, stripes: 0 }, stripes * steps.stripe + done, classesPerBelt(steps)),
     steps,
     ready: done >= needed && !tooYoung,
-    isNear: done < needed && needed - done <= NEAR_CLASSES,
+    isNear: done < needed && needed - done <= NEAR_CLASSES && !tooYoung,
     waitsForAge: done >= needed && tooYoung ? minAge : null,
   }
 }
