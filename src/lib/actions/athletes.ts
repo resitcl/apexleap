@@ -84,7 +84,7 @@ export async function getAthleteById(id: string) {
       subscriptions(*, plans(*)),
       payments(*, plans(id, name, billing_cycle)),
       attendance(id, checked_in_at, is_valid, schedules(name)),
-      injuries(id, diagnosis, severity, body_part, start_date, estimated_recovery, actual_recovery, notes),
+      injuries(*),
       documents(*)
     `)
     .eq('id', id)
@@ -191,8 +191,9 @@ export async function updateAthlete(id: string, input: Partial<AthleteInput>) {
 
   // Lista blanca de columnas: solo los campos del formulario (nunca `club_id`, `user_id`, etc.).
   const safeUpdate = pickSchemaFields(athleteSchema, input)
-  // Fecha de nacimiento vacía → NULL (columna DATE), no '' (error de Postgres).
+  // Vacíos → NULL: '' no es una fecha, y el índice único de correos admite un solo '' por club.
   if (safeUpdate.birth_date === '') safeUpdate.birth_date = null
+  if (safeUpdate.email === '') safeUpdate.email = null
 
   // Estado anterior, para saber si esta edición suspende, reactiva o da de baja al alumno.
   let previousStatus: string | null = null

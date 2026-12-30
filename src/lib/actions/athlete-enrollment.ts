@@ -1136,7 +1136,8 @@ export async function saveAthleteProfileSelf(profile: {
   const { athleteId } = await getMyAthleteId()
   const sport = await getClubSportType()
   const { error } = await changeAthleteMeta(athleteId, ({ technical_meta }) => ({
-    meta: sheetFromForm(technical_meta, profile.technical_meta, sport),
+    // Con la marca, el perfil cuenta como completo aunque su deporte no tenga ficha o la deje en blanco.
+    meta: { ...sheetFromForm(technical_meta, profile.technical_meta, sport), profile_completed: true },
     columns: {
       name: profile.name,
       phone: profile.phone ?? null,
