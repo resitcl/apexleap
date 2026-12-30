@@ -1,9 +1,9 @@
 import { auth } from '@clerk/nextjs/server'
-import { getClubId, getClubMembershipRole } from '@/lib/actions/club-context'
+import { getClubId, getClubMembershipRole, hasClubCapability } from '@/lib/actions/club-context'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getOpenAI } from '@/lib/openai-client'
 import { isBjj, rankName, stepName } from '@/lib/belt-progression'
-import { addDaysYmd, formatInClubZone, startOfDayInTimeZone, todayYmd } from '@/lib/billing-utils'
+import { addDaysYmd, formatInClubZone, paidDay, startOfDayInTimeZone, todayYmd } from '@/lib/billing-utils'
 import { getClubTimeZone } from '@/lib/club-timezone'
 import { getGraduationList, isReady } from '@/lib/graduations'
 import { getSportVocab } from '@/lib/sport-vocab'
@@ -66,30 +66,33 @@ export async function POST(req: Request) {
   const todayStart = startOfDayInTimeZone(today, timeZone).toISOString()
   const tomorrowStart = startOfDayInTimeZone(addDaysYmd(today, 1), timeZone).toISOString()
 
+  // Lo de dinero, solo a quien puede ver Cobros y Finanzas.
+  const finances = await hasClubCapability('finances')
+
   const [clubRes, athletesRes, paymentsRes, competitionsRes, subsRes, attendanceTodayRes, financesRes, schedulesRes, categoriesRes, suppliersRes] = await Promise.all([
     supabase.from('clubs').select('name, sport_type, description').eq('id', clubId).single(),
     supabase.from('athletes').select('id, name, status, health_status').eq('club_id', clubId).limit(200),
-    supabase.from('payments').select('id, amount, status, due_date, paid_at, concept, athletes(name)').eq('club_id', clubId).order('created_at', { ascending: false }).limit(300),
-    supabase.from('competitions').select('id, name, date, result, opponent, type, status').eq('club_id', clubId).order('date', { ascending: false }).limit(30),
-    supabase.from('subscriptions').select('id, status, end_date, plan_name, athletes(name)').eq('club_id', clubId).order('end_date', { ascending: true }).limit(100),
+    finances ? supabase.from('payments').select('id, amount, status, due_date, paid_at, concept, athletes(name)').eq('club_id', clubId).order('created_at', { ascending: false }).limit(300) : null,
+    supabase.from('competitions').select('id, name, start_date, location, type, status').eq('club_id', clubId).order('start_date', { ascending: false }).limit(30),
+    finances ? supabase.from('subscriptions').select('id, status, end_date, plans(name), athletes(name)').eq('club_id', clubId).eq('status', 'active').order('end_date', { ascending: true }).limit(100) : null,
     supabase.from('attendance').select('id, checked_in_at, athletes(name)').eq('club_id', clubId).gte('checked_in_at', todayStart).lt('checked_in_at', tomorrowStart).limit(100),
-    supabase.from('expenses').select('id, amount, category, description, date').eq('club_id', clubId).order('date', { ascending: false }).limit(50),
+    finances ? supabase.from('expenses').select('id, amount, category, concept, date').eq('club_id', clubId).order('date', { ascending: false }).limit(50) : null,
     supabase.from('schedules').select('id, name, day_of_week, start_time, end_time, capacity').eq('club_id', clubId).eq('is_active', true).limit(30),
     supabase.from('club_categories').select('id, name, color, description, is_active').eq('club_id', clubId).order('sort_order'),
-    supabase.from('suppliers').select('id, name, category, is_active').eq('club_id', clubId).eq('is_active', true).limit(50),
+    finances ? supabase.from('suppliers').select('id, name, category, is_active').eq('club_id', clubId).eq('is_active', true).limit(50) : null,
   ])
 
   const clubName   = clubRes.data?.name ?? 'el club'
   const sportType  = clubRes.data?.sport_type ?? null
   const athletes   = athletesRes.data ?? []
-  const payments   = paymentsRes.data ?? []
+  const payments   = paymentsRes?.data ?? []
   const competitions = competitionsRes.data ?? []
-  const subs       = subsRes.data ?? []
+  const activeSubs = subsRes?.data ?? []
   const checkedInToday = attendanceTodayRes.data ?? []
-  const expenses   = financesRes.data ?? []
+  const expenses   = financesRes?.data ?? []
   const schedules  = schedulesRes.data ?? []
   const categories = categoriesRes.data ?? []
-  const suppliers  = suppliersRes.data ?? []
+  const suppliers  = suppliersRes?.data ?? []
 
   // Vocabulary from sport type
   const jiuJitsu = isBjj(sportType)
@@ -99,8 +102,7 @@ export async function POST(req: Request) {
 
   const overduePayments = payments.filter((p) => p.status === 'overdue')
   const activeAthletes  = athletes.filter((a) => a.status === 'active')
-  const expiringSubs    = subs.filter((s) => s.status === 'active' && s.end_date && s.end_date <= new Date(Date.now() + 7*86400000).toISOString().split('T')[0])
-  const activeSubs      = subs.filter((s) => s.status === 'active')
+  const expiringSubs    = activeSubs.filter((s) => s.end_date && s.end_date <= addDaysYmd(today, 7))
 
   const athletesSummary = athletes.map((a) => `- ${a.name} (${a.status}, salud: ${a.health_status ?? 'N/A'})`).join('\n')
 
@@ -111,17 +113,18 @@ export async function POST(req: Request) {
       const diff = Math.floor((Date.now() - new Date(p.due_date).getTime()) / 86400000)
       daysOverdue = ` (${diff} días mora)`
     }
-    return `- ${name}: $${p.amount} [${p.status}${daysOverdue}] vence:${p.due_date ?? '-'} pagado:${p.paid_at ? p.paid_at.slice(0,10) : 'no'} concepto:${p.concept ?? '-'}`
+    return `- ${name}: $${p.amount} [${p.status}${daysOverdue}] vence:${p.due_date ?? '-'} pagado:${p.paid_at ? paidDay(p.paid_at, timeZone) : 'no'} concepto:${p.concept ?? '-'}`
   }).join('\n')
 
   const competitionsSummary = competitions.length > 0
-    ? competitions.map((c) => `- ${c.name} | tipo:${c.type ?? '-'} | estado:${c.status ?? '-'} | fecha:${c.date ?? '-'} | resultado:${c.result ?? 'N/A'} | vs:${c.opponent ?? '-'}`).join('\n')
+    ? competitions.map((c) => `- ${c.name} | tipo:${c.type ?? '-'} | estado:${c.status ?? '-'} | fecha:${c.start_date} | lugar:${c.location ?? '-'}`).join('\n')
     : 'Sin competencias registradas'
 
   const subsSummary = activeSubs.length > 0
     ? activeSubs.slice(0, 50).map((s) => {
         const name = (s.athletes as { name?: string } | null)?.name ?? 'Desconocido'
-        return `- ${name}: plan "${s.plan_name ?? '-'}" vence:${s.end_date ?? '-'}`
+        const plan = (s.plans as { name?: string } | null)?.name ?? '-'
+        return `- ${name}: plan "${plan}" vence:${s.end_date ?? '-'}`
       }).join('\n')
     : 'Sin suscripciones activas'
 
@@ -133,7 +136,7 @@ export async function POST(req: Request) {
     : 'Nadie se ha chequeado hoy aún'
 
   const expensesSummary = expenses.length > 0
-    ? expenses.map((e) => `- $${e.amount} | ${e.category ?? '-'} | ${e.description ?? '-'} | ${e.date ?? '-'}`).join('\n')
+    ? expenses.map((e) => `- $${e.amount} | ${e.category ?? '-'} | ${e.concept} | ${e.date ?? '-'}`).join('\n')
     : 'Sin egresos registrados'
 
   const schedulesSummary = schedules.length > 0
@@ -147,6 +150,21 @@ export async function POST(req: Request) {
     const next = progress && `${progress.next.done} de ${progress.next.total} clases para su ${stepName(progress.next)}${progress.ready ? ' (listo para graduar)' : ''}`
     return `- ${name}: ${[rankName(rank), next].filter(Boolean).join('; ')}`
   }).join('\n')
+
+  const moneySummary = finances
+    ? `═══ PAGOS (${payments.length} registros · ${overduePayments.length} vencidos) ═══
+${paymentsSummary}
+
+═══ SUSCRIPCIONES (${activeSubs.length} activas · ${expiringSubs.length} vencen esta semana) ═══
+${subsSummary}
+
+═══ EGRESOS RECIENTES ═══
+${expensesSummary}
+
+═══ PROVEEDORES (${suppliers.length} activos) ═══
+${suppliers.length > 0 ? suppliers.map((s) => `- ${s.name} [${s.category ?? 'otro'}]`).join('\n') : 'Sin proveedores registrados'}`
+    : `═══ PAGOS, SUSCRIPCIONES, GASTOS Y PROVEEDORES ═══
+Esta persona no tiene acceso a esta información. Si pregunta por ella, dile que la vea con la administración.`
 
   const pageLabel = PAGE_LABELS[pagePath] ?? pagePath
 
@@ -163,26 +181,16 @@ ${athletesSummary}
 ${graduations.length > 0 ? `═══ GRADUACIONES (${graduations.filter(isReady).length} listos para graduar) ═══\n${graduationsSummary}\n\n` : ''}═══ CHECK-INS HOY (${checkedInToday.length} presentes) ═══
 ${attendanceSummary}
 
-═══ PAGOS (${payments.length} registros · ${overduePayments.length} vencidos) ═══
-${paymentsSummary}
-
-═══ SUSCRIPCIONES (${activeSubs.length} activas · ${expiringSubs.length} vencen esta semana) ═══
-${subsSummary}
+${moneySummary}
 
 ═══ COMPETENCIAS / CAMPEONATOS (${competitions.length}) ═══
 ${competitionsSummary}
-
-═══ EGRESOS RECIENTES ═══
-${expensesSummary}
 
 ═══ HORARIOS / SESIONES ═══
 ${schedulesSummary}
 
 ═══ CATEGORÍAS (${categories.length}) ═══
 ${categories.length > 0 ? categories.map((c) => `- ${c.name}${c.description ? ` (${c.description})` : ''}${!c.is_active ? ' [inactiva]' : ''}`).join('\n') : 'Sin categorías definidas'}
-
-═══ PROVEEDORES (${suppliers.length} activos) ═══
-${suppliers.length > 0 ? suppliers.map((s) => `- ${s.name} [${s.category ?? 'otro'}]`).join('\n') : 'Sin proveedores registrados'}
 
 INSTRUCCIONES:
 - Sé preciso con nombres, montos y fechas de los datos reales de ${clubName}
