@@ -2,100 +2,73 @@
  * Semántica de color única para todo lo que sea "estado de pago".
  *
  * El `--primary` del dashboard se reemplaza por el color de marca del club
- * (ver `clubThemeBrandingVars`), así que un club con marca roja veía "Al día" y
+ * (ver `clubThemeCss`), así que un club con marca roja veía "Al día" y
  * "Pagado" en rojo — el mismo color que la mora. Los estados de cobranza usan
  * colores fijos: verde = al día, ámbar = por cobrar / esperando, rojo = vencido.
  *
  * Módulo PURO (sin dependencias de servidor): se usa en RSC y en componentes cliente.
  */
 
+import { ONLINE_GATEWAY_IDS } from '@/lib/payment-methods'
+import { isAwaitingReview, RECEIPT } from '@/lib/self-pay'
+import { one } from '@/lib/supabase/one'
+
+/** Cuotas que el club todavía no recibe. */
+export const UNPAID_STATUSES = ['pending', 'overdue']
+
+/** ¿Se cobra por una pasarela (Flow, MercadoPago…)? Esas se confirman solas, nunca a mano. */
+export function isGatewayPayment(payment: { payment_method?: string | null }): boolean {
+  return (ONLINE_GATEWAY_IDS as readonly string[]).includes(payment.payment_method ?? '')
+}
+
+type Announceable = { status: string; payment_method?: string | null; notes?: string | null }
+
+/** El alumno avisó que transfirió y falta que el club lo confirme. */
+export function awaitsValidation(payment: Announceable): boolean {
+  if (!UNPAID_STATUSES.includes(payment.status) || isGatewayPayment(payment)) return false
+  return payment.payment_method === 'transfer' || RECEIPT.test(payment.notes ?? '')
+}
+
+/**
+ * Avisó que pagó, por transferencia o en efectivo, y falta que el club lo confirme. `getPayments` aplica la
+ * misma regla en la base («Por validar»): si cambia una, cambia la otra.
+ */
+export function isAnnounced(payment: Announceable): boolean {
+  return awaitsValidation(payment) || isAwaitingReview(payment)
+}
+
+/** Las notas de un pago sin el comprobante de quien avisó que transfirió. */
+export function withoutReceipt(notes: string | null): string | null {
+  return (notes ?? '').split('\n').filter((line) => !RECEIPT.test(line)).join('\n').trim() || null
+}
+
 // ─────────────────────────────────────────────────────────────
 // Estado de cobranza de un ALUMNO (derivado de cuotas + suscripción)
 // ─────────────────────────────────────────────────────────────
 
-export type AthletePaymentStatus = 'overdue' | 'pending' | 'due' | 'current' | 'none'
+export type AthletePaymentStatus = 'overdue' | 'validate' | 'due' | 'current' | 'none'
 
-/** Orden de prioridad para chips/filtros: primero lo que exige acción. */
-export const ATHLETE_PAYMENT_STATUSES: AthletePaymentStatus[] = [
-  'overdue',
-  'due',
-  'pending',
-  'current',
-  'none',
-]
+/** Primero lo que exige hacer algo. */
+export const ATHLETE_PAYMENT_STATUSES: AthletePaymentStatus[] = ['overdue', 'validate', 'due', 'current', 'none']
 
-export interface PaymentStatusTone {
-  /** Etiqueta corta (fila de la tabla). */
-  label: string
-  /** Etiqueta larga (filtros). */
-  filterLabel: string
-  /** Texto secundario bajo la etiqueta. */
-  hint: string
-  /** Color del texto. */
-  text: string
-  /** Fondo del ícono/pastilla. */
-  bg: string
-  /** Punto de color (dot). */
-  dot: string
-  /** Estilo del chip de filtro cuando está activo. */
-  active: string
-}
-
-export const ATHLETE_PAYMENT_STATUS_META: Record<AthletePaymentStatus, PaymentStatusTone> = {
-  current: {
-    label: 'Al día',
-    filterLabel: 'Al día',
-    hint: 'Período cubierto',
-    text: 'text-emerald-600 dark:text-emerald-400',
-    bg: 'bg-emerald-500/15',
-    dot: 'bg-emerald-500',
-    active: 'border-emerald-500 bg-emerald-500 text-white',
-  },
-  due: {
-    label: 'Por cobrar',
-    filterLabel: 'Por cobrar',
-    hint: 'Cuota del mes',
-    text: 'text-amber-600 dark:text-amber-400',
-    bg: 'bg-amber-500/15',
-    dot: 'bg-amber-500',
-    active: 'border-amber-500 bg-amber-500 text-white',
-  },
-  pending: {
-    label: 'Pendiente',
-    filterLabel: 'Pendiente de validar',
-    hint: 'Esperando validación',
-    text: 'text-amber-600 dark:text-amber-400',
-    bg: 'bg-amber-500/15',
-    dot: 'bg-amber-500',
-    active: 'border-amber-500 bg-amber-500 text-white',
-  },
-  overdue: {
-    label: 'Vencido',
-    filterLabel: 'Con atraso',
-    hint: 'Cobranza',
-    text: 'text-red-600 dark:text-red-400',
-    bg: 'bg-red-500/15',
-    dot: 'bg-red-500',
-    active: 'border-red-500 bg-red-500 text-white',
-  },
-  none: {
-    label: 'Sin plan',
-    filterLabel: 'Sin plan activo',
-    hint: 'Sin suscripción',
-    text: 'text-muted-foreground',
-    bg: 'bg-muted',
-    dot: 'bg-muted-foreground/40',
-    active: 'border-foreground/40 bg-foreground/80 text-background',
-  },
-}
-
-export function isAthletePaymentStatus(value: string | null | undefined): value is AthletePaymentStatus {
-  return !!value && (ATHLETE_PAYMENT_STATUSES as string[]).includes(value)
+export const ATHLETE_PAYMENT_STATUS_LABELS: Record<AthletePaymentStatus, string> = {
+  overdue: 'Con deuda',
+  validate: 'Por validar',
+  due: 'Por vencer',
+  current: 'Al día',
+  none: 'Sin plan',
 }
 
 interface DerivableAthlete {
-  payments?: Array<{ status: string }> | null
-  subscriptions?: Array<{ status: string; next_billing_date?: string | null }> | null
+  payments?: Array<{ status: string; payment_method?: string | null; notes?: string | null }> | null
+  subscriptions?: Array<{ status: string; next_billing_date?: string | null; plans?: unknown }> | null
+}
+
+/** La suscripción activa, si su plan se cobra cada cierto tiempo: uno gratis o de pago único no emite cuotas. */
+function recurringSubscription(athlete: DerivableAthlete) {
+  const active = athlete.subscriptions?.find((s) => s.status === 'active')
+  const plan = one<{ price?: number | string; billing_cycle?: string }>(active?.plans)
+  return plan && (Number(plan.price ?? 1) === 0 || plan.billing_cycle === 'single') ? null : active
 }
 
 /**
@@ -107,31 +80,34 @@ interface DerivableAthlete {
  */
 export function unbilledOverdueSince(athlete: DerivableAthlete, todayYmd: string): string | null {
   const payments = athlete.payments ?? []
-  if (payments.some((p) => p.status === 'overdue' || p.status === 'pending')) return null
+  if (payments.some((p) => UNPAID_STATUSES.includes(p.status))) return null
 
-  const activeSub = (athlete.subscriptions ?? []).find((s) => s.status === 'active')
-  const nextBilling = activeSub?.next_billing_date ?? null
+  const nextBilling = recurringSubscription(athlete)?.next_billing_date
   return nextBilling && nextBilling < todayYmd ? nextBilling : null
 }
 
 /**
- * Deriva el estado de cobranza de un alumno con la MISMA regla que muestra la tabla:
- * "Al día" solo si la suscripción activa tiene el próximo cobro en el futuro (período cubierto).
- * Sin esa condición, un alumno sin cuotas generadas aparecía "Al día" sin pagar hace meses.
- * "Por cobrar" solo el mismo día del cobro; desde el día siguiente es atraso, exista o no la cuota.
+ * Estado de cobranza de un alumno. Lo usan la lista de alumnos y el Excel «Estado de pagos».
+ *
+ * - Con deuda: tiene algo vencido por lo que no ha avisado un pago, o ya pasó su día de cobro sin que
+ *   se emitiera la cuota.
+ * - Por validar: todo lo vencido ya lo transfirió. Le toca actuar al club, no cobrarle de nuevo.
+ * - Por vencer: tiene una cuota que todavía está a tiempo de pagar, o le toca pagar hoy.
+ * - Al día: su próximo cobro es futuro, o su plan no vuelve a cobrarse. Sin esa condición, alguien sin
+ *   cuotas emitidas aparecía al día sin pagar hace meses.
  *
  * @param todayYmd fecha de hoy en formato `YYYY-MM-DD`
  */
 export function deriveAthletePaymentStatus(athlete: DerivableAthlete, todayYmd: string): AthletePaymentStatus {
-  const payments = athlete.payments ?? []
-  if (payments.some((p) => p.status === 'overdue')) return 'overdue'
-  if (payments.some((p) => p.status === 'pending')) return 'pending'
+  const unpaid = (athlete.payments ?? []).filter((p) => UNPAID_STATUSES.includes(p.status))
+  if (unpaid.some((p) => p.status === 'overdue' && !awaitsValidation(p))) return 'overdue'
+  if (unpaid.some(awaitsValidation)) return 'validate'
+  if (unpaid.length > 0) return 'due'
 
-  const activeSub = (athlete.subscriptions ?? []).find((s) => s.status === 'active')
-  if (!activeSub) return 'none'
+  if (!athlete.subscriptions?.some((s) => s.status === 'active')) return 'none'
 
-  const nextBilling = activeSub.next_billing_date ?? null
-  if (nextBilling && nextBilling > todayYmd) return 'current'
+  const recurring = recurringSubscription(athlete)
+  if (!recurring || (recurring.next_billing_date ?? '') > todayYmd) return 'current'
   return unbilledOverdueSince(athlete, todayYmd) ? 'overdue' : 'due'
 }
 
@@ -149,32 +125,32 @@ export interface PaymentRowTone {
 export const PAYMENT_ROW_STATUS_META: Record<string, PaymentRowTone> = {
   paid: {
     label: 'Pagado',
-    text: 'text-emerald-600 dark:text-emerald-400',
-    dot: 'bg-emerald-500',
-    bg: 'bg-emerald-500/15',
+    text: 'text-success',
+    dot: 'bg-success',
+    bg: 'bg-success-soft',
   },
   pending: {
     label: 'Pendiente',
-    text: 'text-amber-600 dark:text-amber-400',
-    dot: 'bg-amber-500',
-    bg: 'bg-amber-500/15',
+    text: 'text-warning',
+    dot: 'bg-warning',
+    bg: 'bg-warning-soft',
   },
   overdue: {
     label: 'Vencido',
-    text: 'text-red-600 dark:text-red-400',
-    dot: 'bg-red-500',
-    bg: 'bg-red-500/15',
+    text: 'text-danger',
+    dot: 'bg-danger',
+    bg: 'bg-danger-soft',
   },
   failed: {
     label: 'Fallido',
-    text: 'text-red-600 dark:text-red-400',
-    dot: 'bg-red-600',
-    bg: 'bg-red-500/15',
+    text: 'text-danger',
+    dot: 'bg-danger',
+    bg: 'bg-danger-soft',
   },
   cancelled: {
     label: 'Cancelado',
     text: 'text-muted-foreground',
-    dot: 'bg-muted-foreground/40',
+    dot: 'bg-muted',
     bg: 'bg-muted',
   },
 }
@@ -184,7 +160,7 @@ export function paymentRowTone(status: string): PaymentRowTone {
     PAYMENT_ROW_STATUS_META[status] ?? {
       label: status,
       text: 'text-muted-foreground',
-      dot: 'bg-muted-foreground/40',
+      dot: 'bg-muted',
       bg: 'bg-muted',
     }
   )

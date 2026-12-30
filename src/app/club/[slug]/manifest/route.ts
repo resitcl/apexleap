@@ -1,13 +1,8 @@
 import { NextResponse } from 'next/server'
 import { getPublicClubLanding } from '@/lib/actions/landing'
+import { normalizeClubPrimary } from '@/lib/club-branding'
 
 export const dynamic = 'force-dynamic'
-
-function themeColor(hex: unknown): string {
-  if (typeof hex !== 'string') return '#dc2626'
-  const h = hex.trim()
-  return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(h) ? h : '#dc2626'
-}
 
 function iconMime(url: string): string {
   const u = url.split('?')[0].toLowerCase()
@@ -48,7 +43,7 @@ export async function GET(
     display: 'standalone' as const,
     orientation: 'portrait-primary' as const,
     background_color: '#fafafa',
-    theme_color: themeColor(c.primary_color),
+    theme_color: normalizeClubPrimary(typeof c.primary_color === 'string' ? c.primary_color : null),
     lang: 'es',
     dir: 'ltr' as const,
     categories: ['sports', 'business', 'productivity'],

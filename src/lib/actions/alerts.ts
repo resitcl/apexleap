@@ -1,10 +1,12 @@
-'use server'
-
+import { cache } from 'react'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { useBrandPrimaryFromClubSettings } from '@/lib/club-branding'
 import { getClubId, getClubMembershipRole } from '@/lib/actions/club-context'
+import { addDaysYmd, startOfDayInTimeZone, todayYmd } from '@/lib/billing-utils'
+import { getClubTimeZone } from '@/lib/club-timezone'
 
-export async function getSidebarAlerts() {
+/** Conteos del menú. Los piden el armazón y el Inicio en la misma carga, por eso van con `cache`. */
+export const getSidebarAlerts = cache(async function getSidebarAlerts() {
   let clubId: string
   try { clubId = await getClubId() } catch {
     return {
@@ -23,10 +25,12 @@ export async function getSidebarAlerts() {
   }
 
   const supabase = createAdminClient()
-  const today = new Date().toISOString().split('T')[0]
-  const dayStartIso = new Date(`${today}T00:00:00.000Z`).toISOString()
-  const in7Days  = new Date(Date.now() +  7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
-  const in30Days = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+  // Días del club, no del servidor: en UTC, desde las 21 h de Chile ya contaba como mañana.
+  const timeZone = await getClubTimeZone()
+  const today = todayYmd(timeZone)
+  const dayStartIso = startOfDayInTimeZone(today, timeZone).toISOString()
+  const in7Days = addDaysYmd(today, 7)
+  const in30Days = addDaysYmd(today, 30)
 
   const { data: clubData } = await supabase
     .from('clubs')
@@ -70,7 +74,9 @@ export async function getSidebarAlerts() {
       .from('documents')
       .select('id', { count: 'exact', head: true })
       .eq('club_id', clubId)
-      .gt('expiry_date', today)
+      // «Por vencer» y «vencido» se entienden igual que en Documentos: el día en que vence todavía vale.
+      .neq('status', 'expired')
+      .gte('expiry_date', today)
       .lte('expiry_date', in30Days),
 
     supabase
@@ -126,4 +132,4 @@ export async function getSidebarAlerts() {
     logoUrl:          clubData?.logo_url       ?? null,
     useBrandPrimaryForUi: useBrandPrimaryFromClubSettings(clubData?.settings),
   }
-}
+})

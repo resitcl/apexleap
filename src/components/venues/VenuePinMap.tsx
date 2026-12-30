@@ -106,7 +106,7 @@ export function VenuePinMap({ lat, lng, draggable, onChange }: Props) {
         setReady(true)
       })
       .catch(() => {
-        if (mounted) setError('No se pudo cargar el mapa interactivo')
+        if (mounted) setError('No se pudo cargar el mapa. Revisa tu conexión y vuelve a abrir esta ventana.')
       })
 
     return () => {
@@ -131,13 +131,13 @@ export function VenuePinMap({ lat, lng, draggable, onChange }: Props) {
   }, [])
 
   if (error) {
-    return <div className="flex h-56 items-center justify-center rounded-lg border text-sm text-muted-foreground">{error}</div>
+    return <div className="flex h-56 items-center justify-center rounded-lg border px-6 text-center text-muted-foreground">{error}</div>
   }
 
   return (
     <div className="relative overflow-hidden rounded-lg border bg-background">
       <div ref={containerRef} className="h-56 w-full" />
-      {!ready ? <div className="absolute inset-0 flex items-center justify-center bg-background/80 text-sm text-muted-foreground">Cargando mapa...</div> : null}
+      {!ready ? <div className="absolute inset-0 flex items-center justify-center bg-background text-muted-foreground">Cargando mapa…</div> : null}
     </div>
   )
 }

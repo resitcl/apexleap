@@ -1,33 +1,30 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
 import { superAdminEnterClub } from '@/lib/actions/super-admin'
-import { LogIn, Loader2 } from 'lucide-react'
+import { errorText } from '@/lib/error-text'
 
-export function EnterClubButton({ clubId, clubName }: { clubId: string; clubName: string }) {
-  const [isPending, setIsPending] = useState(false)
+/** Abre el panel de un club, con un rol de administración si todavía no era parte de él. */
+export function EnterClubButton({ clubId, clubName, children = 'Entrar', ...props }: { clubId: string; clubName: string } & ComponentProps<typeof Button>) {
+  const [entering, setEntering] = useState(false)
 
-  async function handleClick() {
-    setIsPending(true)
+  async function enter() {
+    setEntering(true)
     try {
       await superAdminEnterClub(clubId)
-      // Full page reload — bypasses Next.js router cache and ensures cookie is sent
+      // Recarga completa: así ninguna pantalla guardada del club anterior queda a la vista.
       window.location.href = '/dashboard'
     } catch (err) {
-      console.error('Error al entrar al club:', err)
-      setIsPending(false)
+      toast.error(errorText(err, 'No se pudo entrar al club. Inténtalo de nuevo.'))
+      setEntering(false)
     }
   }
 
   return (
-    <button
-      onClick={handleClick}
-      disabled={isPending}
-      title={`Entrar al dashboard de ${clubName}`}
-      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-medium hover:opacity-90 disabled:opacity-50 transition-opacity"
-    >
-      {isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <LogIn className="w-3 h-3" />}
-      Entrar
-    </button>
+    <Button type="button" aria-label={`Entrar a ${clubName}`} disabled={entering} onClick={enter} {...props}>
+      {entering ? 'Entrando…' : children}
+    </Button>
   )
 }

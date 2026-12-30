@@ -10,7 +10,7 @@ export function MercadoPagoLogo({ className }: { className?: string }) {
       viewBox="200 128 300 210"
       className={className}
       role="img"
-      aria-label="MercadoPago"
+      aria-label="Mercado Pago"
       xmlns="http://www.w3.org/2000/svg"
     >
       <path fill="#00bcff" d="m350.04,138.92c-77.83,0-140.91,40.36-140.91,90.15s63.09,94.05,140.91,94.05,140.91-44.27,140.91-94.05-63.09-90.15-140.91-90.15Z" />

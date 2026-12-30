@@ -1,4 +1,5 @@
 import { auth } from '@clerk/nextjs/server'
+import { getClubMembershipRole } from '@/lib/actions/club-context'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 export async function getPostAuthRedirectPath() {
@@ -15,19 +16,8 @@ export async function getPostAuthRedirectPath() {
 
   if (superAdmin) return '/super-admin'
 
-  const { data: userClub } = await supabase
-    .from('user_clubs')
-    .select('club_id, role')
-    .eq('user_id', userId)
-    .eq('is_active', true)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-
-  if (userClub) {
-    const role = (userClub.role as string) ?? 'athlete'
-    return role === 'athlete' ? '/dashboard/athlete' : '/dashboard'
-  }
-
-  return '/onboarding'
+  // El rol en el club que tiene abierto, no en el último al que entró: hay quien administra uno y entrena en otro.
+  const role = await getClubMembershipRole().catch(() => null)
+  if (!role) return '/onboarding'
+  return role === 'athlete' ? '/dashboard/athlete' : '/dashboard'
 }

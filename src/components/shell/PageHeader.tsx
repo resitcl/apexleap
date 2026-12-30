@@ -1,0 +1,146 @@
+'use client'
+
+import { useEffect, useRef, type ReactNode } from 'react'
+import Link from 'next/link'
+import { ChevronLeft, ChevronRight, MessageCircle, Search } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import type { NavTab } from '@/lib/navigation'
+import { cn } from '@/lib/utils'
+import { AccountMenu } from './AccountMenu'
+import { MoreActions } from './MoreActions'
+import { NoticesMenu } from './NoticesMenu'
+import { useShell } from './shell-context'
+
+type Props = {
+  /** Sin título usa el de la sección del menú: así una pantalla se llama igual en todas partes. */
+  title?: ReactNode
+  description?: ReactNode
+  /** Pantalla de detalle: de dónde viene. Reemplaza a las pestañas de la sección. */
+  back?: { href: string; label: string }
+  /** Nombre corto para el final de la ruta, si el título es largo o no es texto. */
+  current?: ReactNode
+  /** A la izquierda del título, por ejemplo una foto. */
+  lead?: ReactNode
+  /** Estado junto al título. */
+  status?: ReactNode
+  /** Botones a la vista. La acción principal va una sola vez, y al final. */
+  actions?: ReactNode
+  /** El resto de las acciones, dentro de «Más». */
+  more?: ReactNode
+  /**
+   * En celular los botones quedan solo con su ícono, porque comparten fila con el título. Con `full`
+   * bajan a una fila propia con su texto: para acciones que un ícono no explica.
+   */
+  mobileActions?: 'icons' | 'full'
+  /** Pestañas propias de la pantalla, en vez de las de la sección. */
+  tabs?: ReactNode
+}
+
+/** Encabezado de todas las pantallas del panel y del portal. */
+export function PageHeader({ title, description, back, current, lead, status, actions, more, mobileActions = 'icons', tabs }: Props) {
+  const { active, menu, isClub, hasAssistant, openSearch, openAssistant } = useShell()
+  const section = active?.section
+  const isHome = section?.id === 'home'
+  const heading = title ?? section?.label
+  const sectionTabs = !back && !tabs && section && section.tabs.length > 1 ? section.tabs : null
+  const icons = mobileActions === 'icons' && !back
+
+  const buttons = (actions || more) && (
+    <div
+      data-slot="page-actions"
+      className={cn(
+        'flex items-center gap-2',
+        icons
+          ? 'max-md:[&_[data-slot=button]]:size-11 max-md:[&_[data-slot=button]]:gap-0 max-md:[&_[data-slot=button]]:p-0 max-md:[&_[data-slot=button]]:text-[0px] max-md:[&_[data-slot=button]_svg]:size-5'
+          : 'max-md:w-full max-md:flex-wrap max-md:[&_[data-slot=button]]:h-11 max-md:[&>*]:flex-1 max-md:[&>*>[data-slot=button]]:w-full',
+      )}
+    >
+      {more && <MoreActions className={icons ? undefined : 'max-md:order-last max-md:!flex-none'}>{more}</MoreActions>}
+      {actions}
+    </div>
+  )
+
+  return (
+    <header className="flex flex-col gap-3">
+      {back && (
+        <nav aria-label="Ruta" className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+          <Link href={back.href} className="flex shrink-0 items-center gap-1 rounded-md outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 max-md:min-h-11">
+            <ChevronLeft aria-hidden className="size-4 md:hidden" />
+            {back.label}
+          </Link>
+          <ChevronRight aria-hidden className="size-3.5 shrink-0 text-subtle-foreground max-md:hidden" />
+          <span aria-current="page" className="truncate text-subtle-foreground max-md:hidden">{current ?? title}</span>
+        </nav>
+      )}
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
+        {lead}
+        <div className="min-w-0 flex-1 max-md:basis-1/3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="min-w-0 text-2xl font-semibold tracking-[-0.01em] text-foreground max-md:break-words">{heading}</h1>
+            {status}
+          </div>
+          {description && <p className="text-muted-foreground">{description}</p>}
+        </div>
+        {!back && (
+          <div className="flex items-center gap-2 md:hidden">
+            {isClub && (
+              <Button type="button" variant="outline" size="icon" aria-label="Buscar" onClick={openSearch} className="size-11 [&_svg]:size-5">
+                <Search />
+              </Button>
+            )}
+            {isClub && isHome && <NoticesMenu className="size-11 border [&_svg]:size-5" />}
+            {/* En el club, el asistente está en la hoja «Más». La administración general no la necesita. */}
+            {hasAssistant && !isClub && (
+              <Button type="button" variant="outline" size="icon" aria-label="Asistente" onClick={openAssistant} className="size-11 [&_svg]:size-5">
+                <MessageCircle />
+              </Button>
+            )}
+            {!isClub && <AccountMenu compact />}
+          </div>
+        )}
+        {buttons}
+      </div>
+
+      {sectionTabs && <TabBar label={section!.label} tabs={sectionTabs} current={active!.tab.href} key={menu.id + section!.id} />}
+      {tabs}
+    </header>
+  )
+}
+
+const TAB = 'flex shrink-0 items-center gap-1.5 border-b-2 pt-2 pb-2.5 outline-none focus-visible:rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/50 max-md:min-h-11'
+
+/** Pestañas subrayadas. En celular se desplazan de lado y dejan la actual a la vista. */
+export function TabBar({ label, tabs, current }: { label: string; tabs: NavTab[]; current: string }) {
+  const currentRef = useRef<HTMLAnchorElement>(null)
+
+  useEffect(() => {
+    const tab = currentRef.current
+    const list = tab?.parentElement
+    if (tab && list) list.scrollLeft = tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2
+  }, [current])
+
+  return (
+    <nav aria-label={`Secciones de ${label}`} className="relative flex gap-6 overflow-x-auto border-b [scrollbar-width:none] max-md:-mx-4 max-md:px-4 [&::-webkit-scrollbar]:hidden">
+      {tabs.map((tab) => {
+        const isCurrent = tab.href === current
+        return (
+          <Link
+            key={tab.href}
+            ref={isCurrent ? currentRef : undefined}
+            href={tab.href}
+            aria-current={isCurrent ? 'page' : undefined}
+            className={cn(TAB, isCurrent ? 'border-primary font-semibold text-foreground' : 'border-transparent font-medium text-muted-foreground hover:text-foreground')}
+          >
+            {tab.label}
+            {!!tab.count && (
+              <span title={`${tab.count} ${tab.countLabel}`} className="font-normal text-subtle-foreground tabular-nums">
+                {tab.count}<span className="sr-only"> {tab.countLabel}</span>
+              </span>
+            )}
+          </Link>
+        )
+      })}
+    </nav>
+  )
+}

@@ -22,10 +22,10 @@ export function ExportVenuesButton({ venues }: { venues: Venue[] }) {
   const [loading, setLoading] = useState(false)
 
   function handleExport() {
-    if (venues.length === 0) { toast.error('Sin sedes para exportar'); return }
+    if (venues.length === 0) { toast.error('No hay sedes para exportar'); return }
     setLoading(true)
     try {
-      const headers = ['Nombre', 'Dirección', 'Ciudad', 'Capacidad', 'Sesiones Activas', 'Latitud', 'Longitud', 'Radio Geofence (m)', 'Activa']
+      const headers = ['Nombre', 'Dirección', 'Ciudad', 'Aforo', 'Clases activas', 'Latitud', 'Longitud', 'Distancia permitida (m)', 'Activa']
       const rows = venues.map((v) => [
         v.name,
         v.address ?? '',
@@ -49,18 +49,18 @@ export function ExportVenuesButton({ venues }: { venues: Venue[] }) {
       a.download = `sedes-${new Date().toISOString().split('T')[0]}.csv`
       a.click()
       URL.revokeObjectURL(url)
-      toast.success(`${venues.length} sedes exportadas`)
+      toast.success(venues.length === 1 ? '1 sede exportada' : `${venues.length} sedes exportadas`)
     } catch {
-      toast.error('Error al exportar')
+      toast.error('No se pudo exportar. Inténtalo de nuevo.')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <Button variant="outline" size="sm" className="gap-2" onClick={handleExport} disabled={loading}>
-      <Download className="w-4 h-4" />
-      Exportar CSV
+    <Button type="button" variant="outline" onClick={handleExport} disabled={loading}>
+      <Download />
+      Exportar
     </Button>
   )
 }

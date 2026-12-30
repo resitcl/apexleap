@@ -3,6 +3,7 @@
 import { auth } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { getClubId, assertClubStaff } from '@/lib/actions/club-context'
 import { z } from 'zod'
 import { pickFields } from '@/lib/safe-update'
@@ -24,14 +25,14 @@ export async function getDocuments(filters?: { category?: string; athleteId?: st
   await assertClubStaff()
   const clubId = await getClubId()
   const supabase = createAdminClient()
-  let q = supabase.from('documents').select('*, athletes(id, name)').eq('club_id', clubId)
-  if (filters?.category) q = q.eq('category', filters.category)
-  if (filters?.athleteId) q = q.eq('athlete_id', filters.athleteId)
-  if (filters?.status) q = q.eq('status', filters.status)
-  if (filters?.search) q = q.ilike('name', `%${filters.search}%`)
-  const { data, error } = await q.order('created_at', { ascending: false })
-  if (error) throw new Error(error.message)
-  return data ?? []
+  return fetchAllRows((from, to) => {
+    let q = supabase.from('documents').select('*, athletes(id, name)', { count: 'exact' }).eq('club_id', clubId)
+    if (filters?.category) q = q.eq('category', filters.category)
+    if (filters?.athleteId) q = q.eq('athlete_id', filters.athleteId)
+    if (filters?.status) q = q.eq('status', filters.status)
+    if (filters?.search) q = q.ilike('name', `%${filters.search}%`)
+    return q.order('created_at', { ascending: false }).order('id').range(from, to)
+  })
 }
 
 export async function createDocument(input: DocInput) {

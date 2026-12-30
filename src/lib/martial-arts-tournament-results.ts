@@ -3,15 +3,18 @@
  * Se guardan en technical_meta.tournament_history[].results
  */
 
+import { BJJ_BELTS, isBjj, readRank, yearAge } from '@/lib/belt-progression'
+
 export type MedalTier = 'gold' | 'silver' | 'bronze' | 'fourth' | 'participant'
 
 export type BjjDivisionFormat = 'gi' | 'nogi' | 'absolute_gi' | 'absolute_nogi'
 
-/** Una línea de resultado (ej. 🥇 Campeón Kimono medio pesado Master 1 Cinturón Café) */
+/** Una línea de resultado (ej. Oro · Kimono, medio pesado · Master 1 · Cinturón café) */
 export type TournamentPlacing = {
   id: string
   variant: 'bjj' | 'generic'
-  medal: MedalTier
+  /** Vacía mientras se escribe: así nadie guarda un oro por no tocar el selector. */
+  medal: MedalTier | ''
   /** BJJ */
   divisionFormat?: BjjDivisionFormat
   weightClass?: string
@@ -21,61 +24,62 @@ export type TournamentPlacing = {
   categoryKey?: string
 }
 
-export const MEDAL_OPTIONS: { value: MedalTier; label: string; emoji: string }[] = [
-  { value: 'gold', label: 'Oro — Campeón', emoji: '🥇' },
-  { value: 'silver', label: 'Plata — Subcampeón', emoji: '🥈' },
-  { value: 'bronze', label: 'Bronce — 3er lugar', emoji: '🥉' },
-  { value: 'fourth', label: '4° lugar', emoji: '4️⃣' },
-  { value: 'participant', label: 'Participación / finalista', emoji: '🏅' },
-]
-
-const MEDAL_TITLE: Record<MedalTier, string> = {
-  gold: 'Campeón',
-  silver: 'Subcampeón',
-  bronze: '3er lugar',
-  fourth: '4° lugar',
-  participant: 'Participación',
+const MEDAL_LABELS: Record<MedalTier, string> = {
+  gold: 'Oro',
+  silver: 'Plata',
+  bronze: 'Bronce',
+  fourth: 'Cuarto lugar',
+  participant: 'Sin medalla',
 }
 
+export const MEDAL_OPTIONS = Object.entries(MEDAL_LABELS).map(([value, label]) => ({ value: value as MedalTier, label }))
+
 export const BJJ_FORMAT_OPTIONS: { value: BjjDivisionFormat; label: string }[] = [
-  { value: 'gi', label: 'Kimono (GI) — categoría de peso' },
-  { value: 'nogi', label: 'No-Gi — categoría de peso' },
-  { value: 'absolute_gi', label: 'Absoluto Kimono' },
-  { value: 'absolute_nogi', label: 'Absoluto No-Gi' },
+  { value: 'gi', label: 'Kimono, por peso' },
+  { value: 'nogi', label: 'Sin kimono, por peso' },
+  { value: 'absolute_gi', label: 'Kimono, absoluto' },
+  { value: 'absolute_nogi', label: 'Sin kimono, absoluto' },
 ]
 
 /** Mismas claves que categorías IBJJF en sport-fields (adulto) */
 export const BJJ_RESULT_WEIGHT_OPTIONS: { value: string; label: string }[] = [
-  { value: 'rooster', label: 'Gallo / Rooster' },
-  { value: 'light_feather', label: 'Pluma ligero / Light Feather' },
-  { value: 'feather', label: 'Pluma / Feather' },
-  { value: 'light', label: 'Leve / Light' },
-  { value: 'middle', label: 'Medio / Middle' },
-  { value: 'medium_heavy', label: 'Medio pesado / Medium Heavy' },
-  { value: 'heavy', label: 'Pesado / Heavy' },
-  { value: 'super_heavy', label: 'Super pesado / Super Heavy' },
-  { value: 'ultra_heavy', label: 'Ultra pesado / Ultra Heavy' },
+  { value: 'rooster', label: 'Gallo' },
+  { value: 'light_feather', label: 'Pluma ligero' },
+  { value: 'feather', label: 'Pluma' },
+  { value: 'light', label: 'Leve' },
+  { value: 'middle', label: 'Medio' },
+  { value: 'medium_heavy', label: 'Medio pesado' },
+  { value: 'heavy', label: 'Pesado' },
+  { value: 'super_heavy', label: 'Superpesado' },
+  { value: 'ultra_heavy', label: 'Ultrapesado' },
 ]
+
+/** «Pluma». */
+export const weightName = (weightClass: string | null | undefined) =>
+  BJJ_RESULT_WEIGHT_OPTIONS.find((o) => o.value === weightClass)?.label
 
 export const BJJ_AGE_DIVISION_OPTIONS: { value: string; label: string }[] = [
+  { value: 'kids', label: 'Infantil' },
   { value: 'juvenile_1', label: 'Juvenil' },
   { value: 'adult', label: 'Adulto' },
-  { value: 'master_1', label: 'Master 1' },
-  { value: 'master_2', label: 'Master 2' },
-  { value: 'master_3', label: 'Master 3' },
-  { value: 'master_4', label: 'Master 4' },
-  { value: 'master_5', label: 'Master 5' },
-  { value: 'master_6', label: 'Master 6' },
-  { value: 'master_7', label: 'Master 7' },
+  { value: 'master_1', label: 'Master\u00a01' },
+  { value: 'master_2', label: 'Master\u00a02' },
+  { value: 'master_3', label: 'Master\u00a03' },
+  { value: 'master_4', label: 'Master\u00a04' },
+  { value: 'master_5', label: 'Master\u00a05' },
+  { value: 'master_6', label: 'Master\u00a06' },
+  { value: 'master_7', label: 'Master\u00a07' },
 ]
 
-export const BJJ_BELT_AT_EVENT_OPTIONS: { value: string; label: string }[] = [
-  { value: 'white', label: 'Cinturón Blanco' },
-  { value: 'blue', label: 'Cinturón Azul' },
-  { value: 'purple', label: 'Cinturón Violeta' },
-  { value: 'brown', label: 'Cinturón Café' },
-  { value: 'black', label: 'Cinturón Negro' },
+/** Desde qué edad se compite en cada división, contada por año de nacimiento como en la IBJJF. */
+const AGE_DIVISIONS: [number, string][] = [
+  [61, 'master_7'], [56, 'master_6'], [51, 'master_5'], [46, 'master_4'], [41, 'master_3'], [36, 'master_2'], [30, 'master_1'],
+  [18, 'adult'], [16, 'juvenile_1'], [0, 'kids'],
 ]
+
+const divisionOfAge = (age: number) => AGE_DIVISIONS.find(([from]) => age >= from)?.[1]
+
+export const BJJ_BELT_AT_EVENT_OPTIONS = BJJ_BELTS.map(({ value, label }) => ({ value, label: `Cinturón ${label.toLowerCase()}` }))
 
 /** Presets genéricos cuando el deporte no es BJJ (selector simple) */
 export const GENERIC_AM_CATEGORY_BY_SPORT: Record<string, { value: string; label: string }[]> = {
@@ -148,14 +152,13 @@ function labelMap<T extends { value: string; label: string }>(opts: T[], value: 
 
 /** Construye la línea legible en español (principalmente BJJ). */
 export function formatTournamentPlacingLine(sportType: string, p: TournamentPlacing): string {
-  const medal = MEDAL_OPTIONS.find((m) => m.value === p.medal)
-  const emoji = medal?.emoji ?? '🏅'
-  const title = MEDAL_TITLE[p.medal] ?? ''
+  return [p.medal && MEDAL_LABELS[p.medal], placingCategory(sportType, p)].filter(Boolean).join(' · ')
+}
 
-  if (p.variant === 'generic' || sportType !== 'Jiu-Jitsu') {
-    const cat = labelMap(getGenericCategoryOptions(sportType), p.categoryKey)
-    if (cat) return `${emoji} ${title} · ${cat}`.trim()
-    return `${emoji} ${title}`.trim()
+/** En qué compitió, sin el resultado: «Kimono, pluma · Adulto · Cinturón azul». */
+export function placingCategory(sportType: string, p: TournamentPlacing): string {
+  if (p.variant === 'generic' || !isBjj(sportType)) {
+    return labelMap(getGenericCategoryOptions(sportType), p.categoryKey)
   }
 
   const fmt = p.divisionFormat ?? 'gi'
@@ -163,37 +166,48 @@ export function formatTournamentPlacingLine(sportType: string, p: TournamentPlac
   const ageLbl = labelMap(BJJ_AGE_DIVISION_OPTIONS, p.ageDivision)
   const beltLbl = labelMap(BJJ_BELT_AT_EVENT_OPTIONS, p.belt)
 
-  let modalityPart = ''
-  if (fmt === 'gi') modalityPart = ['Kimono', weightLbl].filter(Boolean).join(' ')
-  else if (fmt === 'nogi') modalityPart = ['Nogi', weightLbl].filter(Boolean).join(' ')
-  else if (fmt === 'absolute_gi') modalityPart = 'Absoluto Kimono'
-  else if (fmt === 'absolute_nogi') modalityPart = 'Absoluto No-Gi'
+  const division = fmt.startsWith('absolute') ? 'absoluto' : weightLbl.toLowerCase()
+  const modality = [fmt.endsWith('nogi') ? 'Sin kimono' : 'Kimono', division].filter(Boolean).join(', ')
 
-  const parts = [emoji, title, modalityPart, ageLbl, beltLbl].filter((x) => x && x.trim().length > 0)
-  return parts.join(' ').replace(/\s+/g, ' ').trim()
+  return [modality, ageLbl, beltLbl].filter(Boolean).join(' · ')
 }
 
 export function newPlacingId(): string {
   return typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `pl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
 }
 
-export function createEmptyPlacing(sportType: string): TournamentPlacing {
-  if (sportType === 'Jiu-Jitsu') {
+/** Con qué compite alguien, para no volver a preguntarlo. */
+export type CompetitorDefaults = Partial<Pick<TournamentPlacing, 'weightClass' | 'ageDivision' | 'belt'>>
+
+/** Lo que dice su ficha hoy. En un campeonato antiguo pudo ser otro: por eso son solo el punto de partida. */
+export function competitorDefaults(meta: Record<string, unknown> | null | undefined, birthDate: string | null | undefined, today: string): CompetitorDefaults {
+  const age = yearAge(birthDate, today)
+  return {
+    belt: readRank(meta)?.belt,
+    weightClass: typeof meta?.weight_class === 'string' ? meta.weight_class : undefined,
+    ageDivision: age === null ? undefined : divisionOfAge(age),
+  }
+}
+
+export function createEmptyPlacing(sportType: string, defaults: CompetitorDefaults = {}): TournamentPlacing {
+  if (isBjj(sportType)) {
+    const { weightClass, ageDivision = 'adult', belt = 'white' } = defaults
     return {
       id: newPlacingId(),
       variant: 'bjj',
-      medal: 'gold',
+      medal: '',
       divisionFormat: 'gi',
-      weightClass: 'middle',
-      ageDivision: 'master_1',
-      belt: 'brown',
+      // En la ficha se puede elegir «Absoluto», que aquí es una modalidad y no un peso.
+      weightClass: BJJ_RESULT_WEIGHT_OPTIONS.some((o) => o.value === weightClass) ? weightClass : '',
+      ageDivision,
+      belt,
     }
   }
   const opts = getGenericCategoryOptions(sportType)
   return {
     id: newPlacingId(),
     variant: 'generic',
-    medal: 'gold',
+    medal: '',
     categoryKey: opts[0]?.value ?? 'open',
   }
 }

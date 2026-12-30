@@ -1,12 +1,13 @@
 export const dynamic = "force-dynamic"
 
-import Link from "next/link"
 import { notFound } from "next/navigation"
-import { requireClubCapabilityPage } from "@/lib/actions/club-context"
-import { getPlanById } from "@/lib/actions/plans"
 import { PlanForm } from "@/components/plans/PlanForm"
-import { Button } from "@/components/ui/button"
-import { ChevronLeft } from "lucide-react"
+import { PageHeader } from "@/components/shell/PageHeader"
+import { Page } from "@/components/ui/page-kit"
+import { getClubVocab, requireClubCapabilityPage } from "@/lib/actions/club-context"
+import { getPlanById } from "@/lib/actions/plans"
+
+export const metadata = { title: "Editar plan" }
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -27,24 +28,14 @@ export default async function EditPlanPage({ params }: PageProps) {
   } catch {
     notFound()
   }
+  const vocab = await getClubVocab()
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
-      <div className="flex items-center gap-4">
-        <Link href={`/dashboard/plans/${id}`}>
-          <Button variant="ghost" size="sm" className="gap-2">
-            <ChevronLeft className="w-4 h-4" />
-            Volver
-          </Button>
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold">Editar Plan</h1>
-          <p className="text-muted-foreground text-sm">{plan.name}</p>
-        </div>
-      </div>
-
+    <Page>
+      <PageHeader back={{ href: `/dashboard/plans/${id}`, label: plan.name }} title="Editar plan" />
       <PlanForm
         planId={id}
+        people={vocab.athletes.toLowerCase()}
         defaultValues={{
           name: plan.name,
           description: plan.description ?? '',
@@ -59,6 +50,6 @@ export default async function EditPlanPage({ params }: PageProps) {
           is_active: plan.is_active,
         }}
       />
-    </div>
+    </Page>
   )
 }

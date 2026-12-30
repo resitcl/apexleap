@@ -82,7 +82,7 @@ export async function updateRoster(params: {
   matchTime?: string | null
   opponent?: string | null
   venue?: string | null
-  /** Partido a vincular; vacío desvincula el partido anterior. */
+  /** Partido a vincular. Con `null` se desvincula el que tenía; sin él, no se toca. */
   matchId?: string | null
 }) {
   await assertClubStaff()
@@ -97,7 +97,9 @@ export async function updateRoster(params: {
     .maybeSingle()
   const previousMatchId = prevLink?.id ?? null
 
-  await supabase.from('matches').update({ roster_id: null }).eq('roster_id', params.rosterId).eq('club_id', clubId)
+  if (params.matchId !== undefined) {
+    await supabase.from('matches').update({ roster_id: null }).eq('roster_id', params.rosterId).eq('club_id', clubId)
+  }
 
   const { error } = await supabase
     .from('rosters')

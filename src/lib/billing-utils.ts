@@ -45,6 +45,28 @@ export const CYCLE_LABELS: Record<BillingCycle, string> = {
   single: 'Único',
 }
 
+/** Unidad del precio, para textos del tipo "$120.000 / trimestre". */
+export const CYCLE_UNITS: Record<BillingCycle, string> = {
+  monthly: 'mes',
+  quarterly: 'trimestre',
+  semiannual: 'semestre',
+  annual: 'año',
+  single: 'pago único',
+}
+
+export function cycleUnit(cycle: string | null | undefined): string {
+  return CYCLE_UNITS[cycle as BillingCycle] ?? ''
+}
+
+/**
+ * Cuánto aporta un plan al ingreso recurrente de un mes: un trimestral de $120.000 son $40.000.
+ * El pago único no se repite, así que no aporta.
+ */
+export function monthlyEquivalent(price: number | string | null | undefined, cycle: string | null | undefined): number {
+  const months = CYCLE_MONTHS[cycle as BillingCycle] ?? 1
+  return months > 0 ? Number(price ?? 0) / months : 0
+}
+
 /** Parsea YYYY-MM-DD sin desfase de timezone (mediodía local). */
 export function parseYmd(ymd: string): Date {
   return new Date(`${ymd.slice(0, 10)}T12:00:00`)
@@ -73,6 +95,22 @@ function zonedFormatter(timeZone: string): Intl.DateTimeFormat {
   return fmt
 }
 
+/** Año, mes, día y hora que marca el reloj de la zona en el instante `at`. */
+function wallClock(timeZone: string | null | undefined, at: Date) {
+  let parts: Intl.DateTimeFormatPart[]
+  try {
+    parts = zonedFormatter(timeZone || DEFAULT_TIME_ZONE).formatToParts(at)
+  } catch {
+    // Zona inválida en la configuración del club: mejor la de Chile que fallar.
+    parts = zonedFormatter(DEFAULT_TIME_ZONE).formatToParts(at)
+  }
+  const get = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value ?? 0)
+  return {
+    year: get('year'), month: get('month'), day: get('day'),
+    hour: get('hour'), minute: get('minute'), second: get('second'),
+  }
+}
+
 /**
  * "Ahora" (o el instante `at`) expresado como RELOJ DE PARED de la zona del club.
  *
@@ -86,20 +124,71 @@ function zonedFormatter(timeZone: string): Intl.DateTimeFormat {
  * NO es el instante real: nunca guardar su `toISOString()` como timestamp (para eso, `new Date()`).
  */
 export function nowInTimeZone(timeZone?: string | null, at: Date = new Date()): Date {
-  let parts: Intl.DateTimeFormatPart[]
-  try {
-    parts = zonedFormatter(timeZone || DEFAULT_TIME_ZONE).formatToParts(at)
-  } catch {
-    // Zona inválida en la configuración del club: mejor la de Chile que fallar.
-    parts = zonedFormatter(DEFAULT_TIME_ZONE).formatToParts(at)
-  }
-  const get = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value ?? 0)
-  return new Date(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'))
+  const w = wallClock(timeZone, at)
+  return new Date(w.year, w.month - 1, w.day, w.hour, w.minute, w.second)
 }
 
 /** Fecha de hoy (YYYY-MM-DD) en la zona del club; por defecto, la de Chile. */
 export function todayYmd(timeZone?: string | null): string {
   return ymdFromDate(nowInTimeZone(timeZone))
+}
+
+const DAY_MS = 86_400_000
+
+/**
+ * Instante real en que empieza el día `ymd` en la zona del club, para filtrar columnas con hora
+ * (`checked_in_at`, `paid_at`). Con `setHours(0, 0, 0, 0)` el corte caía en la medianoche del
+ * servidor (UTC), o sea a las 20–21 h de Chile, en plena clase de la tarde.
+ */
+export function startOfDayInTimeZone(ymd: string, timeZone?: string | null): Date {
+  const [y, m, d] = ymd.slice(0, 10).split('-').map(Number)
+  const midnight = Date.UTC(y, m - 1, d)
+  const wallAsUtc = (t: number) => {
+    const w = wallClock(timeZone, new Date(t))
+    return Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute, w.second)
+  }
+  // Chile cambia la hora justo a medianoche: se prueba con el desfase de antes y el de después, y
+  // vale el primer instante que ya cae en el día pedido.
+  const candidates = [midnight - DAY_MS, midnight + DAY_MS]
+    .map((t) => midnight - (wallAsUtc(t) - t))
+    .sort((a, b) => a - b)
+  const start = candidates.find((t) => wallAsUtc(t) >= midnight) ?? candidates[candidates.length - 1]
+  return new Date(start)
+}
+
+/** Suma días a un YYYY-MM-DD. */
+export function addDaysYmd(ymd: string, days: number): string {
+  const [y, m, d] = ymd.slice(0, 10).split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
+}
+
+/** Días de calendario entre dos fechas AAAA-MM-DD; negativo si `to` es anterior. */
+export function daysBetweenYmd(from: string, to: string): number {
+  return Math.round((parseYmd(to).getTime() - parseYmd(from).getTime()) / 86_400_000)
+}
+
+/** Límites de uno o más días del club, listos para `.gte(start)` y `.lt(end)`. */
+export function dayRangeInTimeZone(fromYmd: string, toYmd: string, timeZone?: string | null) {
+  return {
+    start: startOfDayInTimeZone(fromYmd, timeZone).toISOString(),
+    end: startOfDayInTimeZone(addDaysYmd(toYmd, 1), timeZone).toISOString(),
+  }
+}
+
+/** Muestra un instante con la hora del club; sin `timeZone`, el servidor lo escribe en UTC. */
+export function formatInClubZone(
+  iso: string | Date,
+  options: Intl.DateTimeFormatOptions,
+  timeZone?: string | null,
+): string {
+  const at = new Date(iso)
+  // La hora, siempre de 24: «14:30» y no «02:30 p. m.».
+  const format: Intl.DateTimeFormatOptions = { hourCycle: 'h23', ...options }
+  try {
+    return at.toLocaleString('es-CL', { ...format, timeZone: timeZone || DEFAULT_TIME_ZONE })
+  } catch {
+    return at.toLocaleString('es-CL', { ...format, timeZone: DEFAULT_TIME_ZONE })
+  }
 }
 
 /** Convierte Date a YYYY-MM-DD en hora local. */
@@ -108,6 +197,15 @@ export function ymdFromDate(d: Date): string {
   const m = String(d.getMonth() + 1).padStart(2, '0')
   const day = String(d.getDate()).padStart(2, '0')
   return `${y}-${m}-${day}`
+}
+
+/**
+ * Día (YYYY-MM-DD) en que se pagó, en la zona del club. Hasta noviembre de 2026 los pagos a mano se guardaban a la
+ * medianoche UTC del día elegido: esos se leen tal cual, porque en Chile serían el día anterior.
+ */
+export function paidDay(paidAt: string, timeZone?: string | null): string {
+  const at = new Date(paidAt)
+  return at.getTime() % DAY_MS === 0 ? at.toISOString().slice(0, 10) : ymdFromDate(nowInTimeZone(timeZone, at))
 }
 
 /** Suma meses evitando desbordamiento de setMonth (p.ej. 31 ene + 1 mes → 28/29 feb). */

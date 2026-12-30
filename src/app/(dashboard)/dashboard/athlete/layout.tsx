@@ -1,6 +1,11 @@
+import Link from 'next/link'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { getClubMembershipRole } from '@/lib/actions/club-context'
+import { getClubMembershipRole, getClubVocab, hasOwnAthleteProfile } from '@/lib/actions/club-context'
+import { DebtNotice } from '@/components/athlete/DebtNotice'
+import { PageHeader } from '@/components/shell/PageHeader'
+import { Button } from '@/components/ui/button'
+import { Callout, EmptyState, Page } from '@/components/ui/page-kit'
 import { getAthleteFinancialAccessState } from '@/lib/actions/athlete-enrollment'
 
 const ALLOWED_WHEN_HARD = new Set([
@@ -27,21 +32,18 @@ export default async function AthleteSectionLayout({
   }
 
   if (role !== 'athlete') {
-    if (role === 'admin_athlete') {
+    if (role !== 'admin_athlete' && !(await hasOwnAthleteProfile().catch(() => true))) {
+      const vocab = await getClubVocab()
+      const athlete = vocab.athlete.toLowerCase()
       return (
-        <>
-          <div
-            role="note"
-            className="mb-4 rounded-xl border border-violet-500/25 bg-violet-500/[0.07] px-4 py-3 text-sm text-foreground/90"
-          >
-            <p className="font-semibold text-violet-700 dark:text-violet-300">Administrador + jugador</p>
-            <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-              En este portal ves tu actividad como atleta. Los bloqueos automáticos por mora o inscripción pendiente
-              no aplican a tu cuenta de staff; igual puedes revisar tus pagos y documentos aquí.
-            </p>
-          </div>
-          {children}
-        </>
+        <Page>
+          <PageHeader title={`Portal del ${athlete}`} />
+          <EmptyState
+            title={`Esta sección es para ${vocab.athletes.toLowerCase()}`}
+            description={`Tu cuenta es de administración y no tiene ficha de ${athlete}, así que aquí no hay nada que mostrar.`}
+            action={<Button asChild><Link href="/dashboard">Volver al inicio</Link></Button>}
+          />
+        </Page>
       )
     }
     return <>{children}</>
@@ -73,23 +75,13 @@ export default async function AthleteSectionLayout({
     <>
       {access.delinquency.isLate &&
         !access.delinquency.hardBlocked &&
-        !access.awaitingAdminPaymentConfirmation && (
-          <div
-            role="alert"
-            className="mb-4 rounded-xl border border-red-500/50 bg-red-500/10 px-4 py-3 text-sm text-red-800 dark:text-red-200"
-          >
-            <p className="font-semibold">{access.delinquency.message}</p>
-          </div>
-        )}
+        !access.awaitingAdminPaymentConfirmation && <DebtNotice message={access.delinquency.message} />}
       {access.delinquency.hardBlocked && !access.awaitingAdminPaymentConfirmation && (
-        <div
-          role="alert"
-          className="mb-4 rounded-xl border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive"
-        >
-          <p className="font-semibold">Para poder seguir inscrito debes regularizar tu suscripción.</p>
-          <p className="mt-1 text-muted-foreground text-xs">
-            Solo puedes usar Mis pagos, Mi suscripción o cambiar de plan hasta regularizar tu situación.
-          </p>
+        <div role="alert" className="mb-6">
+          <Callout tone="danger">
+            <p className="font-medium">Para poder seguir inscrito debes regularizar tu suscripción.</p>
+            <p className="text-foreground">Solo puedes usar Pagos y Mi plan hasta regularizar tu situación.</p>
+          </Callout>
         </div>
       )}
       {children}

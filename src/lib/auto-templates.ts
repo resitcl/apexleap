@@ -62,7 +62,7 @@ export const AUTO_TEMPLATE_META: Record<
   },
   payment_failed: {
     label: "Pago rechazado",
-    trigger: "Se envía cuando la pasarela (Flow / MercadoPago) rechaza o no completa un pago.",
+    trigger: "Se envía cuando la pasarela (Flow o Mercado Pago) rechaza o no completa un pago.",
     variables: ["nombre", "club", "plan", "monto"],
     hasDetailsCard: true,
   },
@@ -99,7 +99,7 @@ export const AUTO_TEMPLATE_META: Record<
   admin_payment_alert: {
     label: "Aviso al administrador (pago de un alumno)",
     trigger:
-      "Se envía a los administradores del club cuando un alumno registra un pago desde su portal " +
+      "Se envía a los administradores cuando un alumno registra un pago desde su portal " +
       "o cuando una pasarela acredita un pago automáticamente.",
     variables: ["nombre", "club", "plan", "monto", "metodo", "estado"],
     hasDetailsCard: true,
@@ -123,7 +123,7 @@ export const AUTO_TEMPLATE_DEFAULTS: Record<AutoTemplateKey, { subject: string; 
       "Puedes reintentarlo desde tu cuenta cuando quieras.",
   },
   welcome: {
-    subject: "¡Bienvenido/a a {{club}}! 🥋",
+    subject: "¡Bienvenido/a a {{club}}!",
     body:
       "¡Bienvenido/a, {{nombre}}!\n\nTu academia {{club}} te ha dado de alta en su plataforma. " +
       "Desde tu cuenta puedes ver tus pagos y el estado de tu membresía.",

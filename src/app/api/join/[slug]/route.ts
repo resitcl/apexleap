@@ -69,12 +69,16 @@ export async function GET(
     .maybeSingle()
 
   if (existing) {
-    // Reactivate if inactive
+    // Reingreso por el enlace del club: siempre como alumno, igual que un alta nueva.
+    // Los roles de staff los asigna un admin (Equipo) o el super admin.
     if (!existing.is_active) {
       await supabase
         .from('user_clubs')
-        .update({ is_active: true })
+        .update({ is_active: true, role: 'athlete' })
         .eq('id', existing.id)
+        // Si un admin lo reactivó entre la lectura y este update, no pisar el rol que le dio.
+        .eq('is_active', false)
+      existing.role = 'athlete'
     }
   } else {
     // Create new link as athlete

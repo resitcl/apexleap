@@ -1,11 +1,12 @@
-import Link from "next/link"
 import { notFound } from "next/navigation"
+import { AthleteForm } from "@/components/athletes/AthleteForm"
+import { PageHeader } from "@/components/shell/PageHeader"
+import { Page } from "@/components/ui/page-kit"
 import { getAthleteById } from "@/lib/actions/athletes"
 import { getCategories } from "@/lib/actions/categories"
-import { getClubSportType, requireClubStaffPage } from "@/lib/actions/club-context"
-import { AthleteForm } from "@/components/athletes/AthleteForm"
-import { Button } from "@/components/ui/button"
-import { ChevronLeft } from "lucide-react"
+import { getClubSportType, getClubVocab, requireClubStaffPage } from "@/lib/actions/club-context"
+
+export const metadata = { title: "Editar datos" }
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -22,31 +23,20 @@ export default async function EditAthletePage({ params }: PageProps) {
     notFound()
   }
 
-  let categories: Awaited<ReturnType<typeof getCategories>> = []
-  try { categories = await getCategories(true) } catch { /* silent */ }
-
-  let sportType: string | null = null
-  try { sportType = await getClubSportType() } catch { /* silent */ }
+  const [categories, sportType, vocab] = await Promise.all([
+    getCategories(true).catch(() => []),
+    getClubSportType().catch(() => null),
+    getClubVocab(),
+  ])
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
-      <div className="flex items-center gap-4">
-        <Link href={`/dashboard/athletes/${id}`}>
-          <Button variant="ghost" size="sm" className="gap-2">
-            <ChevronLeft className="w-4 h-4" />
-            Volver
-          </Button>
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold">Editar Alumno</h1>
-          <p className="text-muted-foreground text-sm">{athlete.name}</p>
-        </div>
-      </div>
-
+    <Page>
+      <PageHeader back={{ href: `/dashboard/athletes/${id}`, label: athlete.name }} title="Editar datos" />
       <AthleteForm
         athleteId={id}
         categories={categories}
         sportType={sportType}
+        person={vocab.athlete.toLowerCase()}
         defaultTechnicalMeta={(athlete as { technical_meta?: Record<string, unknown> }).technical_meta ?? {}}
         defaultValues={{
           name: athlete.name,
@@ -64,6 +54,6 @@ export default async function EditAthletePage({ params }: PageProps) {
           category_id: (athlete as { category_id?: string | null }).category_id ?? null,
         }}
       />
-    </div>
+    </Page>
   )
 }

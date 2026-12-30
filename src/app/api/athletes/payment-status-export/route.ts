@@ -13,7 +13,7 @@ import {
 /**
  * Excel con los alumnos ACTIVOS (sin suspendidos ni dados de baja), su estado de pago, el último
  * pago y lo que les toca pagar este mes, más la hoja "Cuotas" que se edita y se vuelve a subir en
- * Pagos → Importar pagos. Información financiera: mismo permiso que Pagos.
+ * Cobros → Más → Importar pagos. Información financiera: mismo permiso que Cobros.
  */
 
 export const dynamic = 'force-dynamic'
@@ -39,7 +39,7 @@ export async function GET() {
         .select(
           'id, name, email, phone, document_number, category, ' +
             'subscriptions(id, plan_id, status, next_billing_date, plans(name, price, billing_cycle)), ' +
-            'payments(id, plan_id, status, amount, due_date, period_start, paid_at, payment_method, concept, updated_at, plans(name))',
+            'payments(id, plan_id, status, amount, due_date, period_start, paid_at, payment_method, notes, concept, updated_at, plans(name))',
           { count: 'exact' },
         )
         .eq('club_id', clubId)

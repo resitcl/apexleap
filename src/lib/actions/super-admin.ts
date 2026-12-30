@@ -2,13 +2,22 @@
 
 import { auth, clerkClient } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
-import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { ensureAthleteRecordForUser, archiveAthleteForUser } from '@/lib/admin-athlete-sync'
+import { startOfDayInTimeZone } from '@/lib/billing-utils'
 import { CLUB_COOKIE } from '@/lib/constants'
+import { ilikeExact } from '@/lib/email-match'
+import type { SaasPlan, SaasSubscription } from '@/lib/saas'
+import { getUsersInfo } from '@/lib/user-directory'
 
-// ─── Auth guard ────────────────────────────────────────────────────────────
+const PLAN_COLUMNS = 'id, name, price_monthly, price_annual'
+
+/** Supabase no conoce los tipos de estas tablas: la relación con el plan llega como objeto. */
+const asSubscription = (row: unknown) => row as SaasSubscription
+
+// ─── Acceso ────────────────────────────────────────────────────────────────
 export async function requireSuperAdmin() {
   const { userId } = await auth()
   if (!userId) throw new Error('No autorizado')
@@ -31,160 +40,165 @@ export async function isSuperAdmin(): Promise<boolean> {
   }
 }
 
-// ─── Clubs ─────────────────────────────────────────────────────────────────
+// ─── Clubes ────────────────────────────────────────────────────────────────
+/** Todos los clubes, con sus alumnos activos, sus cuentas y su plan de ApexLeap. Primero los activos. */
 export async function getAllClubs() {
   await requireSuperAdmin()
   const supabase = createAdminClient()
 
-  const { data, error } = await supabase
-    .from('clubs')
-    .select(`
-      id, name, slug, sport_type, city, country, primary_color, logo_url,
-      is_active, created_at, email, phone,
-      athletes(count),
-      user_clubs(count)
-    `)
-    .order('created_at', { ascending: false })
+  const [clubs, subs] = await Promise.all([
+    supabase
+      .from('clubs')
+      .select('id, name, sport_type, city, primary_color, logo_url, is_active, created_at, athletes(count), user_clubs(count)')
+      // Estos filtros son de lo que se cuenta, no de los clubes: uno sin alumnos también aparece.
+      .eq('athletes.status', 'active')
+      .is('athletes.archived_at', null)
+      .eq('user_clubs.is_active', true)
+      .order('is_active', { ascending: false })
+      .order('name'),
+    supabase
+      .from('club_saas_subscriptions')
+      .select(`club_id, status, billing_cycle, current_period_end, trial_ends_at, saas_plans(${PLAN_COLUMNS})`),
+  ])
+  if (clubs.error) throw new Error(clubs.error.message)
+  if (subs.error) throw new Error(subs.error.message)
 
-  if (error) throw new Error(error.message)
+  const subByClub = new Map(subs.data.map((s) => [s.club_id as string, asSubscription(s)]))
+  const count = (rows: unknown) => (rows as { count: number }[])[0]?.count ?? 0
 
-  // Fetch SaaS subscriptions separately
-  const { data: subs } = await supabase
-    .from('club_saas_subscriptions')
-    .select('club_id, status, billing_cycle, current_period_end, trial_ends_at, saas_plans(name, slug, price_monthly)')
-
-  const subMap = Object.fromEntries((subs ?? []).map((s) => [s.club_id, s]))
-
-  return (data ?? []).map((c) => ({
-    ...c,
-    athlete_count: (c.athletes as unknown as { count: number }[])[0]?.count ?? 0,
-    user_count:    (c.user_clubs as unknown as { count: number }[])[0]?.count ?? 0,
-    saas_sub:      subMap[c.id] ?? null,
+  return clubs.data.map(({ athletes, user_clubs, ...club }) => ({
+    ...club,
+    athletes: count(athletes),
+    accounts: count(user_clubs),
+    sub: subByClub.get(club.id) ?? null,
   }))
 }
 
-export type ClubListItem = Awaited<ReturnType<typeof getAllClubs>>[number]
-
+/** Un club con lo que se ve en su ficha, o `null` si no existe. */
 export async function getClubDetail(clubId: string) {
   await requireSuperAdmin()
   const supabase = createAdminClient()
 
-  const [clubRes, usersRes, athletesRes, saasSubRes, billingRes] = await Promise.all([
-    supabase
-      .from('clubs')
-      .select('*')
-      .eq('id', clubId)
-      .single(),
-    supabase
-      .from('user_clubs')
-      .select('id, user_id, role, is_active, created_at')
-      .eq('club_id', clubId)
-      .order('created_at', { ascending: false }),
-    supabase
-      .from('athletes')
-      .select('id, name, status, health_status, created_at, category')
-      .eq('club_id', clubId)
-      .order('name'),
+  const { data: club } = await supabase
+    .from('clubs')
+    .select('id, name, slug, sport_type, description, city, country, phone, email, website, primary_color, logo_url, is_active, created_at, notes')
+    .eq('id', clubId)
+    .maybeSingle()
+  if (!club) return null
+
+  const people = () => supabase.from('athletes').select('id', { count: 'exact', head: true }).eq('club_id', clubId).is('archived_at', null)
+
+  const [members, all, active, sub, history, paid] = await Promise.all([
+    supabase.from('user_clubs').select('user_id, role').eq('club_id', clubId).eq('is_active', true).order('created_at'),
+    people(),
+    people().eq('status', 'active'),
     supabase
       .from('club_saas_subscriptions')
-      .select('*, saas_plans(id, name, slug, price_monthly, price_annual, features)')
+      .select(`status, billing_cycle, current_period_end, trial_ends_at, notes, saas_plans(${PLAN_COLUMNS})`)
       .eq('club_id', clubId)
-      .single(),
+      .maybeSingle(),
     supabase
       .from('saas_billing_history')
-      .select('*, saas_plans(name)')
+      .select('id, amount, status, billing_date')
       .eq('club_id', clubId)
       .order('billing_date', { ascending: false })
       .limit(12),
+    fetchAllRows((from, to) =>
+      supabase.from('payments').select('amount', { count: 'exact' }).eq('club_id', clubId).eq('status', 'paid').order('id').range(from, to),
+    ),
   ])
+  for (const result of [members, all, active, sub, history]) {
+    if (result.error) throw new Error(result.error.message)
+  }
 
-  if (clubRes.error) throw new Error(clubRes.error.message)
-
-  // Revenue stats from club's own payments
-  const { data: payments } = await supabase
-    .from('payments')
-    .select('amount, status, paid_at')
-    .eq('club_id', clubId)
-    .eq('status', 'paid')
-
-  const totalRevenue = (payments ?? []).reduce((s, p) => s + Number(p.amount), 0)
+  const info = await getUsersInfo((members.data ?? []).map((m) => m.user_id))
 
   return {
-    club:     clubRes.data,
-    users:    usersRes.data ?? [],
-    athletes: athletesRes.data ?? [],
-    saas_sub: saasSubRes.data ?? null,
-    billing:  billingRes.data ?? [],
-    stats: {
-      total_athletes:  (athletesRes.data ?? []).length,
-      active_athletes: (athletesRes.data ?? []).filter((a) => a.status === 'active').length,
-      total_users:     (usersRes.data ?? []).length,
-      total_revenue:   totalRevenue,
-    },
+    club,
+    members: (members.data ?? []).map((m) => ({ ...m, ...info[m.user_id] })),
+    athletes: { all: all.count ?? 0, active: active.count ?? 0 },
+    collected: paid.reduce((sum, p) => sum + Number(p.amount), 0),
+    sub: sub.data ? { ...asSubscription(sub.data), notes: sub.data.notes as string | null } : null,
+    history: history.data ?? [],
   }
 }
 
-// ─── Activate / Deactivate club ───────────────────────────────────────────
+/** Un club desactivado cierra su ingreso, su inscripción y su página web. Quien ya es parte de él sigue entrando. */
 export async function setClubActive(clubId: string, isActive: boolean) {
   await requireSuperAdmin()
-  const supabase = createAdminClient()
-  const { error } = await supabase
+  const { error } = await createAdminClient()
     .from('clubs')
     .update({ is_active: isActive, updated_at: new Date().toISOString() })
     .eq('id', clubId)
   if (error) throw new Error(error.message)
-  revalidatePath('/super-admin')
-  revalidatePath('/super-admin/clubs')
+  revalidatePath('/super-admin', 'layout')
   return { ok: true }
 }
 
-// ─── SaaS Plans ──────────────────────────────────────────────────────────
-export async function getSaasPlans() {
+/** Notas para quien opera ApexLeap: el club no las ve. */
+export async function updateClubNotes(clubId: string, notes: string) {
   await requireSuperAdmin()
-  const supabase = createAdminClient()
-  const { data, error } = await supabase
+  const { error } = await createAdminClient()
+    .from('clubs')
+    .update({ notes: notes.trim() || null, updated_at: new Date().toISOString() })
+    .eq('id', clubId)
+  if (error) throw new Error(error.message)
+  revalidatePath(`/super-admin/clubs/${clubId}`)
+  return { ok: true }
+}
+
+// ─── Lo que cada club le paga a ApexLeap ───────────────────────────────────
+export async function getSaasPlans(): Promise<SaasPlan[]> {
+  await requireSuperAdmin()
+  const { data, error } = await createAdminClient()
     .from('saas_plans')
-    .select('*')
+    .select(PLAN_COLUMNS)
     .eq('is_active', true)
     .order('display_order')
   if (error) throw new Error(error.message)
-  return data ?? []
+  return data
 }
 
-// ─── Update club's SaaS subscription ─────────────────────────────────────
+/** Los últimos cobros a clubes, del más nuevo al más antiguo. */
+export async function getSaasHistory() {
+  await requireSuperAdmin()
+  const { data, error } = await createAdminClient()
+    .from('saas_billing_history')
+    .select('id, amount, status, billing_date, clubs(name)')
+    .order('billing_date', { ascending: false })
+    .limit(50)
+  if (error) throw new Error(error.message)
+  return data.map(({ clubs, ...row }) => ({ ...row, clubName: (clubs as unknown as { name: string } | null)?.name ?? null }))
+}
+
 export async function updateClubSaasSub(clubId: string, input: {
-  saas_plan_id: string
+  planId: string
   status: string
-  billing_cycle: string
-  notes?: string
+  cycle: string
+  /** Último día de la prueba o del período pagado (AAAA-MM-DD), o vacío. */
+  until: string
 }) {
   await requireSuperAdmin()
-  const supabase = createAdminClient()
+  const until = input.until ? startOfDayInTimeZone(input.until).toISOString() : null
 
-  const today = new Date()
-  const periodEnd = new Date(today)
-  periodEnd.setMonth(periodEnd.getMonth() + (input.billing_cycle === 'annual' ? 12 : 1))
-
-  const { error } = await supabase
+  const { error } = await createAdminClient()
     .from('club_saas_subscriptions')
     .upsert({
-      club_id:              clubId,
-      saas_plan_id:         input.saas_plan_id,
-      status:               input.status,
-      billing_cycle:        input.billing_cycle,
-      current_period_start: today.toISOString(),
-      current_period_end:   periodEnd.toISOString(),
-      notes:                input.notes ?? null,
-      updated_at:           today.toISOString(),
+      club_id: clubId,
+      saas_plan_id: input.planId,
+      status: input.status,
+      billing_cycle: input.cycle,
+      // La prueba y el período pagado tienen cada uno su fecha: al pasar a pagar, la de la prueba queda.
+      ...(input.status === 'trialing' ? { trial_ends_at: until } : { current_period_end: until }),
+      updated_at: new Date().toISOString(),
     }, { onConflict: 'club_id' })
-
   if (error) throw new Error(error.message)
-  revalidatePath(`/super-admin/clubs/${clubId}`)
-  revalidatePath('/super-admin/billing')
+
+  revalidatePath('/super-admin', 'layout')
   return { ok: true }
 }
 
-// ─── Record a manual SaaS payment ────────────────────────────────────────
+/** Registra a mano el pago de un club. */
 export async function recordSaasBillingPayment(input: {
   club_id: string
   saas_plan_id: string
@@ -193,26 +207,55 @@ export async function recordSaasBillingPayment(input: {
   notes?: string
 }) {
   await requireSuperAdmin()
-  const supabase = createAdminClient()
-  const { error } = await supabase
+  const { error } = await createAdminClient()
     .from('saas_billing_history')
     .insert({
       ...input,
       billing_date: new Date().toISOString(),
-      paid_at:      input.status === 'paid' ? new Date().toISOString() : null,
+      paid_at: input.status === 'paid' ? new Date().toISOString() : null,
     })
   if (error) throw new Error(error.message)
-  revalidatePath(`/super-admin/clubs/${input.club_id}`)
-  revalidatePath('/super-admin/billing')
+  revalidatePath('/super-admin', 'layout')
   return { ok: true }
 }
 
-// ─── Link / unlink a user to a club ──────────────────────────────────────
-export async function linkUserToClub(
-  clubId: string,
-  clerkUserId: string,
-  role: 'admin' | 'coach' | 'athlete' | 'admin_athlete' = 'admin'
-) {
+// ─── Cuentas de un club ────────────────────────────────────────────────────
+type Role = 'admin' | 'coach' | 'athlete' | 'admin_athlete'
+
+/**
+ * Da acceso a un club a quien ya tiene cuenta en ApexLeap. Si nadie la tiene con ese correo no hace
+ * nada y responde `found: false`: primero la persona tiene que crearla.
+ */
+export async function giveClubAccess(clubId: string, email: string, role: Role): Promise<{ found: boolean }> {
+  await requireSuperAdmin()
+  const supabase = createAdminClient()
+  const address = email.trim().toLowerCase()
+  if (!address) return { found: false }
+
+  const { data: known } = await supabase.from('users').select('clerk_id').ilike('email', ilikeExact(address)).limit(1)
+  let userId = known?.[0]?.clerk_id as string | undefined
+
+  if (!userId) {
+    const clerk = await clerkClient()
+    const [account] = (await clerk.users.getUserList({ emailAddress: [address], limit: 1 })).data
+    if (!account) return { found: false }
+    // La cuenta existe en Clerk y todavía no en nuestra copia.
+    const { error } = await supabase.from('users').upsert({
+      clerk_id: account.id,
+      email: address,
+      name: [account.firstName, account.lastName].filter(Boolean).join(' ') || address,
+      avatar_url: account.imageUrl ?? null,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'clerk_id' })
+    if (error) throw new Error(error.message)
+    userId = account.id
+  }
+
+  await linkUserToClub(clubId, userId, role)
+  return { found: true }
+}
+
+export async function linkUserToClub(clubId: string, clerkUserId: string, role: Role) {
   await requireSuperAdmin()
   const supabase = createAdminClient()
 
@@ -237,26 +280,7 @@ export async function linkUserToClub(
   }
 
   if (role === 'admin_athlete' || role === 'athlete') {
-    const { data: userRow } = await supabase
-      .from('users')
-      .select('email, name')
-      .eq('clerk_id', clerkUserId)
-      .maybeSingle()
-
-    let email = (userRow?.email as string | null) ?? null
-    let name = (userRow?.name as string | null) ?? null
-
-    if (!email || !name) {
-      try {
-        const clerk = await clerkClient()
-        const u = await clerk.users.getUser(clerkUserId)
-        email = email ?? (u.emailAddresses?.[0]?.emailAddress ?? null)
-        name = name ?? ([u.firstName, u.lastName].filter(Boolean).join(' ') || email)
-      } catch {
-        /* Clerk opcional si falla API */
-      }
-    }
-
+    const { email, name } = (await getUsersInfo([clerkUserId]))[clerkUserId]
     await ensureAthleteRecordForUser({
       clubId,
       userId: clerkUserId,
@@ -265,18 +289,14 @@ export async function linkUserToClub(
     }).catch((err) => {
       console.error('[linkUserToClub] ensureAthleteRecordForUser:', err)
     })
-
-    revalidatePath('/dashboard/athletes')
   } else {
     // Rol staff sin jugador → archivar ficha de atleta si existía.
     await archiveAthleteForUser({ clubId, userId: clerkUserId }).catch((err) => {
       console.error('[linkUserToClub] archiveAthleteForUser:', err)
     })
-    revalidatePath('/dashboard/athletes')
-    revalidatePath('/dashboard/attendance')
   }
 
-  revalidatePath(`/super-admin/clubs/${clubId}`)
+  revalidatePath('/super-admin', 'layout')
   return { ok: true }
 }
 
@@ -289,11 +309,10 @@ export async function removeUserFromClub(clubId: string, clerkUserId: string) {
     .eq('user_id', clerkUserId)
     .eq('club_id', clubId)
   if (error) throw new Error(error.message)
-  revalidatePath(`/super-admin/clubs/${clubId}`)
+  revalidatePath('/super-admin', 'layout')
   return { ok: true }
 }
 
-// ─── Super Admin: enter any club dashboard ──────────────────────────────────
 /**
  * Activa la membresía del super admin al club y setea el cookie de club actual.
  * Si ya era miembro (p. ej. `admin_athlete`), **no modifica el rol** — antes un
@@ -333,81 +352,5 @@ export async function superAdminEnterClub(clubId: string) {
   cookieStore.set(CLUB_COOKIE, clubId, { path: '/', maxAge: 60 * 60 * 24 * 30, sameSite: 'lax' })
 
   revalidatePath('/dashboard')
-  return { ok: true }
-}
-
-// ─── Register / remove super admin ─────────────────────────────────────────
-export async function addSuperAdmin(userId: string, email?: string, name?: string) {
-  await requireSuperAdmin()
-  const supabase = createAdminClient()
-  const { error } = await supabase
-    .from('super_admins')
-    .insert({ user_id: userId, email, name })
-  if (error) throw new Error(error.message)
-  revalidatePath('/super-admin')
-  return { ok: true }
-}
-
-// ─── Global KPIs ─────────────────────────────────────────────────────────
-export async function getSuperAdminKPIs() {
-  await requireSuperAdmin()
-  const supabase = createAdminClient()
-
-  const [clubsRes, saasSubsRes, athletesRes, billingRes] = await Promise.all([
-    supabase.from('clubs').select('id, is_active, created_at', { count: 'exact' }),
-    supabase.from('club_saas_subscriptions').select('status, saas_plans(price_monthly)'),
-    supabase.from('athletes').select('id', { count: 'exact' }).eq('status', 'active'),
-    supabase
-      .from('saas_billing_history')
-      .select('amount, status, billing_date')
-      .eq('status', 'paid')
-      .gte('billing_date', new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()),
-  ])
-
-  const clubs       = clubsRes.data ?? []
-  const saasSubs    = saasSubsRes.data ?? []
-  const totalAthletes = athletesRes.count ?? 0
-
-  const activeClubs  = clubs.filter((c) => c.is_active).length
-  const mrr = saasSubs
-    .filter((s) => s.status === 'active' || s.status === 'trialing')
-    .reduce((s, sub) => {
-      const plan = sub.saas_plans as { price_monthly?: number } | null
-      return s + (plan?.price_monthly ?? 0)
-    }, 0)
-
-  const revenueThisMonth = (billingRes.data ?? []).reduce((s, p) => s + Number(p.amount), 0)
-
-  const newThisMonth = clubs.filter((c) => {
-    const d = new Date(c.created_at)
-    const now = new Date()
-    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
-  }).length
-
-  return {
-    total_clubs:     clubs.length,
-    active_clubs:    activeClubs,
-    inactive_clubs:  clubs.length - activeClubs,
-    total_athletes:  totalAthletes,
-    mrr,
-    revenue_this_month: revenueThisMonth,
-    new_clubs_this_month: newThisMonth,
-    saas_breakdown: saasSubs.reduce<Record<string, number>>((acc, s) => {
-      acc[s.status] = (acc[s.status] ?? 0) + 1
-      return acc
-    }, {}),
-  }
-}
-
-// ─── Update club notes (internal) ─────────────────────────────────────────
-export async function updateClubNotes(clubId: string, notes: string) {
-  await requireSuperAdmin()
-  const supabase = createAdminClient()
-  const { error } = await supabase
-    .from('clubs')
-    .update({ notes, updated_at: new Date().toISOString() })
-    .eq('id', clubId)
-  if (error) throw new Error(error.message)
-  revalidatePath(`/super-admin/clubs/${clubId}`)
   return { ok: true }
 }

@@ -7,8 +7,10 @@ import {
   getAthleteFinancialAccessState,
 } from "@/lib/actions/athlete-enrollment"
 import { PlanSelectionClient } from "@/components/athlete/PlanSelectionClient"
-import { AthleteSectionHeader } from "@/components/athlete/AthleteSectionHeader"
-import { BookOpen } from "lucide-react"
+import { PageHeader } from "@/components/shell/PageHeader"
+import { EmptyState, Page } from "@/components/ui/page-kit"
+
+export const metadata = { title: "Elige tu plan" }
 
 export default async function SelectPlanPage() {
   // Si ya tiene suscripción activa y no está en bloqueo por mora, volver al portal.
@@ -28,23 +30,11 @@ export default async function SelectPlanPage() {
   } catch { /* silent */ }
 
   return (
-    <div className="space-y-8 pb-12 pt-1">
-      <AthleteSectionHeader
-        centered
-        icon={BookOpen}
-        title="Elige tu plan"
-        description="Selecciona un plan para acceder a los entrenamientos, horarios y más funcionalidades del club."
-      />
-
-      {plans.length === 0 ? (
-        <div className="rounded-2xl border-dashed border-white/[0.05] bg-muted/5 py-20 text-center">
-          <p className="text-muted-foreground font-medium">
-            No hay planes disponibles en este momento. Contacta al administrador del club.
-          </p>
-        </div>
-      ) : (
-        <PlanSelectionClient plans={plans} />
-      )}
-    </div>
+    <Page>
+      <PageHeader back={{ href: "/dashboard/athlete/subscription", label: "Mi plan" }} title="Elige tu plan" />
+      {plans.length === 0
+        ? <EmptyState title="No hay planes disponibles" description="Escribe a la administración para inscribirte." />
+        : <PlanSelectionClient plans={plans} />}
+    </Page>
   )
 }

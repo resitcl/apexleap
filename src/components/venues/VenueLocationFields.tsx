@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { MapPin, Loader2, LocateFixed, ExternalLink, Move, Crosshair } from 'lucide-react'
+import { Loader2, Search } from 'lucide-react'
 import { VenuePinMap } from '@/components/venues/VenuePinMap'
 
 interface Props {
@@ -46,7 +46,7 @@ export function VenueLocationFields({
 
   async function resolveAddress() {
     if (!searchQuery) {
-      toast.error('Ingresa una dirección para ubicar la sede')
+      toast.error('Escribe la dirección de la sede')
       return
     }
 
@@ -56,31 +56,30 @@ export function VenueLocationFields({
       const data = await res.json()
 
       if (!res.ok) {
-        toast.error(data.error ?? 'No se pudo ubicar la dirección')
+        toast.error(data.error ?? 'No encontramos esa dirección. Revísala e inténtalo de nuevo.')
         return
       }
 
       onLocationResolved({ lat: String(data.lat), lng: String(data.lng) })
       setResolvedLabel(data.label ?? searchQuery)
-      toast.success('Ubicación encontrada en el mapa')
     } catch {
-      toast.error('Error al buscar la ubicación')
+      toast.error('No se pudo buscar la dirección. Revisa tu conexión e inténtalo de nuevo.')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="space-y-4 rounded-lg border bg-muted/30 p-4">
+    <section className="space-y-4 border-t pt-4">
       <div>
-        <p className="text-sm font-medium">Ubicación y geofencing</p>
-        <p className="text-xs text-muted-foreground mt-1">
-          Usa la dirección exacta de la sede. Nosotros ubicamos el punto en el mapa para validar el check-in por GPS.
+        <h3 className="font-medium">Ubicación</h3>
+        <p className="text-muted-foreground">
+          Sirve para comprobar que quien marca asistencia con el código QR está en la sede.
         </p>
       </div>
 
-      <div className="grid sm:grid-cols-2 gap-4">
-        <div className="sm:col-span-2 space-y-1.5">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="address">Dirección</Label>
           <Input id="address" value={address} onChange={(e) => onAddressChange(e.target.value)} placeholder="Av. Providencia 1234" />
         </div>
@@ -89,46 +88,22 @@ export function VenueLocationFields({
           <Input id="city" value={city} onChange={(e) => onCityChange(e.target.value)} placeholder="Santiago" />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="radius">Radio permitido (m)</Label>
+          <Label htmlFor="radius">Distancia permitida (metros)</Label>
           <Input id="radius" type="number" min="10" max="5000" value={radius} onChange={(e) => onRadiusChange(e.target.value)} />
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" className="gap-2" onClick={resolveAddress} disabled={loading || !searchQuery}>
-          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <LocateFixed className="w-4 h-4" />}
-          Buscar en mapa
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Button type="button" variant="outline" onClick={resolveAddress} disabled={loading || !searchQuery}>
+          {loading ? <Loader2 className="animate-spin" /> : <Search />}
+          Buscar en el mapa
         </Button>
-        {validMap ? (
-          <Button
-            type="button"
-            variant={isAdjustMode ? 'default' : 'outline'}
-            className="gap-2"
-            onClick={() => setIsAdjustMode((value) => !value)}
-          >
-            {isAdjustMode ? <Crosshair className="w-4 h-4" /> : <Move className="w-4 h-4" />}
-            {isAdjustMode ? 'Terminar ajuste' : 'Ajustar pin'}
-          </Button>
-        ) : null}
-        {hasCoordinates ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-green-200 bg-green-50 px-2.5 py-1 text-xs text-green-700">
-            <MapPin className="w-3 h-3" />
-            Ubicación lista
-          </span>
-        ) : (
-          <span className="inline-flex items-center rounded-full border px-2.5 py-1 text-xs text-muted-foreground">
-            Pendiente de ubicar
-          </span>
-        )}
+        <p className="min-w-0 flex-1 basis-40 text-muted-foreground">
+          {hasCoordinates ? resolvedLabel || 'Ubicada en el mapa' : 'Falta ubicarla en el mapa'}
+        </p>
       </div>
 
-      {resolvedLabel ? (
-        <div className="rounded-md bg-background px-3 py-2 text-xs text-muted-foreground border">
-          {resolvedLabel}
-        </div>
-      ) : null}
-
-      {validMap ? (
+      {validMap && (
         <div className="space-y-2">
           <VenuePinMap
             lat={latNumber}
@@ -136,22 +111,25 @@ export function VenueLocationFields({
             draggable={isAdjustMode}
             onChange={onLocationResolved}
           />
-          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span>
-              {isAdjustMode ? 'Arrastra el pin para refinar la ubicación exacta.' : 'El punto se calculó desde la dirección ingresada.'}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-muted-foreground">
+            <span className="min-w-0 flex-1 basis-40">
+              {isAdjustMode ? 'Arrastra el punto hasta la entrada de la sede.' : '¿No es el lugar exacto?'}
             </span>
-            <a
-              href={`https://www.openstreetmap.org/?mlat=${latNumber}&mlon=${lngNumber}#map=17/${latNumber}/${lngNumber}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 hover:text-foreground"
-            >
-              Ver mapa completo
-              <ExternalLink className="w-3 h-3" />
-            </a>
+            <Button type="button" variant="outline" size="sm" onClick={() => setIsAdjustMode((value) => !value)}>
+              {isAdjustMode ? 'Listo' : 'Mover el punto'}
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <a
+                href={`https://www.openstreetmap.org/?mlat=${latNumber}&mlon=${lngNumber}#map=17/${latNumber}/${lngNumber}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Abrir mapa
+              </a>
+            </Button>
           </div>
         </div>
-      ) : null}
-    </div>
+      )}
+    </section>
   )
 }

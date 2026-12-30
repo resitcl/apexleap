@@ -1,53 +1,44 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { CalendarPlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { CalendarPlus } from 'lucide-react'
 import { createEvent } from '@/lib/actions/events'
+import { EVENT_TYPES } from './format'
 
-/** Sin `tournament`: los torneos/partidos oficiales se gestionan en Campeonatos para evitar confusiones. */
-const EVENT_TYPES = [
-  { value: 'seminar', label: 'Seminario' },
-  { value: 'workshop', label: 'Taller / Workshop' },
-  { value: 'meeting', label: 'Reunión de Equipo' },
-  { value: 'graduation', label: 'Graduación / Examen' },
-  { value: 'open_mat', label: 'Open Mat / Entrenamiento Libre' },
-  { value: 'friendly', label: 'Encuentro Amistoso' },
-  { value: 'exhibition', label: 'Exhibición' },
-  { value: 'other', label: 'Otro' },
-] as const
+const emptyEvent = (today: string) => ({
+  name: '',
+  description: '',
+  event_type: EVENT_TYPES[0].value,
+  event_date: today,
+  end_date: '',
+  start_time: '',
+  end_time: '',
+  location: '',
+  is_visible_to_athletes: true,
+})
 
-const DEFAULT_EVENT_TYPE = EVENT_TYPES[0].value
-
-export function NewEventDialog() {
-  const router = useRouter()
+export function NewEventDialog({ today, people }: {
+  /** AAAA-MM-DD en la hora del club. */
+  today: string
+  /** «alumnos», «jugadores»: como les dice el club, en minúscula. */
+  people: string
+}) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  // Vive fuera del diálogo: si se cierra sin querer, lo escrito sigue ahí al volver a abrirlo.
+  const [form, setForm] = useState(() => emptyEvent(today))
 
-  const [form, setForm] = useState({
-    name: '',
-    description: '',
-    event_type: DEFAULT_EVENT_TYPE,
-    event_date: new Date().toISOString().split('T')[0],
-    end_date: '',
-    start_time: '',
-    end_time: '',
-    location: '',
-    is_visible_to_athletes: true,
-  })
+  const set = (changes: Partial<typeof form>) => setForm((prev) => ({ ...prev, ...changes }))
 
-  function handleChange(key: string, value: string | boolean) {
-    setForm((prev) => ({ ...prev, [key]: value }))
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (!form.name.trim() || !form.event_date) {
-      toast.error('Nombre y fecha son requeridos')
+      toast.error('Escribe el nombre y la fecha del evento.')
       return
     }
     setLoading(true)
@@ -63,17 +54,11 @@ export function NewEventDialog() {
         location: form.location || null,
         is_visible_to_athletes: form.is_visible_to_athletes,
       })
-      toast.success('Evento creado correctamente')
+      toast.success('Evento creado')
       setOpen(false)
-      setForm({
-        name: '', description: '', event_type: DEFAULT_EVENT_TYPE,
-        event_date: new Date().toISOString().split('T')[0],
-        end_date: '', start_time: '', end_time: '', location: '',
-        is_visible_to_athletes: true,
-      })
-      router.refresh()
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Error al crear evento')
+      setForm(emptyEvent(today))
+    } catch {
+      toast.error('No se pudo crear el evento. Revisa los datos e inténtalo de nuevo.')
     } finally {
       setLoading(false)
     }
@@ -81,141 +66,78 @@ export function NewEventDialog() {
 
   return (
     <>
-      <Button variant="outline" className="gap-2" onClick={() => setOpen(true)}>
-        <CalendarPlus className="w-4 h-4" />
-        Nuevo Evento
+      <Button type="button" variant="outline" onClick={() => setOpen(true)}>
+        <CalendarPlus />
+        Nuevo evento
       </Button>
 
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm" onClick={() => setOpen(false)} />
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div className="bg-card border rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-              <form onSubmit={handleSubmit}>
-                <div className="p-6 space-y-4">
-                  <div>
-                    <h2 className="text-lg font-semibold">Nuevo Evento</h2>
-                    <p className="text-sm text-muted-foreground">
-                      Actividades del club (seminarios, reuniones, talleres…). Los partidos de competencia se crean en Campeonatos.
-                    </p>
-                  </div>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Nuevo evento</DialogTitle>
+            <DialogDescription>
+              Seminarios, reuniones y otras actividades.
+            </DialogDescription>
+          </DialogHeader>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="ev-name">Nombre del Evento *</Label>
-                    <Input
-                      id="ev-name"
-                      value={form.name}
-                      onChange={(e) => handleChange('name', e.target.value)}
-                      placeholder="Ej: Seminario de técnica / Reunión de apoderados"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="ev-type">Tipo de Evento *</Label>
-                    <select
-                      id="ev-type"
-                      value={form.event_type}
-                      onChange={(e) => handleChange('event_type', e.target.value)}
-                      className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                    >
-                      {EVENT_TYPES.map((t) => (
-                        <option key={t.value} value={t.value}>{t.label}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="ev-date">Fecha de Inicio *</Label>
-                      <Input
-                        id="ev-date"
-                        type="date"
-                        value={form.event_date}
-                        onChange={(e) => handleChange('event_date', e.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="ev-end-date">Fecha de Término</Label>
-                      <Input
-                        id="ev-end-date"
-                        type="date"
-                        value={form.end_date}
-                        onChange={(e) => handleChange('end_date', e.target.value)}
-                      />
-                      <p className="text-xs text-muted-foreground">Opcional, si dura más de un día</p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="ev-start-time">Hora Inicio</Label>
-                      <Input
-                        id="ev-start-time"
-                        type="time"
-                        value={form.start_time}
-                        onChange={(e) => handleChange('start_time', e.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="ev-end-time">Hora Término</Label>
-                      <Input
-                        id="ev-end-time"
-                        type="time"
-                        value={form.end_time}
-                        onChange={(e) => handleChange('end_time', e.target.value)}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="ev-location">Ubicación</Label>
-                    <Input
-                      id="ev-location"
-                      value={form.location}
-                      onChange={(e) => handleChange('location', e.target.value)}
-                      placeholder="Ej: Polideportivo Municipal, Santiago"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="ev-desc">Descripción</Label>
-                    <textarea
-                      id="ev-desc"
-                      value={form.description}
-                      onChange={(e) => handleChange('description', e.target.value)}
-                      rows={3}
-                      className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-                      placeholder="Detalles adicionales sobre el evento..."
-                    />
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <input
-                      id="ev-visible"
-                      type="checkbox"
-                      checked={form.is_visible_to_athletes}
-                      onChange={(e) => handleChange('is_visible_to_athletes', e.target.checked)}
-                      className="h-4 w-4 rounded border-input"
-                    />
-                    <Label htmlFor="ev-visible" className="text-sm font-normal">
-                      Visible para alumnos desde su portal
-                    </Label>
-                  </div>
-                </div>
-
-                <div className="flex justify-end gap-3 p-6 pt-0">
-                  <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={loading}>
-                    Cancelar
-                  </Button>
-                  <Button type="submit" disabled={loading}>
-                    {loading ? 'Creando...' : 'Crear Evento'}
-                  </Button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </>
-      )}
+          <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
+            <Field id="ev-name" label="Nombre" wide>
+              <Input id="ev-name" required value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="Ej.: Seminario de técnica" />
+            </Field>
+            <Field id="ev-type" label="Tipo" wide>
+              <select id="ev-type" value={form.event_type} onChange={(e) => set({ event_type: e.target.value })} className="field w-full">
+                {EVENT_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+              </select>
+            </Field>
+            <Field id="ev-date" label="Fecha">
+              <Input id="ev-date" type="date" required value={form.event_date} onChange={(e) => set({ event_date: e.target.value })} />
+            </Field>
+            <Field id="ev-end-date" label="Hasta (si dura más de un día)">
+              <Input id="ev-end-date" type="date" value={form.end_date} onChange={(e) => set({ end_date: e.target.value })} />
+            </Field>
+            <Field id="ev-start-time" label="Empieza (opcional)">
+              <Input id="ev-start-time" type="time" value={form.start_time} onChange={(e) => set({ start_time: e.target.value })} />
+            </Field>
+            <Field id="ev-end-time" label="Termina (opcional)">
+              <Input id="ev-end-time" type="time" value={form.end_time} onChange={(e) => set({ end_time: e.target.value })} />
+            </Field>
+            <Field id="ev-location" label="Lugar (opcional)" wide>
+              <Input id="ev-location" value={form.location} onChange={(e) => set({ location: e.target.value })} placeholder="Ej.: Polideportivo municipal" />
+            </Field>
+            <Field id="ev-desc" label="Descripción (opcional)" wide>
+              <textarea
+                id="ev-desc"
+                rows={3}
+                value={form.description}
+                onChange={(e) => set({ description: e.target.value })}
+                className="field field-area w-full resize-none"
+              />
+            </Field>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 sm:col-span-2 md:min-h-0">
+              <input
+                type="checkbox"
+                checked={form.is_visible_to_athletes}
+                onChange={(e) => set({ is_visible_to_athletes: e.target.checked })}
+                className="size-4 shrink-0 accent-primary"
+              />
+              Mostrar en el portal de tus {people}
+            </label>
+            <DialogFooter className="sm:col-span-2">
+              <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={loading}>Cancelar</Button>
+              <Button type="submit" disabled={loading}>{loading ? 'Creando…' : 'Crear evento'}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </>
+  )
+}
+
+function Field({ id, label, wide, children }: { id: string; label: string; wide?: boolean; children: ReactNode }) {
+  return (
+    <div className={wide ? 'grid gap-1.5 sm:col-span-2' : 'grid content-start gap-1.5'}>
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+    </div>
   )
 }

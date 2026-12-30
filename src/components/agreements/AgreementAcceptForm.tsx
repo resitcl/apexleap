@@ -4,7 +4,6 @@ import { useId, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Check, Loader2 } from 'lucide-react'
 import { acceptMyAgreement } from '@/lib/actions/agreements'
 
 interface Props {
@@ -43,31 +42,30 @@ export function AgreementAcceptForm({ templateId, version, content }: Props) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div
         tabIndex={0}
         role="document"
         aria-label="Texto del acuerdo"
-        className="max-h-80 overflow-y-auto rounded-md border bg-muted/40 p-4 text-sm leading-relaxed whitespace-pre-wrap break-words focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="max-h-[55dvh] overflow-y-auto rounded-lg border bg-muted/50 p-4 leading-relaxed break-words whitespace-pre-wrap outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
         {content}
       </div>
 
-      <label htmlFor={checkboxId} className="flex cursor-pointer items-start gap-3 text-sm">
+      <label htmlFor={checkboxId} className="flex min-h-11 cursor-pointer items-center gap-3">
         <input
           id={checkboxId}
           type="checkbox"
           checked={checked}
           onChange={(e) => setChecked(e.target.checked)}
           disabled={loading}
-          className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-primary"
+          className="size-5 shrink-0 cursor-pointer accent-primary"
         />
         <span>He leído este documento y lo acepto.</span>
       </label>
 
-      <Button onClick={handleAccept} disabled={!checked || loading} className="w-full gap-2">
-        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-        Acepto
+      <Button type="button" size="lg" onClick={handleAccept} disabled={!checked || loading} className="w-full">
+        {loading ? 'Guardando…' : 'Acepto'}
       </Button>
     </div>
   )

@@ -2,7 +2,11 @@
 
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { getClubId, assertClubStaff } from '@/lib/actions/club-context'
+import { getClubTimeZone } from '@/lib/club-timezone'
+import { calendarDateInTimeZone } from '@/lib/attendance/clubCheckIn'
+import { addDaysYmd, dayRangeInTimeZone, startOfDayInTimeZone, todayYmd } from '@/lib/billing-utils'
 
 
 export async function getAttendanceToday(params?: { categoryId?: string }) {
@@ -10,10 +14,9 @@ export async function getAttendanceToday(params?: { categoryId?: string }) {
   const clubId = await getClubId()
   const supabase = createAdminClient()
 
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const tomorrow = new Date(today)
-  tomorrow.setDate(tomorrow.getDate() + 1)
+  const timeZone = await getClubTimeZone()
+  const today = todayYmd(timeZone)
+  const day = dayRangeInTimeZone(today, today, timeZone)
 
   let athleteIds: string[] | null = null
   if (params?.categoryId) {
@@ -28,10 +31,10 @@ export async function getAttendanceToday(params?: { categoryId?: string }) {
 
   let query = supabase
     .from('attendance')
-    .select('*, athletes(id, name, photo_url, health_status)')
+    .select('*, athletes(id, name, photo_url, health_status), schedules(id, name)')
     .eq('club_id', clubId)
-    .gte('checked_in_at', today.toISOString())
-    .lt('checked_in_at', tomorrow.toISOString())
+    .gte('checked_in_at', day.start)
+    .lt('checked_in_at', day.end)
     .order('checked_in_at', { ascending: false })
 
   if (athleteIds) query = query.in('athlete_id', athleteIds)
@@ -41,7 +44,16 @@ export async function getAttendanceToday(params?: { categoryId?: string }) {
   return data ?? []
 }
 
-export async function getAttendanceHistory(params?: {
+/** Rango pedido en los filtros, en días completos del club. Sin fechas, los últimos `days` días. */
+async function attendanceRange(params?: { from?: string; to?: string; days?: number }) {
+  const timeZone = await getClubTimeZone()
+  const to = params?.to || todayYmd(timeZone)
+  const from = params?.from || addDaysYmd(todayYmd(timeZone), -(params?.days ?? 30))
+  return dayRangeInTimeZone(from, to, timeZone)
+}
+
+/** Asistencias del período y los filtros. Sin `limit` las trae todas, para exportar. */
+export async function getAttendanceHistory(params: {
   athleteId?: string
   scheduleId?: string
   categoryId?: string
@@ -50,45 +62,51 @@ export async function getAttendanceHistory(params?: {
   to?: string
   limit?: number
   page?: number
-}) {
+} = {}) {
   await assertClubStaff()
   const clubId = await getClubId()
   const supabase = createAdminClient()
 
-  const limit = params?.limit ?? 50
-  const page  = params?.page  ?? 1
-  const from  = params?.from
-    ? new Date(params.from + 'T00:00:00').toISOString()
-    : (() => { const d = new Date(); d.setDate(d.getDate() - (params?.days ?? 30)); return d.toISOString() })()
-  const to    = params?.to
-    ? new Date(params.to + 'T23:59:59').toISOString()
-    : new Date().toISOString()
+  const { limit, page = 1 } = params
+  const { start: from, end: to } = await attendanceRange(params)
 
-  let query = supabase
-    .from('attendance')
-    .select('*, athletes(id, name, photo_url), schedules(id, name)', { count: 'exact' })
-    .eq('club_id', clubId)
-    .gte('checked_in_at', from)
-    .lte('checked_in_at', to)
-    .order('checked_in_at', { ascending: false })
-    .range((page - 1) * limit, page * limit - 1)
-
-  if (params?.athleteId) query = query.eq('athlete_id', params.athleteId)
-  if (params?.scheduleId) query = query.eq('schedule_id', params.scheduleId)
-  if (params?.categoryId) {
+  let athleteIds: string[] | null = null
+  if (params.categoryId) {
     const { data: catAthletes } = await supabase
       .from('athletes')
       .select('id')
       .eq('club_id', clubId)
       .eq('category_id', params.categoryId)
-    const ids = (catAthletes ?? []).map((a) => a.id)
-    if (ids.length === 0) return { records: [], total: 0 }
-    query = query.in('athlete_id', ids)
+    athleteIds = (catAthletes ?? []).map((a) => a.id)
+    if (athleteIds.length === 0) return { records: [], total: 0 }
   }
 
-  const { data, error, count } = await query
-  if (error) throw new Error(error.message)
-  return { records: data ?? [], total: count ?? 0 }
+  const buildQuery = () => {
+    let query = supabase
+      .from('attendance')
+      .select('*, athletes(id, name, photo_url), schedules(id, name)', { count: 'exact' })
+      .eq('club_id', clubId)
+      .gte('checked_in_at', from)
+      .lt('checked_in_at', to)
+      // El registro de una clase pasada guarda la misma hora para todos: sin el `id`, al cambiar de
+      // página se repetían o faltaban personas.
+      .order('checked_in_at', { ascending: false })
+      .order('id')
+    if (params.athleteId) query = query.eq('athlete_id', params.athleteId)
+    if (params.scheduleId) query = query.eq('schedule_id', params.scheduleId)
+    if (athleteIds) query = query.in('athlete_id', athleteIds)
+    return query
+  }
+
+  if (limit != null) {
+    const first = (page - 1) * limit
+    const { data, error, count } = await buildQuery().range(first, first + limit - 1)
+    if (error) throw new Error(error.message)
+    return { records: data ?? [], total: count ?? 0 }
+  }
+
+  const all = await fetchAllRows((start, end) => buildQuery().range(start, end))
+  return { records: all, total: all.length }
 }
 
 export async function checkIn(params: {
@@ -117,10 +135,9 @@ export async function checkIn(params: {
   if (!schedule) throw new Error('Entrenamiento/sesión inválida o inactiva')
 
   // Evita doble registro del mismo atleta en la misma sesión el mismo día
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const tomorrow = new Date(today)
-  tomorrow.setDate(tomorrow.getDate() + 1)
+  const timeZone = await getClubTimeZone()
+  const today = todayYmd(timeZone)
+  const day = dayRangeInTimeZone(today, today, timeZone)
 
   const { data: existing } = await supabase
     .from('attendance')
@@ -128,8 +145,8 @@ export async function checkIn(params: {
     .eq('club_id', clubId)
     .eq('athlete_id', params.athleteId)
     .eq('schedule_id', params.scheduleId)
-    .gte('checked_in_at', today.toISOString())
-    .lt('checked_in_at', tomorrow.toISOString())
+    .gte('checked_in_at', day.start)
+    .lt('checked_in_at', day.end)
     .maybeSingle()
 
   if (existing) throw new Error('El alumno ya registró asistencia en esta sesión hoy')
@@ -205,17 +222,16 @@ export async function bulkCheckIn(params: {
   if (scheduleError) throw new Error(scheduleError.message)
   if (!schedule) throw new Error('Entrenamiento/sesión inválida o inactiva')
 
-  const checkInDate = new Date(params.date + 'T12:00:00')
-
-  const today = new Date()
-  today.setHours(23, 59, 59, 999)
-  if (checkInDate > today) {
+  const timeZone = await getClubTimeZone()
+  if (params.date > todayYmd(timeZone)) {
     throw new Error('No puedes registrar asistencia para fechas futuras')
   }
 
+  // Mediodía del club en esa fecha
+  const checkInDate = new Date(startOfDayInTimeZone(params.date, timeZone).getTime() + 12 * 3_600_000)
+
   // Duplicados solo dentro del mismo entrenamiento+fecha
-  const dayStart = new Date(params.date + 'T00:00:00').toISOString()
-  const dayEnd = new Date(params.date + 'T23:59:59').toISOString()
+  const day = dayRangeInTimeZone(params.date, params.date, timeZone)
 
   const { data: existing } = await supabase
     .from('attendance')
@@ -223,8 +239,8 @@ export async function bulkCheckIn(params: {
     .eq('club_id', clubId)
     .eq('schedule_id', params.scheduleId)
     .in('athlete_id', params.athleteIds)
-    .gte('checked_in_at', dayStart)
-    .lte('checked_in_at', dayEnd)
+    .gte('checked_in_at', day.start)
+    .lt('checked_in_at', day.end)
 
   const existingIds = new Set((existing ?? []).map(e => e.athlete_id))
   const newAthleteIds = params.athleteIds.filter(id => !existingIds.has(id))
@@ -255,40 +271,34 @@ export async function bulkCheckIn(params: {
  * Pensada para la pestaña "Por entrenamiento" en el módulo de Asistencia.
  *
  * El agrupamiento se hace en JS para evitar dependencias de funciones SQL/RPC
- * y respetar zona horaria de Chile (`America/Santiago`).
+ * y respetar la zona horaria del club.
  */
 export async function getPastSessionsAttendance(params?: {
   days?: number
   from?: string
   to?: string
   scheduleId?: string
-  limit?: number
 }) {
   await assertClubStaff()
   const clubId = await getClubId()
   const supabase = createAdminClient()
 
-  const fromIso = params?.from
-    ? new Date(params.from + 'T00:00:00').toISOString()
-    : (() => { const d = new Date(); d.setDate(d.getDate() - (params?.days ?? 30)); return d.toISOString() })()
-  const toIso = params?.to
-    ? new Date(params.to + 'T23:59:59').toISOString()
-    : new Date().toISOString()
+  const timeZone = await getClubTimeZone()
+  const { start: fromIso, end: toIso } = await attendanceRange(params)
 
-  let query = supabase
-    .from('attendance')
-    .select('id, athlete_id, schedule_id, checked_in_at, is_valid, notes, athletes(id, name, photo_url), schedules(id, name)')
-    .eq('club_id', clubId)
-    .gte('checked_in_at', fromIso)
-    .lte('checked_in_at', toIso)
-    .not('schedule_id', 'is', null)
-    .order('checked_in_at', { ascending: false })
-    .limit(params?.limit ?? 1000)
-
-  if (params?.scheduleId) query = query.eq('schedule_id', params.scheduleId)
-
-  const { data, error } = await query
-  if (error) throw new Error(error.message)
+  const data = await fetchAllRows((start, end) => {
+    const query = supabase
+      .from('attendance')
+      .select('id, athlete_id, schedule_id, checked_in_at, is_valid, notes, athletes(id, name, photo_url), schedules(id, name)', { count: 'exact' })
+      .eq('club_id', clubId)
+      .gte('checked_in_at', fromIso)
+      .lt('checked_in_at', toIso)
+      .not('schedule_id', 'is', null)
+      .order('checked_in_at', { ascending: false })
+      .order('id')
+      .range(start, end)
+    return params?.scheduleId ? query.eq('schedule_id', params.scheduleId) : query
+  })
 
   type Row = {
     id: string
@@ -301,13 +311,6 @@ export async function getPastSessionsAttendance(params?: {
     schedules: { id: string; name: string } | null
   }
 
-  const localDateKey = (iso: string) => {
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'America/Santiago',
-      year: 'numeric', month: '2-digit', day: '2-digit',
-    }).format(new Date(iso))
-  }
-
   const groups = new Map<string, {
     scheduleId: string
     scheduleName: string
@@ -317,9 +320,9 @@ export async function getPastSessionsAttendance(params?: {
     records: Row[]
   }>()
 
-  for (const r of (data ?? []) as unknown as Row[]) {
+  for (const r of data as unknown as Row[]) {
     if (!r.schedule_id || !r.schedules) continue
-    const dateKey = localDateKey(r.checked_in_at)
+    const dateKey = calendarDateInTimeZone(new Date(r.checked_in_at), timeZone)
     const key = `${r.schedule_id}__${dateKey}`
     const g = groups.get(key) ?? {
       scheduleId: r.schedule_id,

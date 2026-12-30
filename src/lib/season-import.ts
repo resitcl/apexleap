@@ -16,9 +16,13 @@
 import * as XLSX from 'xlsx'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { calendarDateInTimeZone } from '@/lib/attendance/clubCheckIn'
+import { formatDay, plural } from '@/lib/format'
 
 /** Marca de origen (`meta.source`) de todo lo escrito por este importador. */
 export const SEASON_IMPORT_SOURCE = 'season-xlsx'
+
+/** Una fecha en los avisos: «29 mar 2026». */
+const dia = (ymd: string) => formatDay(ymd, { day: 'numeric', month: 'short', year: 'numeric' })
 
 /** Error de validación del archivo — la ruta lo traduce a un 4xx. */
 export class SeasonImportError extends Error {
@@ -256,7 +260,7 @@ function parsearHojaPartido(
     else if (!COLUMNAS_DERIVADAS.has(titulo)) desconocidas.push(celda.trim())
   }
   if (desconocidas.length > 0) {
-    advertencias.push(`⚠️ Hoja "${hoja}": columnas no reconocidas ignoradas (${desconocidas.join(', ')})`)
+    advertencias.push(`Hoja "${hoja}": no se importan las columnas que no se reconocen (${desconocidas.join(', ')}).`)
   }
 
   // Filas de jugadores.
@@ -288,7 +292,7 @@ function parsearHojaPartido(
     const ptsDeclarados = colPts >= 0 ? parseNumero(fila[colPts]) : null
     if (ptsDeclarados !== null && ptsDeclarados !== puntosJugador) {
       advertencias.push(
-        `⚠️ Hoja "${hoja}": ${nombre} declara PTS=${ptsDeclarados} pero FTM+2·2PM+3·3PM=${puntosJugador} — se importan los encestes`
+        `Hoja "${hoja}": ${nombre} dice ${ptsDeclarados} puntos en PTS, pero sus encestes suman ${puntosJugador}. Se usan los encestes.`
       )
     }
 
@@ -349,7 +353,7 @@ export async function importSeasonWorkbook(
       ? XLSX.read(new Uint8Array(buf), { type: 'array' })
       : XLSX.read(buf, { type: 'buffer' })
   } catch {
-    throw new SeasonImportError(422, 'No se pudo leer el archivo. ¿Es un .xlsx válido?')
+    throw new SeasonImportError(422, 'No se pudo leer el archivo. Revisa que sea de Excel (.xlsx).')
   }
 
   // ── 2. Hoja resumen = temporada ("2026-1") ─────────────────────────────
@@ -357,12 +361,12 @@ export async function importSeasonWorkbook(
   if (!hojaResumen) {
     throw new SeasonImportError(
       422,
-      'No se encontró la hoja resumen de temporada (nombre con formato "YYYY-N", ej: "2026-1")'
+      'Falta la hoja de resumen. Su nombre es el año y el número de la temporada; por ejemplo, "2026-1".'
     )
   }
   const nombreTemporada = hojaResumen.trim()
   const anio = Number(nombreTemporada.slice(0, 4))
-  log.push(`✅ Hoja resumen detectada: "${nombreTemporada}" (sus stats no se importan: son derivadas)`)
+  log.push(`Hoja resumen: "${nombreTemporada}". Sus estadísticas no se importan porque se calculan de los partidos.`)
 
   // ── 3. Parsear hojas de partido ─────────────────────────────────────────
   const partidos: PartidoParseado[] = []
@@ -370,18 +374,18 @@ export async function importSeasonWorkbook(
     if (nombreHoja === hojaResumen) continue
     const fecha = fechaDesdeNombreHoja(nombreHoja, anio)
     if (!fecha) {
-      errors.push(`⚠️ Hoja "${nombreHoja}" no tiene una fecha válida ("D mes", ej: "29 mar") — se omite`)
+      errors.push(`Hoja "${nombreHoja}": no se importa, porque su nombre no es una fecha (por ejemplo, "29 mar").`)
       continue
     }
     const parseado = parsearHojaPartido(wb.Sheets[nombreHoja], nombreHoja, fecha, errors)
     if (!parseado) {
-      errors.push(`⚠️ Hoja "${nombreHoja}": no se encontró el encabezado "JUGADOR" — se omite`)
+      errors.push(`Hoja "${nombreHoja}": no se importa, porque no tiene la columna "JUGADOR".`)
       continue
     }
     partidos.push(parseado)
   }
   if (partidos.length === 0) {
-    throw new SeasonImportError(422, 'El archivo no contiene hojas de partido válidas')
+    throw new SeasonImportError(422, 'No hay ninguna hoja de partido que se pueda importar. El nombre de cada una es su fecha (por ejemplo, "29 mar") y necesita la columna "JUGADOR".')
   }
   // Orden cronológico (en el workbook pueden venir desordenadas).
   partidos.sort((a, b) => a.fecha.localeCompare(b.fecha))
@@ -403,12 +407,12 @@ export async function importSeasonWorkbook(
 
   if (temporadaExistente) {
     seasonId = temporadaExistente.id as string
-    log.push(`✅ Temporada existente: "${nombreTemporada}"`)
+    log.push(`Temporada "${nombreTemporada}": ya existía.`)
   } else if (dryRun) {
     seasonId = 'dry:season'
     log.push(
-      `➕ (previa) Se creará la temporada "${nombreTemporada}" ` +
-      `(${tipoTemporada(nombreTemporada)} ${anio}, ${fechaInicio} → ${fechaFin})`
+      `Se creará la temporada "${nombreTemporada}" ` +
+      `(${tipoTemporada(nombreTemporada)} ${anio}, del ${dia(fechaInicio)} al ${dia(fechaFin)}).`
     )
   } else {
     const tipo = tipoTemporada(nombreTemporada)
@@ -441,13 +445,13 @@ export async function importSeasonWorkbook(
           .maybeSingle()
         if (!porTipo) throw new Error(`Error creando temporada: ${errCrear.message}`)
         seasonId = porTipo.id as string
-        errors.push(`⚠️ Ya existía la temporada ${tipo} ${anio} con nombre "${porTipo.name}" — se reutiliza`)
+        errors.push(`Ya existía la temporada ${tipo} ${anio}, con el nombre "${porTipo.name}". Se usa esa.`)
       } else {
         throw new Error(`Error creando temporada: ${errCrear.message}`)
       }
     } else {
       seasonId = creada.id as string
-      log.push(`✅ Temporada creada: "${nombreTemporada}" (${tipo} ${anio}, ${fechaInicio} → ${fechaFin})`)
+      log.push(`Temporada creada: "${nombreTemporada}" (${tipo} ${anio}, del ${dia(fechaInicio)} al ${dia(fechaFin)}).`)
     }
   }
 
@@ -501,12 +505,12 @@ export async function importSeasonWorkbook(
     }
     log.push(
       compPorNombre.season_id
-        ? `✅ Competencia "${nombreCompetencia}" reutilizada`
-        : `✅ Competencia "${nombreCompetencia}" reutilizada y ligada a la temporada`
+        ? `Competencia "${nombreCompetencia}": ya existía.`
+        : `Competencia "${nombreCompetencia}": ya existía y queda en esta temporada.`
     )
   } else if (dryRun) {
     competitionId = 'dry:competition'
-    log.push(`➕ (previa) Se creará la competencia "${nombreCompetencia}" (liga, basketball)`)
+    log.push(`Se creará la competencia "${nombreCompetencia}" (liga de básquetbol).`)
   } else {
     // Crear la competición. status según si la temporada ya terminó.
     const { data: nuevaComp, error: errComp } = await supabase
@@ -526,10 +530,10 @@ export async function importSeasonWorkbook(
       .single()
     if (errComp || !nuevaComp) {
       // Sin competición los partidos igual se importan (quedan sueltos); se avisa.
-      errors.push(`⚠️ No se pudo crear la competencia "${nombreCompetencia}": ${errComp?.message ?? 'sin datos'} — los partidos quedarán sin competencia`)
+      errors.push(`No se pudo crear la competencia "${nombreCompetencia}" (${errComp?.message ?? 'sin respuesta'}). Los partidos quedan sin competencia.`)
     } else {
       competitionId = nuevaComp.id as string
-      log.push(`✅ Competencia creada: "${nombreCompetencia}" (liga, basketball)`)
+      log.push(`Competencia creada: "${nombreCompetencia}" (liga de básquetbol).`)
     }
   }
 
@@ -584,14 +588,14 @@ export async function importSeasonWorkbook(
   function registrarUso(athleteId: string, nombreExcel: string) {
     const previo = usoAtleta.get(athleteId)
     if (previo && previo !== nombreExcel) {
-      errors.push(`⚠️ "${previo}" y "${nombreExcel}" quedaron vinculados al MISMO atleta — revisa la planilla`)
+      errors.push(`"${previo}" y "${nombreExcel}" quedaron en la misma ficha. Revisa la planilla.`)
     } else {
       usoAtleta.set(athleteId, nombreExcel)
     }
   }
 
   function avisarArchivado(nombreExcel: string, nombreAtleta: string) {
-    errors.push(`⚠️ "${nombreExcel}" quedó vinculado al perfil ARCHIVADO "${nombreAtleta}" — desarchívalo si sigue activo`)
+    errors.push(`"${nombreExcel}" quedó en una ficha archivada (${nombreAtleta}). Si sigue en el club, desarchívala.`)
   }
 
   /**
@@ -639,15 +643,15 @@ export async function importSeasonWorkbook(
       if (nombresUnicos.size === 1) {
         const elegido = grupo[0]
         if (elegido.archivado) avisarArchivado(nombre, elegido.name)
-        log.push(`🔗 "${nombre}" → "${elegido.name}" (match por nombre parcial)`)
+        log.push(`"${nombre}" es ${elegido.name}, por parte del nombre.`)
         mapeoJugadores.set(clave, { excel: nombre, matched: elegido.name, kind: 'fuzzy', archived: elegido.archivado })
         registrarUso(elegido.id, nombre)
         resueltos.set(clave, elegido.id)
         return elegido.id
       }
       if (nombresUnicos.size > 1) {
-        const lista = Array.from(new Set(grupo.map((c) => c.name + (c.archivado ? ' [archivado]' : ''))))
-        errors.push(`⚠️ "${nombre}" es AMBIGUO — calza con: ${lista.join(' | ')}. Sus stats NO se importan hasta resolverlo`)
+        const lista = Array.from(new Set(grupo.map((c) => c.name + (c.archivado ? ' (archivada)' : ''))))
+        errors.push(`"${nombre}" calza con más de una ficha: ${lista.join(', ')}. Sus estadísticas no se importan.`)
         mapeoJugadores.set(clave, { excel: nombre, matched: null, kind: 'ambiguous', archived: false, candidates: lista })
         resueltos.set(clave, null)
         return null
@@ -659,7 +663,7 @@ export async function importSeasonWorkbook(
       const idPrevia = `dry:${clave}`
       mapeoJugadores.set(clave, { excel: nombre, matched: null, kind: 'create', archived: false })
       atletasCreados.push(nombre)
-      log.push(`➕ (previa) Se creará el atleta: ${nombre}`)
+      log.push(`Se creará la ficha de ${nombre}.`)
       registrarUso(idPrevia, nombre)
       resueltos.set(clave, idPrevia)
       return idPrevia
@@ -678,7 +682,7 @@ export async function importSeasonWorkbook(
       .single()
     if (errNuevo || !nuevo) {
       sinResolver.add(nombre)
-      errors.push(`⚠️ No se pudo crear el atleta "${nombre}": ${errNuevo?.message ?? 'sin datos'}`)
+      errors.push(`No se pudo crear la ficha de ${nombre} (${errNuevo?.message ?? 'sin respuesta'}).`)
       resueltos.set(clave, null)
       return null
     }
@@ -687,7 +691,7 @@ export async function importSeasonWorkbook(
     indiceTokens.push({ id: nuevo.id as string, name: nombre, archivado: false, tokens: new Set(t), n: t.length })
     mapeoJugadores.set(clave, { excel: nombre, matched: null, kind: 'create', archived: false })
     atletasCreados.push(nombre)
-    log.push(`✅ Atleta creado: ${nombre}`)
+    log.push(`Ficha creada: ${nombre}.`)
     registrarUso(nuevo.id as string, nombre)
     resueltos.set(clave, nuevo.id as string)
     return nuevo.id as string
@@ -718,7 +722,7 @@ export async function importSeasonWorkbook(
     const { hoja, fecha, rival, jugadores } = partido
 
     if (fechasProcesadas.has(fecha)) {
-      errors.push(`⚠️ Hoja "${hoja}": ya se procesó otro partido con fecha ${fecha} — se omite`)
+      errors.push(`Hoja "${hoja}": no se importa, porque el archivo ya trae otro partido del ${dia(fecha)}.`)
       continue
     }
 
@@ -751,7 +755,7 @@ export async function importSeasonWorkbook(
     }
 
     if (ambiguo) {
-      errors.push(`⚠️ Hoja "${hoja}": hay ${candidatos.length} partidos el ${fecha} y no se pudo desambiguar por rival — se omite`)
+      errors.push(`Hoja "${hoja}": no se importa, porque hay ${candidatos.length} partidos el ${dia(fecha)} y el rival no permite saber cuál es.`)
       continue
     }
 
@@ -782,17 +786,18 @@ export async function importSeasonWorkbook(
           .select('id')
           .single()
         if (errInsertMatch || !nuevoMatch) {
-          errors.push(`⚠️ Hoja "${hoja}": no se pudo crear el partido del ${fecha}: ${errInsertMatch?.message ?? 'sin datos'}`)
+          errors.push(`Hoja "${hoja}": no se pudo crear el partido del ${dia(fecha)} (${errInsertMatch?.message ?? 'sin respuesta'}).`)
           continue
         }
         matchId = nuevoMatch.id as string
       }
       matchesCreados++
       if (candidatos.length > 0) {
+        const nuevoContra = dryRun ? 'Se creará uno nuevo contra' : 'Se creó uno nuevo contra'
         errors.push(
           candidatos.length === 1
-            ? `⚠️ Hoja "${hoja}": el partido existente del ${fecha} es contra otro rival — se creó un partido nuevo vs ${rival}`
-            : `⚠️ Hoja "${hoja}": los ${candidatos.length} partidos existentes del ${fecha} son contra otro rival — se creó un partido nuevo vs ${rival}`
+            ? `Hoja "${hoja}": el partido que ya había el ${dia(fecha)} es contra otro rival. ${nuevoContra} ${rival}.`
+            : `Hoja "${hoja}": los ${candidatos.length} partidos que ya había el ${dia(fecha)} son contra otros rivales. ${nuevoContra} ${rival}.`
         )
       }
       matchesPorFecha.set(fecha, [...candidatos, {
@@ -835,7 +840,7 @@ export async function importSeasonWorkbook(
           .eq('id', matchId)
           .eq('club_id', clubId)
         if (errUpdateMatch) {
-          errors.push(`⚠️ Hoja "${hoja}": no se pudo actualizar el partido del ${fecha}: ${errUpdateMatch.message}`)
+          errors.push(`Hoja "${hoja}": no se pudo actualizar el partido del ${dia(fecha)} (${errUpdateMatch.message}).`)
           continue
         }
       }
@@ -892,7 +897,7 @@ export async function importSeasonWorkbook(
       const errDelete = errDel1 ?? errDel2 ?? errDel3
       if (errDelete) {
         // Sin limpieza no se inserta: evita duplicar eventos.
-        errors.push(`⚠️ Hoja "${hoja}": no se pudieron limpiar eventos previos del ${fecha}: ${errDelete.message}`)
+        errors.push(`Hoja "${hoja}": no se pudieron reemplazar las estadísticas del ${dia(fecha)} (${errDelete.message}).`)
         continue
       }
 
@@ -900,7 +905,7 @@ export async function importSeasonWorkbook(
       if (filasEventos.length > 0) {
         const { error: errInsertEventos } = await supabase.from('match_events').insert(filasEventos)
         if (errInsertEventos) {
-          errors.push(`⚠️ Hoja "${hoja}": error insertando eventos del ${fecha}: ${errInsertEventos.message}`)
+          errors.push(`Hoja "${hoja}": no se pudieron guardar las estadísticas del ${dia(fecha)} (${errInsertEventos.message}).`)
           continue
         }
         eventosEscritos += filasEventos.length
@@ -909,9 +914,9 @@ export async function importSeasonWorkbook(
 
     const conStats = jugadores.filter((j) => Object.keys(j.stats).length > 0).length
     log.push(
-      `✅ ${dryRun ? '(previa) ' : ''}Partido ${fecha}${rivalParaLog ? ` vs ${rivalParaLog}` : ''}: ` +
-      `${creado ? (dryRun ? 'se creará' : 'creado') : (dryRun ? 'se actualizará' : 'actualizado')}, ` +
-      `${filasEventos.length} eventos de ${conStats} jugadores`
+      `Partido del ${dia(fecha)}${rivalParaLog ? ` contra ${rivalParaLog}` : ''}: ` +
+      `${creado ? (dryRun ? 'se creará' : 'creado') : (dryRun ? 'se actualizará' : 'actualizado')}, con ` +
+      `${plural(filasEventos.length, 'estadística', 'estadísticas')} de ${plural(conStats, 'jugador', 'jugadores')}.`
     )
   }
 

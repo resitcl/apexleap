@@ -357,7 +357,7 @@ export function planPaymentImport(
     errors.push({
       row: null,
       message:
-        'Este archivo se descargó desde otro club. Descarga "Estado de pagos" desde este club y vuelve a intentarlo.',
+        'Este archivo se descargó desde otra cuenta. Descarga «Estado de pagos» desde aquí y vuelve a intentarlo.',
     })
     return { errors, warnings, ops, changes, totals: { rows: read.rows.length, unchanged: 0, byKind: emptyTotals() }, receiptCandidates: 0 }
   }
@@ -477,7 +477,7 @@ export function planPaymentImport(
       const p = paymentsById.get(rowId.paymentId)
       const athlete = p ? athletesById.get(p.athlete_id) : undefined
       if (!p || !athlete) {
-        err('Esta cuota no existe en este club (¿el archivo es de otro club o la cuota se eliminó?).')
+        err('Esta cuota no existe aquí: puede que se haya eliminado, o que el archivo sea de otra cuenta.')
       } else {
         athleteName = athlete.name
         checkIdentity(athlete)
@@ -811,13 +811,12 @@ export function planPaymentImport(
         }
 
         let paidAt: string | null = null
-        let m: string | null = methodId
+        // Solo lo pagado lleva medio: en una cuota por cobrar diría que la persona ya avisó que pagó.
+        let m: string | null = null
         if (fileStatus === 'paid') {
           const d = paidDefaults(null)
           paidAt = d.at
           m = d.method
-        } else if (methodIsGateway) {
-          m = null
         }
         if (rowErrors.length === 0) {
           const st: 'pending' | 'overdue' | 'paid' = fileStatus === 'paid' ? 'paid' : dueYmd! < today ? 'overdue' : 'pending'
