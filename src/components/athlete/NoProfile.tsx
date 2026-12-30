@@ -8,7 +8,7 @@ export function NoProfile() {
       <PageHeader />
       <EmptyState
         title="Tu perfil aún no está vinculado"
-        description="Pide a tu club que ponga en tu ficha el mismo correo con que entras aquí."
+        description="Pide a la administración que ponga en tu ficha el mismo correo con que entras aquí."
       />
     </Page>
   )

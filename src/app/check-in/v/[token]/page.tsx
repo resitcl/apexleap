@@ -49,7 +49,7 @@ export default function QRCheckInPage() {
       {shown.step === 'submitting' && <CheckInWorking message="Registrando tu asistencia…" />}
       {shown.step === 'need_login' && (
         <>
-          <CheckInHeading>Entra con tu cuenta del club para marcar que viniste.</CheckInHeading>
+          <CheckInHeading>Entra con tu cuenta para marcar que viniste.</CheckInHeading>
           <div className="mt-6 flex justify-center">
             <SignIn
               routing="hash"
@@ -62,7 +62,9 @@ export default function QRCheckInPage() {
           </div>
         </>
       )}
-      {shown.step === 'done' && <CheckInDone name={shown.name} already={shown.already} details={[shown.time, shown.className, shown.venue]} />}
+      {shown.step === 'done' && (
+        <CheckInDone name={shown.name} already={shown.already} details={[shown.time, shown.className, shown.venue]} progress={shown.progress} />
+      )}
       {shown.step === 'failed' && <CheckInFailed message={shown.message} onRetry={noAccount ? () => window.location.reload() : checkIn} />}
     </CheckInScreen>
   )

@@ -39,13 +39,13 @@ export default async function TeamPage() {
     )
   }
 
-  const athleteLabel = vocab.athlete
+  const coaches = vocab.coachPlural.toLowerCase()
   const staff = team.members.filter((m) => m.role !== 'athlete')
   const athletes = team.members.filter((m) => m.role === 'athlete')
   const pending = team.invitations.filter((i) => i.status === 'pending')
   const past = team.invitations.filter((i) => i.status !== 'pending')
 
-  const listProps = { me: userId, athleteLabel, canChangeRole: isAdmin }
+  const listProps = { me: userId, vocab, canChangeRole: isAdmin }
 
   const invitations = (list: Team['invitations'], status: (i: Team['invitations'][number]) => ReactNode) => (
     <ul>
@@ -54,7 +54,7 @@ export default async function TeamPage() {
           <div className="min-w-0 flex-1">
             <p className="font-medium break-words">{i.email}</p>
             <p className="text-muted-foreground">
-              {roleLabel(i.role, athleteLabel)} · enviada el {formatInClubZone(i.created_at, { day: 'numeric', month: 'short', year: 'numeric' }, timeZone)}
+              {roleLabel(i.role, vocab)} · enviada el {formatInClubZone(i.created_at, { day: 'numeric', month: 'short', year: 'numeric' }, timeZone)}
             </p>
           </div>
           {status(i)}
@@ -65,10 +65,10 @@ export default async function TeamPage() {
 
   return (
     <Page>
-      <PageHeader actions={<InviteButton clubSlug={team.clubSlug} athleteLabel={athleteLabel} />} />
+      <PageHeader actions={<InviteButton clubSlug={team.clubSlug} vocab={vocab} />} />
       <SettingsColumn>
-        <Panel title="Administradores y entrenadores" flush>
-          {staff.length > 0 ? <MemberList members={staff} {...listProps} /> : <p className="px-4 pb-4 text-muted-foreground md:px-5">Todavía no hay administradores ni entrenadores.</p>}
+        <Panel title={`Administradores y ${coaches}`} flush>
+          {staff.length > 0 ? <MemberList members={staff} {...listProps} /> : <p className="px-4 pb-4 text-muted-foreground md:px-5">Todavía no hay administradores ni {coaches}.</p>}
         </Panel>
 
         {pending.length > 0 && (
@@ -88,7 +88,7 @@ export default async function TeamPage() {
           </FoldedPanel>
         )}
 
-        {isAdmin && <CoachPermissionsForm initial={await getCoachPermissions()} />}
+        {isAdmin && <CoachPermissionsForm initial={await getCoachPermissions()} coaches={coaches} />}
       </SettingsColumn>
     </Page>
   )

@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { DataList, Panel } from '@/components/ui/page-kit'
 import { saveAthleteProfileSelf } from '@/lib/actions/athlete-enrollment'
 import type { OnboardingData } from '@/lib/athlete-enrollment-shared'
+import { isBjj, isRankField, readRank } from '@/lib/belt-progression'
 import { errorText } from '@/lib/error-text'
 import { formatDay } from '@/lib/format'
 import type { SportConfig, SportField } from '@/lib/sport-fields'
@@ -44,7 +45,9 @@ export function AthleteProfileOnboarding({ data, sportConfig, onComplete }: Prop
   const [techMeta, setTechMeta] = useState<Record<string, unknown>>(data.athlete?.technical_meta ?? {})
 
   const isPersonalComplete = person.name.trim() && person.phone.trim() && person.birthDate
-  const sportFields = sportConfig?.fields ?? []
+  // Si su academia ya registró el cinturón, no se le pregunta de nuevo.
+  const hasRank = isBjj(data.club.sport_type) && !!readRank(data.athlete?.technical_meta)
+  const sportFields = (sportConfig?.fields ?? []).filter((field) => !(hasRank && isRankField(field)))
 
   const steps: Step[] = sportFields.length > 0 ? ['personal', 'sport', 'review'] : ['personal', 'review']
   const [stepIndex, setStepIndex] = useState(0)

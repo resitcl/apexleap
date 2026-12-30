@@ -44,7 +44,7 @@ export const EVENT_TYPES = [
   { value: 'workshop', label: 'Taller' },
   { value: 'meeting', label: 'Reunión' },
   { value: 'graduation', label: 'Graduación o examen' },
-  { value: 'open_mat', label: 'Entrenamiento libre' },
+  { value: 'open_mat', label: 'Open mat o entrenamiento libre' },
   { value: 'friendly', label: 'Encuentro amistoso' },
   { value: 'exhibition', label: 'Exhibición' },
   { value: 'other', label: 'Otro' },

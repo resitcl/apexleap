@@ -4,6 +4,7 @@ import { getClubId } from '@/lib/actions/club-context'
 import { getEvents } from '@/lib/actions/events'
 import { addDaysYmd, parseYmd } from '@/lib/billing-utils'
 import { formatDay } from '@/lib/format'
+import { tournamentIdIn } from '@/lib/smoothcomp'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 export type ClubClass = {
@@ -34,7 +35,15 @@ export async function getUpcomingClasses(today: string, days = 7): Promise<{ dat
   })
 }
 
-export type ClubEvent = { id: string; date: string; name: string; detail: string; time: string | null }
+export type ClubEvent = {
+  id: string
+  date: string
+  name: string
+  detail: string
+  time: string | null
+  /** Donde se ve más: en los campeonatos de Smoothcomp, su página. */
+  href?: string
+}
 
 /** Eventos del club que ven los alumnos y competencias de los próximos 30 días, por fecha. */
 export async function getUpcomingEvents(today: string): Promise<ClubEvent[]> {
@@ -62,6 +71,7 @@ export async function getUpcomingEvents(today: string): Promise<ClubEvent[]> {
           name: e.name,
           detail: [type !== 'Evento' && type, e.location].filter(Boolean).join(', '),
           time: e.start_time?.slice(0, 5) ?? null,
+          href: tournamentIdIn(e.description) ? e.description : undefined,
         }
       }),
     ...(competitions.data ?? []).map((c) => ({

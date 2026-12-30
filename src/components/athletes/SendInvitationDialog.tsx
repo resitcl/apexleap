@@ -46,7 +46,7 @@ export function SendInvitationDialog() {
         <form onSubmit={send} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Invitar por correo</DialogTitle>
-            <DialogDescription>Le llegará un enlace para crear su cuenta e inscribirse en tu club.</DialogDescription>
+            <DialogDescription>Le llegará un enlace para crear su cuenta e inscribirse.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-1.5">
             <Label htmlFor="invite-email">Correo</Label>

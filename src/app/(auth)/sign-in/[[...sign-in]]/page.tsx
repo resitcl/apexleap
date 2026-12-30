@@ -27,7 +27,7 @@ export default async function SignInPage({
     <>
       {clubInvalido && (
         <div role="alert" className="w-full max-w-md text-sm">
-          <Callout>No encontramos un club con ese enlace. Revisa que esté bien escrito o pídele a tu club el correcto.</Callout>
+          <Callout>Ese enlace no existe. Revisa que esté bien escrito o pide el correcto a quien te lo envió.</Callout>
         </div>
       )}
       <SignIn fallback={<AuthFallback />} forceRedirectUrl="/post-auth" fallbackRedirectUrl="/post-auth" />

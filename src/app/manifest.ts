@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/',
     name: 'ApexLeap',
     short_name: 'ApexLeap',
-    description: 'Alumnos, clases, cobros y asistencia de tu club deportivo en un solo lugar.',
+    description: 'Alumnos, graduaciones, clases, asistencia y cobros de tu academia de jiu-jitsu, en un solo lugar.',
     // Instalada se abre en el panel (o en el ingreso), no en la portada pública.
     start_url: '/post-auth',
     scope: '/',

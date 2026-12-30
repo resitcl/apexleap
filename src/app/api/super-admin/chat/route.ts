@@ -1,6 +1,7 @@
 import { auth } from '@clerk/nextjs/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getOpenAI } from '@/lib/openai-client'
+import { sportName } from '@/lib/sport-vocab'
 import type OpenAI from 'openai'
 
 type SupabaseClient = ReturnType<typeof createAdminClient>
@@ -39,7 +40,7 @@ const TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
         properties: {
           name:        { type: 'string', description: 'Nombre del club (ej: "Club Deportivo Shohoku")' },
           slug:        { type: 'string', description: 'Identificador URL único: solo letras minúsculas, números y guiones (ej: "shohoku")' },
-          sport_type:  { type: 'string', description: 'Deporte principal (ej: Baloncesto, Fútbol, Judo, Yoga)' },
+          sport_type:  { type: 'string', description: 'Deporte principal (ej: Jiu-Jitsu, Judo, Básquetbol, Yoga)' },
           city:        { type: 'string', description: 'Ciudad donde opera el club' },
           country:     { type: 'string', description: 'País (default: Chile)', default: 'Chile' },
           timezone:    { type: 'string', description: 'Zona horaria (default: America/Santiago)', default: 'America/Santiago' },
@@ -171,7 +172,7 @@ async function executeTool(name: string, args: Record<string, unknown>, supabase
           .insert({
             name,
             slug: slug.toLowerCase().replace(/\s+/g, '-'),
-            sport_type: sport_type ?? null,
+            sport_type: sport_type ? sportName(sport_type) : null,
             city: city ?? null,
             country: country ?? 'Chile',
             timezone: timezone ?? 'America/Santiago',
@@ -192,7 +193,7 @@ async function executeTool(name: string, args: Record<string, unknown>, supabase
         const allowedFields = ['name', 'sport_type', 'city', 'country', 'description', 'primary_color']
         const updates: Record<string, unknown> = {}
         for (const f of allowedFields) {
-          if (fields[f] !== undefined) updates[f] = fields[f]
+          if (fields[f] !== undefined) updates[f] = f === 'sport_type' ? sportName(fields[f]) : fields[f]
         }
         if (!Object.keys(updates).length) return 'No se especificaron campos a actualizar.'
         const { error } = await supabase.from('clubs').update(updates).eq('id', club_id)

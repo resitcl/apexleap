@@ -115,7 +115,7 @@ export function assertPaymentMethodEnabled(
 ): void {
   if (enabledIds === null) return
   if (!enabledIds.includes(paymentMethod)) {
-    throw new Error('Este medio de pago no está habilitado para tu club.')
+    throw new Error('Este medio de pago no está habilitado.')
   }
 }
 

@@ -32,11 +32,13 @@ export function CheckInWorking({ message, hint }: { message: string; hint?: stri
   )
 }
 
-export function CheckInDone({ name, already, details, action }: {
+export function CheckInDone({ name, already, details, progress, action }: {
   name: string
   /** Ya la había registrado antes: no es una falla, y no hay que volver a marcarla. */
   already: boolean
   details: (string | null | undefined)[]
+  /** Cuánto le falta para su próximo grado o cinturón. */
+  progress?: string
   action?: ReactNode
 }) {
   return (
@@ -49,6 +51,7 @@ export function CheckInDone({ name, already, details, action }: {
       </h1>
       {name && <p className="mt-1 text-base font-medium">{name}</p>}
       <p className="mt-1 text-muted-foreground">{details.filter(Boolean).join(', ')}</p>
+      {progress && <p className="mt-6 w-full rounded-xl border px-4 py-3 font-medium">{progress}</p>}
       {action && <div className="mt-6">{action}</div>}
     </div>
   )

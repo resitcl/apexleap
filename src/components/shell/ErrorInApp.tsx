@@ -31,7 +31,7 @@ export function ErrorInApp({ error, reset }: { error: Error & { digest?: string 
       <PageHeader />
       <EmptyState
         title="No pudimos cargar esta página"
-        description={menu.id === 'portal' ? 'Vuelve a intentarlo. Si sigue igual, avisa en tu club.' : 'Vuelve a intentarlo. Lo que ya habías guardado sigue ahí.'}
+        description={menu.id === 'portal' ? 'Vuelve a intentarlo. Si sigue igual, avisa a la administración.' : 'Vuelve a intentarlo. Lo que ya habías guardado sigue ahí.'}
         action={
           <>
             <Button asChild variant="outline" className="max-md:h-11"><Link href={menu.home}>Ir al inicio</Link></Button>

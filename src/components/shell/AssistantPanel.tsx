@@ -13,6 +13,7 @@ type Message = { id: string; role: 'user' | 'assistant'; content: string }
 const PAGE_SUGGESTIONS: Record<string, string[]> = {
   '/dashboard': ['Resumen del día', '¿Quién tiene pagos vencidos?', '¿Cómo funciona esta página?'],
   '/dashboard/athletes': ['¿Quién no ha pagado?', '¿Quiénes no tienen un plan activo?', '¿Cómo busco a alguien?'],
+  '/dashboard/graduations': ['¿Quién está listo para graduarse?', '¿A quién le falta poco?', '¿Cómo funciona esta página?'],
   '/dashboard/payments': ['¿Cuánto se debe en total?', '¿Quiénes deben más?', '¿Cómo registro un pago?'],
   '/dashboard/subscriptions': ['¿Qué suscripciones están por vencer?', '¿Quién lleva más tiempo sin renovar?', '¿Cuántas bajas hubo este mes?'],
   '/dashboard/attendance': ['¿Quién no vino esta semana?', 'Porcentaje de asistencia', '¿Cómo funciona el registro con QR?'],
@@ -24,13 +25,13 @@ const PAGE_SUGGESTIONS: Record<string, string[]> = {
   '/dashboard/competitions': ['Últimos resultados', '¿Cómo registro un partido?', 'Historial de competencias'],
   '/dashboard/inventory': ['¿Qué falta reponer?', '¿Qué materiales hay disponibles?', '¿Cómo agrego un artículo?'],
 }
-const DEFAULT_SUGGESTIONS = ['¿Cómo funciona esta página?', '¿Quién tiene pagos vencidos?', 'Resumen del club']
+const DEFAULT_SUGGESTIONS = ['¿Cómo funciona esta página?', '¿Quién tiene pagos vencidos?', 'Resumen del día']
 
 /** El del club solo responde. El de la administración general además crea y cambia clubes. */
 const ASSISTANTS = {
   club: {
     endpoint: '/api/chat',
-    intro: 'Responde con los datos del club y explica cómo usar cada pantalla.',
+    intro: 'Responde con tus datos y explica cómo usar cada pantalla.',
     unavailable: 'El asistente no está disponible por ahora. Si sigue así, avisa a soporte de ApexLeap.',
     suggestions: (pathname: string) => PAGE_SUGGESTIONS[pathname.split('/').slice(0, 3).join('/')] ?? DEFAULT_SUGGESTIONS,
     makesChanges: false,

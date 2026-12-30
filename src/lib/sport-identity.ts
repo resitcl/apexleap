@@ -1,4 +1,6 @@
+import { isBjj } from '@/lib/belt-progression'
 import { getSportFieldDisplayValue } from '@/lib/sport-fields'
+import { sportName } from '@/lib/sport-vocab'
 
 const BELT_SPORTS = ['Jiu-Jitsu', 'Karate', 'Taekwondo', 'Judo']
 
@@ -25,10 +27,10 @@ export function sportIdentity(
   const data = meta ?? {}
   const value = (key: string) => (data[key] ? text(getSportFieldDisplayValue(sport, key, data[key])) : null)
 
-  if (BELT_SPORTS.includes(sport)) {
+  if (BELT_SPORTS.includes(sportName(sport))) {
     const belt = text(data.belt)
     if (!belt) return null
-    const stripes = sport === 'Jiu-Jitsu' ? Number(data.stripes) || 0 : undefined
+    const stripes = isBjj(sport) ? Number(data.stripes) || 0 : undefined
     return {
       title: `Cinturón ${lowerFirst(value('belt') ?? belt)}`,
       side: stripes ? `${stripes} ${stripes === 1 ? 'grado' : 'grados'}` : null,

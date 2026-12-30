@@ -155,7 +155,7 @@ export default async function AthletePaymentsPage() {
     </Panel>
   ) : (
     <ActionCard
-      title="No tienes una suscripción base en el club"
+      title="No tienes un plan activo"
       action={
         <Button asChild className="max-md:w-full">
           <Link href="/dashboard/athlete/select-plan">Elegir un plan</Link>
@@ -184,7 +184,7 @@ export default async function AthletePaymentsPage() {
     <ActionCard
       urgent
       title={`Tienes ${plural(overdueToPay.length, "pago vencido", "pagos vencidos")} · ${formatMoney(totalOverdueToPay)}`}
-      detail="No tienes un plan activo para pagar desde aquí. Contacta a la administración del club."
+      detail="No tienes un plan activo para pagar desde aquí. Escribe a la administración."
     />
   ) : null
 

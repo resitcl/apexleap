@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     const role = await getClubMembershipRole()
     if (!isClubAdminRole(role)) {
       return NextResponse.json(
-        { error: 'Solo la administración del club puede importar una temporada.' },
+        { error: 'Solo la administración puede importar una temporada.' },
         { status: 403 }
       )
     }

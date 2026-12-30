@@ -50,7 +50,7 @@ export default async function AthleteDocumentsPage() {
       {documents.length === 0 ? (
         <EmptyState
           title="No tienes documentos"
-          description="Cuando tu club cargue tu ficha médica, un contrato u otro documento tuyo, verás aquí en qué está y cuándo vence."
+          description="Cuando se cargue tu ficha médica, un contrato u otro documento tuyo, verás aquí en qué está y cuándo vence."
         />
       ) : (
         <RowList>

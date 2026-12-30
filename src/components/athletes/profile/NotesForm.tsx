@@ -33,11 +33,11 @@ export function NotesForm({ athleteId, person, notes }: { athleteId: string; per
         rows={8}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="Objetivos, indicaciones para el entrenador, acuerdos con la familia…"
+        placeholder="Objetivos, indicaciones para la clase, acuerdos con la familia…"
         className="field field-area w-full"
       />
       <div className="flex flex-wrap items-center gap-3">
-        <p className="flex-1 text-muted-foreground">Solo las ve el equipo del club.</p>
+        <p className="flex-1 text-muted-foreground">Solo las ve tu equipo.</p>
         <Button type="submit" disabled={saving || !changed}>{saving ? 'Guardando…' : 'Guardar notas'}</Button>
       </div>
     </form>

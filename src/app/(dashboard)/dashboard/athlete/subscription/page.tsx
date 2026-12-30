@@ -31,7 +31,7 @@ export default async function AthleteSubscriptionPage() {
         <PageHeader />
         <EmptyState
           title="No tienes un plan activo"
-          description="Elige uno para acceder a los entrenamientos de tu club."
+          description="Elige uno para empezar a entrenar."
           action={<Button asChild><Link href="/dashboard/athlete/select-plan">Elegir un plan</Link></Button>}
         />
       </Page>

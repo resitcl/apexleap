@@ -53,12 +53,12 @@ export function PayNowButton({ overdueCount, overdueTotal, hasPending, ...paymen
         detail={
           hasOverdue
             ? onlyReview
-              ? 'Tu último aviso está en revisión. Si tienes dudas por este pago, contacta al club.'
+              ? 'Tu último aviso está en revisión. Si tienes dudas por este pago, escribe a la administración.'
               : hasPending
                 ? 'Tu aviso anterior sigue en revisión. Ahora puedes pagar la cuota que sigue.'
                 : overdueCount > 1
                   ? 'Se paga una cuota a la vez, empezando por la más antigua.'
-                  : 'Págalo aquí para mantener tu acceso al club.'
+                  : 'Págalo aquí para mantener tu acceso.'
             : onlyReview
               ? 'Tu comprobante está siendo revisado por el administrador.'
               : dueCharge

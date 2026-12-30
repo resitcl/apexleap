@@ -354,7 +354,7 @@ function Nothing({ view, filtered, month, athletes, register }: {
     validate: ["No hay transferencias por validar", "Cuando alguien avise que transfirió, podrás revisar su comprobante aquí."],
     paid: [`Todavía no hay pagos en ${month}`, "Los que registres o lleguen en línea aparecerán aquí."],
     unbilled: ["No falta emitir ninguna cuota", `Todos los que pagan en ${month} ya tienen la suya.`],
-    all: ["Todavía no hay pagos", "Registra el primer cobro del club."],
+    all: ["Todavía no hay pagos", "Registra el primer cobro."],
   }
   const [title, description] = text[view]
   return <EmptyState title={title} description={description} action={view === "all" ? register : undefined} />

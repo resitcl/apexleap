@@ -4,7 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { z } from 'zod'
-import { getClubId, getClubInfo, assertClubStaff } from '@/lib/actions/club-context'
+import { getClubId, getClubInfo, getClubSportType, assertClubStaff } from '@/lib/actions/club-context'
+import { isBjj, keepRank } from '@/lib/belt-progression'
 import { sendInvitationEmail, sendMembershipStatusEmail } from '@/lib/email'
 import { archiveAthleteForUser } from '@/lib/admin-athlete-sync'
 import { cancelPriorSubscriptions } from '@/lib/subscription-activation'
@@ -50,8 +51,8 @@ export async function exportAthletes(filters: AthleteFilters) {
 
 /** Filas de la planilla con la ficha de una sola persona. */
 export async function exportAthlete(id: string) {
-  const [athlete, timeZone] = await Promise.all([getAthleteById(id), getClubTimeZone()])
-  return profileSheet(readProfile(athlete, timeZone), todayYmd(timeZone))
+  const [athlete, timeZone, sport] = await Promise.all([getAthleteById(id), getClubTimeZone(), getClubSportType()])
+  return profileSheet(readProfile(athlete, timeZone), todayYmd(timeZone), sport)
 }
 
 /** Todos los alumnos del club con lo justo para elegirlos de una lista. */
@@ -195,14 +196,23 @@ export async function updateAthlete(id: string, input: Partial<AthleteInput>) {
 
   // Estado anterior, para saber si esta edición suspende, reactiva o da de baja al alumno.
   let previousStatus: string | null = null
-  if (typeof safeUpdate.status === 'string') {
-    const { data: before } = await supabase
+  // En jiu-jitsu el cinturón se cambia graduando o corrigiendo, no desde el formulario.
+  const keepsRank = !!safeUpdate.technical_meta && isBjj(await getClubSportType())
+  if (typeof safeUpdate.status === 'string' || keepsRank) {
+    const { data: before, error: readError } = await supabase
       .from('athletes')
-      .select('status')
+      .select('status, technical_meta')
       .eq('id', id)
       .eq('club_id', clubId)
       .maybeSingle()
+    if (readError) throw new Error(readError.message)
     previousStatus = (before?.status as string | null) ?? null
+    if (keepsRank) {
+      safeUpdate.technical_meta = keepRank(
+        before?.technical_meta as Record<string, unknown> | null,
+        safeUpdate.technical_meta as Record<string, unknown>,
+      )
+    }
   }
 
   const { data, error } = await supabase

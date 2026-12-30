@@ -7,18 +7,18 @@ import { SettingsBlock, useBlock } from './SettingsBlock'
 
 const CAPABILITIES: { key: CoachCapability; label: string; description: string }[] = [
   { key: 'finances', label: 'Cobros y finanzas', description: 'Pagos, suscripciones, planes, gastos y proveedores.' },
-  { key: 'rules', label: 'Reglas', description: 'Crear, editar y activar las reglas del club.' },
-  { key: 'club_config', label: 'Datos del club', description: 'Datos generales, marca y página web.' },
-  { key: 'team', label: 'Equipo', description: 'Invitar personas y quitarlas del club.' },
+  { key: 'rules', label: 'Reglas', description: 'Crear, editar y activar las reglas.' },
+  { key: 'club_config', label: 'Datos generales', description: 'Nombre, contacto, marca y página web.' },
+  { key: 'team', label: 'Equipo', description: 'Invitar personas y quitarlas.' },
 ]
 
-export function CoachPermissionsForm({ initial }: { initial: CoachPermissions }) {
+export function CoachPermissionsForm({ initial, coaches }: { initial: CoachPermissions; coaches: string }) {
   const block = useBlock(initial)
 
   return (
     <SettingsBlock
-      title="Permisos de los entrenadores"
-      description="Los administradores siempre tienen acceso a todo. Elige qué más pueden hacer los entrenadores."
+      title={`Permisos de ${coaches}`}
+      description="Ya ven clases, asistencia y fichas. Elige qué más pueden hacer."
       block={block}
       save={() => updateCoachPermissions(block.values)}
       done="Permisos guardados"

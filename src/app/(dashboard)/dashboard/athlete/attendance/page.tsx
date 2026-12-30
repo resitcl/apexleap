@@ -74,7 +74,7 @@ export default async function AthleteAttendancePage() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Panel title="Cómo marcar tu asistencia" className="lg:order-last">
           <p className="text-muted-foreground">
-            Escanea con la cámara del celular el código QR de tu club y abre el enlace. Si te lo pide, entra con tu cuenta y
+            Escanea con la cámara del celular el código QR de la sede y abre el enlace. Si te lo pide, entra con tu cuenta y
             permite la ubicación: la asistencia queda registrada sola.
           </p>
         </Panel>

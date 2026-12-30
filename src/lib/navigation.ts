@@ -41,6 +41,8 @@ export type NavMenu = {
 
 type ClubMenuInput = {
   vocab: SportVocab
+  /** Academia de jiu-jitsu: agrega las graduaciones y los campeonatos de Smoothcomp. */
+  isBjj: boolean
   can: {
     finances: boolean
     rules: boolean
@@ -57,7 +59,7 @@ type ClubMenuInput = {
   }
 }
 
-export function buildClubMenu({ vocab, can, counts }: ClubMenuInput): NavMenu {
+export function buildClubMenu({ vocab, isBjj, can, counts }: ClubMenuInput): NavMenu {
   const billing: NavSection = {
     id: 'billing',
     label: 'Cobros',
@@ -78,11 +80,12 @@ export function buildClubMenu({ vocab, can, counts }: ClubMenuInput): NavMenu {
       id: 'people',
       label: vocab.athletes,
       icon: 'people',
-      tabs: [
+      tabs: only(
         { href: '/dashboard/athletes', label: 'Lista' },
+        isBjj && { href: '/dashboard/graduations', label: 'Graduaciones' },
         { href: '/dashboard/athletes/pending', label: 'Solicitudes', count: counts.pendingEnrollments, countLabel: 'por revisar' },
         { href: '/dashboard/documents', label: 'Documentos', count: counts.expiringDocuments, countLabel: 'por vencer este mes' },
-      ],
+      ),
     },
     {
       id: 'classes',
@@ -105,6 +108,7 @@ export function buildClubMenu({ vocab, can, counts }: ClubMenuInput): NavMenu {
         { href: '/dashboard/coach/board', label: 'Pizarra' },
       ],
     },
+    isBjj && { id: 'tournaments', label: vocab.competitions, icon: 'trophy', tabs: [{ href: '/dashboard/tournaments', label: vocab.competitions }] },
     can.finances && billing,
     can.finances
       ? {
@@ -153,12 +157,14 @@ export function buildClubMenu({ vocab, can, counts }: ClubMenuInput): NavMenu {
     id: 'club',
     home: '/dashboard',
     sections: only(...sections),
-    bar: ['home', 'people', 'classes', 'billing', 'matches', 'communication', 'finances'],
+    bar: ['home', 'people', 'classes', 'billing', 'matches', 'tournaments', 'communication', 'finances'],
   }
 }
 
-export function buildPortalMenu(vocab: SportVocab, isMartialArts: boolean): NavMenu {
+export function buildPortalMenu(vocab: SportVocab, { isBjj, isMartialArts }: { isBjj: boolean; isMartialArts: boolean }): NavMenu {
   const content: NavTab = { href: '/dashboard/athlete/content', label: 'Contenido' }
+  // Quien ya tiene cinco secciones lleva el contenido con las clases: así caben todas en la barra del celular.
+  const contentInClasses = vocab.isTeamSport || isBjj
 
   return {
     id: 'portal',
@@ -172,7 +178,8 @@ export function buildPortalMenu(vocab: SportVocab, isMartialArts: boolean): NavM
         tabs: only(
           { href: '/dashboard/athlete/schedule', label: 'Horarios' },
           { href: '/dashboard/athlete/attendance', label: 'Asistencia' },
-          vocab.isTeamSport && content,
+          isBjj && { href: '/dashboard/athlete/progress', label: 'Progreso' },
+          contentInClasses && content,
         ),
       },
       vocab.isTeamSport && {
@@ -185,6 +192,15 @@ export function buildPortalMenu(vocab: SportVocab, isMartialArts: boolean): NavM
           { href: '/dashboard/athlete/stats', label: 'Estadísticas' },
         ],
       },
+      isBjj && {
+        id: 'tournaments',
+        label: vocab.competitions,
+        icon: 'trophy',
+        tabs: [
+          { href: '/dashboard/athlete/tournaments', label: 'Próximos' },
+          { href: '/dashboard/athlete/logros', label: `Mis ${vocab.competitions.toLowerCase()}` },
+        ],
+      },
       {
         id: 'billing',
         label: 'Pagos',
@@ -194,7 +210,7 @@ export function buildPortalMenu(vocab: SportVocab, isMartialArts: boolean): NavM
           { href: '/dashboard/athlete/subscription', label: 'Mi plan', also: ['/dashboard/athlete/select-plan'] },
         ],
       },
-      !vocab.isTeamSport && { id: 'content', label: 'Contenido', icon: 'play', tabs: [content] },
+      !contentInClasses && { id: 'content', label: 'Contenido', icon: 'play', tabs: [content] },
       {
         id: 'profile',
         label: 'Perfil',
@@ -202,11 +218,11 @@ export function buildPortalMenu(vocab: SportVocab, isMartialArts: boolean): NavM
         tabs: only(
           { href: '/dashboard/athlete/profile', label: 'Datos' },
           { href: '/dashboard/athlete/documents', label: 'Documentos' },
-          isMartialArts && { href: '/dashboard/athlete/logros', label: 'Torneos y logros' },
+          isMartialArts && !isBjj && { href: '/dashboard/athlete/logros', label: 'Torneos y logros' },
         ),
       },
     ),
-    bar: ['home', 'classes', 'matches', 'billing', 'content', 'profile'],
+    bar: ['home', 'classes', 'matches', 'tournaments', 'billing', 'content', 'profile'],
   }
 }
 

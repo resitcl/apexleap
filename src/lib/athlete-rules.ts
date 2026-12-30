@@ -13,11 +13,6 @@ export function isAbsent(lastAttendance: string | null | undefined, today: strin
   return !!lastAttendance && new Date(lastAttendance) < startOfDayInTimeZone(addDaysYmd(today, -30), timeZone)
 }
 
-/** Cinturón completo: con cuatro grados toca el siguiente. */
-export function readyForNextBelt(athlete: { technical_meta?: unknown }): boolean {
-  return Number((athlete.technical_meta as { stripes?: unknown } | null)?.stripes) >= 4
-}
-
 export function lacksEmergencyContact(athlete: { emergency_contact?: string | null; emergency_phone?: string | null }): boolean {
   return !athlete.emergency_contact || !athlete.emergency_phone
 }

@@ -9,7 +9,7 @@ import Link from "next/link"
 import { Callout } from "@/components/ui/page-kit"
 import { TENANT_ENTRY_SLUG_COOKIE } from "@/lib/constants"
 
-export const metadata = { title: "Crear club" }
+export const metadata = { title: "Crear academia" }
 
 export default async function OnboardingPage() {
   const { userId } = await auth()
@@ -37,7 +37,7 @@ export default async function OnboardingPage() {
       </div>
 
       <div>
-        <h1 className="text-2xl font-semibold tracking-[-0.01em]">Crea tu club</h1>
+        <h1 className="text-2xl font-semibold tracking-[-0.01em]">Crea tu academia</h1>
         <p className="mt-1 text-muted-foreground">Quedarás a cargo de su administración. Después puedes cambiar estos datos en Configuración.</p>
       </div>
 
@@ -45,7 +45,7 @@ export default async function OnboardingPage() {
 
       <Callout tone="info">
         <p className="font-medium">¿Vienes a inscribirte o a hacer clases?</p>
-        <p className="text-foreground">No crees un club: entra con el enlace que te dio el tuyo. Si no lo tienes, pídeselo a su administración.</p>
+        <p className="text-foreground">No crees una academia: entra con el enlace que te dio la tuya. Si no lo tienes, pídeselo a su administración.</p>
       </Callout>
     </main>
   )

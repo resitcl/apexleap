@@ -107,7 +107,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
       href: m.competitions ? `/dashboard/competitions/${m.competitions.id}` : `/dashboard/matches/${m.id}`,
     })),
     ...clubEvents.filter((e) => e.event_date >= today).map((e): CalendarEvent => ({
-      kind: "event",
+      kind: e.event_type === "tournament" ? "competition" : "event",
       id: e.id,
       title: e.name,
       date: e.event_date,

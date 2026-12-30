@@ -97,7 +97,7 @@ export async function createClubForUser(input: CreateClubInput) {
     {
       club_id: club.id,
       name: 'Bloqueo por lesión',
-      description: 'Bloquea la participación de atletas con lesión activa',
+      description: 'Bloquea la participación de quienes tienen una lesión activa',
       type: 'discipline',
       trigger_condition: { health_status: 'injured' },
       action: 'block',

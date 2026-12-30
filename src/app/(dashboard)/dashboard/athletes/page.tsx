@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic"
 
 import Link from "next/link"
 import { Plus } from "lucide-react"
+import { Belt } from "@/components/athlete/belt-visual"
 import { AthleteRowActions } from "@/components/athletes/AthleteRowActions"
 import { BulkStatusButton } from "@/components/athletes/BulkStatusButton"
 import { ExportAthletesButton } from "@/components/athletes/ExportAthletesButton"
@@ -19,11 +20,11 @@ import { getClubMembershipRole, getClubSportType, getClubVocab, hasClubCapabilit
 import { getPaymentReminderHistory } from "@/lib/actions/communications"
 import { getPlans } from "@/lib/actions/plans"
 import { getAthleteList, type AthleteListItem } from "@/lib/athlete-list"
+import { isBjj, rankName } from "@/lib/belt-progression"
 import { formatDay, formatMoney, plural } from "@/lib/format"
 import { vocabTitle } from "@/lib/page-title"
 import { reminderAge, type LastReminder } from "@/lib/payment-reminders"
 import { ATHLETE_PAYMENT_STATUS_LABELS, type AthletePaymentStatus } from "@/lib/payment-status"
-import { getSportConfig } from "@/lib/sport-fields"
 import { cn } from "@/lib/utils"
 
 export const generateMetadata = () => vocabTitle((v) => v.athletes)
@@ -72,7 +73,6 @@ export default async function AthletesPage({ searchParams }: { searchParams: Pro
   const reminders = await getPaymentReminderHistory(athletes.filter((a) => a.payStatus === "overdue" || a.payStatus === "due").map((a) => a.id))
   const categoryNames = new Map(categories.map((c) => [c.id, c.name]))
   const canRequest = role === "admin" || role === "admin_athlete"
-  const hasBelts = getSportConfig(sport)?.fields.some((f) => f.key === "stripes")
 
   const chip = (to: AthletePaymentStatus | "", label: string, count: number) => (
     <FilterLink href={athletesHref({ ...filters, payStatus: to })} active={payStatus === to} count={count}>{label}</FilterLink>
@@ -107,7 +107,7 @@ export default async function AthletesPage({ searchParams }: { searchParams: Pro
         }
         fields={
           <>
-            <Select label="Mostrar solo" name="only" value={filters.only} options={Object.entries(ATHLETE_SITUATIONS).filter(([key]) => key !== "belt" || hasBelts)} all="A todos" />
+            <Select label="Mostrar solo" name="only" value={filters.only} options={Object.entries(ATHLETE_SITUATIONS)} all="A todos" />
             <Select label="Estado" name="status" value={filters.status} options={[["active", "Activo"], ["suspended", "Suspendido"], ["inactive", "Inactivo"]]} />
             <Select label="Salud" name="health" value={filters.health} options={[["healthy", "Apto"], ["observation", "En observación"], ["injured", "Lesionado"]]} />
             <Select label="Plan" name="planId" value={filters.planId} options={plans.map((p) => [p.id, p.name])} />
@@ -158,6 +158,7 @@ export default async function AthletesPage({ searchParams }: { searchParams: Pro
                   <AthleteRow
                     key={item.id}
                     athlete={item}
+                    showBelt={isBjj(sport)}
                     category={categoryNames.get(item.categoryId ?? "")}
                     today={today}
                     timeZone={timeZone}
@@ -220,8 +221,9 @@ function conditionOf({ status, health }: AthleteListItem): string | null {
   return health === "observation" ? "En observación" : null
 }
 
-function AthleteRow({ athlete, category, today, timeZone, lastReminder, canCharge, canRequest }: {
+function AthleteRow({ athlete, showBelt, category, today, timeZone, lastReminder, canCharge, canRequest }: {
   athlete: AthleteListItem
+  showBelt: boolean
   category?: string
   today: string
   timeZone: string
@@ -231,6 +233,7 @@ function AthleteRow({ athlete, category, today, timeZone, lastReminder, canCharg
 }) {
   const condition = conditionOf(athlete)
   const plan = athlete.planName ?? "Sin plan"
+  const rank = showBelt ? athlete.rank : null
 
   return (
     // En celular la fila completa abre la ficha, y las acciones quedan ahí dentro.
@@ -244,12 +247,16 @@ function AthleteRow({ athlete, category, today, timeZone, lastReminder, canCharg
           <span className="min-w-0">
             <span className="flex items-center gap-2">
               <span className="truncate font-medium group-hover:underline">{athlete.name}</span>
+              {rank && <span className="max-md:hidden"><Belt {...rank} small label={`Cinturón ${rankName(rank).toLowerCase()}`} /></span>}
               {condition && <Badge variant={condition === "Lesionado" ? "warning" : "secondary"} className="max-md:hidden">{condition}</Badge>}
             </span>
             <span className="block truncate text-xs text-subtle-foreground max-md:hidden">
               {[category !== "General" && category, athlete.email].filter(Boolean).join(" · ")}
             </span>
-            <span className="block truncate text-muted-foreground md:hidden">{[condition, plan].filter(Boolean).join(", ")}</span>
+            <span className="flex items-center gap-2 text-muted-foreground md:hidden">
+              {rank && <Belt {...rank} small />}
+              <span className="truncate">{[condition, rank ? rankName(rank) : plan].filter(Boolean).join(", ")}</span>
+            </span>
           </span>
         </Link>
       </TableCell>

@@ -3,7 +3,8 @@
 import { auth, clerkClient } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getClubId, getUserRole } from '@/lib/actions/club-context'
+import { getClubId, getClubSportType, getUserRole } from '@/lib/actions/club-context'
+import { isBjj, keepRank } from '@/lib/belt-progression'
 import {
   calculatePeriodEnd,
   calculateNextPeriodStart,
@@ -538,6 +539,17 @@ export async function getAthleteFinancialAccessState(): Promise<AthleteFinancial
 }
 
 /**
+ * Lo que alguien guarda de su propia ficha, sin lo que se cambia en otra parte: los campeonatos, que se anotan en su
+ * pantalla, y en jiu-jitsu el cinturón, que lo da el profesor.
+ */
+async function ownTechnicalMeta(saved: Record<string, unknown> | null | undefined, incoming: Record<string, unknown> | undefined) {
+  const meta = { ...incoming }
+  delete meta.tournament_history
+  if (saved?.tournament_history) meta.tournament_history = saved.tournament_history
+  return isBjj(await getClubSportType()) ? keepRank(saved, meta) : meta
+}
+
+/**
  * Save athlete profile with sport-specific technical_meta.
  */
 export async function saveAthleteProfile(profile: {
@@ -562,11 +574,13 @@ export async function saveAthleteProfile(profile: {
   // Find or create athlete
   let { data: athlete } = await supabase
     .from('athletes')
-    .select('id')
+    .select('id, technical_meta')
     .eq('club_id', clubId)
     .ilike('email', ilikeExact(email))
     .is('archived_at', null)
     .maybeSingle()
+
+  const technical_meta = await ownTechnicalMeta(athlete?.technical_meta as Record<string, unknown> | null, profile.technical_meta)
 
   if (!athlete) {
     const { data: created, error: createErr } = await supabase
@@ -581,10 +595,10 @@ export async function saveAthleteProfile(profile: {
         emergency_phone: profile.emergency_phone || null,
         status: 'active',
         health_status: 'healthy',
-        technical_meta: profile.technical_meta,
+        technical_meta,
         performance_meta: {},
       })
-      .select('id')
+      .select('id, technical_meta')
       .single()
 
     if (createErr) throw new Error('Error al crear tu perfil: ' + createErr.message)
@@ -598,7 +612,7 @@ export async function saveAthleteProfile(profile: {
         birth_date: profile.birth_date || null,
         emergency_contact: profile.emergency_contact || null,
         emergency_phone: profile.emergency_phone || null,
-        technical_meta: profile.technical_meta,
+        technical_meta,
       })
       .eq('id', athlete.id)
       .eq('club_id', clubId)
@@ -636,11 +650,13 @@ export async function requestEnrollment(profile: {
   // Check if athlete already exists
   const { data: existing } = await supabase
     .from('athletes')
-    .select('id, enrollment_status')
+    .select('id, enrollment_status, technical_meta')
     .eq('club_id', clubId)
     .ilike('email', ilikeExact(email))
     .is('archived_at', null)
     .maybeSingle()
+
+  const technical_meta = await ownTechnicalMeta(existing?.technical_meta as Record<string, unknown> | null, profile.technical_meta)
 
   if (existing) {
     // Update existing record
@@ -652,7 +668,7 @@ export async function requestEnrollment(profile: {
         birth_date: profile.birth_date || null,
         emergency_contact: profile.emergency_contact || null,
         emergency_phone: profile.emergency_phone || null,
-        technical_meta: profile.technical_meta || {},
+        technical_meta,
         enrollment_status: 'pending_approval',
         enrollment_requested_at: new Date().toISOString(),
         notes: profile.notes || null,
@@ -674,7 +690,7 @@ export async function requestEnrollment(profile: {
         birth_date: profile.birth_date || null,
         emergency_contact: profile.emergency_contact || null,
         emergency_phone: profile.emergency_phone || null,
-        technical_meta: profile.technical_meta || {},
+        technical_meta,
         performance_meta: {},
         status: 'inactive', // Will become active after approval + payment
         health_status: 'healthy',
@@ -818,22 +834,22 @@ async function sendEnrollmentDecisionEmail(params: {
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
         <h1 style="color: #16a34a;">¡Felicitaciones, ${params.athleteName}!</h1>
         <p>Tu solicitud de inscripción en <strong>${params.clubName}</strong> ha sido <strong style="color: #16a34a;">aprobada</strong>.</p>
-        ${params.notes ? `<p><em>Mensaje del club: ${params.notes}</em></p>` : ''}
+        ${params.notes ? `<p><em>Mensaje de ${params.clubName}: ${params.notes}</em></p>` : ''}
         <p>Ya puedes completar tu inscripción seleccionando un plan y realizando el pago.</p>
         <div style="margin: 24px 0;">
           <a href="${joinUrl}" style="background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; display: inline-block;">
             Completar Inscripción
           </a>
         </div>
-        <p style="color: #6b7280; font-size: 14px;">Si tienes alguna pregunta, contacta directamente al club.</p>
+        <p style="color: #6b7280; font-size: 14px;">Si tienes alguna pregunta, escribe directamente a ${params.clubName}.</p>
       </div>
     `
     : `
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
         <h1 style="color: #18181b;">Hola, ${params.athleteName}</h1>
         <p>Lamentamos informarte que tu solicitud de inscripción en <strong>${params.clubName}</strong> no fue aprobada en esta oportunidad.</p>
-        ${params.notes ? `<p><em>Mensaje del club: ${params.notes}</em></p>` : ''}
-        <p>Si tienes alguna pregunta, puedes contactar directamente al club.</p>
+        ${params.notes ? `<p><em>Mensaje de ${params.clubName}: ${params.notes}</em></p>` : ''}
+        <p>Si tienes alguna pregunta, escribe directamente a ${params.clubName}.</p>
         <p style="color: #6b7280; font-size: 14px;">Gracias por tu interés en ${params.clubName}.</p>
       </div>
     `
@@ -1219,7 +1235,7 @@ export async function saveAthleteProfileSelf(profile: {
 
   const { data: athlete } = await supabase
     .from('athletes')
-    .select('id')
+    .select('id, technical_meta')
     .eq('club_id', clubId)
     .ilike('email', ilikeExact(email))
     .is('archived_at', null)
@@ -1235,7 +1251,7 @@ export async function saveAthleteProfileSelf(profile: {
       birth_date: profile.birth_date ?? null,
       emergency_contact: profile.emergency_contact ?? null,
       emergency_phone: profile.emergency_phone ?? null,
-      technical_meta: profile.technical_meta,
+      technical_meta: await ownTechnicalMeta(athlete.technical_meta as Record<string, unknown> | null, profile.technical_meta),
     })
     .eq('id', athlete.id)
     .eq('club_id', clubId)
@@ -1882,7 +1898,7 @@ async function resolveSelfPayPeriod(
     return { error: 'Esta cuota cambió de estado. Revisa la cuota y el monto antes de volver a pagar.' }
   }
   if (charge?.inReview && !isOfflinePaymentMethod(method)) {
-    return { error: 'Ya avisaste el pago de esta cuota y el club lo está revisando. No se cobró nada.' }
+    return { error: 'Ya avisaste el pago de esta cuota y está en revisión. No se cobró nada.' }
   }
 
   const owed = charge?.payment

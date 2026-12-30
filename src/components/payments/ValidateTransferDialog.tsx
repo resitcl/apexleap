@@ -153,7 +153,7 @@ function Receipt({ reference, person }: { reference: string | null; person: stri
     return () => { cancelled = true }
   }, [reference])
 
-  if (!reference) return <Callout>No adjuntó comprobante. Revisa la cuenta del club antes de confirmar.</Callout>
+  if (!reference) return <Callout>No adjuntó comprobante. Revisa tu cuenta bancaria antes de confirmar.</Callout>
   if (url === null) return <Callout tone="danger">No se pudo abrir el comprobante. Cierra esta ventana y vuelve a intentarlo.</Callout>
   return (
     <div className="grid gap-2">

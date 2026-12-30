@@ -17,6 +17,7 @@ import { capitalize } from "@/components/calendar/format"
 import { isExpired, isExpiring } from "@/components/documents/documents"
 import { roleLabel } from "@/components/settings/team-roles"
 import { PageHeader, TabBar } from "@/components/shell/PageHeader"
+import { TournamentRecord } from "@/components/tournaments/TournamentRecord"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Callout, Page, Panel } from "@/components/ui/page-kit"
@@ -30,12 +31,16 @@ import { getPlans } from "@/lib/actions/plans"
 import { getActiveClasses } from "@/lib/actions/schedules"
 import { describeAthlete, type AthleteListItem, type AthleteRow } from "@/lib/athlete-list"
 import { ATHLETE_STATUS_LABELS, HEALTH_LABELS } from "@/lib/athlete-rules"
+import { isBjj } from "@/lib/belt-progression"
 import { daysBetweenYmd, formatInClubZone, todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
 import { formatDay, formatMoney, plural } from "@/lib/format"
+import { getClubProgression } from "@/lib/graduations"
 import { recordTitle } from "@/lib/page-title"
 import { reminderAge, type LastReminder } from "@/lib/payment-reminders"
+import { isMartialArtsAcademySport, parseTournamentHistory } from "@/lib/sport-fields"
 import { lowerFirst, sportIdentity } from "@/lib/sport-identity"
+import type { SportVocab } from "@/lib/sport-vocab"
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   return recordTitle("athletes", (await params).id, "Ficha")
@@ -50,7 +55,7 @@ export default async function AthleteProfilePage({ params, searchParams }: PageP
   await requireClubStaffPage()
   const [{ id }, { tab: asked = "" }] = await Promise.all([params, searchParams])
 
-  const [athlete, timeZone, vocab, sport, role, canCharge, categories, plans, classes, matchStats, reminders] = await Promise.all([
+  const [athlete, timeZone, vocab, sport, role, canCharge, categories, plans, classes, matchStats, reminders, progression] = await Promise.all([
     getAthleteById(id).catch(() => null),
     getClubTimeZone(),
     getClubVocab(),
@@ -62,6 +67,7 @@ export default async function AthleteProfilePage({ params, searchParams }: PageP
     getActiveClasses().catch(() => []),
     getAthleteMatchStats(id).catch(() => null),
     getPaymentReminderHistory([id]),
+    getClubProgression(),
   ])
   if (!athlete) notFound()
 
@@ -74,11 +80,13 @@ export default async function AthleteProfilePage({ params, searchParams }: PageP
 
   const toReview = profile.documents.filter((d) => isExpired(d, today) || isExpiring(d, today, SOON_DAYS)).length
   const played = matchStats && matchStats.gamesPlayed > 0 ? matchStats : null
+  const tournaments = isMartialArtsAcademySport(sport) ? parseTournamentHistory(profile.technicalMeta) : []
   const tabs = [
     { id: "", label: "Resumen" },
     { id: "pagos", label: "Pagos" },
     { id: "asistencia", label: "Asistencia" },
     played && { id: "partidos", label: "Partidos" },
+    tournaments.length > 0 && { id: "campeonatos", label: vocab.competitions },
     { id: "documentos", label: "Documentos", count: toReview },
     { id: "salud", label: "Salud" },
     { id: "notas", label: "Notas" },
@@ -95,6 +103,7 @@ export default async function AthleteProfilePage({ params, searchParams }: PageP
         timeZone={timeZone}
         noun={noun}
         sport={sport}
+        progression={isBjj(sport) ? progression.settings : null}
         plans={plans.filter((p) => p.is_active).map(({ id, name, price, billing_cycle }): ProfilePlan => ({ id, name, price, billing_cycle }))}
         canCharge={canCharge}
         tabHref={tabHref}
@@ -103,6 +112,16 @@ export default async function AthleteProfilePage({ params, searchParams }: PageP
     pagos: () => <PaymentsTab profile={profile} summary={summary} today={today} lastReminder={reminders[id]} canCharge={canCharge} canRequest={canRequest} />,
     asistencia: () => <AttendanceTab visits={profile.visits} today={today} timeZone={timeZone} noun={noun} />,
     partidos: () => played && <AthleteMatchStats data={played} />,
+    campeonatos: () => (
+      <TournamentRecord
+        entries={tournaments}
+        sportType={sport!}
+        today={today}
+        label={vocab.competitions}
+        aheadTitle="Donde va"
+        aside={!archivedAt && <Link href={`/dashboard/athletes/${id}/edit`} className="font-medium text-primary hover:underline">Editar</Link>}
+      />
+    ),
     documentos: () => <DocumentsTab profile={profile} today={today} athleteLabel={vocab.athlete} />,
     salud: () => <HealthTab profile={profile} timeZone={timeZone} />,
     notas: () => <Panel title="Notas"><NotesForm key={profile.notes} athleteId={id} person={name} notes={profile.notes} /></Panel>,
@@ -114,7 +133,7 @@ export default async function AthleteProfilePage({ params, searchParams }: PageP
         back={{ href: "/dashboard/athletes", label: vocab.athletes }}
         title={name}
         lead={<PersonAvatar name={name} photoUrl={profile.photoUrl} className="size-14" />}
-        status={<Status profile={profile} athleteLabel={vocab.athlete} />}
+        status={<Status profile={profile} vocab={vocab} />}
         description={describe(profile, sport, vocab.isTeamSport, categories.find((c) => c.id === profile.categoryId)?.name)}
         more={
           <ProfileMoreActions
@@ -131,7 +150,7 @@ export default async function AthleteProfilePage({ params, searchParams }: PageP
         tabs={<TabBar label={name} current={tabHref(tab)} tabs={tabs.map((t) => ({ href: tabHref(t.id), label: t.label, count: t.count }))} />}
       />
 
-      {archivedAt && <GoneNotice profile={profile} archivedAt={archivedAt} timeZone={timeZone} athleteLabel={vocab.athlete} />}
+      {archivedAt && <GoneNotice profile={profile} archivedAt={archivedAt} timeZone={timeZone} vocab={vocab} />}
       {!archivedAt && (tab === "" || tab === "pagos") && (
         <PaymentNotices profile={profile} summary={summary} today={today} timeZone={timeZone} lastReminder={reminders[id]} canCharge={canCharge} canRequest={canRequest} />
       )}
@@ -148,7 +167,7 @@ function describe(profile: AthleteProfile, sport: string | null, isTeamSport: bo
   return capitalize([category !== "General" && category, level].filter(Boolean).join(", ")) || null
 }
 
-function Status({ profile, athleteLabel }: { profile: AthleteProfile; athleteLabel: string }) {
+function Status({ profile, vocab }: { profile: AthleteProfile; vocab: SportVocab }) {
   const { status, health, clubRole, archivedAt } = profile
   return (
     <span className="flex flex-wrap gap-1.5">
@@ -156,22 +175,22 @@ function Status({ profile, athleteLabel }: { profile: AthleteProfile; athleteLab
         {archivedAt ? "Dado de baja" : ATHLETE_STATUS_LABELS[status] ?? status}
       </Badge>
       {health !== "healthy" && <Badge variant="warning">{HEALTH_LABELS[health] ?? health}</Badge>}
-      {clubRole && clubRole !== "athlete" && <Badge variant="secondary">{roleLabel(clubRole, athleteLabel)}</Badge>}
+      {clubRole && clubRole !== "athlete" && <Badge variant="secondary">{roleLabel(clubRole, vocab)}</Badge>}
     </span>
   )
 }
 
 /** Por qué esta ficha está fuera de la lista. */
-function GoneNotice({ profile, archivedAt, timeZone, athleteLabel }: {
+function GoneNotice({ profile, archivedAt, timeZone, vocab }: {
   profile: AthleteProfile
   archivedAt: string
   timeZone: string
-  athleteLabel: string
+  vocab: SportVocab
 }) {
   if (profile.clubRole === "admin" || profile.clubRole === "coach") {
     return (
       <Callout tone="info" action={<Button asChild variant="outline" className="text-foreground"><Link href="/dashboard/settings/team">Ver en Equipo</Link></Button>}>
-        <strong className="font-semibold">Ahora es {roleLabel(profile.clubRole, athleteLabel).toLowerCase()}.</strong>{" "}
+        <strong className="font-semibold">Ahora es {roleLabel(profile.clubRole, vocab).toLowerCase()}.</strong>{" "}
         Como ya no entrena, su ficha no aparece en la lista ni al tomar asistencia.
       </Callout>
     )
@@ -225,7 +244,7 @@ function PaymentNotices({ profile, summary, today, timeZone, lastReminder, canCh
       )}
       {transfer && (
         <Callout action={canCharge && <ValidateTransferButton payment={transfer} person={profile.name} billingDay={billingDay} />}>
-          <strong className="font-semibold">Avisó que transfirió {formatMoney(transfer.amount)}.</strong> Falta confirmar que llegó a la cuenta del club.
+          <strong className="font-semibold">Avisó que transfirió {formatMoney(transfer.amount)}.</strong> Falta confirmar que llegó.
         </Callout>
       )}
     </>

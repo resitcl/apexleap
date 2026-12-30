@@ -90,16 +90,16 @@ export default async function SettingsPage({ searchParams }: PageProps) {
         <SettingsColumn>
           <ClubSettingsForm club={club} canUploadLogo={isAdmin} />
           {role === "admin" && (
-            <Panel title="Eliminar club">
+            <Panel title={`Eliminar ${club.name}`}>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                <p className="min-w-0 flex-1 basis-64 text-muted-foreground">Borra {club.name} y todos sus datos para siempre.</p>
+                <p className="min-w-0 flex-1 basis-64 text-muted-foreground">Borra todos sus datos para siempre.</p>
                 <DeleteClubButton clubName={club.name} athletesLabel={(await getClubVocab()).athletes} />
               </div>
             </Panel>
           )}
         </SettingsColumn>
       ) : (
-        <EmptyState title="Sin acceso" description="Solo los administradores pueden editar la información general del club." />
+        <EmptyState title="Sin acceso" description="Solo los administradores pueden cambiar estos datos." />
       )}
     </Page>
   )

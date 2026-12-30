@@ -56,7 +56,7 @@ export function Overview({ month, currentMonth, summary, previous, expected, his
       {history.every((m) => m.income === 0 && m.expenses === 0) ? (
         <EmptyState
           title="Todavía no hay movimientos"
-          description="Con los primeros pagos y gastos verás aquí cuánto entra y cuánto sale del club cada mes."
+          description="Con los primeros pagos y gastos verás aquí cuánto entra y cuánto sale cada mes."
         />
       ) : (
         <Panel title="Últimos 6 meses" flush>

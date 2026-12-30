@@ -75,7 +75,7 @@ function PlanForm({ athleteId, person, plans, current, timeZone, title, onClose 
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>
-          {!plan ? (current ? 'El club no tiene otro plan activo.' : 'El club no tiene planes activos.')
+          {!plan ? (current ? 'No hay otro plan activo.' : 'No hay planes activos.')
             : current ? `Reemplaza a ${current.name}, que termina al guardar.`
             : `${person} empieza con este plan.`}
         </DialogDescription>

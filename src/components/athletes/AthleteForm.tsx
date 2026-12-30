@@ -13,7 +13,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Panel } from '@/components/ui/page-kit'
 import { createAthlete, updateAthlete, type AthleteInput } from '@/lib/actions/athletes'
+import { isBjj, isRankField } from '@/lib/belt-progression'
 import { errorText } from '@/lib/error-text'
+import { competitorDefaults } from '@/lib/martial-arts-tournament-results'
 import {
   cleanTournamentHistoryEntries,
   getSportConfig,
@@ -57,6 +59,8 @@ export function AthleteForm({ athleteId, defaultValues, categories, sportType, p
   const [loading, setLoading] = useState(false)
   const isEditing = !!athleteId
   const sportConfig = getSportConfig(sportType)
+  // En jiu-jitsu el cinturón se pide al crear la ficha; después se gradúa o se corrige desde ella.
+  const sportFields = (sportConfig?.fields ?? []).filter((field) => !(isEditing && isBjj(sportType) && isRankField(field)))
   const showMartialArtsTournaments = isMartialArtsAcademySport(sportType ?? undefined)
   const [technicalMeta, setTechnicalMeta] = useState<TechnicalMeta>(() => {
     const m = { ...(defaultTechnicalMeta ?? {}) }
@@ -195,7 +199,7 @@ export function AthleteForm({ athleteId, defaultValues, categories, sportType, p
             />
           </Field>
         )}
-        {sportConfig?.fields.map((field) => (
+        {sportFields.map((field) => (
           <div key={field.key} className={field.type === 'multiselect' ? 'sm:col-span-2' : undefined}>
             <SportFieldInput
               field={field}
@@ -223,13 +227,18 @@ export function AthleteForm({ athleteId, defaultValues, categories, sportType, p
           </select>
         </Field>
         <Field id="notes" label="Notas internas" className="sm:col-span-2">
-          <textarea id="notes" rows={3} placeholder="Solo las ve el equipo del club" className="field field-area w-full resize-none" {...form.register('notes')} />
+          <textarea id="notes" rows={3} placeholder="Solo las ve tu equipo" className="field field-area w-full resize-none" {...form.register('notes')} />
         </Field>
       </Section>
 
       {showMartialArtsTournaments && sportType && (
-        <Panel title="Torneos y logros">
-          <MartialArtsTournamentHistory sportType={sportType} entries={tournamentEntries} onChange={setTournamentEntries} />
+        <Panel title={isBjj(sportType) ? 'Campeonatos' : 'Torneos y logros'}>
+          <MartialArtsTournamentHistory
+            sportType={sportType}
+            entries={tournamentEntries}
+            defaults={competitorDefaults(technicalMeta, defaultValues?.birth_date, new Date().toISOString())}
+            onChange={setTournamentEntries}
+          />
         </Panel>
       )}
 

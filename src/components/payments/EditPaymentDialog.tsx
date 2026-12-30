@@ -90,7 +90,7 @@ function EditForm({ payment, onClose }: { payment: EditablePayment; onClose: () 
         <DialogDescription>
           {locked
             ? 'Es un pago en línea: solo puedes cambiar el concepto, el medio de pago y las notas.'
-            : 'Los cambios se ven de inmediato en las cifras del club.'}
+            : 'Los cambios se ven de inmediato en tus cifras.'}
         </DialogDescription>
       </DialogHeader>
       <div className="grid gap-1.5">

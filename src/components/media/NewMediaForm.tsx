@@ -113,7 +113,7 @@ export function NewMediaForm({ date, type = 'video', category = 'other', categor
               <span className="leading-none font-medium">Quién lo ve</span>
               <select value={form.visibility} onChange={(e) => set({ visibility: e.target.value as MediaVisibility })} className="field w-full">
                 <option value="public">Todos</option>
-                <option value="members">Solo {peopleLabel} del club</option>
+                <option value="members">Solo {peopleLabel}</option>
                 <option value="coaches">Solo el equipo técnico</option>
                 <option value="private">Solo administradores</option>
               </select>

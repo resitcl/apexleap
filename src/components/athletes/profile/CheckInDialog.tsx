@@ -45,7 +45,7 @@ function CheckInForm({ athleteId, person, classes, timeZone, onClose }: Props & 
     <form onSubmit={save} className="grid gap-4">
       <DialogHeader>
         <DialogTitle>Marcar asistencia</DialogTitle>
-        <DialogDescription>{option ? `${person} queda presente con fecha de hoy.` : 'La asistencia se registra en una clase, y el club aún no tiene ninguna.'}</DialogDescription>
+        <DialogDescription>{option ? `${person} queda presente con fecha de hoy.` : 'La asistencia se registra en una clase, y todavía no hay ninguna.'}</DialogDescription>
       </DialogHeader>
       {option && (
         <div className="grid gap-1.5">

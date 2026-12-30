@@ -3,14 +3,28 @@ import * as XLSX from 'xlsx'
 import { auth } from '@clerk/nextjs/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireSuperAdmin } from '@/lib/actions/super-admin'
+import { correctRank, isBjj, isYmd, rankFromText } from '@/lib/belt-progression'
 import { todayYmd } from '@/lib/billing-utils'
 import type { ClubImportResult } from '@/lib/club-import'
+import { sportName } from '@/lib/sport-vocab'
 
 type Row = Record<string, string | number | null | undefined>
+
+/** Excel guarda como número toda fecha u hora que reconoce al escribirla. Aquí vuelve a ser «2025-06-14» o «18:30». */
+function dateText({ t, v, z }: XLSX.CellObject, date1904: boolean): string | null {
+  if (t !== 'n' || typeof v !== 'number' || !z || !XLSX.SSF.is_date(z)) return null
+  const { y, m, d, H, M } = XLSX.SSF.parse_date_code(v, { date1904 })
+  const two = (n: number) => String(n).padStart(2, '0')
+  return v < 1 ? `${two(H)}:${two(M)}` : `${y}-${two(m)}-${two(d)}`
+}
 
 function sheetToRows(wb: XLSX.WorkBook, sheetName: string): Row[] {
   const ws = wb.Sheets[sheetName]
   if (!ws) return []
+  for (const ref of Object.keys(ws)) {
+    const text = ref.startsWith('!') ? null : dateText(ws[ref], !!wb.Workbook?.WBProps?.date1904)
+    if (text) ws[ref] = { t: 's', v: text }
+  }
   return XLSX.utils.sheet_to_json<Row>(ws, { defval: null })
 }
 
@@ -73,15 +87,15 @@ export async function POST(req: NextRequest) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer())
-    const wb = XLSX.read(buffer, { type: 'buffer' })
+    const wb = XLSX.read(buffer, { type: 'buffer', cellNF: true })
 
     // ── 1. CONFIG ───────────────────────────────────────────────
     const configRows = sheetToRows(wb, 'CONFIG')
-    if (configRows.length === 0) return NextResponse.json({ error: 'La hoja CONFIG está vacía: ahí van los datos del club.' }, { status: 400 })
+    if (configRows.length === 0) return NextResponse.json({ error: 'La hoja CONFIG está vacía: ahí van los datos generales.' }, { status: 400 })
     const cfg = configRows[0]
 
     const clubName = str(cfg['name'])
-    if (!clubName) return NextResponse.json({ error: 'Falta el nombre del club, en la columna «name» de la hoja CONFIG.' }, { status: 400 })
+    if (!clubName) return NextResponse.json({ error: 'Falta el nombre, en la columna «name» de la hoja CONFIG.' }, { status: 400 })
 
     const rawSlug = str(cfg['slug']) ?? clubName
     let slug = rawSlug
@@ -95,12 +109,13 @@ export async function POST(req: NextRequest) {
     const { data: existing } = await supabase.from('clubs').select('id').eq('slug', slug).single()
     if (existing) slug = `${slug}-${Date.now()}`
 
+    const sport = str(cfg['sport_type']) && sportName(str(cfg['sport_type'])!)
     const { data: club, error: clubErr } = await supabase
       .from('clubs')
       .insert({
         name:            clubName,
         slug,
-        sport_type:      str(cfg['sport_type']),
+        sport_type:      sport,
         description:     str(cfg['description']),
         city:            str(cfg['city']),
         country:         str(cfg['country']) ?? 'Chile',
@@ -266,6 +281,10 @@ export async function POST(req: NextRequest) {
       const catName  = str(row['category_name'])
       const catId    = catName ? (catMap[catName] ?? null) : null
 
+      const beltText  = isBjj(sport) ? str(row['belt']) : null
+      const rank      = beltText ? rankFromText(beltText, row['stripes']) : null
+      const graduated = rank ? str(row['last_graduation']) : null
+
       const { data: ath, error: athErr } = await supabase
         .from('athletes')
         .insert({
@@ -284,13 +303,16 @@ export async function POST(req: NextRequest) {
           emergency_phone:   str(row['emergency_phone']),
           notes:             str(row['notes']),
           performance_meta:  {},
-          technical_meta:    {},
+          technical_meta:    rank ? correctRank({}, rank, isYmd(graduated) ? graduated : null, 0) : {},
         })
         .select('id').single()
 
       if (athErr) { problems.push(`Alumno «${name}»: ${reason(athErr)}.`); continue }
       created.athletes++
       if (catName && !catId) problems.push(`Alumno «${name}»: quedó sin categoría, porque «${catName}» no está en la hoja CATEGORIAS.`)
+
+      if (beltText && !rank) problems.push(`Alumno «${name}»: quedó sin cinturón, porque «${beltText}» no está en la lista de la primera hoja.`)
+      if (graduated && !isYmd(graduated)) problems.push(`Alumno «${name}»: quedó sin la fecha de su última graduación, porque «${graduated}» no está escrita como 2025-03-15.`)
 
       const planName = str(row['plan_name'])
       const planId   = planName ? (planMap[planName] ?? null) : null

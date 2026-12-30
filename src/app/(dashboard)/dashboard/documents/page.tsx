@@ -194,7 +194,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
       {!failed && all.length === 0 && !showMissing && (
         <EmptyState
           title="Todavía no hay documentos"
-          description="Guarda aquí las fichas médicas, las autorizaciones y los papeles del club. Te avisamos cuando estén por vencer."
+          description="Guarda aquí las fichas médicas, las autorizaciones y los demás papeles. Te avisamos cuando estén por vencer."
           action={newDocument}
         />
       )}
@@ -243,7 +243,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
                           : <span className="block font-medium">{doc.name}</span>}
                         <span className="block text-muted-foreground">{categoryLabel(doc.category)}</span>
                         <span className="block text-muted-foreground md:hidden">
-                          {doc.athletes?.name ?? "Del club"}
+                          {doc.athletes?.name ?? "General"}
                           {due && <> · <span className={due.note ? due.tone : undefined}>{due.note ?? `Vence el ${due.date}`}</span></>}
                         </span>
                         {doc.notes && <span className="line-clamp-2 text-muted-foreground">{doc.notes}</span>}
@@ -251,7 +251,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
                       <TableCell className="max-md:hidden">
                         {doc.athletes
                           ? <Link href={`/dashboard/athletes/${doc.athletes.id}`} className="hover:underline">{doc.athletes.name}</Link>
-                          : <span className="text-subtle-foreground">Del club</span>}
+                          : <span className="text-subtle-foreground">General</span>}
                       </TableCell>
                       <TableCell className="max-md:hidden">
                         {due ? (

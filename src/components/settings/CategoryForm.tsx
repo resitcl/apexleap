@@ -50,7 +50,7 @@ function CategoryFields({ category, order, onClose }: { category?: ClubCategory;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <TextField label="Nombre" required value={name} onChange={setName} placeholder="Ej.: Sub-12, Adultos, Damas" />
+      <TextField label="Nombre" required value={name} onChange={setName} placeholder="Ej.: Infantil, Juvenil, Adultos" />
       <TextField label="Descripción (opcional)" value={description} onChange={setDescription} />
       <fieldset>
         <legend className="mb-1.5 text-sm leading-none font-medium">Color</legend>

@@ -28,7 +28,7 @@ export function TrialForm({ clubId }: { clubId: string }) {
     return (
       <div role="status" className="self-start rounded-xl border bg-card p-6">
         <p className="font-medium">Solicitud enviada</p>
-        <p className="mt-1 text-muted-foreground">El club ya tiene tus datos para coordinar la clase contigo.</p>
+        <p className="mt-1 text-muted-foreground">Ya tenemos tus datos para coordinar la clase contigo.</p>
       </div>
     )
   }

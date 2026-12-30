@@ -52,7 +52,7 @@ export default async function PendingEnrollmentsPage() {
       {!failed && pending.length === 0 && (
         <EmptyState
           title="No hay solicitudes por revisar"
-          description="Cuando alguien pida entrar al club, aparecerá aquí para que decidas."
+          description="Cuando alguien pida inscribirse, aparecerá aquí para que decidas."
         />
       )}
 

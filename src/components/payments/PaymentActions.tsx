@@ -69,7 +69,7 @@ export function PaymentActions({ payment, lastReminder, canRequest, onProfile }:
         open={dialog === 'delete'}
         onClose={close}
         title={`¿Eliminar el pago de ${person}?`}
-        description={`Son ${formatMoney(payment.amount)} por ${payment.concept}. Desaparece de la contabilidad del club y no se puede recuperar.`}
+        description={`Son ${formatMoney(payment.amount)} por ${payment.concept}. Desaparece de la contabilidad y no se puede recuperar.`}
         action="Eliminar"
         destructive
         run={async () => {

@@ -8,6 +8,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Panel } from '@/components/ui/page-kit'
 import { deleteEvent } from '@/lib/actions/events'
 import { formatDay, plural } from '@/lib/format'
+import { tournamentIdIn } from '@/lib/smoothcomp'
 import { cn } from '@/lib/utils'
 import { WEEK, WEEKDAYS, capitalize, listOf, longDay, shortWeekday, weekdayOf } from './format'
 
@@ -146,7 +147,7 @@ export function CalendarView({ today, competition, classes, events }: {
                   sub={item.end && `a ${item.end}`}
                   detail={item.details.join(', ')}
                   description={item.description}
-                  action={item.kind === 'event' && <DeleteEventButton id={item.id} name={item.title} />}
+                  action={!item.href && <DeleteEventButton id={item.id} name={item.title} />}
                 />
               ))}
             </ul>
@@ -268,7 +269,7 @@ function ItemRow({ item, lead, sub, detail, description, action }: {
           {item.title}
         </span>
         {detail && <span className="block text-muted-foreground">{detail}</span>}
-        {description && <span className="mt-1 block whitespace-pre-line text-muted-foreground">{description}</span>}
+        {description && <span className="mt-1 block whitespace-pre-line text-muted-foreground"><WithLinks text={description} /></span>}
       </span>
       {action}
     </>
@@ -285,6 +286,17 @@ function ItemRow({ item, lead, sub, detail, description, action }: {
       )}
     </li>
   )
+}
+
+/** Un texto con sus direcciones web convertidas en enlaces. */
+function WithLinks({ text }: { text: string }) {
+  return text.split(/(https?:\/\/[^\s<>]*[^\s<>.,;:)])/).map((part, i) =>
+    // Lo que calza con la expresión queda en los lugares impares.
+    i % 2 === 0 ? part : (
+      <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="rounded-sm font-medium text-primary outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        {tournamentIdIn(part) ? 'Ver en Smoothcomp' : part.replace(/^https?:\/\/(www\.)?/, '')}
+      </a>
+    ))
 }
 
 function DeleteEventButton({ id, name }: { id: string; name: string }) {

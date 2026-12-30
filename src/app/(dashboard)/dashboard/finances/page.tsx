@@ -64,7 +64,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
       </div>
       {view ? view.body : (
         <Callout tone="danger" action={<Button asChild variant="outline"><Link href={financesHref(params)}>Reintentar</Link></Button>}>
-          No pudimos cargar las finanzas del club.
+          No pudimos cargar las finanzas.
         </Callout>
       )}
     </Page>

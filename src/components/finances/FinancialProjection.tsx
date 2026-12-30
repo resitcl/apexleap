@@ -43,7 +43,7 @@ export function FinancialProjection({
     return (
       <EmptyState
         title="Todavía no hay con qué proyectar"
-        description="Cuando el club tenga pagos y gastos registrados, verás aquí cómo vendrían los próximos meses."
+        description="Cuando haya pagos y gastos registrados, verás aquí cómo vendrían los próximos meses."
       />
     )
   }

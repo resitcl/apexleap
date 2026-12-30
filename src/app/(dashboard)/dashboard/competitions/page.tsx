@@ -110,7 +110,7 @@ export default async function CompetitionsPage({ searchParams }: { searchParams:
           title={`Todavía no hay ${words.many}`}
           description={isStaff
             ? `Crea ${words.a} para reunir ${vocab.isTeamSport ? "sus partidos, " : ""}sus ${vocab.rosters.toLowerCase()} y sus estadísticas.`
-            : `Cuando el club anote ${words.a}, aparecerá aquí.`}
+            : `Cuando se anote ${words.a}, aparecerá aquí.`}
           action={newButton}
         />
       ))}

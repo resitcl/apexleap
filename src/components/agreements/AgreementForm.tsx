@@ -17,8 +17,8 @@ const VARIABLES = {
   athlete_name: 'Nombre',
   athlete_rut: 'RUT',
   athlete_email: 'Correo',
-  club_name: 'Club',
-  club_address: 'Dirección del club',
+  club_name: 'Academia o club',
+  club_address: 'Dirección',
   current_date: 'Fecha',
   current_year: 'Año',
 }
@@ -33,8 +33,8 @@ Acepto los términos y condiciones establecidos por {{club_name}} para la práct
 2. RESPONSABILIDAD
 Entiendo que la práctica deportiva conlleva riesgos inherentes y asumo la responsabilidad de mi participación.
 
-3. NORMAS DEL CLUB
-Me comprometo a respetar las normas internas del club, incluyendo:
+3. NORMAS INTERNAS
+Me comprometo a respetar las normas internas, incluyendo:
 - Horarios de entrenamiento
 - Uso adecuado de instalaciones
 - Respeto hacia instructores y compañeros
@@ -44,7 +44,7 @@ Me comprometo a respetar las normas internas del club, incluyendo:
 Acepto las condiciones de pago establecidas y entiendo que el incumplimiento puede resultar en la suspensión de mi membresía.
 
 5. DATOS PERSONALES
-Autorizo el uso de mis datos personales para fines administrativos del club.
+Autorizo el uso de mis datos personales para fines administrativos de {{club_name}}.
 
 Fecha: {{current_date}}
 

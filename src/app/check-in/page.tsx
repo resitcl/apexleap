@@ -13,7 +13,7 @@ function CheckIn() {
   const [state, setState] = useState<State>({ step: 'identify' })
   const [document, setDocument] = useState('')
 
-  if (!token) return <CheckInFailed message="Este código ya no sirve. Pide uno nuevo a tu entrenador." />
+  if (!token) return <CheckInFailed message="Este código ya no sirve. Pide uno nuevo." />
 
   async function checkIn() {
     setState({ step: 'working', message: 'Verificando tu ubicación…' })

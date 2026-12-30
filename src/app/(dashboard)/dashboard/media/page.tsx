@@ -66,7 +66,7 @@ export default async function MediaPage({ searchParams }: PageProps) {
         <PageHeader />
         <Callout tone="danger">
           {data
-            ? "El contenido todavía no está disponible en este club."
+            ? "El contenido todavía no está disponible aquí."
             : "No pudimos cargar el contenido. Recarga la página para intentarlo de nuevo."}
         </Callout>
       </Page>

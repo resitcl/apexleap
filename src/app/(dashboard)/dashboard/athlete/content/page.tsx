@@ -128,7 +128,7 @@ export default async function AthleteContentPage({ searchParams }: PageProps) {
     return (
       <Page>
         <PageHeader />
-        <EmptyState title="Todavía no hay contenido" description="Cuando tu club publique fotos o videos, los verás aquí." />
+        <EmptyState title="Todavía no hay contenido" description="Cuando se publiquen fotos o videos, los verás aquí." />
       </Page>
     )
   }

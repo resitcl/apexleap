@@ -94,7 +94,7 @@ export function EnrollmentRequestWizard({ data, sportConfig }: Props) {
       )}
 
       <Panel title="Información adicional">
-        <Label htmlFor="notes" className="mb-1.5">¿Algo que el club deba saber? (opcional)</Label>
+        <Label htmlFor="notes" className="mb-1.5">¿Algo que debamos saber? (opcional)</Label>
         <Textarea
           id="notes"
           value={notes}
@@ -149,7 +149,7 @@ export function RejectedScreen({ data }: { data: OnboardingData }) {
       title="Solicitud no aprobada"
       description={`Lamentablemente, tu solicitud de inscripción en ${data.club.name} no fue aprobada en esta oportunidad.`}
     >
-      <p>Si tienes preguntas sobre esta decisión, te recomendamos contactar directamente al club.</p>
+      <p>Si tienes preguntas sobre esta decisión, escribe a la administración.</p>
       <p className="text-muted-foreground">Gracias por tu interés en {data.club.name}.</p>
     </WelcomeScreen>
   )

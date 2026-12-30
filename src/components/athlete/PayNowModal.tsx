@@ -248,11 +248,11 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
             >
               {inReview && (
                 <p className="rounded-xl bg-muted px-4 py-3">
-                  Ya avisaste este pago y el club lo está revisando. Puedes reenviar el aviso. Para pagarlo en línea, pide al club que anule el aviso anterior.
+                  Ya avisaste este pago y está en revisión. Puedes reenviar el aviso. Para pagarlo en línea, pide a la administración que anule el aviso anterior.
                 </p>
               )}
               {visibleMethods.length === 0 && !inReview && (
-                <Callout>El club aún no ha configurado métodos de pago. Contacta al administrador.</Callout>
+                <Callout>Todavía no hay medios de pago configurados. Escribe a la administración.</Callout>
               )}
             </PaymentMethodPicker>
 
@@ -280,7 +280,7 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
                 <p className="mt-1 break-words whitespace-pre-line">
                   {cashInstructions?.trim()
                     ? cashInstructions
-                    : 'Acércate al club para realizar el pago en efectivo. El administrador registrará el pago.'}
+                    : 'Paga en persona y la administración lo registrará.'}
                 </p>
               </div>
             )}
@@ -289,7 +289,7 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
                 pasarela y se acreditan automáticamente. */}
             {selectedMethod && !isTransfer && selectedMethod !== 'flow' && selectedMethod !== 'mercadopago' && (
               <p className="text-muted-foreground">
-                Al confirmar, se registrará una solicitud de pago pendiente. El administrador del club validará el pago y actualizará tu estado.
+                Al confirmar avisas el pago. La administración lo revisa y actualiza tu estado.
               </p>
             )}
 
@@ -318,7 +318,7 @@ export function PayNowModal({ planName, planPrice, planCycle, dueCharge: current
 
         {step === 'waiting' && (
           <PaymentSent title="Comprobante enviado" button="Entendido" onFinish={handleFinish}>
-            Tu comprobante fue enviado al equipo del club. El pago se registrará como <strong className="font-medium text-foreground">Pendiente</strong> hasta ser validado por un administrador.
+            Tu comprobante le llegó a la administración. El pago queda como <strong className="font-medium text-foreground">Pendiente</strong> hasta que lo revisen.
           </PaymentSent>
         )}
 

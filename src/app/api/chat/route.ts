@@ -1,11 +1,18 @@
 import { auth } from '@clerk/nextjs/server'
-import { getClubMembershipRole } from '@/lib/actions/club-context'
+import { getClubId, getClubMembershipRole } from '@/lib/actions/club-context'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getOpenAI } from '@/lib/openai-client'
+import { isBjj, rankName, stepName } from '@/lib/belt-progression'
+import { addDaysYmd, formatInClubZone, startOfDayInTimeZone, todayYmd } from '@/lib/billing-utils'
+import { getClubTimeZone } from '@/lib/club-timezone'
+import { getGraduationList, isReady } from '@/lib/graduations'
+import { getSportVocab } from '@/lib/sport-vocab'
 
 const PAGE_LABELS: Record<string, string> = {
-  '/dashboard':              'Inicio (resumen general del club)',
+  '/dashboard':              'Inicio (resumen general)',
   '/dashboard/athletes':     'Alumnos',
+  '/dashboard/graduations':  'Alumnos: graduaciones (cuánto le falta a cada alumno para su próximo grado y cinturón según sus asistencias; «Configurar clases» define cuántas pide cada uno y «Graduar» entrega grados y cinturones a uno o a varios)',
+  '/dashboard/tournaments':  'Campeonatos (los próximos que publica Smoothcomp, por país; «Vamos» lo deja en el calendario a la vista de los alumnos; muestra qué alumnos van y las medallas de los últimos 12 meses)',
   '/dashboard/payments':     'Cobros: pagos',
   '/dashboard/subscriptions':'Cobros: suscripciones',
   '/dashboard/plans':        'Cobros: planes',
@@ -51,20 +58,13 @@ export async function POST(req: Request) {
 
   const supabase = createAdminClient()
 
-  const { data: userClub } = await supabase
-    .from('user_clubs')
-    .select('club_id')
-    .eq('user_id', userId)
-    .eq('is_active', true)
-    .single()
+  // El mismo club en que se comprobó el rol: hay quien administra más de uno.
+  const clubId = await getClubId()
 
-  if (!userClub?.club_id) return new Response('Club no encontrado', { status: 404 })
-
-  const clubId = userClub.club_id
-
-  const today = new Date().toISOString().split('T')[0]
-  const todayStart = `${today}T00:00:00`
-  const todayEnd   = `${today}T23:59:59`
+  const timeZone = await getClubTimeZone()
+  const today = todayYmd(timeZone)
+  const todayStart = startOfDayInTimeZone(today, timeZone).toISOString()
+  const tomorrowStart = startOfDayInTimeZone(addDaysYmd(today, 1), timeZone).toISOString()
 
   const [clubRes, athletesRes, paymentsRes, competitionsRes, subsRes, attendanceTodayRes, financesRes, schedulesRes, categoriesRes, suppliersRes] = await Promise.all([
     supabase.from('clubs').select('name, sport_type, description').eq('id', clubId).single(),
@@ -72,7 +72,7 @@ export async function POST(req: Request) {
     supabase.from('payments').select('id, amount, status, due_date, paid_at, concept, athletes(name)').eq('club_id', clubId).order('created_at', { ascending: false }).limit(300),
     supabase.from('competitions').select('id, name, date, result, opponent, type, status').eq('club_id', clubId).order('date', { ascending: false }).limit(30),
     supabase.from('subscriptions').select('id, status, end_date, plan_name, athletes(name)').eq('club_id', clubId).order('end_date', { ascending: true }).limit(100),
-    supabase.from('attendance').select('id, checked_in_at, athletes(name)').eq('club_id', clubId).gte('checked_in_at', todayStart).lte('checked_in_at', todayEnd).limit(100),
+    supabase.from('attendance').select('id, checked_in_at, athletes(name)').eq('club_id', clubId).gte('checked_in_at', todayStart).lt('checked_in_at', tomorrowStart).limit(100),
     supabase.from('expenses').select('id, amount, category, description, date').eq('club_id', clubId).order('date', { ascending: false }).limit(50),
     supabase.from('schedules').select('id, name, day_of_week, start_time, end_time, capacity').eq('club_id', clubId).eq('is_active', true).limit(30),
     supabase.from('club_categories').select('id, name, color, description, is_active').eq('club_id', clubId).order('sort_order'),
@@ -92,8 +92,10 @@ export async function POST(req: Request) {
   const suppliers  = suppliersRes.data ?? []
 
   // Vocabulary from sport type
-  const sportLabel = sportType ?? 'club deportivo'
-  const athleteWord = ['Básquetbol','Fútbol','Futsal','Vóley','Handball'].includes(sportType ?? '') ? 'jugadores' : 'alumnos'
+  const jiuJitsu = isBjj(sportType)
+  const place = jiuJitsu ? 'la academia' : 'el club'
+  const vocab = getSportVocab(sportType)
+  const athleteWord = vocab.athletes.toLowerCase()
 
   const overduePayments = payments.filter((p) => p.status === 'overdue')
   const activeAthletes  = athletes.filter((a) => a.status === 'active')
@@ -126,7 +128,7 @@ export async function POST(req: Request) {
   const attendanceSummary = checkedInToday.length > 0
     ? checkedInToday.map((a) => {
         const name = (a.athletes as { name?: string } | null)?.name ?? 'Desconocido'
-        return `- ${name} (${a.checked_in_at?.slice(11,16) ?? '-'})`
+        return `- ${name} (${formatInClubZone(a.checked_in_at, { hour: '2-digit', minute: '2-digit' }, timeZone)})`
       }).join('\n')
     : 'Nadie se ha chequeado hoy aún'
 
@@ -138,20 +140,27 @@ export async function POST(req: Request) {
     ? schedules.map((s) => `- ${s.name ?? 'Sesión'} | día ${s.day_of_week ?? '-'} | ${s.start_time ?? '-'}–${s.end_time ?? '-'} | capacidad:${s.capacity ?? 'ilimitada'}`).join('\n')
     : 'Sin horarios configurados'
 
+  const graduations = jiuJitsu ? await getGraduationList().catch(() => []) : []
+  // Vienen primero quienes están más cerca.
+  const graduationsSummary = graduations.slice(0, 200).map(({ name, rank, progress }) => {
+    if (!rank) return `- ${name}: falta registrar su cinturón`
+    const next = progress && `${progress.next.done} de ${progress.next.total} clases para su ${stepName(progress.next)}${progress.ready ? ' (listo para graduar)' : ''}`
+    return `- ${name}: ${[rankName(rank), next].filter(Boolean).join('; ')}`
+  }).join('\n')
+
   const pageLabel = PAGE_LABELS[pagePath] ?? pagePath
 
-  const systemPrompt = `Eres el asistente de IA de "${clubName}", un ${sportLabel}.
-Ayudas a administradores y entrenadores a gestionar el club. Responde SIEMPRE en español, de forma concisa y directa.
-Usa el lenguaje apropiado para el deporte: en lugar de "alumnos" usa "${athleteWord}" cuando sea relevante.
+  const systemPrompt = `Eres el asistente de IA de "${clubName}", ${jiuJitsu ? 'una academia de jiu-jitsu' : `un club de ${sportType ?? 'deporte'}`}.
+Ayudas a administradores y profesores a gestionar ${place}. Responde SIEMPRE en español, de forma concisa y directa.
+Habla de «${athleteWord}» y de «${vocab.coachPlural.toLowerCase()}», que es como se les llama en este deporte.
 
 FECHA HOY: ${today}
-DEPORTE DEL CLUB: ${sportLabel}
 PÁGINA ACTUAL: ${pageLabel}
 
 ═══ ${athleteWord.toUpperCase()} (${athletes.length} total · ${activeAthletes.length} activos) ═══
 ${athletesSummary}
 
-═══ CHECK-INS HOY (${checkedInToday.length} presentes) ═══
+${graduations.length > 0 ? `═══ GRADUACIONES (${graduations.filter(isReady).length} listos para graduar) ═══\n${graduationsSummary}\n\n` : ''}═══ CHECK-INS HOY (${checkedInToday.length} presentes) ═══
 ${attendanceSummary}
 
 ═══ PAGOS (${payments.length} registros · ${overduePayments.length} vencidos) ═══
@@ -169,14 +178,14 @@ ${expensesSummary}
 ═══ HORARIOS / SESIONES ═══
 ${schedulesSummary}
 
-═══ CATEGORÍAS DEL CLUB (${categories.length}) ═══
+═══ CATEGORÍAS (${categories.length}) ═══
 ${categories.length > 0 ? categories.map((c) => `- ${c.name}${c.description ? ` (${c.description})` : ''}${!c.is_active ? ' [inactiva]' : ''}`).join('\n') : 'Sin categorías definidas'}
 
 ═══ PROVEEDORES (${suppliers.length} activos) ═══
 ${suppliers.length > 0 ? suppliers.map((s) => `- ${s.name} [${s.category ?? 'otro'}]`).join('\n') : 'Sin proveedores registrados'}
 
 INSTRUCCIONES:
-- Sé preciso con nombres, montos y fechas de los datos reales del club
+- Sé preciso con nombres, montos y fechas de los datos reales de ${clubName}
 - Para pagos vencidos siempre indica monto exacto y días de mora
 - Para la página actual (${pageLabel}), explica cómo funciona si te lo piden
 - Si no tienes el dato exacto, dilo claramente

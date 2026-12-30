@@ -40,7 +40,7 @@ export default async function SuperAdminClubPage({ params }: Props) {
   const vocab = getSportVocab(club.sport_type)
   const staff = members.filter((m) => m.role !== "athlete")
   const others = members.filter((m) => m.role === "athlete")
-  const listProps = { me: userId, athleteLabel: vocab.athlete, canChangeRole: true, clubId: id }
+  const listProps = { me: userId, vocab, canChangeRole: true, clubId: id }
 
   const status = sub && saasStatus(sub.status)
   const until = sub && saasUntil(sub)
@@ -79,7 +79,7 @@ export default async function SuperAdminClubPage({ params }: Props) {
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-6">
-          <Panel title="Cuentas del equipo" flush aside={<GiveAccessButton clubId={id} clubSlug={club.slug} athleteLabel={vocab.athlete} />}>
+          <Panel title="Cuentas del equipo" flush aside={<GiveAccessButton clubId={id} clubSlug={club.slug} vocab={vocab} />}>
             {staff.length > 0
               ? <MemberList members={staff} {...listProps} />
               : <p className="px-4 pb-4 text-muted-foreground md:px-5">Nadie administra este club todavía.</p>}

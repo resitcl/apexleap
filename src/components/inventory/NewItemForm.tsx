@@ -63,7 +63,7 @@ export function NewItemForm({ athletes }: { athletes: { id: string; name: string
           <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
             <label className="grid content-start gap-1.5 sm:col-span-2">
               <span className="leading-none font-medium">Nombre</span>
-              <input value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Ej.: guantes de boxeo" className="field w-full" />
+              <input value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Ej.: kimono blanco A2" className="field w-full" />
             </label>
             <label className="grid content-start gap-1.5">
               <span className="leading-none font-medium">Categoría</span>

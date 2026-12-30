@@ -23,7 +23,7 @@ export default async function LandingSettingsPage() {
     return (
       <Page>
         <PageHeader />
-        <Callout tone="danger">No se pudo cargar la página web del club. Actualiza la página para intentarlo de nuevo.</Callout>
+        <Callout tone="danger">No se pudo cargar tu página web. Actualiza la página para intentarlo de nuevo.</Callout>
       </Page>
     )
   }
@@ -39,7 +39,7 @@ export default async function LandingSettingsPage() {
         )}
       />
       <SettingsColumn>
-        <LandingSettingsForm path={path} clubName={club.name} initial={club} athletesLabel={vocab.athletes} isTeamSport={vocab.isTeamSport} />
+        <LandingSettingsForm path={path} clubName={club.name} initial={club} vocab={vocab} />
       </SettingsColumn>
     </Page>
   )

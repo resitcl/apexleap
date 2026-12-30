@@ -140,7 +140,7 @@ function buildInvitationHtml(opts: {
                 ${opts.adminName ? `${opts.adminName} te` : 'Te'} ha registrado como alumno/a en <strong>${opts.clubName}</strong>.
               </p>
               <p style="margin:0 0 32px;font-size:16px;color:#52525b;line-height:1.6;">
-                Entra a tu cuenta para ver tu plan de entrenamiento, estado de pagos y más.
+                Entra a tu cuenta para ver tus clases, tus pagos y más.
               </p>`}
 
               <!-- CTA Button con color de marca -->

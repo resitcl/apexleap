@@ -223,7 +223,7 @@ function WeekChart({ days }: { days: Overview["attendance"]["days"] }) {
 /** Lo que alguien del club tiene que resolver, con lo más urgente primero. */
 function pendingTasks({ pending, money, today }: Overview, vocab: SportVocab): Task[] {
   const people = (n: number) => plural(n, vocab.athlete.toLowerCase(), vocab.athletes.toLowerCase())
-  const { requests, endingSubscriptions: ending, expiringDocuments, expiredDocuments, readyToGraduate } = pending
+  const { requests, endingSubscriptions: ending, expiringDocuments, expiredDocuments, graduations } = pending
   const seeAthletes = `Ver ${vocab.athletes.toLowerCase()}`
   const tasks: (Task | false | null)[] = [
     money && money.toValidate > 0 && {
@@ -242,7 +242,7 @@ function pendingTasks({ pending, money, today }: Overview, vocab: SportVocab): T
     },
     requests > 0 && {
       title: plural(requests, "solicitud por aprobar", "solicitudes por aprobar"),
-      detail: requests === 1 ? "Quiere inscribirse en el club." : "Quieren inscribirse en el club.",
+      detail: requests === 1 ? "Espera tu respuesta para inscribirse." : "Esperan tu respuesta para inscribirse.",
       action: requests === 1 ? "Ver solicitud" : "Ver solicitudes",
       href: "/dashboard/athletes/pending",
     },
@@ -280,11 +280,17 @@ function pendingTasks({ pending, money, today }: Overview, vocab: SportVocab): T
       action: seeAthletes,
       href: "/dashboard/athletes?only=absent",
     },
-    readyToGraduate.length > 0 && {
-      title: `${people(readyToGraduate.length)} con cuatro grados`,
-      detail: `${names(readyToGraduate)} ${readyToGraduate.length === 1 ? "puede" : "pueden"} pasar al siguiente cinturón.`,
-      action: seeAthletes,
-      href: "/dashboard/athletes?only=belt",
+    graduations && graduations.isSet && graduations.ready.length > 0 && {
+      title: `${people(graduations.ready.length)} ${graduations.ready.length === 1 ? "listo" : "listos"} para graduarse`,
+      detail: `${names(graduations.ready)} ya ${graduations.ready.length === 1 ? "tiene" : "tienen"} las clases para su próximo grado o cinturón.`,
+      action: "Ver graduaciones",
+      href: "/dashboard/graduations?ver=listos",
+    },
+    graduations && !graduations.isSet && {
+      title: "Define las clases de cada grado y cinturón",
+      detail: `Tus ${vocab.athletes.toLowerCase()} verán cuánto les falta para graduarse.`,
+      action: "Definir clases",
+      href: "/dashboard/graduations",
     },
     pending.withoutEmergencyContact > 0 && {
       title: `${people(pending.withoutEmergencyContact)} sin contacto de emergencia`,

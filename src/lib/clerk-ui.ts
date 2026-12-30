@@ -266,7 +266,7 @@ export const clerkTexts: ProviderProps['localization'] = {
     },
     deletePage: {
       title: 'Eliminar cuenta',
-      messageLine1: 'Dejarás de tener acceso a tus clubes. Ellos conservan tu ficha y tus pagos.',
+      messageLine1: 'Pierdes el acceso a tu portal. Tu ficha y tus pagos se conservan.',
       messageLine2: 'No se puede deshacer.',
       actionDescription: 'Escribe «Eliminar cuenta» para seguir.',
       confirm: 'Eliminar cuenta',

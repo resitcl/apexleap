@@ -99,7 +99,7 @@ export const AUTO_TEMPLATE_META: Record<
   admin_payment_alert: {
     label: "Aviso al administrador (pago de un alumno)",
     trigger:
-      "Se envía a los administradores del club cuando un alumno registra un pago desde su portal " +
+      "Se envía a los administradores cuando un alumno registra un pago desde su portal " +
       "o cuando una pasarela acredita un pago automáticamente.",
     variables: ["nombre", "club", "plan", "monto", "metodo", "estado"],
     hasDetailsCard: true,

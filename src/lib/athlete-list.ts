@@ -10,10 +10,10 @@ import {
   HEALTH_LABELS,
   isAbsent,
   lacksEmergencyContact,
-  readyForNextBelt,
   weeksInARow,
 } from '@/lib/athlete-rules'
 import { calendarDateInTimeZone } from '@/lib/attendance/clubCheckIn'
+import { readRank } from '@/lib/belt-progression'
 import { daysBetweenYmd, todayYmd } from '@/lib/billing-utils'
 import { getClubTimeZone } from '@/lib/club-timezone'
 import { dmy } from '@/lib/csv'
@@ -110,6 +110,8 @@ export function describeAthlete(row: AthleteRow, today: string) {
     health: row.health_status,
     categoryId: row.category_id,
     age: row.birth_date ? ageOn(row.birth_date, today) : null,
+    /** Cinturón y grados, tal como se usan en jiu-jitsu. */
+    rank: readRank(row.technical_meta as Record<string, unknown> | null),
     planName: plan?.name ?? null,
     subscriptionStatus: subscription?.status ?? null,
     billingDay: active?.billing_anchor_day ?? null,
@@ -175,7 +177,6 @@ async function load(filters: AthleteFilters, attendanceNeeded = 1) {
 
   const situations: Record<AthleteSituation, (row: AthleteRow) => boolean> = {
     absent: (row) => row.status === 'active' && isAbsent(row.attendance[0]?.checked_in_at, today, timeZone),
-    belt: (row) => row.status === 'active' && readyForNextBelt(row),
     documents: (row) => row.documents.some((d) => d.status === 'expired' || (d.expiry_date && d.expiry_date < today)),
     debt60: (row) => row.payments.some((p) => p.status === 'overdue' && daysBetweenYmd(p.due_date, today) > 60),
     emergency: (row) => row.status === 'active' && lacksEmergencyContact(row),

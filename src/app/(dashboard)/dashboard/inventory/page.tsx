@@ -181,7 +181,7 @@ export default async function InventoryPage({ searchParams }: PageProps) {
       {!failed && all.length === 0 && (
         <EmptyState
           title="Todavía no hay artículos"
-          description="Anota el equipamiento, los uniformes y lo demás que tenga el club, para saber cuánto queda y quién lo tiene."
+          description="Anota los uniformes, el equipamiento y lo demás que tengas, para saber cuánto queda y quién lo tiene."
           action={<NewItemForm athletes={athletes} />}
         />
       )}

@@ -54,7 +54,7 @@ export async function inviteUserToClub(
     } catch (err: unknown) {
       const msg = clerkErrMsg(err)
       if (msg.toLowerCase().includes('already') || msg.toLowerCase().includes('duplicate')) {
-        return { ok: false, error: 'Este email ya tiene una cuenta. Pídele que se una desde el onboarding del club.' }
+        return { ok: false, error: 'Ese correo ya tiene una cuenta. Pídele que se inscriba con ella desde tu enlace de ingreso.' }
       }
       return { ok: false, error: `Error al crear invitación en Clerk: ${msg}` }
     }

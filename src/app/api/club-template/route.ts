@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import * as XLSX from 'xlsx'
 import { requireSuperAdmin } from '@/lib/actions/super-admin'
+import { BJJ_BELTS } from '@/lib/belt-progression'
 
 /* ──────────────────────────────────────────────────────────────
    Helper: create a styled header row + example rows
@@ -40,18 +41,22 @@ export async function GET() {
     [''],
     ['INSTRUCCIONES'],
     ['1. No cambies los nombres de las hojas ni las cabeceras de columna.'],
-    ['2. La hoja CONFIG debe tener exactamente UNA fila de datos (la de tu club).'],
+    ['2. La hoja CONFIG debe tener exactamente UNA fila de datos (la de tu academia).'],
     ['3. En HORARIOS usa el nombre exacto de la sede tal como lo escribiste en SEDES.'],
     ['4. En ATLETAS usa el nombre exacto de la categoría (CATEGORIAS) y del plan (PLANES).'],
     ['5. En COMPETENCIAS usa el nombre exacto de la categoría.'],
     ['6. Campos opcionales pueden dejarse vacíos.'],
-    ['7. Fechas en formato YYYY-MM-DD (ej: 2025-03-15).'],
+    ['7. Las fechas van como 2025-03-15: año, mes y día.'],
     ['8. Colores en formato HEX (ej: #dc2626).'],
     [''],
     ['VALORES VÁLIDOS'],
-    ['slug (config):', 'dirección del club en ApexLeap: minúsculas, números y guiones (ej: academia-ejemplo)'],
+    ['sport_type (config):', 'Jiu-Jitsu | Judo | Karate | Taekwondo | Muay Thai | Kickboxing | MMA | Boxeo | Básquetbol | Fútbol | Vóley | otro'],
+    ['slug (config):', 'dirección en ApexLeap: minúsculas, números y guiones (ej: academia-ejemplo)'],
     ['status (atletas):', 'active | inactive | suspended'],
     ['health_status:', 'healthy | injured | observation'],
+    ['belt (atletas, solo jiu-jitsu):', BJJ_BELTS.map((belt) => belt.label).join(' | ')],
+    ['stripes (atletas, solo jiu-jitsu):', 'grados que tiene en ese cinturón, de 0 a 4'],
+    ['last_graduation (atletas, solo jiu-jitsu):', 'fecha de su último grado o cinturón. Las clases para el siguiente se cuentan desde ahí'],
     ['billing_cycle (planes):', 'monthly | quarterly | semiannual | annual | single'],
     ['day_of_week (horarios):', 'números separados por coma: 1=Lun, 2=Mar, 3=Mié, 4=Jue, 5=Vie, 6=Sáb, 7=Dom'],
     ['type (competencias):', 'league | tournament | cup | friendly | championship'],
@@ -60,7 +65,7 @@ export async function GET() {
     ['severity (reglas):', 'low | medium | high'],
     ['action (reglas):', 'notify | warn | block'],
     [''],
-    ['Al importar se crea un club NUEVO. Quien importa queda como administrador del club.'],
+    ['Al importar se crea una academia NUEVA. Quien importa queda como su administrador.'],
   ]
   const wsInstr = XLSX.utils.aoa_to_sheet(instructions)
   wsInstr['!cols'] = [{ wch: 80 }]
@@ -69,7 +74,7 @@ export async function GET() {
   /* ── 2. CONFIG ────────────────────────────────────────── */
   const wsConfig = makeSheet(
     ['name','slug','sport_type','description','city','country','timezone','primary_color','secondary_color','phone','email','website','address'],
-    [['Academia Ejemplo','academia-ejemplo','Artes Marciales','Descripción del club','Santiago','Chile','America/Santiago','#dc2626','#ffffff','+56 9 9999 0000','admin@ejemplo.cl','https://ejemplo.cl','Av. Principal 123']]
+    [['Academia Ejemplo','academia-ejemplo','Jiu-Jitsu','Descripción de la academia','Santiago','Chile','America/Santiago','#dc2626','#ffffff','+56 9 9999 0000','admin@ejemplo.cl','https://ejemplo.cl','Av. Principal 123']]
   )
   XLSX.utils.book_append_sheet(wb, wsConfig, 'CONFIG')
 
@@ -110,8 +115,8 @@ export async function GET() {
   const wsCoaches = makeSheet(
     ['name','email','phone','specialty','bio','salary_type','salary_amount'],
     [
-      ['Carlos Mendoza', 'carlos@ejemplo.cl', '+56 9 8111 2222', 'Karate / Judo',      null,  'fixed', 800000],
-      ['Ana Torres',     'ana@ejemplo.cl',    '+56 9 8333 4444', 'Taekwondo',           null,  'fixed', 650000],
+      ['Carlos Mendoza', 'carlos@ejemplo.cl', '+56 9 8111 2222', 'Fundamentos',        null,  'fixed', 800000],
+      ['Ana Torres',     'ana@ejemplo.cl',    '+56 9 8333 4444', 'Infantiles',          null,  'fixed', 650000],
     ]
   )
   XLSX.utils.book_append_sheet(wb, wsCoaches, 'ENTRENADORES')
@@ -120,7 +125,7 @@ export async function GET() {
   const wsScheds = makeSheet(
     ['name','sede_name','day_of_week','start_time','end_time','capacity','description'],
     [
-      ['Entrenamiento General', 'Sede Principal', '1,3,5', '18:00', '19:30', 30, 'Técnica y acondicionamiento'],
+      ['Fundamentos',           'Sede Principal', '1,3,5', '18:00', '19:30', 30, 'Técnica y acondicionamiento'],
       ['Técnica Avanzada',      'Sede Principal', '2,4',   '19:30', '21:00', 15, 'Cinturones avanzados'],
       ['Infantil',              'Sede Norte',     '2,4,6', '16:00', '17:00', 20, 'Menores de 14 años'],
     ]
@@ -129,13 +134,13 @@ export async function GET() {
 
   /* ── 8. ATLETAS ──────────────────────────────────────── */
   const wsAthletes = makeSheet(
-    ['name','email','phone','document_number','birth_date','status','health_status','category_name','plan_name','jersey_number','emergency_contact','emergency_phone','notes'],
+    ['name','email','phone','document_number','birth_date','status','health_status','category_name','plan_name','belt','stripes','last_graduation','jersey_number','emergency_contact','emergency_phone','notes'],
     [
-      ['Juan Pérez',     'juan@email.com',  '+56 9 7111 0001', '12.345.678-9', '1995-03-15', 'active',   'healthy',     'Senior',   'Plan Elite',       10, 'María Pérez',    '+56 9 7200 0001', null],
-      ['Ana González',   'ana@email.com',   '+56 9 7111 0002', '13.456.789-0', '1998-07-22', 'active',   'healthy',     'Senior',   'Plan Intermedio',  7,  'Pedro González', '+56 9 7200 0002', null],
-      ['Carlos López',   'carlos@email.com','+56 9 7111 0003', '14.567.890-1', '2001-05-30', 'active',   'observation', 'Sub-20',   'Plan Básico',      null, 'Rosa López',   '+56 9 7200 0003', 'Control médico pendiente'],
-      ['Sofía Martínez', 'sofia@email.com', '+56 9 7111 0004', '15.678.901-2', '2003-12-03', 'active',   'healthy',     'Infantil', 'Plan Básico',      null, 'Luis Martínez','+56 9 7200 0004', null],
-      ['Diego Rojas',    'diego@email.com', '+56 9 7111 0005', '16.789.012-3', '1993-11-08', 'inactive', 'healthy',     'Senior',   'Plan Elite',       4,  'Carmen Rojas',   '+56 9 7200 0005', 'Inactivo desde octubre'],
+      ['Juan Pérez',     'juan@email.com',  '+56 9 7111 0001', '12.345.678-9', '1995-03-15', 'active',   'healthy',     'Senior',   'Plan Elite',      'Azul',          2,    '2025-06-14', null, 'María Pérez',    '+56 9 7200 0001', null],
+      ['Ana González',   'ana@email.com',   '+56 9 7111 0002', '13.456.789-0', '1998-07-22', 'active',   'healthy',     'Senior',   'Plan Intermedio', 'Morado',        0,    '2025-11-08', null, 'Pedro González', '+56 9 7200 0002', null],
+      ['Carlos López',   'carlos@email.com','+56 9 7111 0003', '14.567.890-1', '2001-05-30', 'active',   'observation', 'Sub-20',   'Plan Básico',     'Blanco',        3,    null,         null, 'Rosa López',   '+56 9 7200 0003', 'Control médico pendiente'],
+      ['Sofía Martínez', 'sofia@email.com', '+56 9 7111 0004', '15.678.901-2', '2015-12-03', 'active',   'healthy',     'Infantil', 'Plan Básico',     'Gris y blanco', 1,    '2025-08-30', null, 'Luis Martínez','+56 9 7200 0004', null],
+      ['Diego Rojas',    'diego@email.com', '+56 9 7111 0005', '16.789.012-3', '1993-11-08', 'inactive', 'healthy',     'Senior',   'Plan Elite',      null,            null, null,         null, 'Carmen Rojas',   '+56 9 7200 0005', 'Inactivo desde octubre'],
     ]
   )
   XLSX.utils.book_append_sheet(wb, wsAthletes, 'ATLETAS')

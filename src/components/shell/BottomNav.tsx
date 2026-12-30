@@ -13,7 +13,8 @@ import { NavIcon } from './nav-icons'
 import { AlertCount } from './Sidebar'
 import { useShell } from './shell-context'
 
-const TAB = 'relative flex h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg text-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50'
+// Cada opción ocupa según su nombre: así «Campeonatos» se lee entero en un celular angosto.
+const TAB = 'relative flex h-12 min-w-0 flex-auto flex-col items-center justify-center gap-1 rounded-lg text-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50'
 const ROW = 'flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left font-medium outline-none hover:bg-accent focus-visible:bg-accent [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground'
 
 /** Menú de celular: hasta cinco opciones siempre a mano y el resto en la hoja «Más». */
@@ -26,7 +27,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Menú principal"
-      className="grid shrink-0 auto-cols-fr grid-flow-col border-t bg-background px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] md:hidden"
+      className="flex shrink-0 border-t bg-background px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] md:hidden"
     >
       {bar.map((section) => {
         const isActive = active?.section.id === section.id

@@ -37,7 +37,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
       </head>
       <body>
         <h1>No pudimos cargar ApexLeap</h1>
-        <p>Vuelve a intentarlo. Si sigue igual, avisa en tu club.</p>
+        <p>Vuelve a intentarlo. Si sigue igual, espera unos minutos.</p>
         <div>
           {/* Navegación dura a propósito: aquí no hay router, así que <Link> no es confiable. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
