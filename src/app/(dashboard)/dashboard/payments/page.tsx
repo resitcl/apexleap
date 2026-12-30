@@ -265,6 +265,7 @@ function PaymentTableRow({ payment, view, today, timeZone, lastReminder, repeate
   const due = formatDay(payment.due_date)
   const notes = [
     unpaid && lastReminder && `Cobro enviado ${reminderAge(lastReminder.sentAt, timeZone)}`,
+    unpaid && payment.payment_method === "cash" && "Avisó que paga en efectivo",
     repeated && "Tiene otro cobro del mismo mes",
   ].filter(Boolean)
 
@@ -351,7 +352,7 @@ function Nothing({ view, filtered, month, athletes, register }: {
   const text: Record<PaymentView, [string, string]> = {
     open: ["No hay cuotas por cobrar", "Cuando se emita la próxima cuota, aparecerá aquí."],
     overdue: ["No hay pagos vencidos", `Todos tus ${athletes} están al día.`],
-    validate: ["No hay transferencias por validar", "Cuando alguien avise que transfirió, podrás revisar su comprobante aquí."],
+    validate: ["No hay pagos por validar", "Cuando alguien avise que transfirió o que paga en efectivo, aparecerá aquí."],
     paid: [`Todavía no hay pagos en ${month}`, "Los que registres o lleguen en línea aparecerán aquí."],
     unbilled: ["No falta emitir ninguna cuota", `Todos los que pagan en ${month} ya tienen la suya.`],
     all: ["Todavía no hay pagos", "Registra el primer cobro."],

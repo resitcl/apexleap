@@ -75,7 +75,7 @@ export default async function AthleteProfilePage({ params, searchParams }: PageP
 
   const today = todayYmd(timeZone)
   const profile = readProfile(athlete, timeZone)
-  const summary = describeAthlete(athlete as unknown as AthleteRow, today)
+  const summary = describeAthlete(athlete as unknown as AthleteRow, today, timeZone)
   const { name, archivedAt } = profile
   const canRequest = role === "admin" || role === "admin_athlete"
   const noun = classNoun(vocab.session)

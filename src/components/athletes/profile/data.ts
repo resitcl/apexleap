@@ -2,6 +2,7 @@ import type { ClubDocument } from '@/components/documents/documents'
 import type { getAthleteById } from '@/lib/actions/athletes'
 import type { PaymentRow } from '@/lib/actions/payments'
 import { calendarDateInTimeZone } from '@/lib/attendance/clubCheckIn'
+import { paidDay } from '@/lib/billing-utils'
 import { one } from '@/lib/supabase/one'
 
 export type ProfilePlan = { id: string; name: string; price: number; billing_cycle: string }
@@ -21,7 +22,8 @@ export type ProfileInjury = {
   id: string
   diagnosis: string
   severity: string | null
-  body_part: string | null
+  /** Ninguna migración crea esta columna: puede faltar. */
+  body_part?: string | null
   start_date: string
   estimated_recovery: string | null
   actual_recovery: string | null
@@ -67,7 +69,9 @@ export function readProfile(raw: Awaited<ReturnType<typeof getAthleteById>>, tim
     hasAccount: !!raw.user_id,
     clubRole: raw.clubRole,
     subscriptions: (subscriptions ?? []).map((s): ProfileSubscription => ({ ...s, plan: one<ProfilePlan>(s.plans) })),
-    payments: (payments ?? []).map((p): PaymentRow => ({ ...p, athletes: person, plans: one<NonNullable<PaymentRow['plans']>>(p.plans) })),
+    payments: (payments ?? []).map((p): PaymentRow => ({
+      ...p, paid_at: p.paid_at && paidDay(p.paid_at, timeZone), athletes: person, plans: one<NonNullable<PaymentRow['plans']>>(p.plans),
+    })),
     visits: (attendance ?? []).map((a): ProfileVisit => ({
       id: a.id,
       at: a.checked_in_at,

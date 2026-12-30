@@ -14,7 +14,7 @@ import {
 } from '@/lib/athlete-rules'
 import { calendarDateInTimeZone } from '@/lib/attendance/clubCheckIn'
 import { readRank } from '@/lib/belt-progression'
-import { daysBetweenYmd, todayYmd } from '@/lib/billing-utils'
+import { daysBetweenYmd, paidDay, todayYmd } from '@/lib/billing-utils'
 import { getClubTimeZone } from '@/lib/club-timezone'
 import { dmy } from '@/lib/csv'
 import { PAYMENT_METHOD_LABELS } from '@/lib/payment-methods'
@@ -92,7 +92,7 @@ const COLUMNS = `
 export type AthleteListItem = ReturnType<typeof describeAthlete>
 
 /** Plan, deuda y estado de pago de una persona. También arma el encabezado de su ficha. */
-export function describeAthlete(row: AthleteRow, today: string) {
+export function describeAthlete(row: AthleteRow, today: string, timeZone: string) {
   const subscription = currentSubscription(row.subscriptions)
   const plan = one<Plan>(subscription?.plans)
   const active = subscription?.status === 'active' ? subscription : null
@@ -116,7 +116,8 @@ export function describeAthlete(row: AthleteRow, today: string) {
     subscriptionStatus: subscription?.status ?? null,
     billingDay: active?.billing_anchor_day ?? null,
     nextBilling: active?.next_billing_date ?? null,
-    lastPaidAt: lastPaid?.paid_at ?? null,
+    /** El día de su último pago. */
+    lastPaidOn: lastPaid && paidDay(lastPaid.paid_at!, timeZone),
     lastPaidMethod: lastPaid?.payment_method ?? null,
     payStatus: deriveAthletePaymentStatus(row, today),
     /** Lo vencido, más la cuota que ya debió emitirse. Se suma una sola: no se inventan meses. */
@@ -148,7 +149,7 @@ const latest = (a: string | null | undefined, b: string | null | undefined) => (
 const SORTS: Record<string, (a: Entry, b: Entry) => number> = {
   created_at: (a, b) => latest(a.row.created_at, b.row.created_at),
   last_attendance: (a, b) => latest(a.row.attendance[0]?.checked_in_at, b.row.attendance[0]?.checked_in_at),
-  last_payment: (a, b) => latest(a.item.lastPaidAt, b.item.lastPaidAt),
+  last_payment: (a, b) => latest(a.item.lastPaidOn, b.item.lastPaidOn),
   debt: (a, b) => b.item.debt - a.item.debt,
   paid: (a, b) => paidTotal(b) - paidTotal(a),
 }
@@ -186,7 +187,7 @@ async function load(filters: AthleteFilters, attendanceNeeded = 1) {
     (!min && !max) || (value !== null && (!min || value >= Number(min)) && (!max || value <= Number(max)))
 
   const entries = dedupeAthletes(rows)
-    .map((row) => ({ row, item: describeAthlete(row, today) }))
+    .map((row) => ({ row, item: describeAthlete(row, today, timeZone) }))
     .filter(({ row, item }) => {
       const subscription = currentSubscription(row.subscriptions)
       return (!situation || situation(row))

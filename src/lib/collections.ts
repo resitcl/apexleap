@@ -2,7 +2,7 @@ import { cache } from 'react'
 import { assertClubCapability, getClubId } from '@/lib/actions/club-context'
 import { addDaysYmd, daysBetweenYmd, todayYmd } from '@/lib/billing-utils'
 import { getClubTimeZone } from '@/lib/club-timezone'
-import { awaitsValidation, UNPAID_STATUSES } from '@/lib/payment-status'
+import { isAnnounced, UNPAID_STATUSES } from '@/lib/payment-status'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { one } from '@/lib/supabase/one'
@@ -132,7 +132,7 @@ export const getCollections = cache(async function getCollections() {
     unpaid: unpaid.length,
     /** Alumnos con alguna cuota impaga, vencida o no. */
     debtors: new Set(unpaid.map((p) => p.athlete_id as string)),
-    toValidate: unpaid.filter((p) => awaitsValidation(p)).length,
+    toValidate: unpaid.filter((p) => isAnnounced(p)).length,
     unbilled,
   }
 })

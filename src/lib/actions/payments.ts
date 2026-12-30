@@ -10,12 +10,14 @@ import {
   calculateNextPeriodStart,
   calculatePeriodStartForPayment,
   getBillingAnchorDay,
+  paidDay,
   parseYmd,
   ymdFromDate,
   type BillingCycle,
 } from '@/lib/billing-utils'
+import { getClubTimeZone } from '@/lib/club-timezone'
 import { ONLINE_GATEWAY_IDS } from '@/lib/payment-methods'
-import { UNPAID_STATUSES } from '@/lib/payment-status'
+import { isAnnounced, UNPAID_STATUSES, withoutReceipt } from '@/lib/payment-status'
 import { personMatch } from '@/lib/person-search'
 import type { PaymentFilters } from '@/components/payments/filters'
 import { activateSubscriptionForPaidPayment } from '@/lib/subscription-activation'
@@ -47,6 +49,7 @@ export type PaymentRow = {
   amount: number
   status: string
   due_date: string
+  /** El día (YYYY-MM-DD) en hora del club; la base guarda el instante. */
   paid_at: string | null
   created_at: string
   payment_method: string | null
@@ -62,7 +65,7 @@ export async function getPayments(
   filters: Partial<PaymentFilters> & { page?: number; limit?: number } = {},
 ): Promise<{ payments: PaymentRow[]; total: number }> {
   await assertClubCapability('finances')
-  const clubId = await getClubId()
+  const [clubId, timeZone] = await Promise.all([getClubId(), getClubTimeZone()])
   const supabase = createAdminClient()
   const { status = 'all', search, page = 1, limit } = filters
   const unpaidOnly = status === 'open' || status === 'overdue' || status === 'validate'
@@ -85,9 +88,9 @@ export async function getPayments(
     if (status === 'open' || status === 'validate') query = query.in('status', UNPAID_STATUSES)
     if (status === 'overdue' || status === 'paid') query = query.eq('status', status)
     if (status === 'validate') {
-      // La misma regla de `awaitsValidation`. Los dos `or` se cumplen a la vez.
+      // La misma regla de `isAnnounced`. Los dos `or` se cumplen a la vez.
       query = query
-        .or('payment_method.eq.transfer,notes.ilike.%comprobante%,notes.ilike.%http%')
+        .or('payment_method.in.(transfer,cash),notes.ilike.%comprobante%,notes.ilike.%http%')
         .or(`payment_method.is.null,payment_method.not.in.(${ONLINE_GATEWAY_IDS.join(',')})`)
     }
     if (search)                query = query.or(personMatch(search), { referencedTable: 'athletes' })
@@ -103,16 +106,18 @@ export async function getPayments(
     return query.returns<PaymentRow[]>()
   }
 
+  const withDay = (p: PaymentRow): PaymentRow => ({ ...p, paid_at: p.paid_at && paidDay(p.paid_at, timeZone) })
+
   if (limit != null) {
     const first = (page - 1) * limit
     const { data, error, count } = await buildQuery().range(first, first + limit - 1)
     if (error) throw new Error(error.message)
-    return { payments: data ?? [], total: count ?? 0 }
+    return { payments: (data ?? []).map(withDay), total: count ?? 0 }
   }
 
   // Una sola consulta se corta en 1.000 filas y el archivo salía incompleto sin avisar.
   const all = await fetchAllRows((from, to) => buildQuery().range(from, to))
-  return { payments: all, total: all.length }
+  return { payments: all.map(withDay), total: all.length }
 }
 
 /**
@@ -599,6 +604,52 @@ export async function deletePayment(id: string): Promise<{ ok: boolean; error?: 
   if (error) throw new Error(error.message)
   revalidatePath('/dashboard/payments')
   return { ok: true }
+}
+
+/**
+ * El dinero que alguien avisó no llegó: la cuota vuelve a estar por cobrar y se puede pagar por cualquier medio.
+ * Sin su inscripción confirmada nadie entra al portal, así que esa se cancela junto con su pago y la persona vuelve
+ * a elegir plan y medio.
+ */
+export async function withdrawPaymentNotice(id: string): Promise<{ error?: string }> {
+  await assertClubCapability('finances')
+  const clubId = await getClubId()
+  const supabase = createAdminClient()
+
+  const { data: payment } = await supabase
+    .from('payments')
+    .select('athlete_id, status, payment_method, notes, subscription_id')
+    .eq('id', id)
+    .eq('club_id', clubId)
+    .maybeSingle()
+  if (!payment || !isAnnounced(payment)) return { error: 'Este pago ya cambió. Actualiza la página para ver cómo quedó.' }
+
+  let enrolling = false
+  if (payment.subscription_id) {
+    const { data, error } = await supabase
+      .from('subscriptions')
+      .update({ status: 'cancelled' })
+      .eq('id', payment.subscription_id)
+      .eq('club_id', clubId)
+      .eq('status', 'pending_payment')
+      .select('id')
+    if (error) throw new Error(error.message)
+    enrolling = data.length > 0
+  }
+
+  const { error } = await supabase
+    .from('payments')
+    .update(enrolling ? { status: 'cancelled' } : { payment_method: null, notes: withoutReceipt(payment.notes) })
+    .eq('id', id)
+    .eq('club_id', clubId)
+    .in('status', UNPAID_STATUSES)
+  if (error) throw new Error(error.message)
+
+  revalidatePath('/dashboard/payments')
+  revalidatePath('/dashboard/subscriptions')
+  revalidatePath(`/dashboard/athletes/${payment.athlete_id}`)
+  revalidatePath('/dashboard/athlete')
+  return {}
 }
 
 /**

@@ -1,14 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { BellRing, Pencil, Trash2, User } from 'lucide-react'
+import { BellRing, Pencil, Trash2, Undo2, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { RowMenu } from '@/components/ui/row-menu'
-import { deletePayment, type PaymentRow } from '@/lib/actions/payments'
+import { deletePayment, withdrawPaymentNotice, type PaymentRow } from '@/lib/actions/payments'
 import { formatMoney } from '@/lib/format'
 import type { LastReminder } from '@/lib/payment-reminders'
-import { awaitsValidation, isGatewayPayment, UNPAID_STATUSES } from '@/lib/payment-status'
+import { awaitsValidation, isAnnounced, isGatewayPayment, UNPAID_STATUSES } from '@/lib/payment-status'
 import { EditPaymentDialog } from './EditPaymentDialog'
 import { PaymentRequestDialog } from './PaymentRequestDialog'
 import { RegisterPaymentDialog } from './RegisterPaymentDialog'
@@ -23,7 +23,7 @@ export function PaymentActions({ payment, lastReminder, canRequest, onProfile }:
   /** Se está mostrando dentro de la ficha: sobra el enlace a ella. */
   onProfile?: boolean
 }) {
-  const [dialog, setDialog] = useState<'register' | 'validate' | 'edit' | 'request' | 'delete' | null>(null)
+  const [dialog, setDialog] = useState<'register' | 'validate' | 'edit' | 'request' | 'withdraw' | 'delete' | null>(null)
   const close = () => setDialog(null)
 
   const person = payment.athletes?.name ?? 'Alguien sin ficha'
@@ -51,6 +51,7 @@ export function PaymentActions({ payment, lastReminder, canRequest, onProfile }:
           !onProfile && payment.athletes && { label: 'Ver ficha', icon: User, href: `/dashboard/athletes/${payment.athletes.id}` },
           unpaid && canRequest && !!payment.athletes?.email && { label: 'Solicitar pago', icon: BellRing, onSelect: () => setDialog('request') },
           { label: 'Editar', icon: Pencil, onSelect: () => setDialog('edit') },
+          isAnnounced(payment) && { label: 'Anular aviso', icon: Undo2, onSelect: () => setDialog('withdraw') },
           { label: 'Eliminar', icon: Trash2, destructive: true, onSelect: () => setDialog('delete') },
         ]}
       />
@@ -64,6 +65,20 @@ export function PaymentActions({ payment, lastReminder, canRequest, onProfile }:
         lastReminder={lastReminder}
         open={dialog === 'request'}
         onClose={close}
+      />
+      <ConfirmDialog
+        open={dialog === 'withdraw'}
+        onClose={close}
+        title={`¿Anular el aviso de ${person}?`}
+        description="Hazlo si el dinero no llegó. La cuota vuelve a estar por cobrar y podrá pagarla por otro medio. Si es la de su inscripción, tendrá que elegir de nuevo su plan."
+        action="Anular aviso"
+        dismiss="Volver"
+        run={async () => {
+          const { error } = await withdrawPaymentNotice(payment.id)
+          if (error) throw new Error(error)
+        }}
+        done="Aviso anulado"
+        failed="No se pudo anular el aviso. Inténtalo de nuevo."
       />
       <ConfirmDialog
         open={dialog === 'delete'}

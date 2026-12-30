@@ -7,6 +7,7 @@ import type { PaymentRow } from '@/lib/actions/payments'
 import { formatDay, formatMoney } from '@/lib/format'
 import { paymentMethodLabel } from '@/lib/payment-methods'
 import type { LastReminder } from '@/lib/payment-reminders'
+import { UNPAID_STATUSES } from '@/lib/payment-status'
 import { cn } from '@/lib/utils'
 
 const DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
@@ -39,6 +40,7 @@ export function PaymentRows({ payments, today, actions }: {
           const due = formatDay(payment.due_date, DATE)
           const paid = payment.status === 'paid' && payment.paid_at
             && [payment.payment_method && paymentMethodLabel(payment.payment_method), `el ${formatDay(payment.paid_at)}`].filter(Boolean).join(', ')
+          const announced = UNPAID_STATUSES.includes(payment.status) && payment.payment_method === 'cash' && 'Avisó que paga en efectivo'
           return (
             <TableRow key={payment.id} className={PAYMENT_ROW}>
               <TableCell className={PAYMENT_WHAT}>
@@ -49,7 +51,7 @@ export function PaymentRows({ payments, today, actions }: {
               <TableCell className={cn(PAYMENT_DETAIL, !actions && 'max-md:pt-1 max-md:pb-1.5')}>
                 <span className="flex flex-wrap items-center gap-x-2">
                   <PaymentStatusBadge payment={payment} today={today} />
-                  {paid && actions && <span className="text-xs text-muted-foreground">{paid}</span>}
+                  {actions && (paid || announced) && <span className="text-xs text-muted-foreground">{paid || announced}</span>}
                 </span>
               </TableCell>
               <TableCell className={cn(PAYMENT_AMOUNT, !actions && 'md:pr-5')}>{formatMoney(payment.amount)}</TableCell>

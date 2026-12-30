@@ -9,7 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { getClubId } from "@/lib/actions/club-context"
 import { getAthletePaymentStatus } from "@/lib/actions/billing"
 import { getClubSettings } from "@/lib/actions/settings"
-import { formatInClubZone, formatPeriod, parseYmd, todayYmd } from "@/lib/billing-utils"
+import { formatPeriod, paidDay, parseYmd, todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
 import { resolveFlowConfigFromSettings } from "@/lib/flow"
 import { formatDay, formatMoney, formatPlanPrice, plural } from "@/lib/format"
@@ -230,7 +230,7 @@ export default async function AthletePaymentsPage() {
                     {[
                       p.period_start && p.period_end && `Cubre ${formatPeriod(parseYmd(p.period_start), parseYmd(p.period_end))}`,
                       p.due_date && `Vence: ${formatDay(p.due_date)}`,
-                      p.paid_at && `Pagado: ${formatInClubZone(p.paid_at, { day: "numeric", month: "short" }, timeZone)}`,
+                      p.paid_at && `Pagado: ${formatDay(paidDay(p.paid_at, timeZone))}`,
                     ].filter(Boolean).join(" · ")}
                   </p>
                 </div>

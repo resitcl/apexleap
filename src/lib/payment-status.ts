@@ -10,6 +10,7 @@
  */
 
 import { ONLINE_GATEWAY_IDS } from '@/lib/payment-methods'
+import { isAwaitingReview } from '@/lib/self-pay'
 import { one } from '@/lib/supabase/one'
 
 /** Cuotas que el club todavía no recibe. */
@@ -20,13 +21,28 @@ export function isGatewayPayment(payment: { payment_method?: string | null }): b
   return (ONLINE_GATEWAY_IDS as readonly string[]).includes(payment.payment_method ?? '')
 }
 
-/**
- * El alumno avisó que transfirió y falta que el club lo confirme. `getPayments` aplica la misma regla
- * en la base (`toValidate`): si cambia una, cambia la otra.
- */
-export function awaitsValidation(payment: { status: string; payment_method?: string | null; notes?: string | null }): boolean {
+type Announceable = { status: string; payment_method?: string | null; notes?: string | null }
+
+/** Lo que deja en las notas quien manda su comprobante. */
+const RECEIPT = /comprobante|http/i
+
+/** El alumno avisó que transfirió y falta que el club lo confirme. */
+export function awaitsValidation(payment: Announceable): boolean {
   if (!UNPAID_STATUSES.includes(payment.status) || isGatewayPayment(payment)) return false
-  return payment.payment_method === 'transfer' || /comprobante|http/i.test(payment.notes ?? '')
+  return payment.payment_method === 'transfer' || RECEIPT.test(payment.notes ?? '')
+}
+
+/**
+ * Avisó que pagó, por transferencia o en efectivo, y falta que el club lo confirme. `getPayments` aplica la
+ * misma regla en la base («Por validar»): si cambia una, cambia la otra.
+ */
+export function isAnnounced(payment: Announceable): boolean {
+  return awaitsValidation(payment) || isAwaitingReview(payment)
+}
+
+/** Las notas de un pago sin el comprobante de quien avisó que transfirió. */
+export function withoutReceipt(notes: string | null): string | null {
+  return (notes ?? '').split('\n').filter((line) => !RECEIPT.test(line)).join('\n').trim() || null
 }
 
 // ─────────────────────────────────────────────────────────────

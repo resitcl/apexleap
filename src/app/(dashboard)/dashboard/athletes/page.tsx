@@ -263,7 +263,7 @@ function AthleteRow({ athlete, showBelt, category, today, timeZone, lastReminder
       <TableCell className={cn("max-md:hidden", athlete.subscriptionStatus !== "active" && "text-subtle-foreground")}>
         <span className="block max-w-48 truncate">{plan}</span>
       </TableCell>
-      <TableCell className="text-muted-foreground tabular-nums max-md:hidden">{athlete.lastPaidAt && formatDay(athlete.lastPaidAt)}</TableCell>
+      <TableCell className="text-muted-foreground tabular-nums max-md:hidden">{athlete.lastPaidOn && formatDay(athlete.lastPaidOn)}</TableCell>
       <TableCell className="text-muted-foreground tabular-nums max-md:hidden">{athlete.nextBilling && formatDay(athlete.nextBilling)}</TableCell>
       <TableCell className="max-md:shrink-0 max-md:p-0">
         <PayStatus athlete={athlete} today={today} />

@@ -227,8 +227,8 @@ function pendingTasks({ pending, money, today }: Overview, vocab: SportVocab): T
   const seeAthletes = `Ver ${vocab.athletes.toLowerCase()}`
   const tasks: (Task | false | null)[] = [
     money && money.toValidate > 0 && {
-      title: plural(money.toValidate, "transferencia por validar", "transferencias por validar"),
-      detail: "Revisa el comprobante y confirma el pago.",
+      title: plural(money.toValidate, "pago por validar", "pagos por validar"),
+      detail: "Revisa que haya llegado el dinero y confírmalo.",
       action: "Validar pagos",
       href: "/dashboard/payments?status=validate",
     },
