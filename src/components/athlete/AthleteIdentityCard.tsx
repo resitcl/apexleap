@@ -18,7 +18,7 @@ export function AthleteIdentityCard({ sportType, isTeamSport, technicalMeta, jer
   /** Cómo se llaman las clases en este deporte, en plural. */
   sessions: string
   thisMonth: number
-  /** Promedio de las últimas ocho semanas. */
+  /** Promedio de sus últimas semanas. */
   perWeek: number
   className?: string
 }) {

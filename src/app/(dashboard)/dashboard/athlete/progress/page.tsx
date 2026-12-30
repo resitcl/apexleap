@@ -18,9 +18,10 @@ import { getMyBeltStatus } from "@/lib/graduations"
 export const metadata = { title: "Progreso" }
 
 /** «A tu ritmo son unas 9 semanas: vienes 2,9 veces por semana.» */
-function pace({ next, waitsForAge }: BeltProgress, perWeek: number): string {
+function pace({ next, waitsForAge }: BeltProgress, perWeek: number | null): string {
   if (waitsForAge) return `Se entrega desde el año en que cumples ${waitsForAge}.`
   if (next.left === 0) return "Tu profesor decide cuándo te gradúa."
+  if (perWeek === null) return "Tu avance empieza con la primera clase en que marques asistencia."
   const time = timeFor(next.left, perWeek)
   if (!time) return "Llevas ocho semanas sin venir: vuelve a entrenar y tu avance sigue donde quedó."
   const visits = perWeek.toLocaleString("es-CL", { maximumFractionDigits: 1 })

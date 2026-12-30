@@ -1,6 +1,7 @@
 import { cache } from 'react'
 import { assertClubStaff, getClubId, getClubInfo, resolveCurrentAthleteIdInClub } from '@/lib/actions/club-context'
 import { dedupeAthletes } from '@/lib/athlete-rules'
+import { getWeeklyRhythm } from '@/lib/attendance/rhythm'
 import {
   beltProgress,
   countClasses,
@@ -17,7 +18,7 @@ import {
   type BeltProgression,
   type Rank,
 } from '@/lib/belt-progression'
-import { addDaysYmd, startOfDayInTimeZone, todayYmd } from '@/lib/billing-utils'
+import { startOfDayInTimeZone, todayYmd } from '@/lib/billing-utils'
 import { getClubTimeZone } from '@/lib/club-timezone'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
@@ -96,8 +97,6 @@ export const isAlmostReady = (row: GraduationRow) => !!row.progress?.isNear
 
 // ─── El alumno ───────────────────────────────────────────────────────────────
 
-const RHYTHM_WEEKS = 8
-
 type ClubRules = { clubId: string; timeZone: string; settings: BeltProgression; isSet: boolean }
 
 async function loadBeltStatus(athleteId: string, { clubId, timeZone, settings, isSet }: ClubRules) {
@@ -108,16 +107,11 @@ async function loadBeltStatus(athleteId: string, { clubId, timeZone, settings, i
   if (error) throw new Error(error.message)
 
   const meta = athlete.technical_meta as Meta
-  const visitsSince = (ymd: string | null) => {
-    const query = supabase
-      .from('attendance').select('id', { count: 'exact', head: true })
-      .eq('club_id', clubId).eq('athlete_id', athleteId).eq('is_valid', true)
-    return ymd ? query.gte('checked_in_at', startOfDayInTimeZone(ymd, timeZone).toISOString()) : query
-  }
-  const [counted, recent] = await Promise.all([
-    visitsSince(countingFrom(meta, settings)),
-    visitsSince(addDaysYmd(today, -7 * RHYTHM_WEEKS + 1)),
-  ])
+  const since = countingFrom(meta, settings)
+  const visits = supabase
+    .from('attendance').select('id', { count: 'exact', head: true })
+    .eq('club_id', clubId).eq('athlete_id', athleteId).eq('is_valid', true)
+  const counted = await (since ? visits.gte('checked_in_at', startOfDayInTimeZone(since, timeZone).toISOString()) : visits)
   if (counted.error) throw new Error(counted.error.message)
 
   const rank = readRank(meta)
@@ -128,19 +122,19 @@ async function loadBeltStatus(athleteId: string, { clubId, timeZone, settings, i
     isSet,
     progress: rank && isSet ? beltProgress(rank, classes, settings, yearAge(athlete.birth_date, today)) : null,
     graduations: readGraduations(meta),
-    /** Clases por semana, en promedio de las últimas ocho. */
-    perWeek: (recent.count ?? 0) / RHYTHM_WEEKS,
   }
 }
 
-export type BeltStatus = Awaited<ReturnType<typeof loadBeltStatus>>
-
-/** El cinturón y el avance de quien tiene la sesión abierta, para su portal. `null` si no tiene ficha. */
-export async function getMyBeltStatus(): Promise<BeltStatus | null> {
+/** El cinturón, el avance y el ritmo de quien tiene la sesión abierta, para su portal. `null` si no tiene ficha. */
+export async function getMyBeltStatus() {
   const athleteId = await resolveCurrentAthleteIdInClub()
   if (!athleteId) return null
   const [clubId, timeZone, progression] = await Promise.all([getClubId(), getClubTimeZone(), getClubProgression()])
-  return loadBeltStatus(athleteId, { clubId, timeZone, ...progression })
+  const [status, perWeek] = await Promise.all([
+    loadBeltStatus(athleteId, { clubId, timeZone, ...progression }),
+    getWeeklyRhythm(clubId, athleteId, timeZone),
+  ])
+  return { ...status, perWeek }
 }
 
 /** «Te faltan 12 clases para tu tercer grado», para quien acaba de marcar su asistencia en ese club. */

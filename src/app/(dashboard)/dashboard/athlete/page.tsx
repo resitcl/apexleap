@@ -12,7 +12,7 @@ import { getClubSettings } from "@/lib/actions/settings"
 import { getMediaItems } from "@/lib/actions/media"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { tournamentIdIn } from "@/lib/smoothcomp"
-import { getSportConfig, parseTournamentHistory } from "@/lib/sport-fields"
+import { getSportConfig, lastDayOf, parseTournamentHistory } from "@/lib/sport-fields"
 import { getSportVocab } from "@/lib/sport-vocab"
 import { addDaysYmd, formatInClubZone, todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
@@ -211,8 +211,10 @@ export default async function AthletePage() {
   const nextMatch = nextOf(matches as Match[], (m) => m.match_date >= today && m.status !== "finished")
 
   const tournaments = isBjj(sportType) ? parseTournamentHistory(athlete.technical_meta) : []
-  const unanswered = tournaments.find((t) =>
-    t.url && t.date && t.date < today && t.date >= addDaysYmd(today, -ASK_RESULT_DAYS) && !t.results?.length)
+  const unanswered = tournaments.find((t) => {
+    const ended = lastDayOf(t)
+    return t.url && ended && ended < today && ended >= addDaysYmd(today, -ASK_RESULT_DAYS) && !t.results?.length
+  })
 
   // En jiu-jitsu, los campeonatos a los que va la academia se ven junto a los demás campeonatos, no entre los eventos.
   const isTournament = (e: (typeof agenda)[number]) => isBjj(sportType) && !!e.href
@@ -307,7 +309,7 @@ export default async function AthletePage() {
             progress={belt?.progress}
             sessions={noun.many}
             thisMonth={portal.monthCheckIns}
-            perWeek={portal.weeklyCheckIns.reduce((sum, n) => sum + n, 0) / 8}
+            perWeek={portal.perWeek}
           />
 
           {media && publishedOn && (
