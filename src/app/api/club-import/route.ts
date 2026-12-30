@@ -45,10 +45,12 @@ function bool(v: unknown): boolean {
   const s = String(v).toLowerCase().trim()
   return s === 'true' || s === '1' || s === 'si' || s === 'sí' || s === 'yes'
 }
-/** «1,3,7» → [1, 3, 0]: en la planilla el domingo es 7 y la app lo guarda como 0. */
+/**
+ * «1,3,7» → [1, 3, 0]: en la planilla el domingo es 7 y la app lo guarda como 0. Excel en español entrega «2,4»
+ * como el número 2.4, así que separa cualquier cosa que no sea un dígito.
+ */
 function parseDays(v: unknown): number[] {
-  if (!v) return []
-  return String(v).split(',').map((s) => parseInt(s.trim(), 10) % 7).filter((n) => !isNaN(n))
+  return [...new Set(String(v ?? '').split(/\D+/).filter((s) => /^[0-7]$/.test(s)).map((s) => Number(s) % 7))]
 }
 
 /** Por qué no se guardó una fila, en palabras. Lo que no se reconoce va tal como lo dijo la base. */
@@ -232,19 +234,23 @@ export async function POST(req: NextRequest) {
     for (const row of coachRows) {
       const name = str(row['name'])
       if (!name) continue
-      const { error: coachErr } = await supabase
-        .from('coaches')
-        .insert({
-          club_id:       clubId,
-          name,
-          email:         str(row['email']),
-          phone:         str(row['phone']),
-          specialty:     str(row['specialty']),
-          bio:           str(row['bio']),
-          salary_type:   str(row['salary_type']) ?? 'fixed',
-          salary_amount: num(row['salary_amount']) ?? 0,
-          is_active:     true,
-        })
+      const coach = {
+        club_id:       clubId,
+        name,
+        email:         str(row['email']),
+        phone:         str(row['phone']),
+        specialty:     str(row['specialty']),
+        salary_type:   str(row['salary_type']) ?? 'fixed',
+        salary_amount: num(row['salary_amount']) ?? 0,
+        is_active:     true,
+      }
+      const bio = str(row['bio'])
+      let { error: coachErr } = await supabase.from('coaches').insert({ ...coach, ...(bio && { bio }) })
+      // No todas las bases tienen esa columna: sin ella, el profesor se crea igual.
+      if (bio && coachErr?.code === 'PGRST204') {
+        ;({ error: coachErr } = await supabase.from('coaches').insert(coach))
+        if (!coachErr) problems.push(`Entrenador «${name}»: quedó sin su descripción, que todavía no se puede guardar.`)
+      }
       if (coachErr) problems.push(`Entrenador «${name}»: ${reason(coachErr)}.`)
       else created.coaches++
     }
@@ -257,6 +263,8 @@ export async function POST(req: NextRequest) {
       const venueKey = str(row['sede_name'])
       const venueId  = venueKey ? (venueMap[venueKey] ?? null) : null
       if (venueKey && !venueId) problems.push(`Clase «${name}»: quedó sin sede, porque «${venueKey}» no está en la hoja SEDES.`)
+      const days = parseDays(row['day_of_week'])
+      if (days.length === 0) problems.push(`Clase «${name}»: quedó sin días, así que no aparece en el horario. Se escriben con números, como 1,3,5.`)
 
       const { error: schedErr } = await supabase
         .from('schedules')
@@ -265,7 +273,7 @@ export async function POST(req: NextRequest) {
           venue_id:    venueId,
           name,
           description: str(row['description']),
-          day_of_week: parseDays(row['day_of_week']),
+          day_of_week: days,
           start_time:  str(row['start_time']) ?? '09:00',
           end_time:    str(row['end_time'])   ?? '10:00',
           start_date:  new Date().toISOString().slice(0, 10),
@@ -349,8 +357,7 @@ export async function POST(req: NextRequest) {
           name,
           type:        str(row['type']) ?? 'tournament',
           sport:       str(row['sport']),
-          location:    str(row['location']),
-          city:        str(row['city']),
+          location:    [str(row['location']), str(row['city'])].filter(Boolean).join(', ') || null,
           start_date:  str(row['start_date']),
           end_date:    str(row['end_date']),
           category_id: catId,
