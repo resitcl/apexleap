@@ -27,7 +27,6 @@ import {
 } from '@/lib/payment-methods'
 import { isGatewayPayment, UNPAID_STATUSES } from '@/lib/payment-status'
 import { pickSelfPayCharge, sentReceipt } from '@/lib/self-pay'
-import { cancelPriorSubscriptions } from '@/lib/subscription-activation'
 import { getClubTimeZone } from '@/lib/club-timezone'
 import { notifyAdminsPaymentSubmitted } from '@/lib/admin-notifications'
 import { createFlowPayment, resolveFlowConfigFromSettings } from '@/lib/flow'
@@ -898,23 +897,28 @@ export async function enrollWithPayment(
     .in('status', ['active', 'pending_payment'])
   if (currentErr) throw new Error(currentErr.message)
   if (current.some((s) => s.status === 'active' || isOfflinePaymentMethod(s.payment_method ?? ''))) {
-    return { error: 'Ya tienes una inscripción registrada, así que no creamos otra.' }
+    const receipt = receiptUrl ? ' Si este comprobante es nuevo, envíaselo a la administración.' : ''
+    return { error: `Ya tienes una inscripción registrada, así que no creamos otra.${receipt}` }
   }
-
-  // Cancel existing active or pending_payment subscriptions
-  await cancelPriorSubscriptions(supabase, clubId, athlete.id)
 
   const startDate = nowInTimeZone(await getClubTimeZone())
   const startStr = ymdFromDate(startDate)
 
-  // El pago de un intento anterior que no se confirmó quedaría como deuda de un plan que nunca tuvo. El de este
-  // mismo plan y día se reutiliza más abajo.
+  // Se cierran los intentos en línea sin confirmar, y solo esos: si uno se confirma justo ahora, el plan que se activó se
+  // conserva. Su pago quedaría como deuda de un plan que nunca tuvo; el de este mismo plan y día se reutiliza más abajo.
   if (current.length) {
+    const attempts = current.map((s) => s.id)
+    await supabase
+      .from('subscriptions')
+      .update({ status: 'cancelled' })
+      .eq('club_id', clubId)
+      .in('id', attempts)
+      .eq('status', 'pending_payment')
     await supabase
       .from('payments')
       .update({ status: 'cancelled' })
       .eq('club_id', clubId)
-      .in('subscription_id', current.map((s) => s.id))
+      .in('subscription_id', attempts)
       .in('status', UNPAID_STATUSES)
       .or(`plan_id.neq.${plan.id},period_start.neq.${startStr}`)
   }
