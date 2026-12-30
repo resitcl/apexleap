@@ -136,7 +136,7 @@ export default async function InventoryPage({ searchParams }: PageProps) {
           )}
 
           <ListFilters
-            searchLabel="Nombre o número de serie"
+            searchLabel="Nombre o serie"
             active={[condition, athleteId].filter(Boolean).length}
             chips={
               <FilterRow label="Categoría y stock">
