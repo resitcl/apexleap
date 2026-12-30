@@ -123,18 +123,16 @@ export async function updateClubSettings(input: Partial<ClubInput>) {
     .from('clubs')
     .update(columnUpdate)
     .eq('id', clubId)
-    .select()
+    .select('slug')
     .single()
 
   if (error) throw new Error(error.message)
   revalidatePath('/dashboard/settings')
   revalidatePath('/dashboard', 'layout')
-  const slug = (data as { slug?: string })?.slug
-  if (slug) {
-    revalidatePath(`/${slug}/signin`)
-    revalidatePath(`/${slug}/signup`)
+  if (data.slug) {
+    revalidatePath(`/${data.slug}/signin`)
+    revalidatePath(`/${data.slug}/signup`)
   }
-  return data
 }
 
 export async function updatePaymentSettings(paymentSettings: {
