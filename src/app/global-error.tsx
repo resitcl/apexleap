@@ -22,7 +22,7 @@ const CSS = `
   }
 `
 
-export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function GlobalError({ error }: { error: Error & { digest?: string } }) {
   useEffect(() => {
     console.error('[app] global error:', error)
     reportClientError({ boundary: 'global-error', message: error.message, stack: error.stack, digest: error.digest })
@@ -42,7 +42,8 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
           {/* Navegación dura a propósito: aquí no hay router, así que <Link> no es confiable. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a href="/">Volver al inicio</a>
-          <button type="button" onClick={reset}>Reintentar</button>
+          {/* Recargar, y no `reset`: si salió una versión nueva, volver a dibujar la anterior falla igual. */}
+          <button type="button" onClick={() => window.location.reload()}>Reintentar</button>
         </div>
       </body>
     </html>
