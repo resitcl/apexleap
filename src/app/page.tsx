@@ -7,35 +7,36 @@ import { ClubMark } from "@/components/shell/ClubMark"
 import { Button } from "@/components/ui/button"
 
 export const metadata: Metadata = {
-  title: { absolute: "ApexLeap: la administración de tu club deportivo" },
-  description: "Alumnos, clases, asistencia y cobros en un solo lugar, para academias de artes marciales y clubes deportivos. Pruébalo gratis 14 días.",
+  title: { absolute: "ApexLeap: la administración de tu academia de jiu-jitsu" },
+  description: "Graduaciones según asistencia, campeonatos, clases y cobros en un solo lugar, para academias de jiu-jitsu. Pruébalo gratis 14 días.",
 }
 
 const FEATURES = [
-  { title: "Alumnos", text: "Cada ficha reúne contacto, salud, documentos, asistencia y pagos. Se inscriben en línea y tú apruebas." },
-  { title: "Clases", text: "Horarios por sede y por entrenador. Quien hace la clase pasa la lista desde su celular." },
+  { title: "Graduaciones", text: "Defines cuántas clases pide cada grado y cada cinturón. La app cuenta las asistencias y te muestra quién está listo." },
+  { title: "Campeonatos", text: "Los próximos de Smoothcomp en tu país. Marcas a cuáles va la academia y ves qué alumnos compiten, con su cinturón y su peso." },
   { title: "Asistencia con QR", text: "Tus alumnos escanean el código de la sede al llegar. Solo vale si de verdad están ahí." },
+  { title: "Alumnos", text: "Cada ficha reúne contacto, salud, documentos, asistencia y pagos. Se inscriben en línea y tú apruebas." },
+  { title: "Clases", text: "Horarios por sede y por profesor. Quien hace la clase pasa la lista desde su celular." },
   { title: "Cobros", text: "Las cuotas se generan solas según cada plan. Te pagan por transferencia, Mercado Pago o Flow." },
   { title: "Atrasos", text: "Avisos por correo antes y después del vencimiento, si los activas. Al tercer día de atraso, el portal del alumno solo permite pagar." },
-  { title: "Finanzas", text: "Ingresos, gastos y sueldos de entrenadores, con el balance de cada mes." },
-  { title: "Documentos", text: "Certificados y autorizaciones de cada alumno. El panel te muestra cuáles vencieron y cuáles están por vencer." },
-  { title: "Partidos", text: "Citaciones, resultados y estadísticas de cada jugador, para los deportes de equipo." },
-  { title: "Comunicación", text: "Correos a todo el club o a un grupo, y videos o documentos que solo ven tus alumnos." },
+  { title: "Finanzas", text: "Ingresos, gastos y sueldos de profesores, con el balance de cada mes." },
+  { title: "Comunicación", text: "Correos a toda la academia o a un grupo, y videos o documentos que solo ven tus alumnos." },
 ]
 
-const PANEL_ALT = "Pantalla de inicio del panel: alumnos activos, lo cobrado en el mes y lo que falta por resolver"
+const PANEL_ALT = "Graduaciones: cada alumno con su cinturón, su próximo grado y las clases que lleva"
 
 const PORTAL = [
-  "Pagan en línea o envían su comprobante",
-  "Ven sus clases, su asistencia y lo que deben",
-  "Suben sus documentos y aceptan los acuerdos del club",
-  "Lo instalan en el celular, con el nombre y el color de tu club",
+  "Las clases que lleva y las que pide su próximo grado",
+  "Los campeonatos que vienen y su historial de medallas",
+  "Sus horarios, su asistencia y lo que debe",
+  "El pago en línea, o el envío de su comprobante",
+  "En el celular, con el nombre y el color de tu academia",
 ]
 
 const STEPS = [
-  { title: "Crea tu club", text: "Te pedimos el nombre, el deporte y el enlace que usarán tus alumnos." },
+  { title: "Crea tu academia", text: "Te pedimos el nombre, la ciudad y el enlace que usarán tus alumnos." },
   { title: "Suma a tus alumnos", text: "Agrégalos tú o envíales el enlace para que se inscriban." },
-  { title: "Define tus planes", text: "Desde ahí las cuotas se generan solas y ves quién está al día." },
+  { title: "Define planes y graduaciones", text: "Cuánto se paga y cuántas clases pide cada cinturón. Desde ahí las cuotas y el avance se calculan solos." },
 ]
 
 const INCLUDED = ["Hasta 200 alumnos", "Todas las funciones", "El portal de tus alumnos", "Las cuentas de tu equipo", "Soporte y actualizaciones"]
@@ -63,7 +64,7 @@ export default async function LandingPage() {
             ) : (
               <>
                 <Button asChild variant="outline"><Link href="/sign-in">Iniciar sesión</Link></Button>
-                <Button asChild className="max-sm:hidden"><Link href="/sign-up">Crear mi club</Link></Button>
+                <Button asChild className="max-sm:hidden"><Link href="/sign-up">Crear mi academia</Link></Button>
               </>
             )}
           </div>
@@ -73,10 +74,10 @@ export default async function LandingPage() {
       <main className="mx-auto max-w-6xl px-4 md:px-6">
         <section className="pt-14 md:pt-20">
           <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-balance md:text-5xl">
-            La administración de tu club, en un solo lugar
+            La administración de tu academia de <span className="whitespace-nowrap">jiu-jitsu</span>, en un solo lugar
           </h1>
           <p className="mt-5 max-w-2xl text-lg text-pretty text-muted-foreground">
-            Alumnos, clases, asistencia y cobros, sin planillas sueltas ni pagos perdidos en el chat. Para academias de artes marciales y clubes deportivos.
+            Alumnos, graduaciones, asistencia, campeonatos y cobros, sin planillas sueltas ni pagos perdidos en el chat.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
             <Button asChild size="lg"><Link href={start.href}>{start.label}</Link></Button>
@@ -102,17 +103,18 @@ export default async function LandingPage() {
               </div>
             ))}
           </dl>
+          <p className="mt-10 text-muted-foreground">¿Enseñas otra disciplina? También sirve para judo, MMA, muay thai y clubes de equipo.</p>
         </section>
 
         <section className="grid items-center gap-10 pt-20 md:grid-cols-2 md:gap-16 md:pt-28">
           <div>
-            <h2 className="text-2xl font-semibold tracking-tight text-balance md:text-3xl">Tus alumnos entran a su propio portal</h2>
+            <h2 className="text-2xl font-semibold tracking-tight text-balance md:text-3xl">Cada alumno ve cuánto le falta para su próximo cinturón</h2>
             <ul className="mt-6 space-y-3">
               {PORTAL.map((text) => <CheckItem key={text}>{text}</CheckItem>)}
             </ul>
           </div>
           <div className="flex justify-center rounded-xl border bg-muted px-6 pt-10 md:px-10">
-            <Screenshot name="portal" width={780} height={1252} alt="Portal del alumno en el celular: su próxima clase y el estado de sus pagos" className="w-72 rounded-t-2xl border-x border-t" sizes="288px" />
+            <Screenshot name="portal" width={780} height={1252} alt="Progreso del alumno en el celular: su cinturón y las clases que le faltan para el próximo grado" className="w-72 rounded-t-2xl border-x border-t" sizes="288px" />
           </div>
         </section>
 
@@ -132,7 +134,7 @@ export default async function LandingPage() {
           <div className="grid gap-8 rounded-xl border p-6 md:grid-cols-2 md:gap-16 md:p-10">
             <div>
               <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">Un solo plan</h2>
-              <p className="mt-6"><span className="text-4xl font-semibold tracking-tight">US$29</span> <span className="text-muted-foreground">al mes por club</span></p>
+              <p className="mt-6"><span className="text-4xl font-semibold tracking-tight">US$29</span> <span className="text-muted-foreground">al mes por academia</span></p>
               <p className="mt-2 text-muted-foreground">Los primeros 14 días son gratis y no pedimos tarjeta.</p>
               <Button asChild size="lg" className="mt-6"><Link href={start.href}>{start.label}</Link></Button>
             </div>
