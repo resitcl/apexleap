@@ -29,7 +29,7 @@ const inter = localFont({
 
 export const metadata: Metadata = {
   title: { default: "ApexLeap", template: "%s | ApexLeap" },
-  description: "Alumnos, clases, cobros y asistencia de tu club deportivo en un solo lugar.",
+  description: "Alumnos, graduaciones, clases, asistencia y cobros de tu academia de jiu-jitsu, en un solo lugar.",
   applicationName: "ApexLeap",
   appleWebApp: {
     capable: true,

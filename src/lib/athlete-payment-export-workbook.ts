@@ -143,9 +143,9 @@ export function buildPaymentStatusWorkbook(opts: {
   const summaryRows: Cell[][] = [
     ['Estado de pagos · alumnos activos'],
     [],
-    ['Club', clubName],
+    ['Academia o club', clubName],
     ['Mes', monthLabel],
-    ['Generado', `${generatedAt} (hora del club)`],
+    ['Generado', `${generatedAt} (hora local)`],
     ['Alumnos activos', rows.length],
     [],
     ['Estado de pago', 'Alumnos'],

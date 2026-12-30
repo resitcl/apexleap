@@ -13,7 +13,7 @@ import { PAYMENT_ACTION, PAYMENT_AMOUNT, PAYMENT_DETAIL, PAYMENT_ROW, PAYMENT_WH
 import { PageHeader } from "@/components/shell/PageHeader"
 import { Button } from "@/components/ui/button"
 import { FilterField, FilterRange, ListFilters } from "@/components/ui/list-filters"
-import { Callout, EmptyState, FilterLink, FilterRow, Meter, Page, Pagination, StatStrip } from "@/components/ui/page-kit"
+import { Callout, EmptyState, FilterLink, FilterRow, Meter, Page, Pagination, StatStrip, pageWithin } from "@/components/ui/page-kit"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { getClubMembershipRole, getClubVocab, requireClubCapabilityPage } from "@/lib/actions/club-context"
 import { getPaymentReminderHistory } from "@/lib/actions/communications"
@@ -218,12 +218,11 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
 /** Las cifras del club y la página pedida de la lista. */
 async function load(filters: PaymentFilters, asked: number) {
   const collections = await getCollections()
-  const page = Math.max(1, Math.floor(asked))
-
   if (filters.status === "unbilled") {
     const term = filters.search.trim().toLocaleLowerCase("es")
     const quotas = collections.unbilled.filter((q) =>
       (!term || q.athleteName.toLocaleLowerCase("es").includes(term)) && (!filters.athleteId || q.athleteId === filters.athleteId))
+    const page = pageWithin(asked, quotas.length, PAGE_SIZE)
     return {
       collections,
       payments: [] as PaymentRow[],
@@ -235,7 +234,15 @@ async function load(filters: PaymentFilters, asked: number) {
     }
   }
 
-  const { payments, total } = await getPayments({ ...filters, page, limit: PAGE_SIZE })
+  let page = Math.max(1, Math.floor(asked))
+  const read = () => getPayments({ ...filters, page, limit: PAGE_SIZE })
+  let found = await read().catch(() => null)
+  // Un pago que se registra sale de «Por cobrar», y la última página puede dejar de existir: se vuelve a la primera.
+  if (!found || (page > 1 && found.payments.length === 0)) {
+    page = 1
+    found = await read()
+  }
+  const { payments, total } = found
   const [reminders, repeated] = await Promise.all([
     getPaymentReminderHistory(payments.filter((p) => UNPAID_STATUSES.includes(p.status)).map((p) => p.athlete_id)),
     getRepeatedPaymentIds(payments),
@@ -265,6 +272,7 @@ function PaymentTableRow({ payment, view, today, timeZone, lastReminder, repeate
   const due = formatDay(payment.due_date)
   const notes = [
     unpaid && lastReminder && `Cobro enviado ${reminderAge(lastReminder.sentAt, timeZone)}`,
+    unpaid && payment.payment_method === "cash" && "Avisó que paga en efectivo",
     repeated && "Tiene otro cobro del mismo mes",
   ].filter(Boolean)
 
@@ -351,10 +359,10 @@ function Nothing({ view, filtered, month, athletes, register }: {
   const text: Record<PaymentView, [string, string]> = {
     open: ["No hay cuotas por cobrar", "Cuando se emita la próxima cuota, aparecerá aquí."],
     overdue: ["No hay pagos vencidos", `Todos tus ${athletes} están al día.`],
-    validate: ["No hay transferencias por validar", "Cuando alguien avise que transfirió, podrás revisar su comprobante aquí."],
+    validate: ["No hay pagos por validar", "Cuando alguien avise que transfirió o que paga en efectivo, aparecerá aquí."],
     paid: [`Todavía no hay pagos en ${month}`, "Los que registres o lleguen en línea aparecerán aquí."],
     unbilled: ["No falta emitir ninguna cuota", `Todos los que pagan en ${month} ya tienen la suya.`],
-    all: ["Todavía no hay pagos", "Registra el primer cobro del club."],
+    all: ["Todavía no hay pagos", "Registra el primer cobro."],
   }
   const [title, description] = text[view]
   return <EmptyState title={title} description={description} action={view === "all" ? register : undefined} />

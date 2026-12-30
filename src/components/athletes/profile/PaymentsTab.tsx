@@ -43,7 +43,7 @@ export function PaymentsTab({ profile, summary, today, lastReminder, canCharge, 
           },
           {
             label: 'Último pago',
-            value: summary.lastPaidAt ? formatDay(summary.lastPaidAt) : 'Ninguno',
+            value: summary.lastPaidOn ? formatDay(summary.lastPaidOn) : 'Ninguno',
             hint: summary.lastPaidMethod && paymentMethodLabel(summary.lastPaidMethod),
           },
         ]}

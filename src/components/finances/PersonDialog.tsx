@@ -139,7 +139,7 @@ function PersonForm({ person, onClose }: { person?: PaidPerson; onClose: () => v
       {person && (
         <label className="flex min-h-11 cursor-pointer items-center gap-3 md:min-h-0">
           <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="size-4 shrink-0 accent-primary" />
-          <span className="font-medium">Sigue trabajando en el club</span>
+          <span className="font-medium">Sigue trabajando aquí</span>
         </label>
       )}
       <DialogFooter>

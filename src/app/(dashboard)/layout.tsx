@@ -10,6 +10,7 @@ import {
 } from "@/lib/actions/club-context"
 import { getClubSettings } from "@/lib/actions/settings"
 import { isSuperAdmin } from "@/lib/actions/super-admin"
+import { isBjj } from "@/lib/belt-progression"
 import { clubThemeCss } from "@/lib/club-branding"
 import { buildClubMenu, buildPortalMenu } from "@/lib/navigation"
 import { isMartialArtsAcademySport } from "@/lib/sport-fields"
@@ -84,6 +85,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const clubMenu = isStaff
     ? buildClubMenu({
         vocab,
+        isBjj: isBjj(sportType),
         can: { finances: can('finances'), rules: can('rules'), clubConfig: can('club_config'), team: can('team'), admin: isAdmin },
         counts: {
           overduePayments: alerts.overduePayments,
@@ -93,7 +95,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         },
       })
     : null
-  const portalMenu = !isStaff || hasPortal ? buildPortalMenu(vocab, isMartialArtsAcademySport(sportType)) : null
+  const portalMenu = !isStaff || hasPortal ? buildPortalMenu(vocab, { isBjj: isBjj(sportType), isMartialArts: isMartialArtsAcademySport(sportType) }) : null
 
   const people = vocab.athletes.toLowerCase()
   // Los avisos llevan a pantallas del club, y los de cobros solo a quien puede verlas.
@@ -101,7 +103,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     {
       id: 'pending-enrollments',
       title: count(alerts.pendingEnrollments, 'solicitud por aprobar', 'solicitudes por aprobar'),
-      description: 'Quieren inscribirse en el club.',
+      description: 'Esperan tu respuesta para inscribirse.',
       href: '/dashboard/athletes/pending',
       count: alerts.pendingEnrollments,
     },

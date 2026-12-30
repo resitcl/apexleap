@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label'
 import { updatePayment } from '@/lib/actions/payments'
 import { errorText } from '@/lib/error-text'
 import { PAYMENT_METHOD_LABELS } from '@/lib/payment-methods'
-import { isGatewayPayment } from '@/lib/payment-status'
+import { isGatewayPayment, UNPAID_STATUSES } from '@/lib/payment-status'
 
 export type EditablePayment = {
   id: string
@@ -51,6 +51,8 @@ function EditForm({ payment, onClose }: { payment: EditablePayment; onClose: () 
   const paid = payment.status === 'paid'
   // Lo que cobró una pasarela no se corrige aquí: el monto y las fechas los fija ella.
   const locked = isGatewayPayment(form)
+  // En una cuota por cobrar, el medio diría que la persona ya avisó que pagó.
+  const withMethod = !UNPAID_STATUSES.includes(payment.status) || isGatewayPayment(payment)
   const hasPeriod = !!(payment.plan_id || payment.period_start || payment.period_end)
 
   const field = (name: keyof typeof form) => ({
@@ -66,7 +68,7 @@ function EditForm({ payment, onClose }: { payment: EditablePayment; onClose: () 
       await updatePayment(payment.id, {
         concept: form.concept.trim(),
         notes: form.notes || null,
-        payment_method: form.payment_method || null,
+        ...(withMethod && { payment_method: form.payment_method || null }),
         ...(!locked && {
           amount: Number(form.amount),
           due_date: form.due_date,
@@ -90,7 +92,7 @@ function EditForm({ payment, onClose }: { payment: EditablePayment; onClose: () 
         <DialogDescription>
           {locked
             ? 'Es un pago en línea: solo puedes cambiar el concepto, el medio de pago y las notas.'
-            : 'Los cambios se ven de inmediato en las cifras del club.'}
+            : 'Los cambios se ven de inmediato en tus cifras.'}
         </DialogDescription>
       </DialogHeader>
       <div className="grid gap-1.5">
@@ -129,13 +131,15 @@ function EditForm({ payment, onClose }: { payment: EditablePayment; onClose: () 
           )}
         </>
       )}
-      <div className="grid gap-1.5">
-        <Label htmlFor={`${payment.id}-payment_method`}>Medio de pago</Label>
-        <select {...field('payment_method')} className="field w-full">
-          <option value="">Sin especificar</option>
-          {Object.entries(PAYMENT_METHOD_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </div>
+      {withMethod && (
+        <div className="grid gap-1.5">
+          <Label htmlFor={`${payment.id}-payment_method`}>Medio de pago</Label>
+          <select {...field('payment_method')} className="field w-full">
+            <option value="">Sin especificar</option>
+            {Object.entries(PAYMENT_METHOD_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </div>
+      )}
       <div className="grid gap-1.5">
         <Label htmlFor={`${payment.id}-notes`}>Notas</Label>
         <textarea {...field('notes')} rows={2} className="field field-area w-full resize-none" />

@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { ChevronDown, CircleX } from 'lucide-react'
 import { toast } from 'sonner'
+import { Belt } from '@/components/athlete/belt-visual'
 import { hhmm } from '@/components/calendar/format'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -13,6 +14,7 @@ import { PersonAvatar } from '@/components/ui/person-avatar'
 import { RowMenu } from '@/components/ui/row-menu'
 import { checkIn, markAttendanceInvalid } from '@/lib/actions/attendance'
 import { parseTimeToMinutes } from '@/lib/attendance/clubCheckIn'
+import { rankName, stepName, type BeltProgress, type Rank } from '@/lib/belt-progression'
 import { plural } from '@/lib/format'
 import { plain } from '@/lib/search-text'
 import { cn } from '@/lib/utils'
@@ -24,6 +26,9 @@ interface Person {
   health_status: string | null
   /** Verde puede entrenar, amarillo está en observación y rojo no puede, por lesión o por un pago vencido. */
   semaforo: 'green' | 'yellow' | 'red'
+  /** Solo en jiu-jitsu. */
+  rank?: Rank | null
+  progress?: BeltProgress | null
 }
 
 interface TodayClass {
@@ -42,6 +47,13 @@ interface Attendance {
 }
 
 const reason = (person: Person) => (person.health_status === 'injured' ? 'Lesión' : 'Pago vencido')
+
+/** Lo que el profesor quiere saber en clase: a quién ya puede graduar y a quién le falta muy poco. */
+function graduationNote({ progress }: Person): string | null {
+  if (progress?.ready) return `Listo para su ${stepName(progress.next)}`
+  if (progress?.isNear) return progress.next.left === 1 ? 'Le falta 1 clase' : `Le faltan ${progress.next.left} clases`
+  return null
+}
 
 /** El día del profesor: la asistencia de la clase que toca y quiénes pueden entrenar. */
 export function CoachDay({ people, classes, attendance, nextClassId, minutesNow, peopleLabel }: {
@@ -215,11 +227,18 @@ function ClassAttendance({ current, people, records, present, onChange, peopleLa
           const own = records.filter((r) => r.athlete_id === person.id)
           const record = own.find((r) => r.is_valid) ?? own[0]
           const isSaving = saving.includes(person.id)
+          const note = graduationNote(person)
           return (
             <li key={person.id} className="flex min-h-13 items-center gap-3 border-t border-row px-4 py-1.5 md:px-5">
               <PersonAvatar name={person.name} photoUrl={person.photo_url} />
               <div className="min-w-0 flex-1">
                 <p className="font-medium break-words">{person.name}</p>
+                {person.rank && (
+                  <p className="flex flex-wrap items-center gap-x-2">
+                    <Belt {...person.rank} small label={`Cinturón ${rankName(person.rank).toLowerCase()}`} />
+                    {note && <span className={person.progress?.ready ? 'text-success' : 'text-muted-foreground'}>{note}</span>}
+                  </p>
+                )}
                 {person.semaforo === 'red' && <p className="text-danger">No puede entrenar: {reason(person).toLowerCase()}</p>}
                 {person.semaforo === 'yellow' && <p className="text-warning">En observación</p>}
               </div>

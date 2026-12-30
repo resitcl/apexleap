@@ -29,6 +29,7 @@ export function PayNowButton({ overdueCount, overdueTotal, hasPending, ...paymen
   const hasOverdue = overdueCount > 0
   // Ya avisó todo lo que debe: solo queda esperar al club o reenviar el aviso.
   const onlyReview = dueCharge ? dueCharge.inReview : hasPending
+  const canSwitch = onlyReview && !!dueCharge && !dueCharge.receiptSent
   const [open, setOpen] = useState(false)
   const mountedRef = useRef(false)
 
@@ -53,14 +54,14 @@ export function PayNowButton({ overdueCount, overdueTotal, hasPending, ...paymen
         detail={
           hasOverdue
             ? onlyReview
-              ? 'Tu último aviso está en revisión. Si tienes dudas por este pago, contacta al club.'
+              ? 'Tu último aviso está en revisión. Si tienes dudas por este pago, escribe a la administración.'
               : hasPending
                 ? 'Tu aviso anterior sigue en revisión. Ahora puedes pagar la cuota que sigue.'
                 : overdueCount > 1
                   ? 'Se paga una cuota a la vez, empezando por la más antigua.'
-                  : 'Págalo aquí para mantener tu acceso al club.'
+                  : 'Págalo aquí para mantener tu acceso.'
             : onlyReview
-              ? 'Tu comprobante está siendo revisado por el administrador.'
+              ? 'Falta que la administración lo confirme.'
               : dueCharge
                 ? `${dueCharge.concept} · ${formatMoney(dueCharge.amount)}`
                 : `${planName} · ${formatPlanPrice(planPrice, planCycle)}`
@@ -72,7 +73,7 @@ export function PayNowButton({ overdueCount, overdueTotal, hasPending, ...paymen
             onClick={() => setOpen(true)}
             className="max-md:w-full"
           >
-            {onlyReview ? 'Reenviar aviso' : hasOverdue ? 'Pagar ahora' : 'Pagar cuota'}
+            {canSwitch ? 'Pagar por otro medio' : onlyReview ? 'Reenviar aviso' : hasOverdue ? 'Pagar ahora' : 'Pagar cuota'}
           </Button>
         }
       />

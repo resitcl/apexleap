@@ -16,7 +16,7 @@ export default async function SignUpPage() {
   return (
     <>
       <p className="max-w-sm text-center text-sm text-muted-foreground">
-        Esta cuenta es para registrar un club. Si vienes a inscribirte en uno, usa el enlace que te envió.
+        Esta cuenta es para registrar una academia. Si vienes a inscribirte en una, usa el enlace que te envió.
       </p>
       <SignUp fallback={<AuthFallback />} forceRedirectUrl="/post-auth" fallbackRedirectUrl="/post-auth" />
     </>

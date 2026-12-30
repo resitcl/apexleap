@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
+import { BeltPanel } from '@/components/graduations/BeltPanel'
 import { subscriptionStatus } from '@/components/subscriptions/status'
 import { Badge } from '@/components/ui/badge'
 import { DataList, Panel } from '@/components/ui/page-kit'
 import type { AthleteListItem } from '@/lib/athlete-list'
 import { currentSubscription } from '@/lib/athlete-rules'
+import { beltProgress, countClasses, isBjj, isRankField, readGraduations, readRank, yearAge, type BeltProgression } from '@/lib/belt-progression'
 import { daysBetweenYmd, formatInClubZone } from '@/lib/billing-utils'
 import { formatDay, formatPlanPrice, plural } from '@/lib/format'
 import { getSportConfig, getSportFieldDisplayValue } from '@/lib/sport-fields'
@@ -16,7 +18,7 @@ import { BillingDayButton, PlanButton } from './PlanDialogs'
 
 const LAST_PAYMENTS = 5
 
-export function SummaryTab({ profile, summary, today, timeZone, noun, sport, plans, canCharge, tabHref }: {
+export function SummaryTab({ profile, summary, today, timeZone, noun, sport, progression, plans, canCharge, tabHref }: {
   profile: AthleteProfile
   summary: AthleteListItem
   today: string
@@ -24,6 +26,8 @@ export function SummaryTab({ profile, summary, today, timeZone, noun, sport, pla
   /** «clase» y «clases», o «entrenamiento»: como se llaman en este deporte. */
   noun: { one: string; many: string }
   sport: string | null
+  /** Las clases que pide cada grado y cada cinturón. Solo en jiu-jitsu. */
+  progression: BeltProgression | null
   /** Los planes que se pueden asignar. */
   plans: ProfilePlan[]
   canCharge: boolean
@@ -35,8 +39,9 @@ export function SummaryTab({ profile, summary, today, timeZone, noun, sport, pla
   const seeAll = (tab: string) => <Link href={tabHref(tab)} className="font-medium text-primary hover:underline">Ver todos</Link>
 
   return (
+    // En el celular es una sola columna, con el cinturón primero.
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <div className="grid gap-6">
+      <div className="grid gap-6 max-lg:contents">
         <PlanPanel profile={profile} today={today} timeZone={timeZone} plans={plans} canCharge={canCharge && !archivedAt} />
 
         <Panel flush title="Últimos pagos" aside={payments.length > LAST_PAYMENTS && seeAll('pagos')}>
@@ -46,7 +51,13 @@ export function SummaryTab({ profile, summary, today, timeZone, noun, sport, pla
         </Panel>
       </div>
 
-      <div className="grid gap-6">
+      <div className="grid gap-6 max-lg:contents">
+        {progression && (
+          <div className="max-lg:order-first">
+            <ProfileBelt profile={profile} progression={progression} today={today} timeZone={timeZone} />
+          </div>
+        )}
+
         <Panel
           title={`Asistencia de ${formatDay(today, { month: 'long' })}`}
           aside={<span className="text-muted-foreground tabular-nums">{plural(visits.length, noun.one, noun.many)}</span>}
@@ -136,7 +147,7 @@ function PersonPanel({ profile, age, timeZone }: { profile: AthleteProfile; age:
           { label: 'RUT o documento', value: orAdd(profile.document) },
           { label: 'Nacimiento', value: orAdd(profile.birthDate && `${formatDay(profile.birthDate, { day: 'numeric', month: 'long', year: 'numeric' })}${age === null ? '' : ` (${plural(age, 'año', 'años')})`}`) },
           { label: 'Contacto de emergencia', value: orAdd([profile.emergencyContact, profile.emergencyPhone].filter(Boolean).join(', ')) },
-          { label: 'En el club desde', value: formatInClubZone(profile.createdAt, { month: 'long', year: 'numeric' }, timeZone) },
+          { label: 'Inscripción', value: formatInClubZone(profile.createdAt, { month: 'long', year: 'numeric' }, timeZone) },
           { label: 'Portal', value: profile.hasAccount ? 'Tiene cuenta' : 'Sin cuenta' },
         ]}
       />
@@ -144,12 +155,36 @@ function PersonPanel({ profile, age, timeZone }: { profile: AthleteProfile; age:
   )
 }
 
+function ProfileBelt({ profile, progression, today, timeZone }: {
+  profile: AthleteProfile
+  progression: BeltProgression
+  today: string
+  timeZone: string
+}) {
+  const { technicalMeta: meta } = profile
+  const rank = readRank(meta)
+  const visits = profile.visits.filter((v) => v.valid).map((v) => v.at)
+  return (
+    <BeltPanel
+      athleteId={profile.id}
+      person={profile.name}
+      rank={rank}
+      progress={rank && beltProgress(rank, countClasses(meta, visits, progression, timeZone), progression, yearAge(profile.birthDate, today))}
+      graduations={readGraduations(meta)}
+      today={today}
+      readOnly={!!profile.archivedAt}
+    />
+  )
+}
+
+/** Los datos de su deporte. El cinturón del jiu-jitsu tiene panel propio. */
 function SportPanel({ profile, sport }: { profile: AthleteProfile; sport: string | null }) {
   const config = getSportConfig(sport)
   const { technicalMeta: meta, jerseyNumber } = profile
   const items = [
     jerseyNumber !== null && !config?.hideJerseyNumber && { label: 'Camiseta', value: jerseyNumber },
     ...(config?.fields ?? []).map((field) => {
+      if (isBjj(sport) && isRankField(field)) return false
       const value = getSportFieldDisplayValue(sport, field.key, meta[field.key])
       return !!value && { label: field.label, value }
     }),

@@ -149,7 +149,7 @@ export function EmptyState({ title, description, action, className }: { title: R
 
 /** Aspecto de un filtro, para los que son botones. Los que son enlaces usan `FilterLink`. */
 export const chipClass = (active: boolean) => cn(
-  'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 md:h-8',
+  'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 md:h-8 md:px-2.5',
   active ? 'border-primary bg-primary-soft text-primary' : 'bg-background text-muted-foreground hover:bg-accent hover:text-foreground',
 )
 
@@ -198,6 +198,11 @@ export function Segmented({ label, items }: { label: string; items: { label: Rea
 }
 
 /** Pie de una lista larga. No se muestra si todo cabe en una página. */
+/** La página pedida en la dirección, sin pasarse de la última: la lista pudo achicarse. */
+export function pageWithin(asked: string | number | undefined, total: number, pageSize: number) {
+  return Math.min(Math.max(1, Math.floor(Number(asked) || 1)), Math.max(1, Math.ceil(total / pageSize)))
+}
+
 export function Pagination({ page, pageSize, total, href, noun }: {
   page: number
   pageSize: number

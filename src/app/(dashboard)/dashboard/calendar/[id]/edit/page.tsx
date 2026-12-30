@@ -37,7 +37,8 @@ export default async function EditSchedulePage({ params }: PageProps) {
         defaultValues={{
           name: schedule.name,
           description: schedule.description ?? "",
-          day_of_week: schedule.day_of_week as number[],
+          // El domingo pudo quedar como 7 al importar: se guarda como 0.
+          day_of_week: [...new Set(((schedule.day_of_week ?? []) as number[]).map((day) => day % 7))],
           start_time: schedule.start_time,
           end_time: schedule.end_time,
           start_date: schedule.start_date,

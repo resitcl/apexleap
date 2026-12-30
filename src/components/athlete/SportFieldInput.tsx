@@ -53,7 +53,7 @@ export function SportFieldInput({ field, value, onChange }: {
           className="field w-full"
         >
           <option value="">Elige una opción</option>
-          {field.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          <Options options={field.options ?? []} />
         </select>
       ) : field.type === 'number' ? (
         <Input
@@ -76,4 +76,13 @@ export function SportFieldInput({ field, value, onChange }: {
       {help}
     </div>
   )
+}
+
+/** Las opciones de una lista, separadas por título si lo tienen. */
+export function Options({ options }: { options: NonNullable<SportField['options']> }) {
+  const groups = [...new Set(options.map((o) => o.group))]
+  return groups.map((group) => {
+    const items = options.filter((o) => o.group === group).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)
+    return group ? <optgroup key={group} label={group}>{items}</optgroup> : items
+  })
 }

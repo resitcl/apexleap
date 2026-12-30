@@ -9,7 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { getClubId } from "@/lib/actions/club-context"
 import { getAthletePaymentStatus } from "@/lib/actions/billing"
 import { getClubSettings } from "@/lib/actions/settings"
-import { formatInClubZone, formatPeriod, parseYmd, todayYmd } from "@/lib/billing-utils"
+import { formatPeriod, paidDay, parseYmd, todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
 import { resolveFlowConfigFromSettings } from "@/lib/flow"
 import { formatDay, formatMoney, formatPlanPrice, plural } from "@/lib/format"
@@ -17,7 +17,7 @@ import { resolveMercadoPagoConfigFromSettings } from "@/lib/mercadopago"
 import { isGatewayMethod } from "@/lib/payment-import-format"
 import { getEnabledPaymentMethodIdsFromClubSettings, isOfflinePaymentMethod } from "@/lib/payment-methods"
 import { paymentRowTone } from "@/lib/payment-status"
-import { isAwaitingReview, pickSelfPayCharge } from "@/lib/self-pay"
+import { isAwaitingReview, pickSelfPayCharge, sentReceipt } from "@/lib/self-pay"
 import { ActionCard } from "@/components/athlete/ActionCard"
 import { FlowPaymentBanner } from "@/components/athlete/FlowPaymentBanner"
 import { MercadoPagoPaymentBanner } from "@/components/athlete/MercadoPagoPaymentBanner"
@@ -94,7 +94,7 @@ export default async function AthletePaymentsPage() {
 
   const { data: payments } = await supabase
     .from('payments')
-    .select('id, plan_id, concept, amount, status, due_date, paid_at, created_at, period_start, period_end, payment_method')
+    .select('id, plan_id, concept, amount, status, due_date, paid_at, created_at, period_start, period_end, payment_method, notes')
     .eq('club_id', clubId)
     .eq('athlete_id', athleteId)
     .order('due_date', { ascending: false })
@@ -128,6 +128,7 @@ export default async function AthletePaymentsPage() {
         concept: charge.payment.concept ?? plan!.name,
         amount: Math.round(Number(charge.payment.amount)),
         inReview: charge.inReview,
+        receiptSent: sentReceipt(charge.payment),
       }
     : null
 
@@ -155,7 +156,7 @@ export default async function AthletePaymentsPage() {
     </Panel>
   ) : (
     <ActionCard
-      title="No tienes una suscripción base en el club"
+      title="No tienes un plan activo"
       action={
         <Button asChild className="max-md:w-full">
           <Link href="/dashboard/athlete/select-plan">Elegir un plan</Link>
@@ -184,7 +185,7 @@ export default async function AthletePaymentsPage() {
     <ActionCard
       urgent
       title={`Tienes ${plural(overdueToPay.length, "pago vencido", "pagos vencidos")} · ${formatMoney(totalOverdueToPay)}`}
-      detail="No tienes un plan activo para pagar desde aquí. Contacta a la administración del club."
+      detail="No tienes un plan activo para pagar desde aquí. Escribe a la administración."
     />
   ) : null
 
@@ -230,7 +231,7 @@ export default async function AthletePaymentsPage() {
                     {[
                       p.period_start && p.period_end && `Cubre ${formatPeriod(parseYmd(p.period_start), parseYmd(p.period_end))}`,
                       p.due_date && `Vence: ${formatDay(p.due_date)}`,
-                      p.paid_at && `Pagado: ${formatInClubZone(p.paid_at, { day: "numeric", month: "short" }, timeZone)}`,
+                      p.paid_at && `Pagado: ${formatDay(paidDay(p.paid_at, timeZone))}`,
                     ].filter(Boolean).join(" · ")}
                   </p>
                 </div>

@@ -26,8 +26,8 @@ export function useAccount() {
     signOut: () => signOut({ redirectUrl: '/' }),
     /** Pasar del panel al portal propio, o volver al panel. */
     switchTo: menu.id === 'admin'
-      ? { href: '/dashboard', label: 'Volver al panel del club' }
-      : otherMenu && { href: otherMenu.home, label: menu.id === 'club' ? 'Ver mi portal' : 'Volver al panel del club' },
+      ? { href: '/dashboard', label: 'Volver al panel' }
+      : otherMenu && { href: otherMenu.home, label: menu.id === 'club' ? 'Ver mi portal' : 'Volver al panel' },
     canSeeAllClubs: isSuperAdmin && menu.id !== 'admin',
   }
 }

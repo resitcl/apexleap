@@ -23,10 +23,10 @@ export function DeleteClubButton({ clubName, athletesLabel }: { clubName: string
     setDeleting(true)
     try {
       await deleteClub(name)
-      toast.success('Club eliminado')
+      toast.success(`${clubName} se eliminó`)
       router.push('/')
     } catch (err) {
-      toast.error(errorText(err, 'No se pudo eliminar el club. Inténtalo de nuevo.'))
+      toast.error(errorText(err, 'No se pudo eliminar. Inténtalo de nuevo.'))
     } finally {
       setDeleting(false)
     }
@@ -35,7 +35,7 @@ export function DeleteClubButton({ clubName, athletesLabel }: { clubName: string
   return (
     <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) setName('') }}>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" className="text-danger hover:bg-danger-soft hover:text-danger">Eliminar club</Button>
+        <Button type="button" variant="outline" className="text-danger hover:bg-danger-soft hover:text-danger">Eliminar</Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
@@ -53,7 +53,7 @@ export function DeleteClubButton({ clubName, athletesLabel }: { clubName: string
           />
           <DialogFooter>
             <Button type="button" variant="outline" disabled={deleting} onClick={() => setOpen(false)}>Cancelar</Button>
-            <Button type="submit" variant="destructive" disabled={!matches || deleting}>{deleting ? 'Eliminando…' : 'Eliminar club'}</Button>
+            <Button type="submit" variant="destructive" disabled={!matches || deleting}>{deleting ? 'Eliminando…' : 'Eliminar para siempre'}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

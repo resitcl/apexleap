@@ -66,7 +66,7 @@ export function NewDocumentForm({ athletes, athleteLabel }: {
               <label className="grid content-start gap-1.5 sm:col-span-2">
                 <span className="leading-none font-medium">{athleteLabel}</span>
                 <select value={form.athlete_id} onChange={(e) => set('athlete_id', e.target.value)} className="field w-full">
-                  <option value="">Es del club, sin {athleteLabel.toLowerCase()}</option>
+                  <option value="">General, sin {athleteLabel.toLowerCase()}</option>
                   {athletes.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </select>
               </label>

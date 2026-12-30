@@ -30,7 +30,7 @@ const EMAILS: Record<AutoTemplateKey, { label: string; when: string }> = {
   payment_failed: { label: 'Pago rechazado', when: 'Cuando Flow o Mercado Pago rechaza un pago.' },
   welcome: { label: 'Bienvenida', when: 'Al inscribir a alguien que tiene correo.' },
   membership_suspended: { label: 'Membresía suspendida', when: 'Al suspender a alguien: se pausan sus cobros.' },
-  membership_cancelled: { label: 'Baja', when: 'Al dar de baja a alguien del club.' },
+  membership_cancelled: { label: 'Baja', when: 'Al dar de baja a alguien.' },
   membership_reactivated: { label: 'Membresía reactivada', when: 'Cuando alguien vuelve después de una suspensión.' },
   admin_payment_alert: { label: 'Aviso de pago a los administradores', when: 'Cuando alguien avisa un pago o paga en línea.' },
 }
@@ -38,7 +38,7 @@ const EMAILS: Record<AutoTemplateKey, { label: string; when: string }> = {
 /** Nombre con que se muestra cada dato que se completa solo. */
 const VARIABLES: Record<string, string> = {
   nombre: 'Nombre',
-  club: 'Club',
+  club: 'Academia o club',
   plan: 'Plan',
   monto: 'Monto',
   fecha_vencimiento: 'Vencimiento',

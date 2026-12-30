@@ -34,7 +34,7 @@ export function MediaActions({ id, title, url, onWebsite }: { id: string; title:
         open={confirming}
         onClose={() => setConfirming(false)}
         title={`¿Eliminar ${title}?`}
-        description="Deja de verse en el club. El video o archivo original sigue donde está."
+        description="Deja de verse aquí y en el portal. El video o archivo original sigue donde está."
         action="Eliminar"
         destructive
         run={() => deleteMediaItem(id)}

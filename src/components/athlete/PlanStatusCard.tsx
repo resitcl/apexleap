@@ -88,7 +88,7 @@ export function PlanStatusCard({ subscription, owed, today }: {
     return (
       <ActionCard
         title="Tu pago está en revisión"
-        detail={`${charge.payment.concept ?? planName}, ${formatMoney(charge.payment.amount)}. Tu club lo confirmará.`}
+        detail={`${charge.payment.concept ?? planName}, ${formatMoney(charge.payment.amount)}. Falta que la administración lo confirme.`}
       />
     )
   }

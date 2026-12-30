@@ -4,6 +4,7 @@ import { auth } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getClubId, assertClubStaff } from '@/lib/actions/club-context'
+import { pickFields } from '@/lib/safe-update'
 
 function translateError(msg: string): string {
   if (msg.includes("schema cache")) return "Tabla de partidos no encontrada. Contacta al administrador."
@@ -115,7 +116,8 @@ export async function updateMatch(
   await assertClubStaff()
   const clubId = await getClubId()
   const supabase = createAdminClient()
-  const payload: Record<string, unknown> = { ...input, updated_at: new Date().toISOString() }
+  const payload = pickFields(input, ['opponent', 'match_date', 'match_time', 'location', 'is_home', 'home_score', 'away_score', 'status', 'notes'])
+  payload.updated_at = new Date().toISOString()
   if ('match_time' in input) {
     payload.match_time = input.match_time?.trim() ? input.match_time.trim() : null
   }

@@ -91,7 +91,7 @@ export default function VenueCheckInPage() {
           {classes.length === 0 ? (
             <div className="mt-6 rounded-xl border px-4 py-6 text-center">
               <p className="font-medium">No quedan clases hoy en esta sede</p>
-              <p className="text-muted-foreground">Si viniste a una, avísale a tu entrenador.</p>
+              <p className="text-muted-foreground">Si viniste a una, avísale a quien la hizo.</p>
             </div>
           ) : (
             <DocumentForm value={document} onChange={setDocument} onSubmit={checkIn} autoFocus={classes.length === 1}>

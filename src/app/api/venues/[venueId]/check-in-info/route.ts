@@ -22,7 +22,7 @@ export async function GET(
     .single()
 
   if (venueError || !venue) {
-    return NextResponse.json({ error: 'No encontramos esta sede. Pide otro código a tu entrenador.' }, { status: 404 })
+    return NextResponse.json({ error: 'No encontramos esta sede. Pide otro código a la administración.' }, { status: 404 })
   }
 
   const { data: clubRow } = await supabase

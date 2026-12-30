@@ -16,7 +16,7 @@ export function PlanSelectionClient({ plans }: { plans: PlanOption[] }) {
     setLoading(planId)
     try {
       await enrollInPlan(planId)
-      toast.success('Inscripción lista. Te damos la bienvenida al club.')
+      toast.success('Inscripción lista. Te damos la bienvenida.')
       router.push('/dashboard/athlete')
       router.refresh()
       // No se reactivan los botones tras el éxito: mientras navega, un segundo toque cancelaba

@@ -85,7 +85,7 @@ export function PageHeader({ title, description, back, current, lead, status, ac
         {!back && (
           <div className="flex items-center gap-2 md:hidden">
             {isClub && (
-              <Button type="button" variant="outline" size="icon" aria-label="Buscar en todo el club" onClick={openSearch} className="size-11 [&_svg]:size-5">
+              <Button type="button" variant="outline" size="icon" aria-label="Buscar" onClick={openSearch} className="size-11 [&_svg]:size-5">
                 <Search />
               </Button>
             )}

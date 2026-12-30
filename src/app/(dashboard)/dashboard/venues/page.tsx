@@ -51,7 +51,7 @@ export default async function VenuesPage() {
       ) : venues.length === 0 ? (
         <EmptyState
           title="Aún no hay sedes"
-          description="Agrega el lugar donde entrena el club para asignarle clases y usar su código QR de asistencia."
+          description="Agrega el lugar donde entrenan para asignarle clases y usar su código QR de asistencia."
           action={<NewVenueForm />}
         />
       ) : (

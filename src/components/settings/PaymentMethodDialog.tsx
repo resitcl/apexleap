@@ -114,7 +114,7 @@ function BankFields({ bank, onChange }: { bank: PaymentSettings['bank_info']; on
         type="email"
         value={bank.email}
         onChange={(email) => set({ email })}
-        placeholder="pagos@miclub.cl"
+        placeholder="pagos@ejemplo.cl"
         hint="Para los comprobantes. También llegan aquí las respuestas a los correos que envía la app."
         className="sm:col-span-2"
       />

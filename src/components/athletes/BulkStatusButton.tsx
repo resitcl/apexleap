@@ -89,7 +89,7 @@ export function BulkStatusButton({ athlete, athletes }: {
         <DialogContent className="flex max-h-[85dvh] flex-col sm:max-w-lg" showCloseButton={!saving}>
           <DialogHeader>
             <DialogTitle>Cambiar estado de varios {athletes}</DialogTitle>
-            <DialogDescription>A cada persona le llega un correo con el cambio, si el club tiene activo ese aviso.</DialogDescription>
+            <DialogDescription>A cada persona le llega un correo con el cambio, si ese aviso está activo.</DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-1.5">

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { RowList } from '@/components/ui/page-kit'
 import { markTourCompleted } from '@/lib/actions/athlete-enrollment'
 import type { OnboardingData } from '@/lib/athlete-enrollment-shared'
+import { isBjj } from '@/lib/belt-progression'
 import { isMartialArtsAcademySport } from '@/lib/sport-fields'
 
 interface Props {
@@ -17,7 +18,7 @@ interface Props {
 type Stop = { title: string; description: string; features: string[] }
 
 /** Un paso por pantalla, con el nombre y el orden que tiene en el menú (`buildPortalMenu`). */
-function tourStops(isTeamSport: boolean, isMartialArts: boolean): Stop[] {
+function tourStops(isTeamSport: boolean, sport: string | null): Stop[] {
   const stops: (Stop | false)[] = [
     {
       title: 'Inicio',
@@ -31,12 +32,22 @@ function tourStops(isTeamSport: boolean, isMartialArts: boolean): Stop[] {
     },
     {
       title: 'Asistencia',
-      description: 'También en Clases. Marcas tu llegada con el código QR del club.',
+      description: 'También en Clases. Marcas tu llegada con el código QR de la sede.',
       features: [
         'Escanea el código con la cámara de tu celular',
-        'Permite la ubicación, para confirmar que estás en el club',
+        'Permite la ubicación, para confirmar que estás ahí',
         'Revisa cuántas veces has ido este mes y las anteriores',
       ],
+    },
+    isBjj(sport) && {
+      title: 'Progreso',
+      description: 'También en Clases. Tu camino al próximo grado y al próximo cinturón.',
+      features: ['Las clases que llevas y las que te faltan', 'Cuánto te tomaría a tu ritmo', 'Cuándo recibiste cada grado'],
+    },
+    isBjj(sport) && {
+      title: 'Campeonatos',
+      description: 'Los que vienen y los que ya hiciste.',
+      features: ['Los próximos publicados en Smoothcomp, con su fecha y ciudad', 'Marca «Voy» para que tu profesor lo sepa', 'Tus resultados y tus medallas'],
     },
     isTeamSport && {
       title: 'Partidos',
@@ -60,10 +71,10 @@ function tourStops(isTeamSport: boolean, isMartialArts: boolean): Stop[] {
     },
     {
       title: 'Documentos',
-      description: 'En la sección Perfil. Tu ficha médica, tus contratos y lo demás que guarda el club.',
+      description: 'En la sección Perfil. Tu ficha médica, tus contratos y tus demás papeles.',
       features: ['Si cada uno está aprobado, en revisión o rechazado', 'Cuándo vence'],
     },
-    isMartialArts && {
+    isMartialArtsAcademySport(sport) && !isBjj(sport) && {
       title: 'Torneos y logros',
       description: 'También en Perfil. Tu historial de competencias.',
       features: ['Tus torneos, con su federación, fecha y resultados', 'Cuántas medallas llevas'],
@@ -78,7 +89,7 @@ export function PlatformTourWizard({ data, isTeamSport }: Props) {
   const [isPending, startTransition] = useTransition()
   const [index, setIndex] = useState(0)
 
-  const stops = tourStops(isTeamSport, isMartialArtsAcademySport(data.club.sport_type))
+  const stops = tourStops(isTeamSport, data.club.sport_type)
   const stop = stops[index]
   const isLast = index === stops.length - 1
 

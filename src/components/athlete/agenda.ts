@@ -4,6 +4,7 @@ import { getClubId } from '@/lib/actions/club-context'
 import { getEvents } from '@/lib/actions/events'
 import { addDaysYmd, parseYmd } from '@/lib/billing-utils'
 import { formatDay } from '@/lib/format'
+import { tournamentIdIn } from '@/lib/smoothcomp'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 export type ClubClass = {
@@ -34,7 +35,18 @@ export async function getUpcomingClasses(today: string, days = 7): Promise<{ dat
   })
 }
 
-export type ClubEvent = { id: string; date: string; name: string; detail: string; time: string | null }
+export type ClubEvent = {
+  id: string
+  date: string
+  name: string
+  detail: string
+  time: string | null
+  /** Donde se ve más: en los campeonatos de Smoothcomp, su página. */
+  href?: string
+}
+
+const until = (start: string, end: string | null) =>
+  !!end && end > start && `hasta el ${formatDay(end, { day: 'numeric', month: 'long' })}`
 
 /** Eventos del club que ven los alumnos y competencias de los próximos 30 días, por fecha. */
 export async function getUpcomingEvents(today: string): Promise<ClubEvent[]> {
@@ -60,19 +72,16 @@ export async function getUpcomingEvents(today: string): Promise<ClubEvent[]> {
           id: e.id,
           date: e.event_date,
           name: e.name,
-          detail: [type !== 'Evento' && type, e.location].filter(Boolean).join(', '),
+          detail: [type !== 'Evento' && type, e.location, until(e.event_date, e.end_date)].filter(Boolean).join(', '),
           time: e.start_time?.slice(0, 5) ?? null,
+          href: e.event_type === 'tournament' && tournamentIdIn(e.description) ? e.description : undefined,
         }
       }),
     ...(competitions.data ?? []).map((c) => ({
       id: c.id,
       date: c.start_date,
       name: c.name,
-      detail: [
-        competitionType(c.type),
-        c.location,
-        c.end_date && c.end_date > c.start_date && `hasta el ${formatDay(c.end_date, { day: 'numeric', month: 'long' })}`,
-      ].filter(Boolean).join(', '),
+      detail: [competitionType(c.type), c.location, until(c.start_date, c.end_date)].filter(Boolean).join(', '),
       time: null,
     })),
   ].sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? ''))

@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { RadioField, TextField } from './fields'
 import { RowMenu } from '@/components/ui/row-menu'
 import { errorText } from '@/lib/error-text'
+import type { SportVocab } from '@/lib/sport-vocab'
 import { roleOptions, type TeamRole } from './team-roles'
 
 /** Las acciones del equipo avisan los errores en su respuesta: aquí pasan a ser una excepción. */
@@ -19,7 +20,7 @@ async function check(result: Promise<{ ok: true } | { ok: false; error: string }
   if (!response.ok) throw new Error(response.error)
 }
 
-export function InviteButton({ clubSlug, athleteLabel }: { clubSlug: string; athleteLabel: string }) {
+export function InviteButton({ clubSlug, vocab }: { clubSlug: string; vocab: SportVocab }) {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
   return (
@@ -29,16 +30,16 @@ export function InviteButton({ clubSlug, athleteLabel }: { clubSlug: string; ath
         <DialogContent className="max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Invitar al equipo</DialogTitle>
-            <DialogDescription>Recibe un correo para crear su cuenta y queda en el club con el rol que elijas.</DialogDescription>
+            <DialogDescription>Recibe un correo para crear su cuenta y queda en tu equipo con el rol que elijas.</DialogDescription>
           </DialogHeader>
-          <InviteForm clubSlug={clubSlug} athleteLabel={athleteLabel} onClose={close} />
+          <InviteForm clubSlug={clubSlug} vocab={vocab} onClose={close} />
         </DialogContent>
       </Dialog>
     </>
   )
 }
 
-function InviteForm({ clubSlug, athleteLabel, onClose }: { clubSlug: string; athleteLabel: string; onClose: () => void }) {
+function InviteForm({ clubSlug, vocab, onClose }: { clubSlug: string; vocab: SportVocab; onClose: () => void }) {
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<TeamRole | ''>('')
   const [saving, setSaving] = useState(false)
@@ -70,10 +71,10 @@ function InviteForm({ clubSlug, athleteLabel, onClose }: { clubSlug: string; ath
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <TextField label="Correo" type="email" required value={email} onChange={setEmail} placeholder="nombre@ejemplo.cl" />
-      <RadioField label="Rol" options={roleOptions(athleteLabel).filter((o) => o.value !== 'athlete')} value={role} onChange={setRole} />
+      <RadioField label="Rol" options={roleOptions(vocab).filter((o) => o.value !== 'athlete')} value={role} onChange={setRole} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-muted px-3 py-2.5">
         <p className="min-w-0 flex-1 basis-56 text-muted-foreground">
-          Si ya tiene cuenta en ApexLeap no recibe el correo: envíale el enlace del club. Entra como {athleteLabel.toLowerCase()} y después un administrador le cambia el rol.
+          Si ya tiene cuenta en ApexLeap no recibe el correo: envíale el enlace de ingreso. Entra como {vocab.athlete.toLowerCase()} y después un administrador le cambia el rol.
         </p>
         <Button type="button" variant="outline" size="sm" onClick={copyLink}><Copy />Copiar enlace</Button>
       </div>
@@ -85,9 +86,9 @@ function InviteForm({ clubSlug, athleteLabel, onClose }: { clubSlug: string; ath
   )
 }
 
-export function MemberActions({ member, athleteLabel, canChangeRole, canRemove, clubId }: {
+export function MemberActions({ member, vocab, canChangeRole, canRemove, clubId }: {
   member: { userId: string; name: string; role: TeamRole }
-  athleteLabel: string
+  vocab: SportVocab
   /** Cambiar roles es solo de administradores, aunque un entrenador pueda gestionar el equipo. */
   canChangeRole: boolean
   /** Nadie puede quitarse a sí mismo de su club. */
@@ -97,7 +98,7 @@ export function MemberActions({ member, athleteLabel, canChangeRole, canRemove, 
 }) {
   const [dialog, setDialog] = useState<'role' | 'remove' | null>(null)
   const close = () => setDialog(null)
-  const athlete = athleteLabel.toLowerCase()
+  const athlete = vocab.athlete.toLowerCase()
   if (!canChangeRole && !canRemove) return null
 
   return (
@@ -106,7 +107,7 @@ export function MemberActions({ member, athleteLabel, canChangeRole, canRemove, 
         label={`Más acciones de ${member.name}`}
         items={[
           canChangeRole && { label: 'Cambiar rol', icon: UserCog, onSelect: () => setDialog('role') },
-          canRemove && { label: 'Quitar del club', icon: UserMinus, onSelect: () => setDialog('remove'), destructive: true },
+          canRemove && { label: 'Quitar acceso', icon: UserMinus, onSelect: () => setDialog('remove'), destructive: true },
         ]}
       />
       <Dialog open={dialog === 'role'} onOpenChange={close}>
@@ -116,7 +117,7 @@ export function MemberActions({ member, athleteLabel, canChangeRole, canRemove, 
           </DialogHeader>
           <RoleForm
             role={member.role}
-            athleteLabel={athleteLabel}
+            vocab={vocab}
             save={(role) => clubId ? linkUserToClub(clubId, member.userId, role) : check(updateTeamMemberRole(member.userId, role))}
             onClose={close}
           />
@@ -125,17 +126,17 @@ export function MemberActions({ member, athleteLabel, canChangeRole, canRemove, 
       <ConfirmDialog
         open={dialog === 'remove'}
         onClose={close}
-        title={`¿Quitar a ${member.name} del club?`}
+        title={`¿Quitar el acceso a ${member.name}?`}
         description={[
-          'Pierde el acceso de inmediato.',
+          'Deja de poder entrar de inmediato.',
           hasRecord(member.role) && `Su ficha de ${athlete} se mantiene.`,
-          `Si vuelve a entrar con el enlace del club, queda como ${athlete}.`,
+          `Si vuelve a entrar con el enlace de ingreso, queda como ${athlete}.`,
         ].filter(Boolean).join(' ')}
-        action="Quitar del club"
+        action="Quitar acceso"
         destructive
         run={() => clubId ? removeUserFromClub(clubId, member.userId) : check(removeTeamMember(member.userId))}
         done={`${member.name} ya no tiene acceso`}
-        failed="No se pudo quitar del club. Inténtalo de nuevo."
+        failed="No se pudo quitar el acceso. Inténtalo de nuevo."
       />
     </>
   )
@@ -144,15 +145,15 @@ export function MemberActions({ member, athleteLabel, canChangeRole, canRemove, 
 /** Con estos roles la persona tiene ficha: aparece en la lista y en la asistencia. */
 const hasRecord = (role: TeamRole) => role === 'athlete' || role === 'admin_athlete'
 
-function RoleForm({ role: current, athleteLabel, save, onClose }: {
+function RoleForm({ role: current, vocab, save, onClose }: {
   role: TeamRole
-  athleteLabel: string
+  vocab: SportVocab
   save: (role: TeamRole) => Promise<unknown>
   onClose: () => void
 }) {
   const [role, setRole] = useState(current)
   const [saving, setSaving] = useState(false)
-  const athlete = athleteLabel.toLowerCase()
+  const athlete = vocab.athlete.toLowerCase()
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -169,7 +170,7 @@ function RoleForm({ role: current, athleteLabel, save, onClose }: {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <RadioField label="Rol" options={roleOptions(athleteLabel)} value={role} onChange={setRole} />
+      <RadioField label="Rol" options={roleOptions(vocab)} value={role} onChange={setRole} />
       {hasRecord(current) && !hasRecord(role) && (
         <p className="text-warning">Su ficha de {athlete} se archiva: deja de aparecer en la lista y en la asistencia.</p>
       )}

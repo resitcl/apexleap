@@ -26,7 +26,7 @@ export default function RootError({ error, reset }: { error: Error & { digest?: 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-2 px-6 text-center text-sm">
       <h1 className="text-2xl font-semibold tracking-[-0.01em]">No pudimos cargar esta página</h1>
-      <p className="max-w-sm text-muted-foreground">Vuelve a intentarlo. Si sigue igual, avisa en tu club.</p>
+      <p className="max-w-sm text-muted-foreground">Vuelve a intentarlo. Si sigue igual, espera unos minutos.</p>
       <Button type="button" onClick={retry} disabled={retrying} className="mt-4 max-md:h-11">{retrying ? 'Cargando…' : 'Reintentar'}</Button>
     </main>
   )

@@ -33,7 +33,7 @@ export default async function SelectPlanPage() {
     <Page>
       <PageHeader back={{ href: "/dashboard/athlete/subscription", label: "Mi plan" }} title="Elige tu plan" />
       {plans.length === 0
-        ? <EmptyState title="No hay planes disponibles" description="Contacta al administrador del club para inscribirte." />
+        ? <EmptyState title="No hay planes disponibles" description="Escribe a la administración para inscribirte." />
         : <PlanSelectionClient plans={plans} />}
     </Page>
   )

@@ -76,7 +76,7 @@ function DataBlock({ club }: { club: Club }) {
   const { values, set } = block
 
   return (
-    <SettingsBlock title="Datos del club" block={block} save={() => updateClubSettings(values)} done="Datos guardados">
+    <SettingsBlock title="Datos generales" block={block} save={() => updateClubSettings(values)} done="Datos guardados">
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label="Nombre" required value={values.name} onChange={(name) => set({ name })} />
         <SelectField label="Deporte" empty="Sin elegir" options={SPORTS} value={values.sport_type} onChange={(sport_type) => set({ sport_type })} />
@@ -86,7 +86,7 @@ function DataBlock({ club }: { club: Club }) {
         required
         value={values.slug}
         onChange={(slug) => set({ slug: slug.toLowerCase().replace(/\s+/g, '-') })}
-        hint={`Con letras, números y guiones. Tu enlace de inscripción termina en /${values.slug || 'mi-club'}/signup: si lo cambias, los que ya compartiste dejan de funcionar.`}
+        hint={`Con letras, números y guiones. Tu enlace de inscripción termina en /${values.slug || 'mi-academia'}/signup: si lo cambias, los que ya compartiste dejan de funcionar.`}
       />
       <TextAreaField label="Descripción" value={values.description} onChange={(description) => set({ description })} />
     </SettingsBlock>
@@ -126,7 +126,7 @@ function BrandBlock({ club, canUploadLogo }: { club: Club; canUploadLogo: boolea
   return (
     <SettingsBlock
       title="Marca"
-      description="Se ve en la app, en los correos y en la página de tu club."
+      description="Se ve en la app, en los correos y en tu página web."
       block={block}
       save={() => updateClubSettings(values)}
       done="Marca guardada"
@@ -134,7 +134,7 @@ function BrandBlock({ club, canUploadLogo }: { club: Club; canUploadLogo: boolea
       <div className="flex items-center gap-4">
         <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-muted text-xs text-muted-foreground">
           {values.logo_url
-            ? <Image src={values.logo_url} alt="Logo del club" width={64} height={64} unoptimized className="size-full object-cover" />
+            ? <Image src={values.logo_url} alt="Logo" width={64} height={64} unoptimized className="size-full object-cover" />
             : 'Sin logo'}
         </div>
         {canUploadLogo && (
@@ -210,8 +210,8 @@ function ContactBlock({ club }: { club: Club }) {
     <SettingsBlock title="Contacto y ubicación" block={block} save={() => updateClubSettings(values)} done="Datos guardados">
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label="Teléfono" type="tel" value={values.phone} onChange={(phone) => set({ phone })} placeholder="+56 9 1234 5678" />
-        <TextField label="Correo" type="email" value={values.email} onChange={(email) => set({ email })} placeholder="club@ejemplo.cl" />
-        <TextField label="Sitio web" inputMode="url" value={values.website} onChange={(website) => set({ website })} placeholder="https://www.miclub.cl" className="sm:col-span-2" />
+        <TextField label="Correo" type="email" value={values.email} onChange={(email) => set({ email })} placeholder="contacto@ejemplo.cl" />
+        <TextField label="Sitio web" inputMode="url" value={values.website} onChange={(website) => set({ website })} placeholder="https://www.ejemplo.cl" className="sm:col-span-2" />
         <TextField label="Dirección" value={values.address} onChange={(address) => set({ address })} className="sm:col-span-2" />
         <TextField label="Ciudad" value={values.city} onChange={(city) => set({ city })} />
         <TextField label="País" value={values.country} onChange={(country) => set({ country })} />

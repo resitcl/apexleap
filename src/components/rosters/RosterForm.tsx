@@ -123,7 +123,8 @@ function RosterForm({ roster, today, competitionId, competitions = [], matches: 
       matchTime: form.time || null,
       opponent: form.opponent || null,
       venue: form.venue || null,
-      matchId: matchId || null,
+      // Solo si lo cambiaron: el vínculo actual puede no conocerse aquí, y mandar «Ninguno» lo borraría.
+      matchId: matchId === (roster?.linked_match_id ?? '') ? undefined : matchId || null,
     }
     if (roster) await updateRoster({ rosterId: roster.id, ...data })
     else await createRoster(data)

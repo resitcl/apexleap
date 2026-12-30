@@ -4,24 +4,37 @@ import { CoachDay } from "@/components/coach/CoachDay"
 import { PageHeader } from "@/components/shell/PageHeader"
 import { Button } from "@/components/ui/button"
 import { Callout, EmptyState, Page } from "@/components/ui/page-kit"
-import { getClubVocab, requireClubStaffPage } from "@/lib/actions/club-context"
+import { getClubSportType, getClubVocab, requireClubStaffPage } from "@/lib/actions/club-context"
 import { getCoachDashboard } from "@/lib/actions/dashboard"
 import { checkUserHasClub } from "@/lib/actions/onboarding"
 import { minutesSinceMidnightInTimeZone } from "@/lib/attendance/clubCheckIn"
+import { isBjj } from "@/lib/belt-progression"
 import { getClubTimeZone } from "@/lib/club-timezone"
+import { getGraduationList, type GraduationRow } from "@/lib/graduations"
 import { vocabTitle } from "@/lib/page-title"
 
 export const generateMetadata = () => vocabTitle((v) => v.coach)
 
 export const dynamic = "force-dynamic"
 
+/** En jiu-jitsu, el cinturón y el avance de cada persona. Si falla, la asistencia se toma igual. */
+async function getBelts(): Promise<Map<string, Pick<GraduationRow, "rank" | "progress">>> {
+  if (!isBjj(await getClubSportType())) return new Map()
+  const rows = await getGraduationList().catch((err) => {
+    console.error("[profesor] no se pudieron cargar los cinturones:", err)
+    return []
+  })
+  return new Map(rows.map(({ id, rank, progress }) => [id, { rank, progress }]))
+}
+
 export default async function CoachPage() {
   const hasClub = await checkUserHasClub().catch(() => false)
   if (!hasClub) redirect("/onboarding")
   await requireClubStaffPage()
 
-  const [data, vocab, timeZone] = await Promise.all([
+  const [data, belts, vocab, timeZone] = await Promise.all([
     getCoachDashboard().catch(() => null),
+    getBelts(),
     getClubVocab(),
     getClubTimeZone(),
   ])
@@ -40,7 +53,7 @@ export default async function CoachPage() {
         />
       ) : (
         <CoachDay
-          people={data.athletes.map(({ id, name, photo_url, health_status, semaforo }) => ({ id, name, photo_url, health_status, semaforo }))}
+          people={data.athletes.map(({ id, name, photo_url, health_status, semaforo }) => ({ id, name, photo_url, health_status, semaforo, ...belts.get(id) }))}
           classes={data.sessions}
           attendance={data.attendanceToday.map(({ id, athlete_id, schedule_id, is_valid }) => ({ id, athlete_id, schedule_id, is_valid }))}
           nextClassId={data.nextSession?.id ?? null}

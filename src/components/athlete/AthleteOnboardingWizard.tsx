@@ -180,6 +180,12 @@ export function AthleteOnboardingWizard({ data }: { data: OnboardingData }) {
         receiptUrl,
         transferSource
       )
+      if (result.error) {
+        // La página muestra en qué quedó la que ya estaba.
+        toast.error(result.error)
+        startTransition(() => router.refresh())
+        return
+      }
       // Pasarela online (MercadoPago / Flow): redirige al checkout. La página navega fuera; no cambiamos de paso.
       const gatewayUrl =
         (result as { initPoint?: string }).initPoint ?? (result as { checkoutUrl?: string }).checkoutUrl
@@ -242,7 +248,7 @@ export function AthleteOnboardingWizard({ data }: { data: OnboardingData }) {
         description="Selecciona un plan para activar tu cuenta y acceder a todas las funcionalidades."
       >
         {data.plans.length === 0 ? (
-          <EmptyState title="No hay planes disponibles" description="Contacta al administrador del club para inscribirte." />
+          <EmptyState title="No hay planes disponibles" description="Escribe a la administración para inscribirte." />
         ) : (
           <>
             <fieldset>
@@ -308,7 +314,7 @@ export function AthleteOnboardingWizard({ data }: { data: OnboardingData }) {
 
         <PaymentMethodPicker legend="Medio de pago" methods={visiblePaymentMethods} value={paymentMethod} onChange={setPaymentMethod}>
           {visiblePaymentMethods.length === 0 && (
-            <Callout>El club no tiene medios de pago habilitados. Contacta al administrador.</Callout>
+            <Callout>Todavía no hay medios de pago habilitados. Escribe a la administración.</Callout>
           )}
         </PaymentMethodPicker>
 
@@ -363,7 +369,7 @@ export function AthleteOnboardingWizard({ data }: { data: OnboardingData }) {
         <Panel title="Ahora puedes">
           <ul className="list-disc space-y-1.5 pl-5 marker:text-subtle-foreground">
             <li>Ver los horarios de clases y los eventos</li>
-            <li>Marcar tu asistencia con el código QR del club</li>
+            <li>Marcar tu asistencia con el código QR</li>
             <li>Seguir tu progreso</li>
             <li>Revisar tus pagos y tu plan</li>
           </ul>

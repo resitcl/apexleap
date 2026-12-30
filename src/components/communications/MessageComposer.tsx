@@ -30,7 +30,7 @@ const VARIABLES = {
   nombre_completo: 'Nombre completo',
   plan: 'Plan',
   deuda: 'Deuda vencida',
-  club: 'Club',
+  club: 'Academia o club',
 }
 
 /** El texto con los datos de una persona, igual que lo arma el servidor al enviarlo. */

@@ -11,13 +11,15 @@ import { getClubId, getUserRole } from "@/lib/actions/club-context"
 import { getClubSettings } from "@/lib/actions/settings"
 import { getMediaItems } from "@/lib/actions/media"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { getSportConfig } from "@/lib/sport-fields"
+import { tournamentIdIn } from "@/lib/smoothcomp"
+import { getSportConfig, lastDayOf, parseTournamentHistory } from "@/lib/sport-fields"
 import { getSportVocab } from "@/lib/sport-vocab"
 import { addDaysYmd, formatInClubZone, todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
+import { isBjj } from "@/lib/belt-progression"
 import { formatDay } from "@/lib/format"
+import { getMyBeltStatus } from "@/lib/graduations"
 import { effectiveMediaDay } from "@/lib/media-archive"
-import { SmoothcompEventsWidget, SmoothcompEventsSkeleton } from "@/components/athlete/SmoothcompEventsWidget"
 import { AthleteOnboardingWizard } from "@/components/athlete/AthleteOnboardingWizard"
 import { AthleteProfileOnboardingWrapper } from "@/components/athlete/AthleteProfileOnboardingWrapper"
 import { PlatformTourWizard } from "@/components/athlete/PlatformTourWizard"
@@ -31,6 +33,7 @@ import { classNoun, getUpcomingClasses, getUpcomingEvents } from "@/components/a
 import { longDay } from "@/components/calendar/format"
 import type { MediaItem } from "@/components/media/media"
 import { PageHeader } from "@/components/shell/PageHeader"
+import { UpcomingTournaments, UpcomingTournamentsSkeleton } from "@/components/tournaments/UpcomingTournaments"
 import { Button } from "@/components/ui/button"
 import { Callout, EmptyState, Page, Panel } from "@/components/ui/page-kit"
 
@@ -39,6 +42,8 @@ export const metadata = { title: "Inicio" }
 const MAX_EVENTS = 4
 /** Días en que lo último publicado se anuncia como nuevo. */
 const NEW_CONTENT_DAYS = 30
+/** Días en que se pregunta cómo le fue en un campeonato al que marcó que iba. */
+const ASK_RESULT_DAYS = 30
 const CONTENT_TYPE: Record<string, string> = { video: "Video", photo: "Foto", document: "Documento" }
 
 /** «hoy», «mañana», «el jueves» o, si cae en el mismo día de la otra semana, «el próximo jueves». */
@@ -169,7 +174,7 @@ export default async function AthletePage() {
   const timeZone = await getClubTimeZone()
   const today = todayYmd(timeZone)
 
-  const [owed, week, events, media, rosters, matches] = await Promise.all([
+  const [owed, week, agenda, media, rosters, matches, belt] = await Promise.all([
     createAdminClient()
       .from("payments")
       .select("id, plan_id, concept, amount, status, due_date, period_start, payment_method")
@@ -184,6 +189,12 @@ export default async function AthletePage() {
       .catch(() => null),
     isTeamSport ? getMyRosters().catch(() => []) : [],
     isTeamSport ? getMyMatches().catch(() => []) : [],
+    isBjj(sportType)
+      ? getMyBeltStatus().catch((e) => {
+          console.error("[portal] no se pudo calcular el progreso:", e)
+          return null
+        })
+      : null,
   ])
   // Sin esta lista no se puede decir que el plan está al día: mejor la pantalla de error.
   if (owed.error) throw new Error(owed.error.message)
@@ -198,6 +209,16 @@ export default async function AthletePage() {
 
   const nextRoster = nextOf(rosters, (r) => r.rosters!.match_date >= today)
   const nextMatch = nextOf(matches as Match[], (m) => m.match_date >= today && m.status !== "finished")
+
+  const tournaments = isBjj(sportType) ? parseTournamentHistory(athlete.technical_meta) : []
+  const unanswered = tournaments.find((t) => {
+    const ended = lastDayOf(t)
+    return t.url && ended && ended < today && ended >= addDaysYmd(today, -ASK_RESULT_DAYS) && !t.results?.length
+  })
+
+  // En jiu-jitsu, los campeonatos a los que va la academia se ven junto a los demás campeonatos, no entre los eventos.
+  const isTournament = (e: (typeof agenda)[number]) => isBjj(sportType) && !!e.href
+  const events = agenda.filter((e) => !isTournament(e))
 
   const publishedOn = media && effectiveMediaDay(media)
   const firstName = athlete.name?.trim().split(/\s+/)[0]
@@ -221,6 +242,14 @@ export default async function AthletePage() {
             >
               {expiredDocs.length === 1 ? `Tu documento «${expiredDocs[0].name}» está vencido.` : `Tienes ${expiredDocs.length} documentos vencidos.`}
             </Callout>
+          )}
+
+          {unanswered && (
+            <ActionCard
+              label="Tu último campeonato"
+              title={`¿Cómo te fue en ${unanswered.event_name}?`}
+              action={<Button asChild variant="outline"><Link href="/dashboard/athlete/logros">Agregar resultado</Link></Button>}
+            />
           )}
 
           {nextRoster && (
@@ -277,9 +306,10 @@ export default async function AthletePage() {
             isTeamSport={isTeamSport}
             technicalMeta={athlete.technical_meta ?? null}
             jerseyNumber={athlete.jersey_number ?? null}
+            progress={belt?.progress}
             sessions={noun.many}
             thisMonth={portal.monthCheckIns}
-            perWeek={portal.weeklyCheckIns.reduce((sum, n) => sum + n, 0) / 8}
+            perWeek={portal.perWeek}
           />
 
           {media && publishedOn && (
@@ -293,9 +323,14 @@ export default async function AthletePage() {
             />
           )}
 
-          {sportType === "Jiu-Jitsu" && (
-            <Suspense fallback={<SmoothcompEventsSkeleton className="max-lg:order-2" />}>
-              <SmoothcompEventsWidget today={today} className="max-lg:order-2" />
+          {isBjj(sportType) && (
+            <Suspense fallback={<UpcomingTournamentsSkeleton className="max-lg:order-2" />}>
+              <UpcomingTournaments
+                today={today}
+                going={new Set(tournaments.map((t) => tournamentIdIn(t.url)))}
+                picked={agenda.filter(isTournament)}
+                className="max-lg:order-2"
+              />
             </Suspense>
           )}
         </div>

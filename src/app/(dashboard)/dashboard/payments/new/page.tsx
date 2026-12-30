@@ -25,7 +25,7 @@ export default async function NewPaymentPage({ searchParams }: Props) {
       <PageHeader back={{ href: "/dashboard/payments", label: "Pagos" }} title="Registrar pago" />
       <NewPaymentForm
         athletes={athletes.map((a) => ({ id: a.id, name: a.name }))}
-        plans={plans.filter((p) => p.is_active).map((p) => ({ id: p.id, name: p.name, price: Number(p.price), billing_cycle: p.billing_cycle }))}
+        plans={plans.map((p) => ({ id: p.id, name: p.name, price: Number(p.price), billing_cycle: p.billing_cycle, forSale: p.is_active }))}
         defaultAthleteId={athleteId}
         athleteLabel={vocab.athlete}
       />

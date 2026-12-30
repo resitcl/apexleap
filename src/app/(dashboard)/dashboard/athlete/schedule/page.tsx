@@ -68,13 +68,13 @@ export default async function AthleteSchedulePage() {
             </ol>
           </Panel>
         ) : (
-          <EmptyState title="Todavía no hay horarios" description={`Cuando tu club publique sus ${noun}, aparecerán aquí día por día.`} />
+          <EmptyState title="Todavía no hay horarios" description={`Cuando se publiquen ${noun}, aparecerán aquí día por día.`} />
         )}
 
         {events.length > 0 && (
           <Panel flush title="Próximos eventos">
             <ul>
-              {events.map((e) => <DateRow key={e.id} date={e.date} title={e.name} detail={e.detail} aside={e.time} />)}
+              {events.map((e) => <DateRow key={e.id} date={e.date} title={e.name} detail={e.detail} aside={e.time} href={e.href} />)}
             </ul>
           </Panel>
         )}

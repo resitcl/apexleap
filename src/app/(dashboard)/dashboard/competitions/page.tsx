@@ -7,7 +7,7 @@ import { COMPETITION_STATUSES, competitionStatus, competitionType, dateRange } f
 import { PageHeader } from "@/components/shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Callout, EmptyState, FilterLink, FilterRow, Page, Pagination, RowList } from "@/components/ui/page-kit"
+import { Callout, EmptyState, FilterLink, FilterRow, Page, Pagination, RowList, pageWithin } from "@/components/ui/page-kit"
 import { getCategories } from "@/lib/actions/categories"
 import { getClubMembershipRole, getClubVocab, isClubStaffRole } from "@/lib/actions/club-context"
 import { getCompetitions } from "@/lib/actions/competitions"
@@ -59,7 +59,7 @@ export default async function CompetitionsPage({ searchParams }: { searchParams:
     getActiveSeason().catch(() => null),
   ])
   const rows = loaded ?? []
-  const page = Math.min(Math.max(1, Number(filters.page) || 1), Math.max(1, Math.ceil(rows.length / LIMIT)))
+  const page = pageWithin(filters.page, rows.length, LIMIT)
   const words = competitionWords(vocab)
 
   /** La misma vista con algo cambiado. Al filtrar vuelve a la primera página. */
@@ -110,7 +110,7 @@ export default async function CompetitionsPage({ searchParams }: { searchParams:
           title={`Todavía no hay ${words.many}`}
           description={isStaff
             ? `Crea ${words.a} para reunir ${vocab.isTeamSport ? "sus partidos, " : ""}sus ${vocab.rosters.toLowerCase()} y sus estadísticas.`
-            : `Cuando el club anote ${words.a}, aparecerá aquí.`}
+            : `Cuando se anote ${words.a}, aparecerá aquí.`}
           action={newButton}
         />
       ))}

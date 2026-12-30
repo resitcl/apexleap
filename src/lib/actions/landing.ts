@@ -187,7 +187,7 @@ export async function submitTrialRequest(
   if (error) {
     // Table might not exist yet — fail gracefully
     console.error('[trial_requests] insert error:', error.message)
-    return { ok: false, error: 'No se pudo enviar la solicitud. Inténtalo de nuevo o escribe directamente al club.' }
+    return { ok: false, error: 'No se pudo enviar la solicitud. Inténtalo de nuevo o escríbenos directamente.' }
   }
   return { ok: true }
 }

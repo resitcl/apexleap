@@ -1,10 +1,12 @@
 import { getSidebarAlerts } from '@/lib/actions/alerts'
-import { getClubId, hasClubCapability } from '@/lib/actions/club-context'
-import { dedupeAthletes, isAbsent, lacksEmergencyContact, readyForNextBelt } from '@/lib/athlete-rules'
+import { getClubId, getClubSportType, hasClubCapability } from '@/lib/actions/club-context'
+import { dedupeAthletes, isAbsent, lacksEmergencyContact } from '@/lib/athlete-rules'
 import { calendarDateInTimeZone } from '@/lib/attendance/clubCheckIn'
+import { isBjj } from '@/lib/belt-progression'
 import { addDaysYmd, nowInTimeZone, startOfDayInTimeZone, todayYmd } from '@/lib/billing-utils'
 import { getClubTimeZone } from '@/lib/club-timezone'
 import { getCollections } from '@/lib/collections'
+import { getClubProgression, getGraduationList, isReady } from '@/lib/graduations'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 
@@ -21,6 +23,18 @@ export type ClassToday = {
 export type UpcomingItem = { key: string; date: string; title: string; detail: string; href: string }
 
 const hhmm = (time: string | null) => time?.slice(0, 5) ?? null
+
+/** En jiu-jitsu, quiénes ya tienen las clases para graduarse. `null` en otros deportes o si no se pudo calcular. */
+async function getGraduationTasks() {
+  if (!isBjj(await getClubSportType())) return null
+  try {
+    const [{ isSet }, rows] = await Promise.all([getClubProgression(), getGraduationList()])
+    return { isSet, ready: rows.filter(isReady).map((row) => row.name) }
+  } catch (err) {
+    console.error('[inicio] no se pudieron calcular las graduaciones:', err)
+    return null
+  }
+}
 
 /**
  * Todo lo que muestra el Inicio. Los días son los del club, no los del servidor, y los montos vienen
@@ -40,14 +54,14 @@ export async function getHomeOverview() {
   const nextWeek = addDaysYmd(today, 7)
 
   const [
-    alerts, records, attendance, schedules, subscriptions, expiredDocuments, events, competitions, matches, money,
+    alerts, records, attendance, schedules, subscriptions, expiredDocuments, events, competitions, matches, money, graduations,
   ] = await Promise.all([
     // El armazón ya pidió estos conteos: así el Inicio dice lo mismo que las pestañas.
     getSidebarAlerts(),
     fetchAllRows((from, to) =>
       supabase
         .from('athletes')
-        .select('id, user_id, email, name, status, created_at, emergency_contact, emergency_phone, technical_meta, attendance(checked_in_at)', { count: 'exact' })
+        .select('id, user_id, email, name, status, created_at, emergency_contact, emergency_phone, attendance(checked_in_at)', { count: 'exact' })
         .eq('club_id', clubId)
         .is('archived_at', null)
         // De cada alumno, solo su última asistencia.
@@ -91,7 +105,8 @@ export async function getHomeOverview() {
       .from('club_events')
       .select('id, name, event_date, start_time, location')
       .eq('club_id', clubId)
-      .gte('event_date', today)
+      // Uno de varios días sigue aquí hasta que termina.
+      .or(`event_date.gte.${today},end_date.gte.${today}`)
       .order('event_date')
       .limit(4),
     supabase
@@ -111,6 +126,7 @@ export async function getHomeOverview() {
       .order('match_date')
       .limit(4),
     canSeeMoney ? getCollections() : null,
+    getGraduationTasks(),
   ])
 
   const athletes = dedupeAthletes(records)
@@ -185,7 +201,7 @@ export async function getHomeOverview() {
       expiredDocuments: expiredDocuments.count ?? 0,
       withoutPlan: active.filter((a) => !withPlan.has(a.id) && !money?.debtors.has(a.id)).length,
       absent: active.filter((a) => isAbsent(lastAttendance(a), today, timeZone)).length,
-      readyToGraduate: active.filter(readyForNextBelt).map((a) => a.name as string),
+      graduations,
       withoutEmergencyContact: active.filter(lacksEmergencyContact).length,
     },
   }

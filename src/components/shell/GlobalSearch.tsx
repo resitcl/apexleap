@@ -18,19 +18,21 @@ const ALIASES: Record<string, string> = {
   '/dashboard': 'dashboard resumen panel',
   '/dashboard/athletes': 'alumnos jugadores atletas',
   '/dashboard/athletes/pending': 'inscripciones pendientes aprobar',
+  '/dashboard/graduations': 'cinturones grados progresion configurar clases requisitos',
   '/dashboard/calendar': 'horarios sesiones eventos',
   '/dashboard/attendance': 'check-in qr presentes',
-  '/dashboard/coach': 'entrenador salud lesiones',
+  '/dashboard/coach': 'entrenador profesor salud lesiones',
   '/dashboard/coach/board': 'tactica jugadas',
   '/dashboard/rosters': 'nominas convocatorias citaciones',
   '/dashboard/competitions': 'torneos campeonatos competencias',
+  '/dashboard/tournaments': 'torneos smoothcomp medallas',
   '/dashboard/payments': 'cuotas mensualidades deudas vencidos',
   '/dashboard/finances': 'administracion financiera ingresos egresos gastos',
   '/dashboard/stats': 'analytics estadisticas',
   '/dashboard/communications': 'comunicaciones correos avisos',
   '/dashboard/media': 'media hub videos fotos',
   '/dashboard/settings': 'nombre logo color club',
-  '/dashboard/settings/team': 'permisos entrenadores invitar administradores',
+  '/dashboard/settings/team': 'permisos entrenadores profesores invitar administradores',
   '/dashboard/settings?tab=payments': 'banco transferencia flow mercado pago',
   '/dashboard/settings?tab=templates': 'plantillas automaticos',
   '/dashboard/settings/agreements': 'contratos terminos firma',
@@ -46,7 +48,7 @@ export function GlobalSearch({ open, onOpenChange }: { open: boolean; onOpenChan
         aria-describedby={undefined}
         className="top-4 translate-y-0 gap-0 overflow-hidden p-0 sm:top-[12vh] sm:max-w-xl"
       >
-        <DialogTitle className="sr-only">Buscar en todo el club</DialogTitle>
+        <DialogTitle className="sr-only">Buscar</DialogTitle>
         {/* Se monta al abrir: cada búsqueda parte en blanco. */}
         <SearchBox onDone={() => onOpenChange(false)} />
       </DialogContent>
@@ -134,7 +136,7 @@ function SearchBox({ onDone }: { onDone: () => void }) {
           aria-expanded
           aria-controls={listId}
           aria-activedescendant={options.length ? `${listId}-${selected}` : undefined}
-          aria-label="Buscar en todo el club"
+          aria-label="Buscar"
           placeholder={`Buscar ${peopleLabel.toLowerCase()}, pantallas o acciones`}
           autoComplete="off"
           value={query}

@@ -17,7 +17,7 @@ export type PaymentMethod = { id: string; label: string; description: string; ic
 
 export const PAYMENT_METHODS: PaymentMethod[] = [
   { id: 'transfer', label: 'Transferencia bancaria', icon: Building2, description: 'Transfiere y adjunta tu comprobante' },
-  { id: 'cash', label: 'Efectivo', icon: Banknote, description: 'Pago presencial en el club' },
+  { id: 'cash', label: 'Efectivo', icon: Banknote, description: 'Pago en persona' },
   { id: 'webpay', label: 'Webpay', icon: CreditCard, description: 'Transbank, tarjeta de crédito o débito' },
   { id: 'mercadopago', label: 'Mercado Pago', icon: Wallet, description: 'Tarjeta o saldo Mercado Pago', logo: MercadoPagoLogo },
   { id: 'flow', label: 'Flow', icon: Smartphone, description: 'Pago online con Flow.cl' },
@@ -214,7 +214,7 @@ export function TransferPanel({ bankInfo, amount, waLink, delivery, onDeliveryCh
       {delivery === 'whatsapp' && waLink && (
         <div className="space-y-3">
           <p className="text-muted-foreground">
-            Abre WhatsApp con el mensaje preparado, envía el comprobante y luego confirma abajo para registrar el pago en el club.
+            Abre WhatsApp con el mensaje preparado, envía el comprobante y luego confirma abajo para registrar el pago.
           </p>
           <Button asChild variant="outline" className="w-full">
             <a href={waLink} target="_blank" rel="noopener noreferrer"><MessageCircle /> Abrir WhatsApp</a>

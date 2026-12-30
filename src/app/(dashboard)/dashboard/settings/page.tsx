@@ -54,7 +54,11 @@ export default async function SettingsPage({ searchParams }: PageProps) {
       </Page>
     )
   }
-  const settings = (club.settings ?? {}) as { payment_settings?: Partial<PaymentSettings>; auto_templates?: Record<string, unknown> }
+  const settings = (club.settings ?? {}) as {
+    payment_settings?: Partial<PaymentSettings>
+    auto_templates?: Record<string, unknown>
+    use_brand_primary_for_ui?: boolean
+  }
 
   if (tab === "payments") {
     return (
@@ -82,24 +86,29 @@ export default async function SettingsPage({ searchParams }: PageProps) {
   }
 
   const canEdit = isAdmin || (await getCoachPermissions().catch(() => null))?.club_config
+  const { name, slug, description, sport_type, logo_url, primary_color, country, city, address, phone, email, website, timezone } = club
+  const editable = {
+    name, slug, description, sport_type, logo_url, primary_color, country, city, address, phone, email, website, timezone,
+    settings: { use_brand_primary_for_ui: settings.use_brand_primary_for_ui },
+  }
   return (
     <Page>
       {/* Con título propio: a quien no puede editar esto, el menú no le muestra la sección. */}
       <PageHeader title="Configuración" />
       {canEdit ? (
         <SettingsColumn>
-          <ClubSettingsForm club={club} canUploadLogo={isAdmin} />
+          <ClubSettingsForm club={editable} canUploadLogo={isAdmin} />
           {role === "admin" && (
-            <Panel title="Eliminar club">
+            <Panel title={`Eliminar ${club.name}`}>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                <p className="min-w-0 flex-1 basis-64 text-muted-foreground">Borra {club.name} y todos sus datos para siempre.</p>
+                <p className="min-w-0 flex-1 basis-64 text-muted-foreground">Borra todos sus datos para siempre.</p>
                 <DeleteClubButton clubName={club.name} athletesLabel={(await getClubVocab()).athletes} />
               </div>
             </Panel>
           )}
         </SettingsColumn>
       ) : (
-        <EmptyState title="Sin acceso" description="Solo los administradores pueden editar la información general del club." />
+        <EmptyState title="Sin acceso" description="Solo los administradores pueden cambiar estos datos." />
       )}
     </Page>
   )

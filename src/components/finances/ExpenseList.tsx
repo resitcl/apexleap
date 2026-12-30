@@ -132,7 +132,7 @@ export function ExpenseList({ month, filters, expenses, total, amount, page, pag
       ) : (
         <EmptyState
           title={`No hay gastos en ${monthName(month, true)}`}
-          description="Registra el arriendo, los sueldos y las compras para saber cuánto le queda al club cada mes."
+          description="Registra el arriendo, los sueldos y las compras para saber cuánto queda cada mes."
           action={register}
         />
       )}

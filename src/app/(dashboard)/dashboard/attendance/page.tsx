@@ -28,13 +28,25 @@ interface PageProps {
   searchParams: Promise<{ tab?: string; from?: string; to?: string; page?: string; scheduleId?: string; athleteId?: string; categoryId?: string }>
 }
 
+const PAGE_SIZE = 50
+
+/** El historial. El período avanza solo, así que la última página puede dejar de existir: se vuelve a la primera. */
+async function loadHistory(filters: Parameters<typeof getAttendanceHistory>[0], asked: number) {
+  const read = (page: number) => getAttendanceHistory({ ...filters, limit: PAGE_SIZE, page })
+  if (asked > 1) {
+    const found = await read(asked).catch(() => null)
+    if (found?.records.length) return { ...found, page: asked }
+  }
+  return { ...(await read(1)), page: 1 }
+}
+
 export default async function AttendancePage({ searchParams }: PageProps) {
   await requireClubStaffPage()
   const params = await searchParams
   const tab        = params.tab === "sessions" || params.tab === "history" ? params.tab : "today"
   const from       = params.from       ?? ""
   const to         = params.to         ?? ""
-  const page       = Number(params.page ?? 1)
+  const page       = Math.floor(Number(params.page)) || 1
   const scheduleId = params.scheduleId ?? ""
   const athleteId  = params.athleteId  ?? ""
   const categoryId = params.categoryId ?? ""
@@ -47,7 +59,7 @@ export default async function AttendancePage({ searchParams }: PageProps) {
   }
 
   let todayRecords: Awaited<ReturnType<typeof getAttendanceToday>> = []
-  let history: Awaited<ReturnType<typeof getAttendanceHistory>> = { records: [], total: 0 }
+  let history: Awaited<ReturnType<typeof loadHistory>> = { records: [], total: 0, page: 1 }
   let sessionGroups: SessionGroup[] = []
   let athletes: Array<{ id: string; name: string }> = []
   let schedules: Array<{ id: string; name: string; start_time: string; end_time: string; day_of_week: number[] }> = []
@@ -58,7 +70,7 @@ export default async function AttendancePage({ searchParams }: PageProps) {
   try {
     const [today, hist, sessionsHist, athletesResult, schedulesResult, catsData, venuesData] = await Promise.all([
       getAttendanceToday({ categoryId: categoryId || undefined }),
-      getAttendanceHistory({ ...filters, limit: 50, page }),
+      loadHistory(filters, page),
       tab === 'sessions'
         ? getPastSessionsAttendance({ from: from || undefined, to: to || undefined, days: 30, scheduleId: scheduleId || undefined })
         : Promise.resolve([] as SessionGroup[]),
@@ -267,7 +279,7 @@ export default async function AttendancePage({ searchParams }: PageProps) {
               )
             })}
           </ul>
-          <Pagination page={page} pageSize={50} total={history.total} href={(n) => query({ page: String(n) })} noun="registros" />
+          <Pagination page={history.page} pageSize={PAGE_SIZE} total={history.total} href={(n) => query({ page: String(n) })} noun="registros" />
         </>
       ))}
     </Page>

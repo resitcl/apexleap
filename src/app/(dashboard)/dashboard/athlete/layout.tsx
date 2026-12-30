@@ -40,7 +40,7 @@ export default async function AthleteSectionLayout({
           <PageHeader title={`Portal del ${athlete}`} />
           <EmptyState
             title={`Esta sección es para ${vocab.athletes.toLowerCase()}`}
-            description={`Tu cuenta administra el club y no tiene ficha de ${athlete}, así que aquí no hay nada que mostrar.`}
+            description={`Tu cuenta es de administración y no tiene ficha de ${athlete}, así que aquí no hay nada que mostrar.`}
             action={<Button asChild><Link href="/dashboard">Volver al inicio</Link></Button>}
           />
         </Page>

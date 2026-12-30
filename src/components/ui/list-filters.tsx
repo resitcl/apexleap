@@ -65,7 +65,8 @@ export function ListFilters({ searchLabel, chips, fields, active = 0 }: {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
-        <div className="relative min-w-0 flex-1 md:w-65 md:flex-none">
+        {/* Con filtros al lado va más angosto, para que quepan en una línea a 1280 px. */}
+        <div className={cn('relative min-w-0 flex-1 md:flex-none', chips ? 'md:w-54' : 'md:w-65')}>
           <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle-foreground" />
           <input
             ref={inputRef}
@@ -75,10 +76,10 @@ export function ListFilters({ searchLabel, chips, fields, active = 0 }: {
             autoComplete="off"
             defaultValue={search}
             onChange={(e) => type(e.target.value)}
-            className="field w-full pl-9"
+            className="field w-full pl-9 md:pr-1.5"
           />
         </div>
-        {chips && <div className="min-w-0 max-md:order-last max-md:w-full md:flex-1 md:px-2">{chips}</div>}
+        {chips && <div className="min-w-0 max-md:order-last max-md:w-full md:flex-1">{chips}</div>}
         {fields && (
           <Button type="button" variant="outline" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={cn('md:h-9', !chips && 'md:ml-auto')}>
             <SlidersHorizontal />

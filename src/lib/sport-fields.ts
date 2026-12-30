@@ -2,7 +2,10 @@
 // Each club's sport_type maps to a set of dynamic fields stored in technical_meta JSONB.
 // Following the project rule: NO sport-specific DB tables, use JSONB meta fields.
 
-import type { TournamentPlacing } from '@/lib/martial-arts-tournament-results'
+import { BJJ_BELTS, isYmd } from '@/lib/belt-progression'
+import { BJJ_FORMAT_OPTIONS, MEDAL_OPTIONS, type TournamentPlacing } from '@/lib/martial-arts-tournament-results'
+import { tournamentIdIn } from '@/lib/smoothcomp'
+import { sportName } from '@/lib/sport-vocab'
 
 export type { TournamentPlacing } from '@/lib/martial-arts-tournament-results'
 
@@ -12,7 +15,8 @@ export interface SportField {
   key: string
   label: string
   type: FieldType
-  options?: { value: string; label: string }[]
+  /** Con `group`, la lista se muestra separada por ese título. */
+  options?: { value: string; label: string; group?: string }[]
   placeholder?: string
   required?: boolean
   min?: number
@@ -28,16 +32,8 @@ export interface SportConfig {
 
 // ─── Belt / ranking systems per discipline ───────────────────────────────────
 
-const BJJ_BELTS = [
-  { value: 'white', label: 'Blanco' },
-  { value: 'blue', label: 'Azul' },
-  { value: 'purple', label: 'Morado' },
-  { value: 'brown', label: 'Café' },
-  { value: 'black', label: 'Negro' },
-]
-
 const BJJ_STRIPES = [
-  { value: '0', label: '0 grados' },
+  { value: '0', label: 'Sin grados' },
   { value: '1', label: '1 grado' },
   { value: '2', label: '2 grados' },
   { value: '3', label: '3 grados' },
@@ -263,7 +259,7 @@ export type MartialArtsAcademySport = (typeof MARTIAL_ARTS_ACADEMY_SPORTS)[numbe
 
 export function isMartialArtsAcademySport(sportType: string | null | undefined): boolean {
   if (!sportType) return false
-  return (MARTIAL_ARTS_ACADEMY_SPORTS as readonly string[]).includes(sportType)
+  return (MARTIAL_ARTS_ACADEMY_SPORTS as readonly string[]).includes(sportName(sportType))
 }
 
 /** Entrada en technical_meta.tournament_history */
@@ -271,12 +267,17 @@ export type TournamentHistoryEntry = {
   id: string
   federation: string
   event_name: string
+  /** Primer día, AAAA-MM-DD. */
   date?: string
+  /** Último día, si dura más de uno. */
+  end_date?: string
   /** Resultados estructurados (medalla, categoría, cinturón, etc.) */
   results?: TournamentPlacing[]
   /** Texto libre legacy (antes de selectores) */
   achievements?: string
   notes?: string
+  /** Su página en Smoothcomp, si se marcó desde la lista de campeonatos. */
+  url?: string
 }
 
 /** Valor de select cuando el usuario escribe una federación a mano */
@@ -340,9 +341,12 @@ const FEDERATIONS_BY_SPORT: Record<string, { value: string; label: string }[]> =
 
 /** Opciones de federación/circuito para el selector (incluye “Otra”). */
 export function getMartialArtsFederationOptions(sportType: string): { value: string; label: string }[] {
-  const list = FEDERATIONS_BY_SPORT[sportType] ?? FEDERATIONS_BY_SPORT['Jiu-Jitsu']
+  const list = FEDERATIONS_BY_SPORT[sportName(sportType)] ?? FEDERATIONS_BY_SPORT['Jiu-Jitsu']
   return [...list, { value: MARTIAL_ARTS_FEDERATION_OTHER, label: 'Otra federación / circuito' }]
 }
+
+/** El último día de un campeonato: hasta entonces todavía no termina. */
+export const lastDayOf = (entry: TournamentHistoryEntry) => entry.end_date ?? entry.date
 
 function parseResultsArray(raw: unknown): TournamentPlacing[] | undefined {
   if (!Array.isArray(raw) || raw.length === 0) return undefined
@@ -356,8 +360,8 @@ function parseResultsArray(raw: unknown): TournamentPlacing[] | undefined {
     out.push({
       id,
       variant,
-      medal: (r.medal as TournamentPlacing['medal']) ?? 'gold',
-      divisionFormat: r.divisionFormat as TournamentPlacing['divisionFormat'],
+      medal: MEDAL_OPTIONS.find((o) => o.value === r.medal)?.value ?? 'participant',
+      divisionFormat: BJJ_FORMAT_OPTIONS.find((o) => o.value === r.divisionFormat)?.value,
       weightClass: r.weightClass != null ? String(r.weightClass) : undefined,
       ageDivision: r.ageDivision != null ? String(r.ageDivision) : undefined,
       belt: r.belt != null ? String(r.belt) : undefined,
@@ -377,32 +381,18 @@ export function parseTournamentHistory(meta: Record<string, unknown> | null | un
     const achievements =
       o.achievements != null && String(o.achievements) !== '' ? String(o.achievements) : undefined
     out.push({
-      id: typeof o.id === 'string' && o.id ? o.id : `th-${i}-${Math.random().toString(36).slice(2, 9)}`,
+      id: typeof o.id === 'string' && o.id ? o.id : `th-${i}`,
       federation: String(o.federation ?? ''),
       event_name: String(o.event_name ?? ''),
-      date: o.date != null && String(o.date) !== '' ? String(o.date) : undefined,
+      date: isYmd(o.date) ? o.date : undefined,
+      end_date: isYmd(o.date) && isYmd(o.end_date) && o.end_date > o.date ? o.end_date : undefined,
       results: parseResultsArray(o.results),
       achievements,
       notes: o.notes != null && String(o.notes) !== '' ? String(o.notes) : undefined,
+      url: tournamentIdIn(o.url) ? String(o.url) : undefined,
     })
   })
   return out
-}
-
-export function cleanTournamentHistoryEntries(entries: TournamentHistoryEntry[]): TournamentHistoryEntry[] | null {
-  const cleaned = entries.filter((e) => {
-    const legacy = (e.achievements?.trim() ?? '').length > 0
-    const hasResults = (e.results?.length ?? 0) > 0
-    const has =
-      e.federation.trim() ||
-      e.event_name.trim() ||
-      legacy ||
-      hasResults ||
-      (e.date && e.date.trim()) ||
-      (e.notes && e.notes.trim())
-    return has
-  })
-  return cleaned.length > 0 ? cleaned : null
 }
 
 // ─── Sport configurations ────────────────────────────────────────────────────
@@ -594,7 +584,7 @@ export const SPORT_CONFIGS: Record<string, SportConfig> = {
 
 export function getSportConfig(sportType: string | null | undefined): SportConfig | null {
   if (!sportType) return null
-  return SPORT_CONFIGS[sportType] ?? null
+  return SPORT_CONFIGS[sportName(sportType)] ?? null
 }
 
 export function getSportFieldLabel(sportType: string | null | undefined, key: string): string {

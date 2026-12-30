@@ -70,7 +70,7 @@ export function BulkMarkAsPaidButton() {
             <DialogTitle>Registrar varios pagos</DialogTitle>
             <DialogDescription>
               Elige las cuotas que ya recibiste. Quedan pagadas con fecha de hoy, y a cada persona le llega el
-              correo de confirmación si el club lo tiene activo.
+              correo de confirmación si ese aviso está activo.
             </DialogDescription>
           </DialogHeader>
 

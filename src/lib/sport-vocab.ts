@@ -39,7 +39,7 @@ const MAP: Record<string, SportVocab> = {
     session: 'Entrenamiento', team: 'Equipo', isTeamSport: true,
   },
   'Jiu-Jitsu': {
-    athletes: 'Alumnos', athlete: 'Alumno', coach: 'Sensei', coachPlural: 'Senseis',
+    athletes: 'Alumnos', athlete: 'Alumno', coach: 'Profesor', coachPlural: 'Profesores',
     competition: 'Campeonato', competitions: 'Campeonatos', roster: 'Nómina', rosters: 'Nóminas',
     session: 'Clase', team: 'Academia', isTeamSport: false,
   },
@@ -129,11 +129,8 @@ function normalizeSportKey(s: string): string {
     .replace(/[\s._-]+/g, '')
 }
 
-// Índice de las claves canónicas del MAP por su forma normalizada.
-const NORMALIZED_MAP: Record<string, SportVocab> = {}
-for (const [key, vocab] of Object.entries(MAP)) {
-  NORMALIZED_MAP[normalizeSportKey(key)] = vocab
-}
+// El nombre canónico de cada deporte del MAP por su forma normalizada.
+const NAMES: Record<string, string> = Object.fromEntries(Object.keys(MAP).map((name) => [normalizeSportKey(name), name]))
 
 /**
  * Sinónimos y otros idiomas → forma normalizada de la clave canónica del MAP.
@@ -151,18 +148,17 @@ const SPORT_ALIASES: Record<string, string> = {
   athletics: 'atletismo', running: 'atletismo',
   boxing: 'boxeo',
   wrestling: 'lucha',
-  bjj: 'jiujitsu',
+  bjj: 'jiujitsu', brazilianjiujitsu: 'jiujitsu', jiujitsubrasileno: 'jiujitsu',
+}
+
+/** El nombre con que la app conoce un deporte: «bjj» o «Jiu Jitsu» es «Jiu-Jitsu». El que no conoce queda igual. */
+export function sportName(sport: string): string {
+  const key = normalizeSportKey(sport)
+  return NAMES[key] ?? NAMES[SPORT_ALIASES[key]] ?? sport
 }
 
 export function getSportVocab(sportType: string | null | undefined): SportVocab {
-  if (!sportType) return DEFAULT
-  const norm = normalizeSportKey(sportType)
-  // 1) match directo contra las claves canónicas normalizadas
-  if (NORMALIZED_MAP[norm]) return NORMALIZED_MAP[norm]
-  // 2) alias (otro idioma / variante) → clave canónica
-  const canonical = SPORT_ALIASES[norm]
-  if (canonical && NORMALIZED_MAP[canonical]) return NORMALIZED_MAP[canonical]
-  return DEFAULT
+  return (sportType && MAP[sportName(sportType)]) || DEFAULT
 }
 
 const FEMININE = new Set(['Competencia', 'Pelea'])

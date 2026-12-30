@@ -19,7 +19,7 @@ export function PeopleList({ people, expenses, month }: {
     return (
       <EmptyState
         title="Todavía no hay nadie en sueldos"
-        description="Agrega a quienes trabajan en el club para saber cuánto se les paga cada mes."
+        description="Agrega a quienes trabajan contigo para saber cuánto se les paga cada mes."
         action={<NewPersonButton />}
       />
     )

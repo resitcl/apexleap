@@ -8,6 +8,7 @@ import { TextAreaField, TextField } from './fields'
 import { SettingSwitch } from './SettingSwitch'
 import { SettingsBlock, useBlock } from './SettingsBlock'
 import { errorText } from '@/lib/error-text'
+import type { SportVocab } from '@/lib/sport-vocab'
 
 /** Lo mismo que se guarda, pero con textos siempre definidos para poder editarlos. */
 type Landing = { [K in keyof LandingInput]-?: NonNullable<LandingInput[K]> }
@@ -47,13 +48,12 @@ type BlockProps = {
   busy: boolean
 }
 
-export function LandingSettingsForm({ path, clubName, initial, athletesLabel, isTeamSport }: {
+export function LandingSettingsForm({ path, clubName, initial, vocab }: {
   /** Dirección de la página pública. */
   path: string
   clubName: string
   initial: Partial<LandingInput>
-  athletesLabel: string
-  isTeamSport: boolean
+  vocab: SportVocab
 }) {
   const [saved, setSaved] = useState(() => toLanding(initial))
   const [busy, setBusy] = useState(false)
@@ -89,14 +89,14 @@ export function LandingSettingsForm({ path, clubName, initial, athletesLabel, is
       <Panel title="Publicación">
         <SettingSwitch
           label="Página publicada"
-          description={saved.landing_enabled ? `Cualquiera puede verla en ${path}` : 'Por ahora nadie puede verla.'}
+          description={saved.landing_enabled ? `Está en ${path}. Por ahora pide iniciar sesión para verla.` : 'Por ahora nadie puede verla.'}
           checked={saved.landing_enabled}
           onCheckedChange={publish}
           disabled={busy}
         />
       </Panel>
       <ContentBlock {...block} clubName={clubName} />
-      <SectionsBlock {...block} athletesLabel={athletesLabel} isTeamSport={isTeamSport} />
+      <SectionsBlock {...block} vocab={vocab} />
       <TrialBlock {...block} />
       <AnalyticsBlock {...block} />
     </>
@@ -130,15 +130,16 @@ function ContentBlock({ saved, save, busy, clubName }: BlockProps & { clubName: 
   )
 }
 
-function SectionsBlock({ saved, save, busy, athletesLabel, isTeamSport }: BlockProps & { athletesLabel: string; isTeamSport: boolean }) {
+function SectionsBlock({ saved, save, busy, vocab }: BlockProps & { vocab: SportVocab }) {
   const { landing_show_about, landing_show_team, landing_show_athletes, landing_show_stats, landing_show_results, landing_show_schedule, landing_show_media } = saved
+  const { athletes, coachPlural, isTeamSport } = vocab
   const block = useBlock({ landing_show_about, landing_show_team, landing_show_athletes, landing_show_stats, landing_show_results, landing_show_schedule, landing_show_media })
 
   const sections: { key: keyof typeof block.values; label: string; description: string; hidden?: boolean }[] = [
-    { key: 'landing_show_about', label: 'Sobre el club', description: 'Deporte, descripción y categorías.' },
-    { key: 'landing_show_team', label: 'Entrenadores', description: 'Nombre, foto, especialidad y presentación.' },
-    { key: 'landing_show_athletes', label: athletesLabel, description: 'Cualquiera verá el nombre y la foto de hasta 20 personas.' },
-    { key: 'landing_show_stats', label: 'Cifras del club', description: `${athletesLabel} activos, partidos jugados y victorias.` },
+    { key: 'landing_show_about', label: 'Quiénes somos', description: 'Deporte, descripción y categorías.' },
+    { key: 'landing_show_team', label: coachPlural, description: 'Nombre, foto, especialidad y presentación.' },
+    { key: 'landing_show_athletes', label: athletes, description: 'Cualquiera verá el nombre y la foto de hasta 20 personas.' },
+    { key: 'landing_show_stats', label: 'En cifras', description: isTeamSport ? `${athletes} activos, partidos jugados y victorias.` : `Cuántos ${athletes.toLowerCase()} activos hay.` },
     // Sin partidos en el club solo se ofrecen si ya estaban activas, para poder apagarlas.
     { key: 'landing_show_results', label: 'Últimos resultados', description: 'Los 5 partidos más recientes, con su marcador.', hidden: !isTeamSport && !landing_show_results },
     { key: 'landing_show_schedule', label: 'Próximos partidos', description: 'Los 5 que vienen.', hidden: !isTeamSport && !landing_show_schedule },

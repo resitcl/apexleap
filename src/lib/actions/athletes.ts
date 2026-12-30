@@ -4,7 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { z } from 'zod'
-import { getClubId, getClubInfo, assertClubStaff } from '@/lib/actions/club-context'
+import { getClubId, getClubInfo, getClubSportType, assertClubStaff } from '@/lib/actions/club-context'
+import { changeAthleteMeta, sheetFromForm } from '@/lib/athlete-meta'
 import { sendInvitationEmail, sendMembershipStatusEmail } from '@/lib/email'
 import { archiveAthleteForUser } from '@/lib/admin-athlete-sync'
 import { cancelPriorSubscriptions } from '@/lib/subscription-activation'
@@ -50,8 +51,8 @@ export async function exportAthletes(filters: AthleteFilters) {
 
 /** Filas de la planilla con la ficha de una sola persona. */
 export async function exportAthlete(id: string) {
-  const [athlete, timeZone] = await Promise.all([getAthleteById(id), getClubTimeZone()])
-  return profileSheet(readProfile(athlete, timeZone), todayYmd(timeZone))
+  const [athlete, timeZone, sport] = await Promise.all([getAthleteById(id), getClubTimeZone(), getClubSportType()])
+  return profileSheet(readProfile(athlete, timeZone), todayYmd(timeZone), sport)
 }
 
 /** Todos los alumnos del club con lo justo para elegirlos de una lista. */
@@ -83,7 +84,7 @@ export async function getAthleteById(id: string) {
       subscriptions(*, plans(*)),
       payments(*, plans(id, name, billing_cycle)),
       attendance(id, checked_in_at, is_valid, schedules(name)),
-      injuries(id, diagnosis, severity, body_part, start_date, estimated_recovery, actual_recovery, notes),
+      injuries(*),
       documents(*)
     `)
     .eq('id', id)
@@ -190,8 +191,9 @@ export async function updateAthlete(id: string, input: Partial<AthleteInput>) {
 
   // Lista blanca de columnas: solo los campos del formulario (nunca `club_id`, `user_id`, etc.).
   const safeUpdate = pickSchemaFields(athleteSchema, input)
-  // Fecha de nacimiento vacía → NULL (columna DATE), no '' (error de Postgres).
+  // Vacíos → NULL: '' no es una fecha, y el índice único de correos admite un solo '' por club.
   if (safeUpdate.birth_date === '') safeUpdate.birth_date = null
+  if (safeUpdate.email === '') safeUpdate.email = null
 
   // Estado anterior, para saber si esta edición suspende, reactiva o da de baja al alumno.
   let previousStatus: string | null = null
@@ -205,15 +207,17 @@ export async function updateAthlete(id: string, input: Partial<AthleteInput>) {
     previousStatus = (before?.status as string | null) ?? null
   }
 
-  const { data, error } = await supabase
-    .from('athletes')
-    .update(safeUpdate)
-    .eq('id', id)
-    .eq('club_id', clubId)
-    .select()
-    .single()
-
-  if (error) throw new Error(translateAthleteError(error.message))
+  const { technical_meta: sheet, ...columns } = safeUpdate
+  if (sheet) {
+    const sport = await getClubSportType()
+    const saved = await changeAthleteMeta(id, ({ technical_meta }) =>
+      ({ meta: sheetFromForm(technical_meta, sheet as Record<string, unknown>, sport), columns }))
+      .catch((err: Error) => ({ error: translateAthleteError(err.message) }))
+    if (saved.error) throw new Error(saved.error)
+  } else {
+    const { error } = await supabase.from('athletes').update(columns).eq('id', id).eq('club_id', clubId).select('id').single()
+    if (error) throw new Error(translateAthleteError(error.message))
+  }
 
   if (typeof safeUpdate.status === 'string' && previousStatus && previousStatus !== safeUpdate.status) {
     await applyMembershipStatusChange(supabase, clubId, [id], safeUpdate.status)
@@ -221,7 +225,6 @@ export async function updateAthlete(id: string, input: Partial<AthleteInput>) {
 
   revalidatePath('/dashboard/athletes')
   revalidatePath(`/dashboard/athletes/${id}`)
-  return data
 }
 
 /** Quita al alumno del club sin borrar pagos ni historial contable (marca archived_at). */

@@ -66,7 +66,7 @@ export default async function MediaPage({ searchParams }: PageProps) {
         <PageHeader />
         <Callout tone="danger">
           {data
-            ? "El contenido todavía no está disponible en este club."
+            ? "El contenido todavía no está disponible aquí."
             : "No pudimos cargar el contenido. Recarga la página para intentarlo de nuevo."}
         </Callout>
       </Page>
@@ -187,7 +187,7 @@ export default async function MediaPage({ searchParams }: PageProps) {
       ) : (
         <>
           {grid(items)}
-          <Pagination page={page} pageSize={PAGE_SIZE} total={total} href={(n) => query({ page: String(n) })} noun="publicaciones" />
+          <Pagination page={data.page} pageSize={PAGE_SIZE} total={total} href={(n) => query({ page: String(n) })} noun="publicaciones" />
         </>
       )}
     </Page>
@@ -230,8 +230,9 @@ async function load({ type, category, search, month, week, year, page, limit }: 
   ])
   return {
     available: list.tableExists,
-    items: list.items as MediaItem[],
+    items: list.items,
     total: list.total,
+    page: list.page,
     /** Solo los meses con algo publicado, del más nuevo al más antiguo. */
     months: months
       .flatMap((byMonth) => Object.entries(byMonth).map(([key, m]): [string, number] => [key, m.total]))

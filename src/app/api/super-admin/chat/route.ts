@@ -1,6 +1,7 @@
 import { auth } from '@clerk/nextjs/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getOpenAI } from '@/lib/openai-client'
+import { sportName } from '@/lib/sport-vocab'
 import type OpenAI from 'openai'
 
 type SupabaseClient = ReturnType<typeof createAdminClient>
@@ -39,7 +40,7 @@ const TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
         properties: {
           name:        { type: 'string', description: 'Nombre del club (ej: "Club Deportivo Shohoku")' },
           slug:        { type: 'string', description: 'Identificador URL único: solo letras minúsculas, números y guiones (ej: "shohoku")' },
-          sport_type:  { type: 'string', description: 'Deporte principal (ej: Baloncesto, Fútbol, Judo, Yoga)' },
+          sport_type:  { type: 'string', description: 'Deporte principal (ej: Jiu-Jitsu, Judo, Básquetbol, Yoga)' },
           city:        { type: 'string', description: 'Ciudad donde opera el club' },
           country:     { type: 'string', description: 'País (default: Chile)', default: 'Chile' },
           timezone:    { type: 'string', description: 'Zona horaria (default: America/Santiago)', default: 'America/Santiago' },
@@ -144,13 +145,12 @@ async function executeTool(name: string, args: Record<string, unknown>, supabase
           supabase.from('clubs').select('*').eq('id', clubId).single(),
           supabase.from('athletes').select('id, name, status, health_status').eq('club_id', clubId).limit(50),
           supabase.from('payments').select('id, amount, status, due_date, concept').eq('club_id', clubId).order('created_at', { ascending: false }).limit(20),
-          supabase.from('subscriptions').select('id, status, plan_name, end_date').eq('club_id', clubId).eq('status', 'active').limit(20),
+          supabase.from('subscriptions').select('id', { count: 'exact', head: true }).eq('club_id', clubId).eq('status', 'active'),
         ])
         const club = clubRes.data
         if (!club) return 'Club no encontrado.'
         const athletes = athletesRes.data ?? []
         const payments = paymentsRes.data ?? []
-        const subs = subsRes.data ?? []
         const overdue = payments.filter(p => p.status === 'overdue')
         return [
           `CLUB: ${club.name} (${club.sport_type ?? 'N/A'})`,
@@ -158,7 +158,7 @@ async function executeTool(name: string, args: Record<string, unknown>, supabase
           `Estado: ${club.is_active ? 'Activo' : 'Inactivo'}`,
           `Atletas: ${athletes.length} (${athletes.filter(a => a.status === 'active').length} activos, ${athletes.filter(a => a.health_status === 'injured').length} lesionados)`,
           `Pagos vencidos: ${overdue.length}`,
-          `Suscripciones activas: ${subs.length}`,
+          `Suscripciones activas: ${subsRes.count ?? 'no se pudo leer'}`,
           athletes.length > 0 ? `\nAtletas:\n${athletes.slice(0, 20).map(a => `  - ${a.name} (${a.status}, ${a.health_status ?? 'sin lesión'})`).join('\n')}` : '',
           overdue.length > 0 ? `\nPagos vencidos:\n${overdue.map(p => `  - $${p.amount} | ${p.concept ?? 'N/A'} | vence: ${p.due_date ?? 'N/A'}`).join('\n')}` : '',
         ].filter(Boolean).join('\n')
@@ -171,7 +171,7 @@ async function executeTool(name: string, args: Record<string, unknown>, supabase
           .insert({
             name,
             slug: slug.toLowerCase().replace(/\s+/g, '-'),
-            sport_type: sport_type ?? null,
+            sport_type: sport_type ? sportName(sport_type) : null,
             city: city ?? null,
             country: country ?? 'Chile',
             timezone: timezone ?? 'America/Santiago',
@@ -192,7 +192,7 @@ async function executeTool(name: string, args: Record<string, unknown>, supabase
         const allowedFields = ['name', 'sport_type', 'city', 'country', 'description', 'primary_color']
         const updates: Record<string, unknown> = {}
         for (const f of allowedFields) {
-          if (fields[f] !== undefined) updates[f] = fields[f]
+          if (fields[f] !== undefined) updates[f] = f === 'sport_type' ? sportName(fields[f]) : fields[f]
         }
         if (!Object.keys(updates).length) return 'No se especificaron campos a actualizar.'
         const { error } = await supabase.from('clubs').update(updates).eq('id', club_id)
@@ -218,8 +218,8 @@ async function executeTool(name: string, args: Record<string, unknown>, supabase
             email: email ?? null,
             phone: phone ?? null,
             birth_date: birth_date ?? null,
-            rut: rut ?? null,
-            category: category ?? null,
+            document_number: rut ?? null,
+            ...(category && { category }),
             status: 'active',
             health_status: 'healthy',
           })

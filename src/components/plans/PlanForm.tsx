@@ -154,7 +154,7 @@ export function PlanForm({ planId, defaultValues, people }: Props) {
               <option value="pro">Pro</option>
             </select>
           </div>
-          <Check title="Todas las sedes" help="Permite entrenar en cualquiera de las sedes del club." {...form.register('multi_sede')} />
+          <Check title="Todas las sedes" help="Permite entrenar en cualquiera de tus sedes." {...form.register('multi_sede')} />
         </div>
       </Panel>
 

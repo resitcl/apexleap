@@ -5,17 +5,12 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { PersonalFields, type PersonalData } from "@/components/athlete/PersonalFields"
 import { SportFieldInput } from "@/components/athlete/SportFieldInput"
-import { MartialArtsTournamentHistory } from "@/components/athletes/MartialArtsTournamentHistory"
 import { Button } from "@/components/ui/button"
 import { Panel } from "@/components/ui/page-kit"
 import { saveAthleteProfileSelf } from "@/lib/actions/athlete-enrollment"
+import { isBjj, isRankField, rankName, readRank } from "@/lib/belt-progression"
 import { errorText } from "@/lib/error-text"
-import type { SportConfig, TournamentHistoryEntry } from "@/lib/sport-fields"
-import {
-  cleanTournamentHistoryEntries,
-  isMartialArtsAcademySport,
-  parseTournamentHistory,
-} from "@/lib/sport-fields"
+import type { SportConfig } from "@/lib/sport-fields"
 import { cn } from "@/lib/utils"
 
 interface Props {
@@ -35,13 +30,9 @@ interface Props {
 type FormState = {
   person: PersonalData
   techMeta: Record<string, unknown>
-  tournaments: TournamentHistoryEntry[]
 }
 
-function toForm(athlete: Props["athlete"], withTournaments: boolean): FormState {
-  const techMeta = { ...(athlete.technical_meta ?? {}) }
-  // Los torneos se editan aparte y se vuelven a juntar al guardar.
-  if (withTournaments) delete techMeta.tournament_history
+function toForm(athlete: Props["athlete"]): FormState {
   return {
     person: {
       name: athlete.name ?? "",
@@ -50,47 +41,38 @@ function toForm(athlete: Props["athlete"], withTournaments: boolean): FormState 
       emergencyContact: athlete.emergency_contact ?? "",
       emergencyPhone: athlete.emergency_phone ?? "",
     },
-    techMeta,
-    tournaments: withTournaments ? parseTournamentHistory(athlete.technical_meta ?? {}) : [],
+    techMeta: athlete.technical_meta ?? {},
   }
 }
 
-/** «Torneos y logros» trae hasta aquí. El salto del navegador no alcanza: el formulario aparece después. */
-const TOURNAMENTS_ID = "torneos"
-const scrollIfLinked = (el: HTMLElement | null) => {
-  if (window.location.hash === `#${TOURNAMENTS_ID}`) el?.scrollIntoView()
+/** Quien llega por un enlace a esta parte baja directo a ella: el formulario se dibuja después que la página. */
+function scrollIfLinked(node: HTMLElement | null) {
+  if (node && window.location.hash === `#${node.id}`) node.scrollIntoView()
 }
 
 export function AthleteProfileForm({ athlete, sportConfig, sportType }: Props) {
-  const showMartialArtsTournaments = isMartialArtsAcademySport(sportType ?? undefined)
+  /** En jiu-jitsu, una vez registrado, el cinturón lo cambia el profesor. */
+  const rank = isBjj(sportType) ? readRank(athlete.technical_meta) : null
+  const sportFields = (sportConfig?.fields ?? []).filter((field) => !(rank && isRankField(field)))
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
-  const [saved, setSaved] = useState(() => toForm(athlete, showMartialArtsTournaments))
+  const [saved, setSaved] = useState(() => toForm(athlete))
   const [form, setForm] = useState(saved)
-  const { person, techMeta, tournaments } = form
+  const { person, techMeta } = form
   const hasChanges = form !== saved
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
     startTransition(async () => {
       try {
-        const technical_meta: Record<string, unknown> = { ...techMeta }
-        if (showMartialArtsTournaments) {
-          const th = cleanTournamentHistoryEntries(tournaments)
-          if (th) technical_meta.tournament_history = th
-          else delete technical_meta.tournament_history
-          delete technical_meta.competition_record
-          delete technical_meta.fights
-        }
-
         await saveAthleteProfileSelf({
           name: person.name,
           phone: person.phone || undefined,
           birth_date: person.birthDate || undefined,
           emergency_contact: person.emergencyContact || undefined,
           emergency_phone: person.emergencyPhone || undefined,
-          technical_meta,
+          technical_meta: techMeta,
         })
         setSaved(form)
         toast.success("Perfil actualizado")
@@ -109,30 +91,25 @@ export function AthleteProfileForm({ athlete, sportConfig, sportType }: Props) {
         required={["name"]}
       />
 
-      {sportConfig && sportConfig.fields.length > 0 && (
-        <Panel title="Ficha deportiva">
-          <div className="grid items-start gap-4 sm:grid-cols-2">
-            {sportConfig.fields.map((field) => (
-              <div key={field.key} className={field.type === "multiselect" ? "sm:col-span-2" : undefined}>
-                <SportFieldInput
-                  field={field}
-                  value={techMeta[field.key] ?? null}
-                  onChange={(value) => setForm((prev) => ({ ...prev, techMeta: { ...prev.techMeta, [field.key]: value } }))}
-                />
-              </div>
-            ))}
-          </div>
-        </Panel>
-      )}
-
-      {showMartialArtsTournaments && sportType && (
-        <div id={TOURNAMENTS_ID} ref={scrollIfLinked} className="scroll-mt-4">
-          <Panel title="Torneos y logros">
-            <MartialArtsTournamentHistory
-              sportType={sportType}
-              entries={tournaments}
-              onChange={(entries) => setForm((prev) => ({ ...prev, tournaments: entries }))}
-            />
+      {sportFields.length > 0 && (
+        <div id="ficha-deportiva" ref={scrollIfLinked} className="scroll-mt-4">
+          <Panel title="Ficha deportiva">
+            {rank && (
+              <p className="mb-4 text-muted-foreground">
+                <span className="font-medium text-foreground">Cinturón {rankName(rank).toLowerCase()}.</span> Lo actualiza tu profesor cuando te gradúas.
+              </p>
+            )}
+            <div className="grid items-start gap-4 sm:grid-cols-2">
+              {sportFields.map((field) => (
+                <div key={field.key} className={field.type === "multiselect" ? "sm:col-span-2" : undefined}>
+                  <SportFieldInput
+                    field={field}
+                    value={techMeta[field.key] ?? null}
+                    onChange={(value) => setForm((prev) => ({ ...prev, techMeta: { ...prev.techMeta, [field.key]: value } }))}
+                  />
+                </div>
+              ))}
+            </div>
           </Panel>
         </div>
       )}

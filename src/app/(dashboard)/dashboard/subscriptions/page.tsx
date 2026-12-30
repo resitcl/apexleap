@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { FilterField, ListFilters } from "@/components/ui/list-filters"
-import { Callout, EmptyState, FilterLink, FilterRow, Page, Pagination, StatStrip } from "@/components/ui/page-kit"
+import { Callout, EmptyState, FilterLink, FilterRow, Page, Pagination, StatStrip, pageWithin } from "@/components/ui/page-kit"
 import { PersonAvatar } from "@/components/ui/person-avatar"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { getAthleteNames } from "@/lib/actions/athletes"
@@ -119,8 +119,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
   // Lo que vence primero, arriba.
   if (filters.expiring) subs.sort((a, b) => a.end_date!.localeCompare(b.end_date!))
 
-  const lastPage = Math.max(1, Math.ceil(subs.length / PAGE_SIZE))
-  const page = Math.min(Math.max(1, Number(params.page) || 1), lastPage)
+  const page = pageWithin(params.page, subs.length, PAGE_SIZE)
   const rows = subs.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   const person = filters.athleteId ? list[0]?.athletes?.name : undefined
   const assign = <Button asChild><Link href="/dashboard/subscriptions/new"><Plus />Asignar plan</Link></Button>

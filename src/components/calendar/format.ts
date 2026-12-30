@@ -9,8 +9,8 @@ export const WEEK = [1, 2, 3, 4, 5, 6, 0]
 
 export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
-/** «Lun». */
-export const shortWeekday = (day: number) => capitalize(WEEKDAYS[day].slice(0, 3))
+/** «Lun». La planilla de importación escribe el domingo como 7, y hay clases guardadas así. */
+export const shortWeekday = (day: number) => capitalize(WEEKDAYS[day % 7].slice(0, 3))
 
 /** Día de la semana de una fecha AAAA-MM-DD, sin que la zona horaria la corra. */
 export const weekdayOf = (ymd: string) => new Date(`${ymd.slice(0, 10)}T12:00:00Z`).getUTCDay()
@@ -44,7 +44,7 @@ export const EVENT_TYPES = [
   { value: 'workshop', label: 'Taller' },
   { value: 'meeting', label: 'Reunión' },
   { value: 'graduation', label: 'Graduación o examen' },
-  { value: 'open_mat', label: 'Entrenamiento libre' },
+  { value: 'open_mat', label: 'Open mat o entrenamiento libre' },
   { value: 'friendly', label: 'Encuentro amistoso' },
   { value: 'exhibition', label: 'Exhibición' },
   { value: 'other', label: 'Otro' },
@@ -52,7 +52,7 @@ export const EVENT_TYPES = [
 
 /** Nombre del tipo de un evento guardado. Los de tipo «otro» se quedan en «Evento». */
 export function eventTypeLabel(type: string): string {
-  if (type === 'tournament') return 'Torneo'
+  if (type === 'tournament') return 'Campeonato'
   if (type === 'other') return 'Evento'
   return EVENT_TYPES.find((t) => t.value === type)?.label ?? 'Evento'
 }

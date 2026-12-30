@@ -8,6 +8,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Panel } from '@/components/ui/page-kit'
 import { deleteEvent } from '@/lib/actions/events'
 import { formatDay, plural } from '@/lib/format'
+import { tournamentIdIn } from '@/lib/smoothcomp'
 import { cn } from '@/lib/utils'
 import { WEEK, WEEKDAYS, capitalize, listOf, longDay, shortWeekday, weekdayOf } from './format'
 
@@ -28,7 +29,12 @@ interface Item {
 }
 
 export type CalendarClass = Item & { kind: 'class'; days: number[]; from: string; until: string | null }
-export type CalendarEvent = Item & { kind: Exclude<Kind, 'class'>; date: string }
+export type CalendarEvent = Item & {
+  kind: Exclude<Kind, 'class'>
+  date: string
+  /** Último día, si se marca en todos los que dura. */
+  until?: string
+}
 
 const KINDS: Record<Kind, { dot: string; one: string; many: string }> = {
   class: { dot: 'bg-subtle-foreground', one: 'clase', many: 'clases' },
@@ -40,6 +46,7 @@ const KIND_ORDER = Object.keys(KINDS) as Kind[]
 
 const UPCOMING_SHOWN = 5
 
+const lastDay = (event: CalendarEvent) => event.until ?? event.date
 const byTime = (a: Item, b: Item) => a.start.localeCompare(b.start)
 const ymd = (year: number, month: number, day: number) => new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10)
 
@@ -68,14 +75,14 @@ export function CalendarView({ today, competition, classes, events }: {
   const itemsOn = (date: string): Item[] => {
     const weekday = weekdayOf(date)
     return [
-      ...events.filter((e) => e.date === date).sort(byTime),
+      ...events.filter((e) => e.date <= date && date <= lastDay(e)).sort(byTime),
       // Fuera de su período una clase no se hace, y tampoco deja marcar asistencia.
       ...classes.filter((c) => c.days.includes(weekday) && c.from <= date && (!c.until || date <= c.until)).sort(byTime),
     ]
   }
 
   const dayItems = itemsOn(selected).sort(byTime)
-  const upcoming = events.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date) || byTime(a, b))
+  const upcoming = events.filter((e) => lastDay(e) >= today).sort((a, b) => a.date.localeCompare(b.date) || byTime(a, b))
   const kinds = KIND_ORDER.filter((kind) => [...classes, ...events].some((item) => item.kind === kind))
 
   function select(date: string) {
@@ -146,7 +153,7 @@ export function CalendarView({ today, competition, classes, events }: {
                   sub={item.end && `a ${item.end}`}
                   detail={item.details.join(', ')}
                   description={item.description}
-                  action={item.kind === 'event' && <DeleteEventButton id={item.id} name={item.title} />}
+                  action={!item.href && <DeleteEventButton id={item.id} name={item.title} />}
                 />
               ))}
             </ul>
@@ -268,7 +275,7 @@ function ItemRow({ item, lead, sub, detail, description, action }: {
           {item.title}
         </span>
         {detail && <span className="block text-muted-foreground">{detail}</span>}
-        {description && <span className="mt-1 block whitespace-pre-line text-muted-foreground">{description}</span>}
+        {description && <span className="mt-1 block whitespace-pre-line text-muted-foreground"><WithLinks text={description} /></span>}
       </span>
       {action}
     </>
@@ -285,6 +292,17 @@ function ItemRow({ item, lead, sub, detail, description, action }: {
       )}
     </li>
   )
+}
+
+/** Un texto con sus direcciones web convertidas en enlaces. */
+function WithLinks({ text }: { text: string }) {
+  return text.split(/(https?:\/\/[^\s<>]*[^\s<>.,;:)])/).map((part, i) =>
+    // Lo que calza con la expresión queda en los lugares impares.
+    i % 2 === 0 ? part : (
+      <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="rounded-sm font-medium text-primary outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        {tournamentIdIn(part) ? 'Ver en Smoothcomp' : part.replace(/^https?:\/\/(www\.)?/, '')}
+      </a>
+    ))
 }
 
 function DeleteEventButton({ id, name }: { id: string; name: string }) {

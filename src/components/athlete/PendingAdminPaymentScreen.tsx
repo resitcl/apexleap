@@ -17,7 +17,7 @@ export function PendingAdminPaymentScreen({ club, planName }: { club: Onboarding
           },
           {
             title: planName ? `Plan: ${planName}` : 'Plan registrado',
-            text: 'Cuando el club confirme tu pago, entrarás automáticamente al portal. Puedes cerrar esta página y volver más tarde.',
+            text: 'Cuando la administración confirme tu pago, entrarás automáticamente al portal. Puedes cerrar esta página y volver más tarde.',
           },
         ]}
       />

@@ -119,7 +119,7 @@ export function ClubLandingPage({ club, today, coaches, athletes, categories, me
         </section>
 
         {(about || categories.length > 0) && (
-          <Section title={about ? 'Sobre el club' : 'Categorías'}>
+          <Section title={about ? 'Quiénes somos' : 'Categorías'}>
             {about && <p className="max-w-2xl text-pretty whitespace-pre-line text-muted-foreground">{about}</p>}
             {categories.length > 0 && (
               <ul className="mt-6 grid gap-x-8 gap-y-6 first:mt-0 sm:grid-cols-2 lg:grid-cols-3">
@@ -173,10 +173,10 @@ export function ClubLandingPage({ club, today, coaches, athletes, categories, me
         )}
 
         {stats && (stats.athletes > 0 || stats.played > 0) && (
-          <Section title="El club en cifras">
+          <Section title="En cifras">
             <div className={stats.played > 0 ? 'text-sm' : 'text-sm sm:max-w-xs'}>
               <StatStrip
-                label="El club en cifras"
+                label="En cifras"
                 stats={[
                   { label: `${vocab.athletes} activos`, value: stats.athletes },
                   stats.played > 0 && { label: 'Partidos jugados', value: stats.played },

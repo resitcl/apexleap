@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (!token) {
-      return NextResponse.json({ error: 'Este código ya no sirve. Pide uno nuevo a tu entrenador.' }, { status: 400 })
+      return NextResponse.json({ error: 'Este código ya no sirve. Pide uno nuevo a la administración.' }, { status: 400 })
     }
     if (!documentNumber) {
       return NextResponse.json({ error: 'Escribe tu RUT o número de documento.' }, { status: 400 })
@@ -34,12 +34,12 @@ export async function POST(req: NextRequest) {
       .single()
 
     if (!tokenRecord) {
-      return NextResponse.json({ error: 'Este código ya no sirve. Pide uno nuevo a tu entrenador.' }, { status: 401 })
+      return NextResponse.json({ error: 'Este código ya no sirve. Pide uno nuevo a la administración.' }, { status: 401 })
     }
 
     if (!tokenRecord.schedule_id) {
       return NextResponse.json({
-        error: 'Este código no tiene una clase asociada. Pide uno nuevo a tu entrenador.',
+        error: 'Este código no tiene una clase asociada. Pide uno nuevo a la administración.',
       }, { status: 400 })
     }
 
@@ -53,18 +53,18 @@ export async function POST(req: NextRequest) {
       .maybeSingle()
 
     if (!schedule) {
-      return NextResponse.json({ error: 'Esta clase ya no está disponible. Avisa a tu entrenador.' }, { status: 404 })
+      return NextResponse.json({ error: 'Esta clase ya no está disponible. Avisa a la administración.' }, { status: 404 })
     }
 
     const athlete = await findAthleteByDocument(supabase, tokenRecord.club_id, documentNumber)
     if (!athlete) {
-      return NextResponse.json({ error: 'No encontramos a nadie con ese documento. Revísalo o avisa a tu entrenador.' }, { status: 404 })
+      return NextResponse.json({ error: 'No encontramos a nadie con ese documento. Revísalo o avisa a la administración.' }, { status: 404 })
     }
     if (athlete.status !== 'active') {
-      return NextResponse.json({ error: 'Tu inscripción no está activa. Habla con la administración de tu club.' }, { status: 403 })
+      return NextResponse.json({ error: 'Tu inscripción no está activa. Habla con la administración.' }, { status: 403 })
     }
     if (athlete.health_status === 'injured') {
-      return NextResponse.json({ error: 'Tienes una lesión registrada. Habla con tu entrenador antes de entrenar.' }, { status: 403 })
+      return NextResponse.json({ error: 'Tienes una lesión registrada. Habla con la administración antes de entrenar.' }, { status: 403 })
     }
 
     // Duplicado: mismo atleta + misma sesión + mismo día (UTC; suficiente porque la

@@ -199,6 +199,15 @@ export function ymdFromDate(d: Date): string {
   return `${y}-${m}-${day}`
 }
 
+/**
+ * Día (YYYY-MM-DD) en que se pagó, en la zona del club. Hasta noviembre de 2026 los pagos a mano se guardaban a la
+ * medianoche UTC del día elegido: esos se leen tal cual, porque en Chile serían el día anterior.
+ */
+export function paidDay(paidAt: string, timeZone?: string | null): string {
+  const at = new Date(paidAt)
+  return at.getTime() % DAY_MS === 0 ? at.toISOString().slice(0, 10) : ymdFromDate(nowInTimeZone(timeZone, at))
+}
+
 /** Suma meses evitando desbordamiento de setMonth (p.ej. 31 ene + 1 mes → 28/29 feb). */
 export function addMonthsClamped(date: Date, months: number): Date {
   const d = new Date(date)

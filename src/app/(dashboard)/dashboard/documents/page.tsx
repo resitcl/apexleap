@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { FilterField, ListFilters } from "@/components/ui/list-filters"
-import { Callout, EmptyState, FilterLink, FilterRow, Page, Pagination, RowList, StatStrip, rowClass } from "@/components/ui/page-kit"
+import { Callout, EmptyState, FilterLink, FilterRow, Page, Pagination, RowList, StatStrip, pageWithin, rowClass } from "@/components/ui/page-kit"
 import { PersonAvatar } from "@/components/ui/person-avatar"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { getAthleteNames } from "@/lib/actions/athletes"
@@ -42,7 +42,6 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
   const status   = params.status   ?? ""
   const search   = params.search   ?? ""
   const expiring = params.expiring ?? ""
-  const page     = Math.max(1, Number(params.page) || 1)
 
   let all: ClubDocument[] = []
   let people: Awaited<ReturnType<typeof getAthleteNames>> = []
@@ -82,6 +81,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
     .sort((a, b) =>
       urgency(a) - urgency(b) ||
       (urgency(a) < 2 ? (a.expiry_date ?? "").localeCompare(b.expiry_date ?? "") : 0))
+  const page = pageWithin(params.page, docs.length, PAGE_SIZE)
 
   const showMissing = status === "missing"
   const missingShown = missing.filter((a) => !text || matches(a.name))
@@ -194,7 +194,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
       {!failed && all.length === 0 && !showMissing && (
         <EmptyState
           title="Todavía no hay documentos"
-          description="Guarda aquí las fichas médicas, las autorizaciones y los papeles del club. Te avisamos cuando estén por vencer."
+          description="Guarda aquí las fichas médicas, las autorizaciones y los demás papeles. Te avisamos cuando estén por vencer."
           action={newDocument}
         />
       )}
@@ -243,7 +243,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
                           : <span className="block font-medium">{doc.name}</span>}
                         <span className="block text-muted-foreground">{categoryLabel(doc.category)}</span>
                         <span className="block text-muted-foreground md:hidden">
-                          {doc.athletes?.name ?? "Del club"}
+                          {doc.athletes?.name ?? "General"}
                           {due && <> · <span className={due.note ? due.tone : undefined}>{due.note ?? `Vence el ${due.date}`}</span></>}
                         </span>
                         {doc.notes && <span className="line-clamp-2 text-muted-foreground">{doc.notes}</span>}
@@ -251,7 +251,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
                       <TableCell className="max-md:hidden">
                         {doc.athletes
                           ? <Link href={`/dashboard/athletes/${doc.athletes.id}`} className="hover:underline">{doc.athletes.name}</Link>
-                          : <span className="text-subtle-foreground">Del club</span>}
+                          : <span className="text-subtle-foreground">General</span>}
                       </TableCell>
                       <TableCell className="max-md:hidden">
                         {due ? (

@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { getPayments } from '@/lib/actions/payments'
-import { todayYmd } from '@/lib/billing-utils'
+import { todayYmd, ymdFromDate } from '@/lib/billing-utils'
 import { downloadCsv } from '@/lib/csv'
 import { errorText } from '@/lib/error-text'
 import { plural } from '@/lib/format'
@@ -15,7 +15,7 @@ import type { PaymentFilters } from './filters'
 
 const HEADERS = ['Alumno', 'Concepto', 'Plan', 'Monto', 'Estado', 'Medio de pago', 'Vencimiento', 'Pagado el', 'Creado']
 
-/** `2026-12-31` o una fecha con hora → `31-12-2026`. */
+/** `2026-12-31` → `31-12-2026`. */
 const day = (value: string | null) => value?.slice(0, 10).split('-').reverse().join('-') ?? ''
 
 /** Descarga un CSV con todos los pagos que cumplen los filtros, no solo los de la página visible. */
@@ -39,7 +39,7 @@ export function ExportPaymentsButton({ filters }: { filters: PaymentFilters }) {
         PAYMENT_METHOD_LABELS[p.payment_method ?? ''] ?? p.payment_method ?? '',
         day(p.due_date),
         day(p.paid_at),
-        day(p.created_at),
+        day(ymdFromDate(new Date(p.created_at))),
       ])
       downloadCsv(`pagos-${todayYmd()}.csv`, [HEADERS, ...rows])
       toast.success(plural(payments.length, 'pago exportado', 'pagos exportados'))

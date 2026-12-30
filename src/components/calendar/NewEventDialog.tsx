@@ -76,7 +76,7 @@ export function NewEventDialog({ today, people }: {
           <DialogHeader>
             <DialogTitle>Nuevo evento</DialogTitle>
             <DialogDescription>
-              Seminarios, reuniones y otras actividades del club.
+              Seminarios, reuniones y otras actividades.
             </DialogDescription>
           </DialogHeader>
 

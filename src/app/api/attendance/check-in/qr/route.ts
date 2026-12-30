@@ -9,6 +9,7 @@ import {
   type ScheduleForCheckIn,
   weekdayInTimeZone,
 } from '@/lib/attendance/clubCheckIn'
+import { getProgressNote } from '@/lib/graduations'
 
 export async function POST(req: NextRequest) {
   try {
@@ -16,7 +17,7 @@ export async function POST(req: NextRequest) {
     const { qrToken, lat, lng } = body as { qrToken?: string; lat?: number; lng?: number }
 
     if (!qrToken) {
-      return NextResponse.json({ error: 'Este código ya no sirve. Pide uno nuevo a tu entrenador.' }, { status: 400 })
+      return NextResponse.json({ error: 'Este código ya no sirve. Pide uno nuevo a la administración.' }, { status: 400 })
     }
 
     // 1. Authenticate via Clerk
@@ -35,14 +36,14 @@ export async function POST(req: NextRequest) {
       .single()
 
     if (!venue || !venue.is_active) {
-      return NextResponse.json({ error: 'Este código ya no sirve. Pide uno nuevo a tu entrenador.' }, { status: 404 })
+      return NextResponse.json({ error: 'Este código ya no sirve. Pide uno nuevo a la administración.' }, { status: 404 })
     }
 
     if (!venueRequiresGeofence(venue)) {
       return NextResponse.json(
         {
           error:
-            'Esta sede todavía no tiene su ubicación configurada. Avisa a la administración de tu club.',
+            'Esta sede todavía no tiene su ubicación configurada. Avisa a la administración.',
         },
         { status: 400 }
       )
@@ -66,7 +67,7 @@ export async function POST(req: NextRequest) {
       .single()
 
     if (!userClub) {
-      return NextResponse.json({ error: 'Tu cuenta no es de este club. Revisa con qué correo entraste.' }, { status: 403 })
+      return NextResponse.json({ error: 'Tu cuenta no está inscrita aquí. Revisa con qué correo entraste.' }, { status: 403 })
     }
 
     const { data: athletes } = await supabase
@@ -76,7 +77,7 @@ export async function POST(req: NextRequest) {
       .is('archived_at', null)
 
     if (!athletes || athletes.length === 0) {
-      return NextResponse.json({ error: 'Este club todavía no tiene personas inscritas.' }, { status: 404 })
+      return NextResponse.json({ error: 'Todavía no hay personas inscritas.' }, { status: 404 })
     }
 
     const clerkRes = await fetch(`https://api.clerk.com/v1/users/${userId}`, {
@@ -95,16 +96,16 @@ export async function POST(req: NextRequest) {
 
     if (!athlete) {
       return NextResponse.json({
-        error: 'Tu correo no está en la lista de tu club. Pide a la administración que lo agregue a tu ficha.',
+        error: 'No hay ninguna ficha con tu correo. Pide a la administración que lo agregue a la tuya.',
       }, { status: 404 })
     }
 
     if (athlete.status !== 'active') {
-      return NextResponse.json({ error: 'Tu inscripción no está activa. Habla con la administración de tu club.' }, { status: 403 })
+      return NextResponse.json({ error: 'Tu inscripción no está activa. Habla con la administración.' }, { status: 403 })
     }
 
     if (athlete.health_status === 'injured') {
-      return NextResponse.json({ error: 'Tienes una lesión registrada. Habla con tu entrenador antes de entrenar.' }, { status: 403 })
+      return NextResponse.json({ error: 'Tienes una lesión registrada. Habla con la administración antes de entrenar.' }, { status: 403 })
     }
 
     // 5. GPS obligatorio (geofencing siempre activo para QR fijo)
@@ -186,6 +187,11 @@ export async function POST(req: NextRequest) {
       athleteName: athlete.name,
       venueName: venue.name,
       scheduleName: resolvedSchedule?.name ?? null,
+      // La asistencia ya quedó guardada: si esto falla, solo se deja de mostrar.
+      progress: await getProgressNote(venue.club_id, athlete.id).catch((err) => {
+        console.error('QR check-in progress:', err)
+        return null
+      }),
     })
   } catch (error) {
     console.error('QR check-in error:', error)

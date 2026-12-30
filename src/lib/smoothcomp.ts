@@ -1,174 +1,106 @@
-/**
- * Smoothcomp scraper — upcoming BJJ events in Chile.
- *
- * How it works:
- *  1. Fetch smoothcomp.com/en/events/upcoming (HTTP 200 for scrapers).
- *  2. That page embeds the full listing as an inline JS array:
- *       var events = [{ id, title, url, startdate, enddate,
- *                       location_country, location_city, days_to_start, ... }]
- *     We parse that blob directly — it already carries country + dates, so we
- *     filter to location_country === 'CL' without any further requests.
- *  3. Cache 24 h.
- *
- * Why not read each event's detail page?
- *  The per-event pages (both org subdomains and the root domain) are now behind
- *  Cloudflare and return HTTP 403 to bots. The aggregate listing stays open, and
- *  it already contains everything we need — including Chilean events hosted on the
- *  root smoothcomp.com domain, which the old org-subdomain allowlist missed.
- *
- * robots.txt says Crawl-delay: 10 for generic bots.
- * Fetching one page per 24 h is well within that.
- */
-
-import { unstable_cache } from 'next/cache'
-
-export interface SmoothcompEvent {
-  name:       string
-  url:        string
-  startDate:  string   // ISO 8601 (date, e.g. "2026-07-25")
-  endDate:    string
-  city:       string
-  country:    string
-  location:   string
-  image:      string | null
-  organizer:  string
-  daysLeft:   number
-}
-
-const UPCOMING_URL = 'https://smoothcomp.com/en/events/upcoming'
-
-// Shape of one entry in the page's inline `var events = [...]` array.
-interface RawEvent {
-  id:                     number
-  title:                  string
-  url:                    string
-  cover_image:            string | null
-  startdate:              string
-  enddate:                string
-  location_country:       string   // ISO code, e.g. "CL"
-  location_country_human: string   // e.g. "Chile"
-  location_city:          string
-  days_to_start:          number
-  eventEnded:             boolean
-}
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-const HEADERS = {
-  'User-Agent':
-    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 ' +
-    '(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-  'Accept':          'text/html,application/xhtml+xml',
-  'Accept-Language': 'es-CL,es;q=0.9,en;q=0.8',
-  'Referer':         'https://smoothcomp.com/',
-}
-
-async function get(url: string, ms = 15_000): Promise<string | null> {
-  try {
-    const res = await fetch(url, {
-      headers: HEADERS,
-      redirect: 'follow',
-      signal: AbortSignal.timeout(ms),
-    })
-    if (!res.ok) return null
-    return res.text()
-  } catch {
-    return null
-  }
-}
+import { isYmd } from '@/lib/belt-progression'
+import { daysBetweenYmd } from '@/lib/billing-utils'
 
 /**
- * Extract the inline `var events = [ ... ]` array from the upcoming page.
- * Balances brackets while respecting string literals so it survives commas and
- * brackets inside titles/URLs. Returns [] if the marker isn't found.
+ * Los campeonatos de jiu-jitsu que publica Smoothcomp.
+ *
+ * Basta una página, la de próximos eventos: trae los de todo el mundo en un arreglo (`var events = […]`), con
+ * su nombre, fecha, ciudad y modalidades. El detalle de cada uno y los perfiles con resultados piden una
+ * verificación a los programas, así que no se leen: para eso se enlaza a Smoothcomp.
+ *
+ * Aquí está lo que se entiende de esa página; la consulta, en `@/lib/tournaments`.
  */
-function extractEventsBlob(html: string): RawEvent[] {
-  const marker = 'var events = ['
-  const markerIdx = html.indexOf(marker)
-  if (markerIdx === -1) return []
 
-  const start = html.indexOf('[', markerIdx)
+export const SMOOTHCOMP_URL = 'https://smoothcomp.com/en/events/upcoming'
+
+export type Tournament = {
+  /** El que lleva en su dirección de Smoothcomp. */
+  id: number
+  name: string
+  url: string
+  /** Primer y último día, AAAA-MM-DD. */
+  start: string
+  end: string
+  city: string
+  /** Código de dos letras: `CL`. */
+  country: string
+  gi: boolean
+  nogi: boolean
+}
+
+/** Grupos de categorías de Smoothcomp. Sin kimono hay tres: lucha de sumisión, ADCC y no-gi. */
+const GI = '1'
+const NOGI = ['3', '4', '7']
+/** Los cursos y seminarios se publican en la misma lista. */
+const NOT_A_TOURNAMENT = /\b(curso|seminario|seminar|clinic)\b/i
+/** También los pases y las ligas, que duran meses. Un campeonato toma unos pocos días. */
+const MAX_DAYS = 10
+
+const EVENT_URL = /^https:\/\/([a-z0-9-]+\.)?smoothcomp\.com\/\w+\/event\/(\d+)$/i
+
+/** El campeonato al que lleva un enlace de Smoothcomp, o `null` si no es uno. */
+export function tournamentIdIn(link: unknown): number | null {
+  return (typeof link === 'string' && Number(EVENT_URL.exec(link.trim())?.[2])) || null
+}
+
+const LINKING_WORDS = new Set(['de', 'del', 'da', 'do', 'dos', 'das', 'la', 'las', 'los', 'y', 'e'])
+
+/** Cada organizador escribe la ciudad a su manera: «ANCUD», «talagante». Las que ya mezclan ambas quedan igual. */
+function cityName(city: string): string {
+  if (city !== city.toUpperCase() && city !== city.toLowerCase()) return city
+  return city.toLowerCase().replace(/\p{L}+/gu, (word, at: number) =>
+    at > 0 && LINKING_WORDS.has(word) ? word : word[0].toUpperCase() + word.slice(1))
+}
+
+/** El arreglo `events` de la página. Se busca dónde cierra contando corchetes: en los textos también puede haber. */
+function eventsIn(html: string): unknown[] {
+  const opening = /var events\s*=\s*\[/.exec(html)
+  if (!opening) return []
+  const start = opening.index + opening[0].length - 1
   let depth = 0
-  let inStr = false
-  let esc = false
-  let quote = ''
-  let end = -1
-
+  let inText = false
   for (let i = start; i < html.length; i++) {
-    const c = html[i]
-    if (inStr) {
-      if (esc) esc = false
-      else if (c === '\\') esc = true
-      else if (c === quote) inStr = false
-      continue
-    }
-    if (c === '"' || c === "'") { inStr = true; quote = c; continue }
-    if (c === '[') depth++
-    else if (c === ']') { depth--; if (depth === 0) { end = i + 1; break } }
+    const char = html[i]
+    if (inText) {
+      if (char === '\\') i++
+      else if (char === '"') inText = false
+    } else if (char === '"') inText = true
+    else if (char === '[') depth++
+    else if (char === ']' && --depth === 0) return JSON.parse(html.slice(start, i + 1))
   }
-
-  if (end === -1) return []
-  try {
-    return JSON.parse(html.slice(start, end)) as RawEvent[]
-  } catch {
-    return []
-  }
+  return []
 }
 
-/** Capitalize each word of a city name (source is inconsistently cased). */
-function titleCase(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/(?<!\p{L})\p{L}/gu, (ch) => ch.toUpperCase())
-    .trim()
+const text = (value: unknown) => (typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '')
+
+/** Un elemento de la lista. Es ajena: cualquiera puede venir incompleto o no ser un campeonato, y entonces es `null`. */
+function readTournament(raw: unknown): Tournament | null {
+  const event = (raw ?? {}) as Record<string, unknown>
+  const url = text(event.url)
+  const id = tournamentIdIn(url)
+  const name = text(event.title)
+  const start = text(event.startdate).slice(0, 10)
+  const lastDay = text(event.enddate).slice(0, 10)
+  // Alguno se publica con el término antes del inicio.
+  const end = isYmd(lastDay) && lastDay > start ? lastDay : start
+  // El Reino Unido viene por nación: `GB-SCT`.
+  const country = text(event.location_country).slice(0, 2)
+  const groups = Array.isArray(event.categoryGroups) ? event.categoryGroups.map(String) : []
+  const gi = groups.includes(GI)
+  const nogi = groups.some((group) => NOGI.includes(group))
+
+  if (!id || !name || !isYmd(start) || !(gi || nogi) || !/^[A-Z]{2}$/.test(country)) return null
+  if (NOT_A_TOURNAMENT.test(name) || daysBetweenYmd(start, end) >= MAX_DAYS) return null
+  return { id, name, url, start, end, city: cityName(text(event.location_city)), country, gi, nogi }
 }
 
-/** Derive a human org name from the event's subdomain, if any. */
-function orgFromUrl(url: string): string {
-  const m = url.match(/https?:\/\/([a-z0-9-]+)\.smoothcomp\.com/i)
-  const sub = m?.[1]
-  if (!sub || sub === 'www') return ''
-  return titleCase(sub.replace(/-/g, ' '))
+/** Los campeonatos que hay en la página, por fecha. */
+export function parseTournaments(html: string): Tournament[] {
+  const tournaments = eventsIn(html).map(readTournament).filter((t) => t !== null)
+  // Siempre hay alguno en el mundo: si no aparece ninguno, lo que cambió es la página.
+  if (tournaments.length === 0) throw new Error('Smoothcomp cambió su página: no se encontraron campeonatos')
+  return tournaments.sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name, 'es'))
 }
 
-function toEvent(raw: RawEvent): SmoothcompEvent {
-  const city = titleCase(raw.location_city ?? '')
-  const country = raw.location_country_human || 'Chile'
-  return {
-    name:      raw.title || 'Evento sin nombre',
-    url:       raw.url,
-    startDate: raw.startdate || '',
-    endDate:   raw.enddate || '',
-    city,
-    country,
-    location:  [city, country].filter(Boolean).join(', '),
-    image:     raw.cover_image || null,
-    organizer: orgFromUrl(raw.url),
-    daysLeft:  Number.isFinite(raw.days_to_start) ? raw.days_to_start : 0,
-  }
-}
-
-// ─── Core ─────────────────────────────────────────────────────────────────────
-async function _fetchChileEvents(): Promise<SmoothcompEvent[]> {
-  const html = await get(UPCOMING_URL)
-  if (!html) return []
-
-  const raw = extractEventsBlob(html)
-  if (raw.length === 0) return []
-
-  return raw
-    .filter((e) =>
-      (e.location_country === 'CL' || e.location_country_human === 'Chile') &&
-      !e.eventEnded &&
-      e.days_to_start >= 0,
-    )
-    .map(toEvent)
-    .sort((a, b) => a.startDate.localeCompare(b.startDate))
-    .slice(0, 8)
-}
-
-// ─── Exported cached function (24 h TTL) ──────────────────────────────────────
-export const getSmoothcompChileEvents = unstable_cache(
-  _fetchChileEvents,
-  ['smoothcomp-chile-bjj-v4'],
-  { revalidate: 86_400 },
-)
+/** «Con y sin kimono». */
+export const modality = ({ gi, nogi }: Tournament) => (gi && nogi ? 'con y sin kimono' : gi ? 'con kimono' : 'sin kimono')

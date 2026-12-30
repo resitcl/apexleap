@@ -96,7 +96,7 @@ export function ManualCheckInButton({ athletes, schedules, presentBySession, tim
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle>Primero crea una clase</DialogTitle>
-              <DialogDescription>La asistencia se registra en una clase, y el club aún no tiene ninguna.</DialogDescription>
+              <DialogDescription>La asistencia se registra en una clase, y todavía no hay ninguna.</DialogDescription>
             </DialogHeader>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cerrar</Button>

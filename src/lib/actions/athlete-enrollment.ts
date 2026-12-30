@@ -3,7 +3,8 @@
 import { auth, clerkClient } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getClubId, getUserRole } from '@/lib/actions/club-context'
+import { getClubId, getClubSportType, getUserRole } from '@/lib/actions/club-context'
+import { changeAthleteMeta, sheetFromForm } from '@/lib/athlete-meta'
 import {
   calculatePeriodEnd,
   calculateNextPeriodStart,
@@ -21,10 +22,11 @@ import {
   assertPaymentMethodEnabled,
   subscriptionRequiresPaymentConfirmation,
   isOfflinePaymentMethod,
+  OFFLINE_METHOD_IDS,
   ONLINE_GATEWAY_IDS,
 } from '@/lib/payment-methods'
-import { pickSelfPayCharge } from '@/lib/self-pay'
-import { cancelPriorSubscriptions } from '@/lib/subscription-activation'
+import { isGatewayPayment, UNPAID_STATUSES } from '@/lib/payment-status'
+import { pickSelfPayCharge, sentReceipt } from '@/lib/self-pay'
 import { getClubTimeZone } from '@/lib/club-timezone'
 import { notifyAdminsPaymentSubmitted } from '@/lib/admin-notifications'
 import { createFlowPayment, resolveFlowConfigFromSettings } from '@/lib/flow'
@@ -345,6 +347,8 @@ export async function getOnboardingData(): Promise<OnboardingData> {
         .eq('club_id', clubId)
         .eq('athlete_id', athlete.id)
         .eq('status', 'pending_payment')
+        .in('payment_method', OFFLINE_METHOD_IDS)
+        .limit(1)
         .maybeSingle()
       // Solo los medios OFFLINE (transferencia/efectivo) muestran "pendiente de confirmación del
       // admin". Una pasarela online pendiente = pago no completado → el alumno puede reintentar
@@ -475,6 +479,8 @@ export async function getAthleteFinancialAccessState(): Promise<AthleteFinancial
     .eq('club_id', clubId)
     .eq('athlete_id', athlete.id)
     .eq('status', 'pending_payment')
+    .in('payment_method', OFFLINE_METHOD_IDS)
+    .limit(1)
     .maybeSingle()
 
   // Solo transferencia/efectivo bloquean el portal esperando confirmación del admin. Una pasarela
@@ -538,79 +544,6 @@ export async function getAthleteFinancialAccessState(): Promise<AthleteFinancial
 }
 
 /**
- * Save athlete profile with sport-specific technical_meta.
- */
-export async function saveAthleteProfile(profile: {
-  name: string
-  phone?: string
-  birth_date?: string
-  emergency_contact?: string
-  emergency_phone?: string
-  technical_meta: Record<string, unknown>
-}) {
-  const { userId } = await auth()
-  if (!userId) throw new Error('No autorizado')
-
-  const clubId = await getClubId()
-  const supabase = createAdminClient()
-
-  const clerk = await clerkClient()
-  const user = await clerk.users.getUser(userId)
-  const email = (user.emailAddresses[0]?.emailAddress ?? '').trim().toLowerCase() || null
-  if (!email) throw new Error('No se encontró un email asociado a tu cuenta')
-
-  // Find or create athlete
-  let { data: athlete } = await supabase
-    .from('athletes')
-    .select('id')
-    .eq('club_id', clubId)
-    .ilike('email', ilikeExact(email))
-    .is('archived_at', null)
-    .maybeSingle()
-
-  if (!athlete) {
-    const { data: created, error: createErr } = await supabase
-      .from('athletes')
-      .insert({
-        club_id: clubId,
-        name: profile.name,
-        email,
-        phone: profile.phone || null,
-        birth_date: profile.birth_date || null,
-        emergency_contact: profile.emergency_contact || null,
-        emergency_phone: profile.emergency_phone || null,
-        status: 'active',
-        health_status: 'healthy',
-        technical_meta: profile.technical_meta,
-        performance_meta: {},
-      })
-      .select('id')
-      .single()
-
-    if (createErr) throw new Error('Error al crear tu perfil: ' + createErr.message)
-    athlete = created
-  } else {
-    const { error: updateErr } = await supabase
-      .from('athletes')
-      .update({
-        name: profile.name,
-        phone: profile.phone || null,
-        birth_date: profile.birth_date || null,
-        emergency_contact: profile.emergency_contact || null,
-        emergency_phone: profile.emergency_phone || null,
-        technical_meta: profile.technical_meta,
-      })
-      .eq('id', athlete.id)
-      .eq('club_id', clubId)
-
-    if (updateErr) throw new Error('Error al actualizar tu perfil: ' + updateErr.message)
-  }
-
-  revalidatePath('/dashboard/athlete')
-  return { success: true, athleteId: athlete.id }
-}
-
-/**
  * Request enrollment for team sports (creates athlete record with pending_approval status).
  */
 export async function requestEnrollment(profile: {
@@ -636,31 +569,30 @@ export async function requestEnrollment(profile: {
   // Check if athlete already exists
   const { data: existing } = await supabase
     .from('athletes')
-    .select('id, enrollment_status')
+    .select('id')
     .eq('club_id', clubId)
     .ilike('email', ilikeExact(email))
     .is('archived_at', null)
     .maybeSingle()
 
+  const sport = await getClubSportType()
+
   if (existing) {
     // Update existing record
-    const { error } = await supabase
-      .from('athletes')
-      .update({
+    const { error } = await changeAthleteMeta(existing.id, ({ technical_meta }) => ({
+      meta: sheetFromForm(technical_meta, profile.technical_meta, sport),
+      columns: {
         name: profile.name,
         phone: profile.phone || null,
         birth_date: profile.birth_date || null,
         emergency_contact: profile.emergency_contact || null,
         emergency_phone: profile.emergency_phone || null,
-        technical_meta: profile.technical_meta || {},
         enrollment_status: 'pending_approval',
         enrollment_requested_at: new Date().toISOString(),
         notes: profile.notes || null,
-      })
-      .eq('id', existing.id)
-      .eq('club_id', clubId)
-
-    if (error) throw new Error('Error al enviar solicitud: ' + error.message)
+      },
+    }))
+    if (error) throw new Error('Error al enviar solicitud: ' + error)
   } else {
     // Create new athlete with pending status
     const { error } = await supabase
@@ -674,7 +606,7 @@ export async function requestEnrollment(profile: {
         birth_date: profile.birth_date || null,
         emergency_contact: profile.emergency_contact || null,
         emergency_phone: profile.emergency_phone || null,
-        technical_meta: profile.technical_meta || {},
+        technical_meta: sheetFromForm(null, profile.technical_meta, sport),
         performance_meta: {},
         status: 'inactive', // Will become active after approval + payment
         health_status: 'healthy',
@@ -818,22 +750,22 @@ async function sendEnrollmentDecisionEmail(params: {
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
         <h1 style="color: #16a34a;">¡Felicitaciones, ${params.athleteName}!</h1>
         <p>Tu solicitud de inscripción en <strong>${params.clubName}</strong> ha sido <strong style="color: #16a34a;">aprobada</strong>.</p>
-        ${params.notes ? `<p><em>Mensaje del club: ${params.notes}</em></p>` : ''}
+        ${params.notes ? `<p><em>Mensaje de ${params.clubName}: ${params.notes}</em></p>` : ''}
         <p>Ya puedes completar tu inscripción seleccionando un plan y realizando el pago.</p>
         <div style="margin: 24px 0;">
           <a href="${joinUrl}" style="background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; display: inline-block;">
             Completar Inscripción
           </a>
         </div>
-        <p style="color: #6b7280; font-size: 14px;">Si tienes alguna pregunta, contacta directamente al club.</p>
+        <p style="color: #6b7280; font-size: 14px;">Si tienes alguna pregunta, escribe directamente a ${params.clubName}.</p>
       </div>
     `
     : `
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
         <h1 style="color: #18181b;">Hola, ${params.athleteName}</h1>
         <p>Lamentamos informarte que tu solicitud de inscripción en <strong>${params.clubName}</strong> no fue aprobada en esta oportunidad.</p>
-        ${params.notes ? `<p><em>Mensaje del club: ${params.notes}</em></p>` : ''}
-        <p>Si tienes alguna pregunta, puedes contactar directamente al club.</p>
+        ${params.notes ? `<p><em>Mensaje de ${params.clubName}: ${params.notes}</em></p>` : ''}
+        <p>Si tienes alguna pregunta, escribe directamente a ${params.clubName}.</p>
         <p style="color: #6b7280; font-size: 14px;">Gracias por tu interés en ${params.clubName}.</p>
       </div>
     `
@@ -955,11 +887,41 @@ export async function enrollWithPayment(
       .neq('status', 'active')
   }
 
-  // Cancel existing active or pending_payment subscriptions
-  await cancelPriorSubscriptions(supabase, clubId, athlete.id)
+  // Con un plan activo o un aviso por confirmar, el asistente ya no se muestra. Desde una pestaña vieja cancelaba el
+  // plan recién pagado, o tapaba el comprobante enviado.
+  const { data: current, error: currentErr } = await supabase
+    .from('subscriptions')
+    .select('id, status, payment_method')
+    .eq('club_id', clubId)
+    .eq('athlete_id', athlete.id)
+    .in('status', ['active', 'pending_payment'])
+  if (currentErr) throw new Error(currentErr.message)
+  if (current.some((s) => s.status === 'active' || isOfflinePaymentMethod(s.payment_method ?? ''))) {
+    const receipt = receiptUrl ? ' Si este comprobante es nuevo, envíaselo a la administración.' : ''
+    return { error: `Ya tienes una inscripción registrada, así que no creamos otra.${receipt}` }
+  }
 
   const startDate = nowInTimeZone(await getClubTimeZone())
   const startStr = ymdFromDate(startDate)
+
+  // Se cierran los intentos en línea sin confirmar, y solo esos: si uno se confirma justo ahora, el plan que se activó se
+  // conserva. Su pago quedaría como deuda de un plan que nunca tuvo; el de este mismo plan y día se reutiliza más abajo.
+  if (current.length) {
+    const attempts = current.map((s) => s.id)
+    await supabase
+      .from('subscriptions')
+      .update({ status: 'cancelled' })
+      .eq('club_id', clubId)
+      .in('id', attempts)
+      .eq('status', 'pending_payment')
+    await supabase
+      .from('payments')
+      .update({ status: 'cancelled' })
+      .eq('club_id', clubId)
+      .in('subscription_id', attempts)
+      .in('status', UNPAID_STATUSES)
+      .or(`plan_id.neq.${plan.id},period_start.neq.${startStr}`)
+  }
   const cycle = plan.billing_cycle as BillingCycle
   const periodEnd = calculatePeriodEnd(startDate, cycle)
   const endStr = periodEnd ? ymdFromDate(periodEnd) : null
@@ -975,7 +937,9 @@ export async function enrollWithPayment(
       throw new Error('Adjunta el comprobante o indica que lo enviarás por WhatsApp.')
     }
   }
-  const pending = subscriptionRequiresPaymentConfirmation(paymentMethod)
+  const totalAmount = (plan.price ?? 0) + (plan.enrollment_fee ?? 0)
+  // Un plan gratis no tiene pago que confirmar: parte activo.
+  const pending = totalAmount > 0 && subscriptionRequiresPaymentConfirmation(paymentMethod)
   const subStatus = pending ? ('pending_payment' as const) : ('active' as const)
 
   // Create subscription
@@ -1001,7 +965,6 @@ export async function enrollWithPayment(
   if (subErr || !newSub) throw new Error('Error al crear la suscripción: ' + (subErr?.message ?? ''))
 
   // Create payment record
-  const totalAmount = (plan.price ?? 0) + (plan.enrollment_fee ?? 0)
   const concept = plan.enrollment_fee && plan.enrollment_fee > 0
     ? `Inscripción + Matrícula – ${plan.name}`
     : `Inscripción – ${plan.name}`
@@ -1115,22 +1078,26 @@ export async function enrollWithPayment(
           : null
       : null
 
-    await supabase
-      .from('payments')
-      .insert({
-        club_id: clubId,
-        athlete_id: athlete.id,
-        plan_id: plan.id,
-        subscription_id: newSub.id,
+    try {
+      await ensureSelfPayPayment(supabase, {
+        clubId,
+        athleteId: athlete.id,
+        planId: plan.id,
+        subscriptionId: newSub.id,
         concept,
         amount: totalAmount,
-        status: 'pending',
-        due_date: startStr,
-        payment_method: paymentMethod,
+        dueDate: startStr,
+        method: paymentMethod,
+        periodStartStr: startStr,
+        periodEndStr: endStr,
         notes,
-        period_start: startStr,
-        period_end: endStr,
+        reuse: 'overwrite',
       })
+    } catch (e) {
+      // Sin su pago nadie podría confirmar esta inscripción, y la persona quedaría esperando.
+      await supabase.from('subscriptions').update({ status: 'cancelled' }).eq('id', newSub.id).eq('club_id', clubId)
+      throw e
+    }
 
     // Aviso al admin: inscripción con pago pendiente de validación.
     await notifyAdminsPaymentSubmitted(supabase, {
@@ -1206,41 +1173,20 @@ export async function saveAthleteProfileSelf(profile: {
   emergency_phone?: string
   technical_meta: Record<string, unknown>
 }) {
-  const { userId } = await auth()
-  if (!userId) throw new Error('No autorizado')
-
-  const clubId = await getClubId()
-  const supabase = createAdminClient()
-
-  const clerk = await clerkClient()
-  const user = await clerk.users.getUser(userId)
-  const email = (user.emailAddresses[0]?.emailAddress ?? '').trim().toLowerCase() || null
-  if (!email) throw new Error('No se encontró email asociado a tu cuenta')
-
-  const { data: athlete } = await supabase
-    .from('athletes')
-    .select('id')
-    .eq('club_id', clubId)
-    .ilike('email', ilikeExact(email))
-    .is('archived_at', null)
-    .maybeSingle()
-
-  if (!athlete) throw new Error('No se encontró tu perfil de atleta')
-
-  const { error } = await supabase
-    .from('athletes')
-    .update({
+  const { athleteId } = await getMyAthleteId()
+  const sport = await getClubSportType()
+  const { error } = await changeAthleteMeta(athleteId, ({ technical_meta }) => ({
+    // Con la marca, el perfil cuenta como completo aunque su deporte no tenga ficha o la deje en blanco.
+    meta: { ...sheetFromForm(technical_meta, profile.technical_meta, sport), profile_completed: true },
+    columns: {
       name: profile.name,
       phone: profile.phone ?? null,
       birth_date: profile.birth_date ?? null,
       emergency_contact: profile.emergency_contact ?? null,
       emergency_phone: profile.emergency_phone ?? null,
-      technical_meta: profile.technical_meta,
-    })
-    .eq('id', athlete.id)
-    .eq('club_id', clubId)
-
-  if (error) throw new Error('Error al guardar el perfil: ' + error.message)
+    },
+  }))
+  if (error) throw new Error('Error al guardar el perfil: ' + error)
 
   revalidatePath('/dashboard/athlete')
   revalidatePath('/dashboard/athlete/profile')
@@ -1339,42 +1285,11 @@ export async function saveRegistrationContact(contact: {
  * Mark the platform tour as completed for the current athlete.
  */
 export async function markTourCompleted() {
-  const { userId } = await auth()
-  if (!userId) throw new Error('No autorizado')
-
-  const clubId = await getClubId()
-  const supabase = createAdminClient()
-
-  const clerk = await clerkClient()
-  const user = await clerk.users.getUser(userId)
-  const email = (user.emailAddresses[0]?.emailAddress ?? '').trim().toLowerCase() || null
-  if (!email) throw new Error('No se encontró email')
-
-  const { data: athlete } = await supabase
-    .from('athletes')
-    .select('id, technical_meta')
-    .eq('club_id', clubId)
-    .ilike('email', ilikeExact(email))
-    .is('archived_at', null)
-    .maybeSingle()
-
-  if (!athlete) throw new Error('No se encontró tu perfil de atleta')
-
-  const currentMeta = (athlete.technical_meta ?? {}) as Record<string, unknown>
-  
-  const { error } = await supabase
-    .from('athletes')
-    .update({
-      technical_meta: {
-        ...currentMeta,
-        onboarding_tour_completed: true,
-        onboarding_tour_completed_at: new Date().toISOString(),
-      },
-    })
-    .eq('id', athlete.id)
-    .eq('club_id', clubId)
-
-  if (error) throw new Error('Error al guardar: ' + error.message)
+  const { athleteId } = await getMyAthleteId()
+  const { error } = await changeAthleteMeta(athleteId, ({ technical_meta }) => ({
+    meta: { ...technical_meta, onboarding_tour_completed: true, onboarding_tour_completed_at: new Date().toISOString() },
+  }))
+  if (error) throw new Error('Error al guardar: ' + error)
 
   revalidatePath('/dashboard/athlete')
 }
@@ -1751,11 +1666,14 @@ async function ensureSelfPayPayment(
 ): Promise<{ id: string; created: boolean; amount: number }> {
   const { clubId, athleteId, planId, subscriptionId, concept, amount, dueDate, method, periodStartStr, periodEndStr, notes, reuse } = params
   const isGateway = (ONLINE_GATEWAY_IDS as readonly string[]).includes(method)
+  // Un pago adelantado que se avisa vence cuando empieza su período: con la fecha de hoy, mañana sería un atraso.
+  // El de una pasarela sí vence hoy: el proceso diario descarta así los intentos abandonados.
+  const due = !isGateway && periodStartStr && periodStartStr > dueDate ? periodStartStr : dueDate
 
   if (periodStartStr) {
     const { data: existing } = await supabase
       .from('payments')
-      .select('id, amount, notes')
+      .select('id, amount, notes, payment_method')
       .eq('club_id', clubId)
       .eq('athlete_id', athleteId)
       .eq('plan_id', planId)
@@ -1785,6 +1703,8 @@ async function ensureSelfPayPayment(
         patch = { subscription_id: subscriptionId }
         if (!isGateway) {
           patch.payment_method = method
+          // Era un intento en línea, no una deuda con su propio vencimiento.
+          if (isGatewayPayment(existing)) patch.due_date = due
           if (notes) {
             // El aviso más reciente va primero: el admin lee el primer "Comprobante: <ruta>".
             const prev = ((existing.notes as string | null) ?? '').trim()
@@ -1800,12 +1720,15 @@ async function ensureSelfPayPayment(
         }
       }
 
-      const { error: updErr } = await supabase
+      const { data: updated, error: updErr } = await supabase
         .from('payments')
         .update(patch)
         .eq('id', existing.id)
         .eq('club_id', clubId)
-      if (updErr) throw new Error('No se pudo preparar el pago pendiente')
+        // Si se confirmó justo ahora, ya no es una deuda que reescribir.
+        .in('status', UNPAID_STATUSES)
+        .select('id')
+      if (updErr || !updated?.length) throw new Error('No se pudo preparar el pago pendiente')
       return { id: existing.id, created: false, amount: chargeAmount }
     }
   }
@@ -1820,7 +1743,7 @@ async function ensureSelfPayPayment(
       concept,
       amount,
       status: 'pending',
-      due_date: dueDate,
+      due_date: due,
       payment_method: method,
       notes: notes ?? null,
       period_start: periodStartStr,
@@ -1846,7 +1769,7 @@ async function ensureSelfPayPayment(
  * pasarela y ocultaría la deuda.
  *
  * Devuelve `{ error }` (no lanza: en producción Next oculta el mensaje de los errores lanzados) si:
- *  - se intenta pagar en línea una cuota ya avisada, que el alumno quizás ya transfirió, o
+ *  - se intenta pagar en línea una cuota avisada con comprobante, que quizás ya se transfirió, o
  *  - la cuota que vio el alumno (`expectedPaymentId`) ya no es la que corresponde cobrar: sin esto,
  *    un envío repetido o una pantalla vieja dejaría el comprobante en la cuota siguiente.
  */
@@ -1868,7 +1791,7 @@ async function resolveSelfPayPeriod(
 
   const { data: owedRows, error: owedErr } = await supabase
     .from('payments')
-    .select('id, status, payment_method, plan_id, period_start, period_end')
+    .select('id, status, payment_method, notes, plan_id, period_start, period_end')
     .eq('club_id', clubId)
     .eq('athlete_id', athleteId)
     .eq('plan_id', planId)
@@ -1881,8 +1804,8 @@ async function resolveSelfPayPeriod(
   if (expectedPaymentId && charge?.payment.id !== expectedPaymentId) {
     return { error: 'Esta cuota cambió de estado. Revisa la cuota y el monto antes de volver a pagar.' }
   }
-  if (charge?.inReview && !isOfflinePaymentMethod(method)) {
-    return { error: 'Ya avisaste el pago de esta cuota y el club lo está revisando. No se cobró nada.' }
+  if (charge && sentReceipt(charge.payment) && !isOfflinePaymentMethod(method)) {
+    return { error: 'Ya avisaste el pago de esta cuota y está en revisión. No se cobró nada.' }
   }
 
   const owed = charge?.payment

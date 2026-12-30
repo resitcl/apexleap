@@ -11,7 +11,6 @@ export type AthleteParams = Partial<Record<keyof AthleteFilters | 'page', string
 /** Situaciones que piden atención. Los avisos del Inicio enlazan con `?only=`. */
 export const ATHLETE_SITUATIONS = {
   absent: 'No vienen hace más de 30 días',
-  belt: 'Tienen cuatro grados',
   documents: 'Tienen documentos vencidos',
   debt60: 'Deben hace más de 60 días',
   emergency: 'Sin contacto de emergencia',
