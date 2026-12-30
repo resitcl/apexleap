@@ -25,22 +25,39 @@ const LEGACY_ROOT_SECTIONS = [
  */
 const TENANT_SUBPATHS = "(?!(?:signin|signup|manifest)(?:/|$))";
 
+/**
+ * Rutas propias de la app que no son slugs de club. Sin esta exclusión, el redirect de
+ * `/:slug/athlete` capturaría `/dashboard/athlete`, el portal del alumno.
+ */
+const NON_TENANT_ROOTS =
+  "(?!(?:dashboard|api|club|super-admin|check-in|sign-in|sign-up|onboarding|post-auth|_next)/)";
+
 const nextConfig: NextConfig = {
   // Los `source` van anclados al inicio y al final del path: `/payments` no captura
   // `/dashboard/payments`, `/api/payments/...` ni slugs como `/payments-club`.
   async redirects() {
-    return LEGACY_ROOT_SECTIONS.flatMap((section) => [
+    return [
+      // Los correos de pagos y membresía enlazaban a `/[slug]/athlete`, que nunca existió. Va primero
+      // para que un club cuyo slug coincida con una sección (`/payments/athlete`) también funcione.
+      // El destino es el mismo que arma `athletePaymentsEntryPath` en `src/lib/tenant-entry.ts`.
       {
-        source: `/${section}`,
-        destination: `/dashboard/${section}`,
+        source: `/:slug(${NON_TENANT_ROOTS}[^/]+)/athlete`,
+        destination: "/:slug/signin?next=payments",
         permanent: false,
       },
-      {
-        source: `/${section}/:path(${TENANT_SUBPATHS}.+)`,
-        destination: `/dashboard/${section}/:path`,
-        permanent: false,
-      },
-    ]);
+      ...LEGACY_ROOT_SECTIONS.flatMap((section) => [
+        {
+          source: `/${section}`,
+          destination: `/dashboard/${section}`,
+          permanent: false,
+        },
+        {
+          source: `/${section}/:path(${TENANT_SUBPATHS}.+)`,
+          destination: `/dashboard/${section}/:path`,
+          permanent: false,
+        },
+      ]),
+    ];
   },
   // Comprobantes por Server Action (multipart): el default de Next es 1 MB y devuelve error no-RSC → toast genérico en el cliente.
   // 4 MB encaja con el tope ~4.5 MB de Vercel para el body de la función.
