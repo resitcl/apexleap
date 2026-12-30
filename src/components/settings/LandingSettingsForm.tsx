@@ -89,7 +89,7 @@ export function LandingSettingsForm({ path, clubName, initial, vocab }: {
       <Panel title="Publicación">
         <SettingSwitch
           label="Página publicada"
-          description={saved.landing_enabled ? `Cualquiera puede verla en ${path}` : 'Por ahora nadie puede verla.'}
+          description={saved.landing_enabled ? `Está en ${path}. Por ahora pide iniciar sesión para verla.` : 'Por ahora nadie puede verla.'}
           checked={saved.landing_enabled}
           onCheckedChange={publish}
           disabled={busy}
