@@ -14,9 +14,15 @@ import { paymentMethodLabel } from '@/lib/payment-methods'
 
 const METHODS = ['cash', 'transfer', 'webpay', 'flow', 'mercadopago']
 
+const STATUSES: Record<string, string> = { paid: 'Pagado', pending: 'Pendiente', overdue: 'Vencido' }
+
+type Plan = { id: string; name: string; price: number; billing_cycle: string; forSale: boolean }
+
+const planOption = (p: Plan) => <option key={p.id} value={p.id}>{p.name}, {formatPlanPrice(p.price, p.billing_cycle)}</option>
+
 interface Props {
   athletes: { id: string; name: string }[]
-  plans: { id: string; name: string; price: number; billing_cycle: string }[]
+  plans: Plan[]
   defaultAthleteId?: string
   /** «Alumno», «Jugador»: como le dice el club. */
   athleteLabel: string
@@ -39,6 +45,8 @@ export function NewPaymentForm({ athletes, plans, defaultAthleteId, athleteLabel
   })
   const person = athleteLabel.toLowerCase()
   const paid = form.status === 'paid'
+  // Quien está en un plan que ya no se vende lo sigue pagando.
+  const retired = plans.filter((p) => !p.forSale)
 
   function handleChange(key: string, value: string) {
     setForm((prev) => {
@@ -71,10 +79,10 @@ export function NewPaymentForm({ athletes, plans, defaultAthleteId, athleteLabel
         amount: Number(form.amount),
         status: form.status as 'pending' | 'paid' | 'overdue' | 'failed' | 'cancelled',
         due_date: form.due_date,
-        payment_method: form.payment_method || null,
+        payment_method: (paid && form.payment_method) || null,
         notes: form.notes || null,
         // Solo la fecha: el servidor la ancla al mediodía (medianoche UTC era el día anterior en Chile).
-        paid_at: form.status === 'paid' ? form.paid_at : null,
+        paid_at: paid ? form.paid_at : null,
         transaction_id: null,
       })
       if (!result.ok) {
@@ -83,7 +91,7 @@ export function NewPaymentForm({ athletes, plans, defaultAthleteId, athleteLabel
         return
       }
       // message: cuando se pagó una cuota que ya existía en vez de crear una nueva.
-      toast.success(result.message ?? 'Pago registrado')
+      toast.success(result.message ?? (paid ? 'Pago registrado' : 'Cobro registrado'))
       router.push('/dashboard/payments')
     } catch {
       toast.error('No se pudo registrar el pago. Revisa los datos e inténtalo de nuevo.')
@@ -107,7 +115,8 @@ export function NewPaymentForm({ athletes, plans, defaultAthleteId, athleteLabel
             <Label htmlFor="plan_id">Plan (opcional)</Label>
             <select id="plan_id" value={form.plan_id} onChange={(e) => handleChange('plan_id', e.target.value)} className="field w-full">
               <option value="">Sin plan</option>
-              {plans.map((p) => <option key={p.id} value={p.id}>{p.name}, {formatPlanPrice(p.price, p.billing_cycle)}</option>)}
+              {plans.filter((p) => p.forSale).map(planOption)}
+              {retired.length > 0 && <optgroup label="Ya no se venden">{retired.map(planOption)}</optgroup>}
             </select>
           </div>
           <div className="grid content-start gap-1.5">
@@ -138,9 +147,7 @@ export function NewPaymentForm({ athletes, plans, defaultAthleteId, athleteLabel
           <div className="grid content-start gap-1.5">
             <Label htmlFor="status">Estado</Label>
             <select id="status" value={form.status} onChange={(e) => handleChange('status', e.target.value)} className="field w-full">
-              <option value="paid">Pagado</option>
-              <option value="pending">Pendiente</option>
-              <option value="overdue">Vencido</option>
+              {Object.entries(STATUSES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </div>
           <div className="grid content-start gap-1.5">
@@ -174,7 +181,7 @@ export function NewPaymentForm({ athletes, plans, defaultAthleteId, athleteLabel
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button type="button" variant="outline" onClick={() => router.back()} disabled={loading}>Cancelar</Button>
-        <Button type="submit" disabled={loading}>{loading ? 'Guardando…' : 'Registrar pago'}</Button>
+        <Button type="submit" disabled={loading}>{loading ? 'Guardando…' : `Registrar como ${STATUSES[form.status].toLowerCase()}`}</Button>
       </div>
     </form>
   )
