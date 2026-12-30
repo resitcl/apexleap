@@ -5,8 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { z } from 'zod'
 import { getClubId, getClubInfo, getClubSportType, assertClubStaff } from '@/lib/actions/club-context'
-import { isBjj, keepRank } from '@/lib/belt-progression'
-import { changeAthleteMeta } from '@/lib/athlete-meta'
+import { changeAthleteMeta, sheetFromForm } from '@/lib/athlete-meta'
 import { sendInvitationEmail, sendMembershipStatusEmail } from '@/lib/email'
 import { archiveAthleteForUser } from '@/lib/admin-athlete-sync'
 import { cancelPriorSubscriptions } from '@/lib/subscription-activation'
@@ -185,21 +184,13 @@ export async function createAthlete(input: AthleteInput) {
   return data
 }
 
-/** La ficha deportiva que llega del formulario, con lo que se cambia en otra parte tal como está guardado. */
-function sheetFromForm(saved: Record<string, unknown> | null, incoming: Record<string, unknown>, sport: string | null) {
-  const sheet = { ...incoming }
-  // Los campeonatos vienen solo si se cambiaron ahí: el alumno también los anota, desde su portal.
-  if (!sheet.tournament_history && saved?.tournament_history) sheet.tournament_history = saved.tournament_history
-  return isBjj(sport) ? keepRank(saved, sheet) : sheet
-}
-
 export async function updateAthlete(id: string, input: Partial<AthleteInput>) {
   await assertClubStaff()
   const clubId = await getClubId()
   const supabase = createAdminClient()
 
   // Lista blanca de columnas: solo los campos del formulario (nunca `club_id`, `user_id`, etc.).
-  const { technical_meta: sheet, ...safeUpdate } = pickSchemaFields(athleteSchema, input)
+  const safeUpdate = pickSchemaFields(athleteSchema, input)
   // Fecha de nacimiento vacía → NULL (columna DATE), no '' (error de Postgres).
   if (safeUpdate.birth_date === '') safeUpdate.birth_date = null
 
@@ -215,22 +206,17 @@ export async function updateAthlete(id: string, input: Partial<AthleteInput>) {
     previousStatus = (before?.status as string | null) ?? null
   }
 
+  const { technical_meta: sheet, ...columns } = safeUpdate
   if (sheet) {
     const sport = await getClubSportType()
     const saved = await changeAthleteMeta(id, ({ technical_meta }) =>
-      ({ meta: sheetFromForm(technical_meta, sheet as Record<string, unknown>, sport) }))
+      ({ meta: sheetFromForm(technical_meta, sheet as Record<string, unknown>, sport), columns }))
+      .catch((err: Error) => ({ error: translateAthleteError(err.message) }))
     if (saved.error) throw new Error(saved.error)
+  } else {
+    const { error } = await supabase.from('athletes').update(columns).eq('id', id).eq('club_id', clubId).select('id').single()
+    if (error) throw new Error(translateAthleteError(error.message))
   }
-
-  const { data, error } = await supabase
-    .from('athletes')
-    .update(safeUpdate)
-    .eq('id', id)
-    .eq('club_id', clubId)
-    .select()
-    .single()
-
-  if (error) throw new Error(translateAthleteError(error.message))
 
   if (typeof safeUpdate.status === 'string' && previousStatus && previousStatus !== safeUpdate.status) {
     await applyMembershipStatusChange(supabase, clubId, [id], safeUpdate.status)
@@ -238,7 +224,6 @@ export async function updateAthlete(id: string, input: Partial<AthleteInput>) {
 
   revalidatePath('/dashboard/athletes')
   revalidatePath(`/dashboard/athletes/${id}`)
-  return data
 }
 
 /** Quita al alumno del club sin borrar pagos ni historial contable (marca archived_at). */

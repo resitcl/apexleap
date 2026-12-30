@@ -21,28 +21,33 @@ export async function UpcomingTournaments({ today, going, picked, className }: {
   className?: string
 }) {
   const list = await getTournamentList(today)
-  const inCountry = list?.tournaments.filter((t) => t.country === list.home) ?? []
   const isPicked = (id: number) => picked.some((e) => tournamentIdIn(e.href) === id)
+  const isChosen = (id: number) => going.has(id) || isPicked(id)
+  const listed = list?.tournaments.filter((t) => t.country === list.home || isChosen(t.id)) ?? []
   const rows = [
-    ...inCountry.map((t) => ({ id: t.id, date: t.start, name: t.name, detail: tournamentDetail(t, today), url: t.url })),
-    // Los de la academia se muestran igual si son en otro país o si Smoothcomp no responde.
+    ...listed.map((t) => ({ id: t.id, date: t.start, name: t.name, detail: tournamentDetail(t, today), url: t.url, isHome: t.country === list!.home })),
+    // Los de la academia se muestran igual si Smoothcomp no responde.
     ...picked.flatMap(({ date, name, detail, href }) => {
       const id = tournamentIdIn(href)
-      return id && !inCountry.some((t) => t.id === id) ? [{ id, date, name, detail, url: href }] : []
+      return id && !listed.some((t) => t.id === id) ? [{ id, date, name, detail, url: href, isHome: false }] : []
     }),
-  ].sort((a, b) => a.date.localeCompare(b.date))
+  ]
+    // Aquellos a los que ya decidió ir él o su academia no se quedan fuera porque haya otros antes.
+    .sort((a, b) => Number(isChosen(b.id)) - Number(isChosen(a.id)) || a.date.localeCompare(b.date))
+    .slice(0, SHOWN)
+    .sort((a, b) => a.date.localeCompare(b.date))
   // En el inicio basta con lo que hay: que falte o no se haya podido leer se explica en su propia pantalla.
   if (rows.length === 0) return null
 
   return (
     <Panel
       flush
-      title={inCountry.length > 0 ? `Campeonatos en ${countryName(list!.home)}` : 'Campeonatos'}
+      title={list && rows.every((row) => row.isHome) ? `Campeonatos en ${countryName(list.home)}` : 'Campeonatos'}
       aside={<Button asChild variant="ghost" size="sm" className="-mr-2"><Link href="/dashboard/athlete/tournaments">Ver todos</Link></Button>}
       className={className}
     >
       <ul>
-        {rows.slice(0, SHOWN).map(({ id, date, name, detail, url }) => (
+        {rows.map(({ id, date, name, detail, url }) => (
           <DateRow
             key={id}
             date={date}

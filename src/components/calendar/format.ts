@@ -52,7 +52,7 @@ export const EVENT_TYPES = [
 
 /** Nombre del tipo de un evento guardado. Los de tipo «otro» se quedan en «Evento». */
 export function eventTypeLabel(type: string): string {
-  if (type === 'tournament') return 'Torneo'
+  if (type === 'tournament') return 'Campeonato'
   if (type === 'other') return 'Evento'
   return EVENT_TYPES.find((t) => t.value === type)?.label ?? 'Evento'
 }

@@ -1,5 +1,6 @@
 import { unstable_cache } from 'next/cache'
 import { getClubId, resolveCurrentAthleteIdInClub } from '@/lib/actions/club-context'
+import { changeAthleteMeta } from '@/lib/athlete-meta'
 import { dedupeAthletes } from '@/lib/athlete-rules'
 import { readRank, type Rank } from '@/lib/belt-progression'
 import { plain } from '@/lib/search-text'
@@ -12,29 +13,73 @@ type Meta = Record<string, unknown> | null
 
 // ─── Smoothcomp ──────────────────────────────────────────────────────────────
 
-/** Su robots.txt permite esta página con diez segundos entre visitas. Aquí se lee una vez al día. */
-const readSmoothcomp = unstable_cache(async () => {
-  const res = await fetch(SMOOTHCOMP_URL, {
-    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; tournament-calendar/1.0)', Accept: 'text/html' },
-    signal: AbortSignal.timeout(10_000),
-  })
-  if (!res.ok) throw new Error(`Smoothcomp respondió ${res.status}`)
-  return parseTournaments(await res.text())
-}, ['smoothcomp-tournaments'], { revalidate: 86_400 })
-
 const RETRY_MS = 10 * 60_000
 let failedAt = 0
 
-/** Todos los que vienen, o `null` si no se pudieron leer. */
-export async function getTournaments(): Promise<Tournament[] | null> {
-  // Una falla no se guarda, pero se espera un rato: así no se le insiste a Smoothcomp en cada visita.
-  if (Date.now() - failedAt < RETRY_MS) return null
+/** Su robots.txt permite esta página con diez segundos entre visitas. Aquí se lee una vez al día. */
+const readSmoothcomp = unstable_cache(async () => {
+  // Una falla no se guarda, pero se espera un rato: así no se le insiste en cada visita.
+  if (Date.now() - failedAt < RETRY_MS) throw new Error('Smoothcomp falló hace poco')
+  let tournaments: Tournament[]
   try {
-    return await readSmoothcomp()
+    const res = await fetch(SMOOTHCOMP_URL, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; tournament-calendar/1.0)', Accept: 'text/html' },
+      signal: AbortSignal.timeout(10_000),
+    })
+    if (!res.ok) throw new Error(`Smoothcomp respondió ${res.status}`)
+    tournaments = parseTournaments(await res.text())
   } catch (err) {
     failedAt = Date.now()
     console.error('[campeonatos] no se pudo leer Smoothcomp:', err)
-    return null
+    throw err
+  }
+  await updateSavedDates(tournaments).catch((err) => console.error('[campeonatos] no se pudieron poner al día las fechas:', err))
+  return tournaments
+}, ['smoothcomp-tournaments'], { revalidate: 86_400 })
+
+/** Los de todo el mundo: los que vienen y los que ya empezaron. `null` si no se pudieron leer. */
+export const getTournaments = (): Promise<Tournament[] | null> => readSmoothcomp().catch(() => null)
+
+/** El primer y el último día, como se guardan: el último, solo si dura más de uno. */
+export const datesOf = ({ start, end }: Tournament) => ({ date: start, end_date: end > start ? end : undefined })
+
+/**
+ * Un campeonato puede cambiar de fecha después de que alguien lo marcó. Se corrige donde quedó anotada, en todas las
+ * academias: en su calendario y en las fichas de los alumnos.
+ */
+async function updateSavedDates(tournaments: Tournament[]) {
+  const supabase = createAdminClient()
+  const byId = new Map(tournaments.map((t) => [t.id, datesOf(t)]))
+  /** Las fechas que muestra hoy Smoothcomp, si no son las guardadas. */
+  const moved = (link: unknown, date: string | undefined, endDate: string | null | undefined) => {
+    const dates = byId.get(tournamentIdIn(link) ?? 0)
+    return dates && (dates.date !== date || dates.end_date !== (endDate ?? undefined)) ? dates : null
+  }
+
+  const [events, athletes] = await Promise.all([
+    fetchAllRows((from, to) => supabase
+      .from('club_events').select('id, description, event_date, end_date', { count: 'exact' })
+      .eq('event_type', 'tournament').order('id').range(from, to)),
+    fetchAllRows((from, to) => supabase
+      .from('athletes').select('id, club_id, technical_meta', { count: 'exact' })
+      .like('technical_meta->>tournament_history', '%smoothcomp.com/%').order('id').range(from, to)),
+  ])
+
+  for (const event of events) {
+    const dates = moved(event.description, event.event_date, event.end_date)
+    if (!dates) continue
+    const { error } = await supabase
+      .from('club_events').update({ event_date: dates.date, end_date: dates.end_date ?? null }).eq('id', event.id)
+    if (error) throw new Error(error.message)
+  }
+  for (const { id, club_id, technical_meta } of athletes) {
+    if (!parseTournamentHistory(technical_meta).some((entry) => moved(entry.url, entry.date, entry.end_date))) continue
+    await changeAthleteMeta(id, ({ technical_meta: meta }) => ({
+      meta: {
+        ...meta,
+        tournament_history: parseTournamentHistory(meta).map((entry) => ({ ...entry, ...moved(entry.url, entry.date, entry.end_date) })),
+      },
+    }), club_id)
   }
 }
 
@@ -45,7 +90,7 @@ const regionNames = new Intl.DisplayNames('es', { type: 'region' })
 export const countryName = (code: string) => regionNames.of(code) ?? code
 
 export type TournamentList = {
-  /** Los que vienen en todos los países, por fecha. */
+  /** Los que no han terminado en todos los países, por fecha. */
   tournaments: Tournament[]
   /** El país del club. */
   home: string
@@ -53,7 +98,7 @@ export type TournamentList = {
   countries: { code: string; count: number }[]
 }
 
-/** Los campeonatos que vienen, o `null` si no se pudieron leer. */
+/** Los campeonatos que vienen o están en curso, o `null` si no se pudieron leer. */
 export async function getTournamentList(today: string): Promise<TournamentList | null> {
   const [all, club] = await Promise.all([
     getTournaments(),
@@ -61,7 +106,7 @@ export async function getTournamentList(today: string): Promise<TournamentList |
   ])
   if (!all) return null
 
-  const tournaments = all.filter((t) => t.start >= today)
+  const tournaments = all.filter((t) => t.end >= today)
   // En la ficha del club, el país es texto libre: «Chile», «México».
   const written = plain(club.data?.country).trim()
   const home = [...new Set([...SOUTH_AMERICA, ...all.map((t) => t.country)])].find((code) => plain(countryName(code)) === written) ?? 'CL'
@@ -74,11 +119,12 @@ export async function getTournamentList(today: string): Promise<TournamentList |
 // ─── La academia ─────────────────────────────────────────────────────────────
 
 /** A cuáles va la academia: los que el equipo puso en su calendario, con el enlace de Smoothcomp. */
-export async function getClubPicks(today: string): Promise<Set<number>> {
-  const { data, error } = await createAdminClient()
-    .from('club_events').select('description').eq('club_id', await getClubId()).gte('event_date', today)
-  if (error) throw new Error(error.message)
-  return new Set(data.map((e) => tournamentIdIn(e.description)).filter((id) => id !== null))
+export async function getClubPicks(): Promise<Set<number>> {
+  const clubId = await getClubId()
+  const events = await fetchAllRows((from, to) => createAdminClient()
+    .from('club_events').select('description', { count: 'exact' })
+    .eq('club_id', clubId).eq('event_type', 'tournament').order('id').range(from, to))
+  return new Set(events.map((e) => tournamentIdIn(e.description)).filter((id) => id !== null))
 }
 
 export type Competitor = { id: string; name: string; rank: Rank | null; weightClass: string | null }

@@ -105,7 +105,8 @@ export async function getHomeOverview() {
       .from('club_events')
       .select('id, name, event_date, start_time, location')
       .eq('club_id', clubId)
-      .gte('event_date', today)
+      // Uno de varios días sigue aquí hasta que termina.
+      .or(`event_date.gte.${today},end_date.gte.${today}`)
       .order('event_date')
       .limit(4),
     supabase

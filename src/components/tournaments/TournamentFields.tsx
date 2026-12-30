@@ -165,7 +165,7 @@ function GenericResultFields({ sportType, placing, onChange }: {
 export function TournamentFields({ sportType, entry, defaults, onChange }: {
   sportType: string
   entry: TournamentHistoryEntry
-  defaults?: CompetitorDefaults
+  defaults: CompetitorDefaults
   onChange: (entry: TournamentHistoryEntry) => void
 }) {
   const id = useId()
@@ -225,46 +225,6 @@ export function TournamentFields({ sportType, entry, defaults, onChange }: {
           placeholder="Enlace a las llaves, observaciones…"
         />
       </div>
-    </div>
-  )
-}
-
-/** Editor de los campeonatos de un alumno. Va dentro de su ficha, que es la que guarda. */
-export function MartialArtsTournamentHistory({ sportType, entries, defaults, onChange }: {
-  sportType: string
-  entries: TournamentHistoryEntry[]
-  defaults?: CompetitorDefaults
-  onChange: (entries: TournamentHistoryEntry[]) => void
-}) {
-  return (
-    <div className="space-y-5">
-      {entries.length === 0 && (
-        <p className="text-muted-foreground">Aún no hay ninguno. Agrega cada campeonato con su fecha y sus resultados.</p>
-      )}
-
-      {entries.map((entry, i) => {
-        const name = entry.event_name || `Campeonato ${i + 1}`
-        return (
-          <section key={entry.id} aria-label={name} className="space-y-4 border-t pt-4">
-            <div className="flex items-center gap-3">
-              <h3 className="min-w-0 flex-1 font-semibold break-words">{name}</h3>
-              <Button type="button" variant="ghost" size="icon" onClick={() => onChange(entries.filter((e) => e.id !== entry.id))} aria-label={`Eliminar ${name}`} className="-mr-2 text-muted-foreground">
-                <Trash2 />
-              </Button>
-            </div>
-            <TournamentFields
-              sportType={sportType}
-              entry={entry}
-              defaults={defaults}
-              onChange={(next) => onChange(entries.map((e) => (e.id === entry.id ? next : e)))}
-            />
-          </section>
-        )
-      })}
-
-      <Button type="button" variant="outline" onClick={() => onChange([...entries, newTournament()])}>
-        <Plus /> Agregar campeonato
-      </Button>
     </div>
   )
 }

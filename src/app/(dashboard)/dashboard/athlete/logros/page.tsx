@@ -57,7 +57,7 @@ export default async function AthleteLogrosPage() {
   return (
     <Page>
       <PageHeader actions={add} />
-      <TournamentRecord entries={entries} sportType={sportType} today={today} label={vocab.competitions} aheadTitle="Donde vas" own={{ defaults }} />
+      <TournamentRecord entries={entries} sportType={sportType} today={today} label={vocab.competitions} aheadTitle="Donde vas" edit={{ defaults }} />
     </Page>
   )
 }

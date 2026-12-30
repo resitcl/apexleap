@@ -29,7 +29,12 @@ interface Item {
 }
 
 export type CalendarClass = Item & { kind: 'class'; days: number[]; from: string; until: string | null }
-export type CalendarEvent = Item & { kind: Exclude<Kind, 'class'>; date: string }
+export type CalendarEvent = Item & {
+  kind: Exclude<Kind, 'class'>
+  date: string
+  /** Último día, si se marca en todos los que dura. */
+  until?: string
+}
 
 const KINDS: Record<Kind, { dot: string; one: string; many: string }> = {
   class: { dot: 'bg-subtle-foreground', one: 'clase', many: 'clases' },
@@ -41,6 +46,7 @@ const KIND_ORDER = Object.keys(KINDS) as Kind[]
 
 const UPCOMING_SHOWN = 5
 
+const lastDay = (event: CalendarEvent) => event.until ?? event.date
 const byTime = (a: Item, b: Item) => a.start.localeCompare(b.start)
 const ymd = (year: number, month: number, day: number) => new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10)
 
@@ -69,14 +75,14 @@ export function CalendarView({ today, competition, classes, events }: {
   const itemsOn = (date: string): Item[] => {
     const weekday = weekdayOf(date)
     return [
-      ...events.filter((e) => e.date === date).sort(byTime),
+      ...events.filter((e) => e.date <= date && date <= lastDay(e)).sort(byTime),
       // Fuera de su período una clase no se hace, y tampoco deja marcar asistencia.
       ...classes.filter((c) => c.days.includes(weekday) && c.from <= date && (!c.until || date <= c.until)).sort(byTime),
     ]
   }
 
   const dayItems = itemsOn(selected).sort(byTime)
-  const upcoming = events.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date) || byTime(a, b))
+  const upcoming = events.filter((e) => lastDay(e) >= today).sort((a, b) => a.date.localeCompare(b.date) || byTime(a, b))
   const kinds = KIND_ORDER.filter((kind) => [...classes, ...events].some((item) => item.kind === kind))
 
   function select(date: string) {

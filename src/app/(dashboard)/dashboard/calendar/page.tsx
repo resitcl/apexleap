@@ -106,11 +106,12 @@ export default async function CalendarPage({ searchParams }: PageProps) {
       details: [m.is_home ? "Local" : "Visita", m.location, m.competitions?.name].filter(Boolean),
       href: m.competitions ? `/dashboard/competitions/${m.competitions.id}` : `/dashboard/matches/${m.id}`,
     })),
-    ...clubEvents.filter((e) => e.event_date >= today).map((e): CalendarEvent => ({
+    ...clubEvents.filter((e) => (e.end_date ?? e.event_date) >= today).map((e): CalendarEvent => ({
       kind: e.event_type === "tournament" ? "competition" : "event",
       id: e.id,
       title: e.name,
       date: e.event_date,
+      until: e.end_date ?? undefined,
       start: hhmm(e.start_time),
       end: hhmm(e.end_time),
       details: [eventTypeLabel(e.event_type), e.location, until(e.event_date, e.end_date)].filter(Boolean),

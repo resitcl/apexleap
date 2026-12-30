@@ -17,6 +17,7 @@ import { capitalize } from "@/components/calendar/format"
 import { isExpired, isExpiring } from "@/components/documents/documents"
 import { roleLabel } from "@/components/settings/team-roles"
 import { PageHeader, TabBar } from "@/components/shell/PageHeader"
+import { AddTournamentButton } from "@/components/tournaments/TournamentDialogs"
 import { TournamentRecord } from "@/components/tournaments/TournamentRecord"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -36,11 +37,12 @@ import { daysBetweenYmd, formatInClubZone, todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
 import { formatDay, formatMoney, plural } from "@/lib/format"
 import { getClubProgression } from "@/lib/graduations"
+import { competitorDefaults } from "@/lib/martial-arts-tournament-results"
 import { recordTitle } from "@/lib/page-title"
 import { reminderAge, type LastReminder } from "@/lib/payment-reminders"
 import { isMartialArtsAcademySport, parseTournamentHistory } from "@/lib/sport-fields"
 import { lowerFirst, sportIdentity } from "@/lib/sport-identity"
-import type { SportVocab } from "@/lib/sport-vocab"
+import { competitionWords, type SportVocab } from "@/lib/sport-vocab"
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   return recordTitle("athletes", (await params).id, "Ficha")
@@ -80,13 +82,13 @@ export default async function AthleteProfilePage({ params, searchParams }: PageP
 
   const toReview = profile.documents.filter((d) => isExpired(d, today) || isExpiring(d, today, SOON_DAYS)).length
   const played = matchStats && matchStats.gamesPlayed > 0 ? matchStats : null
-  const tournaments = isMartialArtsAcademySport(sport) ? parseTournamentHistory(profile.technicalMeta) : []
+  const competes = isMartialArtsAcademySport(sport)
   const tabs = [
     { id: "", label: "Resumen" },
     { id: "pagos", label: "Pagos" },
     { id: "asistencia", label: "Asistencia" },
     played && { id: "partidos", label: "Partidos" },
-    tournaments.length > 0 && { id: "campeonatos", label: vocab.competitions },
+    competes && { id: "campeonatos", label: vocab.competitions },
     { id: "documentos", label: "Documentos", count: toReview },
     { id: "salud", label: "Salud" },
     { id: "notas", label: "Notas" },
@@ -112,16 +114,27 @@ export default async function AthleteProfilePage({ params, searchParams }: PageP
     pagos: () => <PaymentsTab profile={profile} summary={summary} today={today} lastReminder={reminders[id]} canCharge={canCharge} canRequest={canRequest} />,
     asistencia: () => <AttendanceTab visits={profile.visits} today={today} timeZone={timeZone} noun={noun} />,
     partidos: () => played && <AthleteMatchStats data={played} />,
-    campeonatos: () => (
-      <TournamentRecord
-        entries={tournaments}
-        sportType={sport!}
-        today={today}
-        label={vocab.competitions}
-        aheadTitle="Donde va"
-        aside={!archivedAt && <Link href={`/dashboard/athletes/${id}/edit`} className="font-medium text-primary hover:underline">Editar</Link>}
-      />
-    ),
+    campeonatos: () => {
+      const entries = parseTournamentHistory(profile.technicalMeta)
+      const words = competitionWords(vocab)
+      const edit = { athleteId: id, defaults: competitorDefaults(profile.technicalMeta, profile.birthDate, today) }
+      const add = !archivedAt && <AddTournamentButton label={`Agregar ${words.one}`} sportType={sport!} {...edit} variant="outline" size="sm" />
+      return entries.length > 0 ? (
+        <TournamentRecord
+          entries={entries}
+          sportType={sport!}
+          today={today}
+          label={vocab.competitions}
+          aheadTitle="Donde va"
+          aside={add}
+          edit={archivedAt ? undefined : edit}
+        />
+      ) : (
+        <Panel flush title={vocab.competitions} aside={add}>
+          <p className="border-t border-row px-4 py-10 text-center text-muted-foreground md:px-5">No tiene {words.many} registrad{words.o}s.</p>
+        </Panel>
+      )
+    },
     documentos: () => <DocumentsTab profile={profile} today={today} athleteLabel={vocab.athlete} />,
     salud: () => <HealthTab profile={profile} timeZone={timeZone} />,
     notas: () => <Panel title="Notas"><NotesForm key={profile.notes} athleteId={id} person={name} notes={profile.notes} /></Panel>,

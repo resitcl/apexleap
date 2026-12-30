@@ -1,3 +1,6 @@
+import { isYmd } from '@/lib/belt-progression'
+import { daysBetweenYmd } from '@/lib/billing-utils'
+
 /**
  * Los campeonatos de jiu-jitsu que publica Smoothcomp.
  *
@@ -25,23 +28,13 @@ export type Tournament = {
   nogi: boolean
 }
 
-/** Lo que se usa de cada elemento del arreglo. La lista es ajena: cualquiera puede venir incompleto. */
-type RawEvent = {
-  id: number
-  title: string
-  url: string
-  startdate: string
-  enddate: string
-  location_city: string | null
-  location_country: string | null
-  categoryGroups: string[] | null
-}
-
 /** Grupos de categorías de Smoothcomp. Sin kimono hay tres: lucha de sumisión, ADCC y no-gi. */
 const GI = '1'
 const NOGI = ['3', '4', '7']
 /** Los cursos y seminarios se publican en la misma lista. */
 const NOT_A_TOURNAMENT = /\b(curso|seminario|seminar|clinic)\b/i
+/** También los pases y las ligas, que duran meses. Un campeonato toma unos pocos días. */
+const MAX_DAYS = 10
 
 const EVENT_URL = /^https:\/\/([a-z0-9-]+\.)?smoothcomp\.com\/\w+\/event\/(\d+)$/i
 
@@ -53,35 +46,60 @@ export function tournamentIdIn(link: unknown): number | null {
 const LINKING_WORDS = new Set(['de', 'del', 'da', 'do', 'dos', 'das', 'la', 'las', 'los', 'y', 'e'])
 
 /** Cada organizador escribe la ciudad a su manera: «ANCUD», «talagante». Las que ya mezclan ambas quedan igual. */
-function cityName(raw: string | null): string {
-  const city = raw?.trim() ?? ''
+function cityName(city: string): string {
   if (city !== city.toUpperCase() && city !== city.toLowerCase()) return city
   return city.toLowerCase().replace(/\p{L}+/gu, (word, at: number) =>
     at > 0 && LINKING_WORDS.has(word) ? word : word[0].toUpperCase() + word.slice(1))
 }
 
+/** El arreglo `events` de la página. Se busca dónde cierra contando corchetes: en los textos también puede haber. */
+function eventsIn(html: string): unknown[] {
+  const opening = /var events\s*=\s*\[/.exec(html)
+  if (!opening) return []
+  const start = opening.index + opening[0].length - 1
+  let depth = 0
+  let inText = false
+  for (let i = start; i < html.length; i++) {
+    const char = html[i]
+    if (inText) {
+      if (char === '\\') i++
+      else if (char === '"') inText = false
+    } else if (char === '"') inText = true
+    else if (char === '[') depth++
+    else if (char === ']' && --depth === 0) return JSON.parse(html.slice(start, i + 1))
+  }
+  return []
+}
+
+const text = (value: unknown) => (typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '')
+
+/** Un elemento de la lista. Es ajena: cualquiera puede venir incompleto o no ser un campeonato, y entonces es `null`. */
+function readTournament(raw: unknown): Tournament | null {
+  const event = (raw ?? {}) as Record<string, unknown>
+  const url = text(event.url)
+  const id = tournamentIdIn(url)
+  const name = text(event.title)
+  const start = text(event.startdate).slice(0, 10)
+  const lastDay = text(event.enddate).slice(0, 10)
+  // Alguno se publica con el término antes del inicio.
+  const end = isYmd(lastDay) && lastDay > start ? lastDay : start
+  // El Reino Unido viene por nación: `GB-SCT`.
+  const country = text(event.location_country).slice(0, 2)
+  const groups = Array.isArray(event.categoryGroups) ? event.categoryGroups.map(String) : []
+  const gi = groups.includes(GI)
+  const nogi = groups.some((group) => NOGI.includes(group))
+
+  if (!id || !name || !isYmd(start) || !(gi || nogi) || !/^[A-Z]{2}$/.test(country)) return null
+  if (NOT_A_TOURNAMENT.test(name) || daysBetweenYmd(start, end) >= MAX_DAYS) return null
+  return { id, name, url, start, end, city: cityName(text(event.location_city)), country, gi, nogi }
+}
+
 /** Los campeonatos que hay en la página, por fecha. */
 export function parseTournaments(html: string): Tournament[] {
-  const list = /var events = (\[.*\])/.exec(html)?.[1]
-  if (!list) throw new Error('Smoothcomp cambió su página: no se encontró la lista de eventos')
-
-  return (JSON.parse(list) as RawEvent[])
-    .filter((e) => tournamentIdIn(e.url) && e.title && e.startdate && !NOT_A_TOURNAMENT.test(e.title))
-    .map((e) => ({
-      id: e.id,
-      name: e.title.trim(),
-      url: e.url,
-      start: e.startdate,
-      // Alguno se publica con el término antes del inicio.
-      end: e.enddate > e.startdate ? e.enddate : e.startdate,
-      city: cityName(e.location_city),
-      // El Reino Unido viene por nación: `GB-SCT`.
-      country: e.location_country?.slice(0, 2) ?? '',
-      gi: !!e.categoryGroups?.includes(GI),
-      nogi: !!e.categoryGroups?.some((group) => NOGI.includes(group)),
-    }))
-    .filter((t) => (t.gi || t.nogi) && /^[A-Z]{2}$/.test(t.country))
-    .sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name, 'es'))
+  const tournaments = eventsIn(html).map(readTournament).filter((t) => t !== null)
+  // Siempre hay alguno en el mundo: si no aparece ninguno, lo que cambió es la página.
+  if (tournaments.length === 0) throw new Error('Smoothcomp cambió su página: no se encontraron campeonatos')
+  return tournaments.sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name, 'es'))
 }
 
 /** «Con y sin kimono». */

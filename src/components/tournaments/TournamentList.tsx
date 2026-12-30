@@ -7,10 +7,11 @@ import { formatDay } from '@/lib/format'
 import { modality, SMOOTHCOMP_URL, type Tournament } from '@/lib/smoothcomp'
 import { countryName, type TournamentList } from '@/lib/tournaments'
 
-/** «hoy», «mañana», «en 12 días», «en 7 semanas» o «en 4 meses». */
+/** «en curso», «hoy», «mañana», «en 12 días», «en 7 semanas» o «en 4 meses». */
 function countdown(date: string, today: string): string {
   const days = daysBetweenYmd(today, date)
-  if (days <= 0) return 'hoy'
+  if (days < 0) return 'en curso'
+  if (days === 0) return 'hoy'
   if (days === 1) return 'mañana'
   if (days < 28) return `en ${days} días`
   return days < 84 ? `en ${Math.round(days / 7)} semanas` : `en ${Math.round(days / 30.4)} meses`

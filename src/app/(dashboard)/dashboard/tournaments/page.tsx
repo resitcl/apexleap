@@ -38,7 +38,7 @@ export default async function TournamentsPage({ searchParams }: { searchParams: 
   const [{ pais, ver }, list, picks, entries] = await Promise.all([
     searchParams,
     getTournamentList(today),
-    getClubPicks(today),
+    getClubPicks(),
     getClubEntries(),
   ])
 

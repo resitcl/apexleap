@@ -28,7 +28,7 @@ export default async function AthleteTournamentsPage({ searchParams }: { searchP
     getMyEntries(),
     getTournamentList(today),
     // Quién más va es un extra: si falla, la lista se muestra igual.
-    getClubPicks(today).catch(() => new Set<number>()),
+    getClubPicks().catch(() => new Set<number>()),
     getClubEntries().catch(() => []),
   ])
   if (!mine) return <NoProfile />

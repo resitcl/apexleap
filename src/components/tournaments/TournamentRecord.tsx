@@ -2,12 +2,12 @@ import type { ReactNode } from 'react'
 import { Panel, StatStrip } from '@/components/ui/page-kit'
 import { formatDay } from '@/lib/format'
 import { aggregateTournamentStats, formatTournamentPlacingLine, type CompetitorDefaults } from '@/lib/martial-arts-tournament-results'
-import { getMartialArtsFederationOptions, type TournamentHistoryEntry } from '@/lib/sport-fields'
+import { getMartialArtsFederationOptions, lastDayOf, type TournamentHistoryEntry } from '@/lib/sport-fields'
 import { Medal } from './Medal'
 import { AddResultButton, TournamentMenu } from './TournamentDialogs'
 
 /** Los campeonatos de un alumno: sus medallas, los que vienen y los que ya hizo. */
-export function TournamentRecord({ entries, sportType, today, label, aheadTitle, aside, own }: {
+export function TournamentRecord({ entries, sportType, today, label, aheadTitle, aside, edit }: {
   entries: TournamentHistoryEntry[]
   sportType: string
   today: string
@@ -17,11 +17,11 @@ export function TournamentRecord({ entries, sportType, today, label, aheadTitle,
   aheadTitle: string
   /** Junto al título de la primera lista. */
   aside?: ReactNode
-  /** Es quien compitió: puede cargar resultados y corregir cada uno. */
-  own?: { defaults: CompetitorDefaults }
+  /** Para quien puede cargar resultados y corregir cada uno: quien compitió o, con `athleteId`, el equipo. */
+  edit?: { defaults: CompetitorDefaults; athleteId?: string }
 }) {
   const byDate = [...entries].sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
-  const isAhead = (e: TournamentHistoryEntry) => !!e.date && e.date >= today && !e.results?.length
+  const isAhead = (e: TournamentHistoryEntry) => (lastDayOf(e) ?? '') >= today && !e.results?.length
   const ahead = byDate.filter(isAhead)
   const past = byDate.filter((e) => !isAhead(e)).reverse()
   const stats = aggregateTournamentStats(past)
@@ -44,6 +44,7 @@ export function TournamentRecord({ entries, sportType, today, label, aheadTitle,
             : e.event_name || 'Sin nombre'}
         </h3>
         {e.federation && <p className="text-muted-foreground">{federations.find((f) => f.value === e.federation)?.label ?? e.federation}</p>}
+        {e.end_date && <p className="text-muted-foreground">Hasta el {formatDay(e.end_date)}</p>}
         {!!e.results?.length && (
           <ul className="mt-1.5 space-y-1">
             {e.results.map((placing) => (
@@ -53,11 +54,11 @@ export function TournamentRecord({ entries, sportType, today, label, aheadTitle,
         )}
         {e.achievements?.trim() && <p className="mt-1.5 whitespace-pre-line">{e.achievements.trim()}</p>}
         {e.notes?.trim() && <p className="mt-1.5 whitespace-pre-line text-muted-foreground">{e.notes.trim()}</p>}
-        {own && !isAhead(e) && !e.results?.length && !e.achievements?.trim() && (
-          <div className="mt-2"><AddResultButton entry={e} sportType={sportType} defaults={own.defaults} /></div>
+        {edit && !isAhead(e) && !e.results?.length && !e.achievements?.trim() && (
+          <div className="mt-2"><AddResultButton entry={e} sportType={sportType} {...edit} /></div>
         )}
       </div>
-      {own && <div className="-mr-2"><TournamentMenu entry={e} sportType={sportType} defaults={own.defaults} /></div>}
+      {edit && <div className="-mr-2"><TournamentMenu entry={e} sportType={sportType} {...edit} /></div>}
     </li>
   )
 

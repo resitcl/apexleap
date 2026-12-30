@@ -2,8 +2,8 @@
 // Each club's sport_type maps to a set of dynamic fields stored in technical_meta JSONB.
 // Following the project rule: NO sport-specific DB tables, use JSONB meta fields.
 
-import { BJJ_BELTS } from '@/lib/belt-progression'
-import type { TournamentPlacing } from '@/lib/martial-arts-tournament-results'
+import { BJJ_BELTS, isYmd } from '@/lib/belt-progression'
+import { BJJ_FORMAT_OPTIONS, MEDAL_OPTIONS, type TournamentPlacing } from '@/lib/martial-arts-tournament-results'
 import { tournamentIdIn } from '@/lib/smoothcomp'
 import { sportName } from '@/lib/sport-vocab'
 
@@ -267,7 +267,10 @@ export type TournamentHistoryEntry = {
   id: string
   federation: string
   event_name: string
+  /** Primer día, AAAA-MM-DD. */
   date?: string
+  /** Último día, si dura más de uno. */
+  end_date?: string
   /** Resultados estructurados (medalla, categoría, cinturón, etc.) */
   results?: TournamentPlacing[]
   /** Texto libre legacy (antes de selectores) */
@@ -342,6 +345,9 @@ export function getMartialArtsFederationOptions(sportType: string): { value: str
   return [...list, { value: MARTIAL_ARTS_FEDERATION_OTHER, label: 'Otra federación / circuito' }]
 }
 
+/** El último día de un campeonato: hasta entonces todavía no termina. */
+export const lastDayOf = (entry: TournamentHistoryEntry) => entry.end_date ?? entry.date
+
 function parseResultsArray(raw: unknown): TournamentPlacing[] | undefined {
   if (!Array.isArray(raw) || raw.length === 0) return undefined
   const out: TournamentPlacing[] = []
@@ -354,8 +360,8 @@ function parseResultsArray(raw: unknown): TournamentPlacing[] | undefined {
     out.push({
       id,
       variant,
-      medal: (r.medal as TournamentPlacing['medal']) || 'participant',
-      divisionFormat: r.divisionFormat as TournamentPlacing['divisionFormat'],
+      medal: MEDAL_OPTIONS.find((o) => o.value === r.medal)?.value ?? 'participant',
+      divisionFormat: BJJ_FORMAT_OPTIONS.find((o) => o.value === r.divisionFormat)?.value,
       weightClass: r.weightClass != null ? String(r.weightClass) : undefined,
       ageDivision: r.ageDivision != null ? String(r.ageDivision) : undefined,
       belt: r.belt != null ? String(r.belt) : undefined,
@@ -378,7 +384,8 @@ export function parseTournamentHistory(meta: Record<string, unknown> | null | un
       id: typeof o.id === 'string' && o.id ? o.id : `th-${i}`,
       federation: String(o.federation ?? ''),
       event_name: String(o.event_name ?? ''),
-      date: o.date != null && String(o.date) !== '' ? String(o.date) : undefined,
+      date: isYmd(o.date) ? o.date : undefined,
+      end_date: isYmd(o.date) && isYmd(o.end_date) && o.end_date > o.date ? o.end_date : undefined,
       results: parseResultsArray(o.results),
       achievements,
       notes: o.notes != null && String(o.notes) !== '' ? String(o.notes) : undefined,
@@ -386,22 +393,6 @@ export function parseTournamentHistory(meta: Record<string, unknown> | null | un
     })
   })
   return out
-}
-
-export function cleanTournamentHistoryEntries(entries: TournamentHistoryEntry[]): TournamentHistoryEntry[] | null {
-  const cleaned = entries.filter((e) => {
-    const legacy = (e.achievements?.trim() ?? '').length > 0
-    const hasResults = (e.results?.length ?? 0) > 0
-    const has =
-      e.federation.trim() ||
-      e.event_name.trim() ||
-      legacy ||
-      hasResults ||
-      (e.date && e.date.trim()) ||
-      (e.notes && e.notes.trim())
-    return has
-  })
-  return cleaned.length > 0 ? cleaned : null
 }
 
 // ─── Sport configurations ────────────────────────────────────────────────────

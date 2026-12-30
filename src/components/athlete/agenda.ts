@@ -45,6 +45,9 @@ export type ClubEvent = {
   href?: string
 }
 
+const until = (start: string, end: string | null) =>
+  !!end && end > start && `hasta el ${formatDay(end, { day: 'numeric', month: 'long' })}`
+
 /** Eventos del club que ven los alumnos y competencias de los próximos 30 días, por fecha. */
 export async function getUpcomingEvents(today: string): Promise<ClubEvent[]> {
   const clubId = await getClubId()
@@ -69,20 +72,16 @@ export async function getUpcomingEvents(today: string): Promise<ClubEvent[]> {
           id: e.id,
           date: e.event_date,
           name: e.name,
-          detail: [type !== 'Evento' && type, e.location].filter(Boolean).join(', '),
+          detail: [type !== 'Evento' && type, e.location, until(e.event_date, e.end_date)].filter(Boolean).join(', '),
           time: e.start_time?.slice(0, 5) ?? null,
-          href: tournamentIdIn(e.description) ? e.description : undefined,
+          href: e.event_type === 'tournament' && tournamentIdIn(e.description) ? e.description : undefined,
         }
       }),
     ...(competitions.data ?? []).map((c) => ({
       id: c.id,
       date: c.start_date,
       name: c.name,
-      detail: [
-        competitionType(c.type),
-        c.location,
-        c.end_date && c.end_date > c.start_date && `hasta el ${formatDay(c.end_date, { day: 'numeric', month: 'long' })}`,
-      ].filter(Boolean).join(', '),
+      detail: [competitionType(c.type), c.location, until(c.start_date, c.end_date)].filter(Boolean).join(', '),
       time: null,
     })),
   ].sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? ''))

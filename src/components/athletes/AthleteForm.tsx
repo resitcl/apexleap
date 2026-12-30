@@ -7,7 +7,6 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { SportFieldInput } from '@/components/athlete/SportFieldInput'
-import { MartialArtsTournamentHistory } from '@/components/athletes/MartialArtsTournamentHistory'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -15,14 +14,7 @@ import { Panel } from '@/components/ui/page-kit'
 import { createAthlete, updateAthlete, type AthleteInput } from '@/lib/actions/athletes'
 import { isBjj, isRankField } from '@/lib/belt-progression'
 import { errorText } from '@/lib/error-text'
-import { competitorDefaults } from '@/lib/martial-arts-tournament-results'
-import {
-  cleanTournamentHistoryEntries,
-  getSportConfig,
-  isMartialArtsAcademySport,
-  parseTournamentHistory,
-  type TournamentHistoryEntry,
-} from '@/lib/sport-fields'
+import { getSportConfig, isMartialArtsAcademySport } from '@/lib/sport-fields'
 import { cn } from '@/lib/utils'
 
 type TechnicalMeta = Record<string, unknown>
@@ -61,14 +53,7 @@ export function AthleteForm({ athleteId, defaultValues, categories, sportType, p
   const sportConfig = getSportConfig(sportType)
   // En jiu-jitsu el cinturón se pide al crear la ficha; después se gradúa o se corrige desde ella.
   const sportFields = (sportConfig?.fields ?? []).filter((field) => !(isEditing && isBjj(sportType) && isRankField(field)))
-  const showMartialArtsTournaments = isMartialArtsAcademySport(sportType ?? undefined)
-  const [technicalMeta, setTechnicalMeta] = useState<TechnicalMeta>(() => {
-    const m = { ...(defaultTechnicalMeta ?? {}) }
-    if (showMartialArtsTournaments) delete m.tournament_history
-    return m
-  })
-  // Sin tocarlos no se mandan: mientras esta pantalla está abierta, el alumno puede anotar otro desde su portal.
-  const [changedTournaments, setChangedTournaments] = useState<TournamentHistoryEntry[] | null>(null)
+  const [technicalMeta, setTechnicalMeta] = useState<TechnicalMeta>(defaultTechnicalMeta ?? {})
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -96,12 +81,10 @@ export function AthleteForm({ athleteId, defaultValues, categories, sportType, p
     try {
       const cleanMeta: TechnicalMeta = {}
       for (const [k, v] of Object.entries(technicalMeta)) {
-        if (k === 'tournament_history') continue
         if (v !== null && v !== undefined && v !== '') cleanMeta[k] = v
       }
 
-      if (showMartialArtsTournaments) {
-        if (changedTournaments) cleanMeta.tournament_history = cleanTournamentHistoryEntries(changedTournaments) ?? []
+      if (isMartialArtsAcademySport(sportType)) {
         delete cleanMeta.competition_record
         delete cleanMeta.fights
       }
@@ -228,17 +211,6 @@ export function AthleteForm({ athleteId, defaultValues, categories, sportType, p
           <textarea id="notes" rows={3} placeholder="Solo las ve tu equipo" className="field field-area w-full resize-none" {...form.register('notes')} />
         </Field>
       </Section>
-
-      {showMartialArtsTournaments && sportType && (
-        <Panel title={isBjj(sportType) ? 'Campeonatos' : 'Torneos y logros'}>
-          <MartialArtsTournamentHistory
-            sportType={sportType}
-            entries={changedTournaments ?? parseTournamentHistory(defaultTechnicalMeta ?? {})}
-            defaults={competitorDefaults(technicalMeta, defaultValues?.birth_date, new Date().toISOString())}
-            onChange={setChangedTournaments}
-          />
-        </Panel>
-      )}
 
       {/* El formulario es largo: en celular los botones quedan siempre a mano. */}
       <div className="flex gap-2 max-md:sticky max-md:bottom-0 max-md:-mx-4 max-md:border-t max-md:bg-background max-md:px-4 max-md:py-3 max-md:[&>*]:flex-1 md:justify-end">

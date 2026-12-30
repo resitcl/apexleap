@@ -4,8 +4,7 @@ import { auth, clerkClient } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getClubId, getClubSportType, getUserRole } from '@/lib/actions/club-context'
-import { changeAthleteMeta } from '@/lib/athlete-meta'
-import { isBjj, keepRank } from '@/lib/belt-progression'
+import { changeAthleteMeta, sheetFromForm } from '@/lib/athlete-meta'
 import {
   calculatePeriodEnd,
   calculateNextPeriodStart,
@@ -540,92 +539,6 @@ export async function getAthleteFinancialAccessState(): Promise<AthleteFinancial
 }
 
 /**
- * Lo que alguien guarda de su propia ficha, sin lo que se cambia en otra parte: los campeonatos, que se anotan en su
- * pantalla, y en jiu-jitsu el cinturón, que lo da el profesor.
- */
-async function ownTechnicalMeta(saved: Record<string, unknown> | null | undefined, incoming: Record<string, unknown> | undefined) {
-  const meta = { ...incoming }
-  delete meta.tournament_history
-  if (saved?.tournament_history) meta.tournament_history = saved.tournament_history
-  return isBjj(await getClubSportType()) ? keepRank(saved, meta) : meta
-}
-
-/**
- * Save athlete profile with sport-specific technical_meta.
- */
-export async function saveAthleteProfile(profile: {
-  name: string
-  phone?: string
-  birth_date?: string
-  emergency_contact?: string
-  emergency_phone?: string
-  technical_meta: Record<string, unknown>
-}) {
-  const { userId } = await auth()
-  if (!userId) throw new Error('No autorizado')
-
-  const clubId = await getClubId()
-  const supabase = createAdminClient()
-
-  const clerk = await clerkClient()
-  const user = await clerk.users.getUser(userId)
-  const email = (user.emailAddresses[0]?.emailAddress ?? '').trim().toLowerCase() || null
-  if (!email) throw new Error('No se encontró un email asociado a tu cuenta')
-
-  // Find or create athlete
-  let { data: athlete } = await supabase
-    .from('athletes')
-    .select('id, technical_meta')
-    .eq('club_id', clubId)
-    .ilike('email', ilikeExact(email))
-    .is('archived_at', null)
-    .maybeSingle()
-
-  const technical_meta = await ownTechnicalMeta(athlete?.technical_meta as Record<string, unknown> | null, profile.technical_meta)
-
-  if (!athlete) {
-    const { data: created, error: createErr } = await supabase
-      .from('athletes')
-      .insert({
-        club_id: clubId,
-        name: profile.name,
-        email,
-        phone: profile.phone || null,
-        birth_date: profile.birth_date || null,
-        emergency_contact: profile.emergency_contact || null,
-        emergency_phone: profile.emergency_phone || null,
-        status: 'active',
-        health_status: 'healthy',
-        technical_meta,
-        performance_meta: {},
-      })
-      .select('id, technical_meta')
-      .single()
-
-    if (createErr) throw new Error('Error al crear tu perfil: ' + createErr.message)
-    athlete = created
-  } else {
-    const { error: updateErr } = await supabase
-      .from('athletes')
-      .update({
-        name: profile.name,
-        phone: profile.phone || null,
-        birth_date: profile.birth_date || null,
-        emergency_contact: profile.emergency_contact || null,
-        emergency_phone: profile.emergency_phone || null,
-        technical_meta,
-      })
-      .eq('id', athlete.id)
-      .eq('club_id', clubId)
-
-    if (updateErr) throw new Error('Error al actualizar tu perfil: ' + updateErr.message)
-  }
-
-  revalidatePath('/dashboard/athlete')
-  return { success: true, athleteId: athlete.id }
-}
-
-/**
  * Request enrollment for team sports (creates athlete record with pending_approval status).
  */
 export async function requestEnrollment(profile: {
@@ -651,33 +564,30 @@ export async function requestEnrollment(profile: {
   // Check if athlete already exists
   const { data: existing } = await supabase
     .from('athletes')
-    .select('id, enrollment_status, technical_meta')
+    .select('id')
     .eq('club_id', clubId)
     .ilike('email', ilikeExact(email))
     .is('archived_at', null)
     .maybeSingle()
 
-  const technical_meta = await ownTechnicalMeta(existing?.technical_meta as Record<string, unknown> | null, profile.technical_meta)
+  const sport = await getClubSportType()
 
   if (existing) {
     // Update existing record
-    const { error } = await supabase
-      .from('athletes')
-      .update({
+    const { error } = await changeAthleteMeta(existing.id, ({ technical_meta }) => ({
+      meta: sheetFromForm(technical_meta, profile.technical_meta, sport),
+      columns: {
         name: profile.name,
         phone: profile.phone || null,
         birth_date: profile.birth_date || null,
         emergency_contact: profile.emergency_contact || null,
         emergency_phone: profile.emergency_phone || null,
-        technical_meta,
         enrollment_status: 'pending_approval',
         enrollment_requested_at: new Date().toISOString(),
         notes: profile.notes || null,
-      })
-      .eq('id', existing.id)
-      .eq('club_id', clubId)
-
-    if (error) throw new Error('Error al enviar solicitud: ' + error.message)
+      },
+    }))
+    if (error) throw new Error('Error al enviar solicitud: ' + error)
   } else {
     // Create new athlete with pending status
     const { error } = await supabase
@@ -691,7 +601,7 @@ export async function requestEnrollment(profile: {
         birth_date: profile.birth_date || null,
         emergency_contact: profile.emergency_contact || null,
         emergency_phone: profile.emergency_phone || null,
-        technical_meta,
+        technical_meta: sheetFromForm(null, profile.technical_meta, sport),
         performance_meta: {},
         status: 'inactive', // Will become active after approval + payment
         health_status: 'healthy',
@@ -1223,44 +1133,19 @@ export async function saveAthleteProfileSelf(profile: {
   emergency_phone?: string
   technical_meta: Record<string, unknown>
 }) {
-  const { userId } = await auth()
-  if (!userId) throw new Error('No autorizado')
-
-  const clubId = await getClubId()
-  const supabase = createAdminClient()
-
-  const clerk = await clerkClient()
-  const user = await clerk.users.getUser(userId)
-  const email = (user.emailAddresses[0]?.emailAddress ?? '').trim().toLowerCase() || null
-  if (!email) throw new Error('No se encontró email asociado a tu cuenta')
-
-  const { data: athlete } = await supabase
-    .from('athletes')
-    .select('id')
-    .eq('club_id', clubId)
-    .ilike('email', ilikeExact(email))
-    .is('archived_at', null)
-    .maybeSingle()
-
-  if (!athlete) throw new Error('No se encontró tu perfil de atleta')
-
-  const sheet = await changeAthleteMeta(athlete.id, async ({ technical_meta }) =>
-    ({ meta: await ownTechnicalMeta(technical_meta, profile.technical_meta) }))
-  if (sheet.error) throw new Error(sheet.error)
-
-  const { error } = await supabase
-    .from('athletes')
-    .update({
+  const { athleteId } = await getMyAthleteId()
+  const sport = await getClubSportType()
+  const { error } = await changeAthleteMeta(athleteId, ({ technical_meta }) => ({
+    meta: sheetFromForm(technical_meta, profile.technical_meta, sport),
+    columns: {
       name: profile.name,
       phone: profile.phone ?? null,
       birth_date: profile.birth_date ?? null,
       emergency_contact: profile.emergency_contact ?? null,
       emergency_phone: profile.emergency_phone ?? null,
-    })
-    .eq('id', athlete.id)
-    .eq('club_id', clubId)
-
-  if (error) throw new Error('Error al guardar el perfil: ' + error.message)
+    },
+  }))
+  if (error) throw new Error('Error al guardar el perfil: ' + error)
 
   revalidatePath('/dashboard/athlete')
   revalidatePath('/dashboard/athlete/profile')
@@ -1359,42 +1244,11 @@ export async function saveRegistrationContact(contact: {
  * Mark the platform tour as completed for the current athlete.
  */
 export async function markTourCompleted() {
-  const { userId } = await auth()
-  if (!userId) throw new Error('No autorizado')
-
-  const clubId = await getClubId()
-  const supabase = createAdminClient()
-
-  const clerk = await clerkClient()
-  const user = await clerk.users.getUser(userId)
-  const email = (user.emailAddresses[0]?.emailAddress ?? '').trim().toLowerCase() || null
-  if (!email) throw new Error('No se encontró email')
-
-  const { data: athlete } = await supabase
-    .from('athletes')
-    .select('id, technical_meta')
-    .eq('club_id', clubId)
-    .ilike('email', ilikeExact(email))
-    .is('archived_at', null)
-    .maybeSingle()
-
-  if (!athlete) throw new Error('No se encontró tu perfil de atleta')
-
-  const currentMeta = (athlete.technical_meta ?? {}) as Record<string, unknown>
-  
-  const { error } = await supabase
-    .from('athletes')
-    .update({
-      technical_meta: {
-        ...currentMeta,
-        onboarding_tour_completed: true,
-        onboarding_tour_completed_at: new Date().toISOString(),
-      },
-    })
-    .eq('id', athlete.id)
-    .eq('club_id', clubId)
-
-  if (error) throw new Error('Error al guardar: ' + error.message)
+  const { athleteId } = await getMyAthleteId()
+  const { error } = await changeAthleteMeta(athleteId, ({ technical_meta }) => ({
+    meta: { ...technical_meta, onboarding_tour_completed: true, onboarding_tour_completed_at: new Date().toISOString() },
+  }))
+  if (error) throw new Error('Error al guardar: ' + error)
 
   revalidatePath('/dashboard/athlete')
 }
