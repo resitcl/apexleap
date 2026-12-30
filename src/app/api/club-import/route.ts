@@ -13,7 +13,10 @@ type Row = Record<string, string | number | null | undefined>
 /** Excel guarda como número toda fecha u hora que reconoce al escribirla. Aquí vuelve a ser «2025-06-14» o «18:30». */
 function dateText({ t, v, z }: XLSX.CellObject, date1904: boolean): string | null {
   if (t !== 'n' || typeof v !== 'number' || !z || !XLSX.SSF.is_date(z)) return null
-  const { y, m, d, H, M } = XLSX.SSF.parse_date_code(v, { date1904 })
+  // Un número que no alcanza a ser una fecha, como -5, se deja tal cual: se avisa al guardar su fila.
+  const date = XLSX.SSF.parse_date_code(v, { date1904 })
+  if (!date) return null
+  const { y, m, d, H, M } = date
   const two = (n: number) => String(n).padStart(2, '0')
   return v < 1 ? `${two(H)}:${two(M)}` : `${y}-${two(m)}-${two(d)}`
 }
@@ -284,6 +287,7 @@ export async function POST(req: NextRequest) {
       const beltText  = isBjj(sport) ? str(row['belt']) : null
       const rank      = beltText ? rankFromText(beltText, row['stripes']) : null
       const graduated = rank ? str(row['last_graduation']) : null
+      const isPast    = isYmd(graduated) && graduated <= todayYmd()
 
       const { data: ath, error: athErr } = await supabase
         .from('athletes')
@@ -303,7 +307,7 @@ export async function POST(req: NextRequest) {
           emergency_phone:   str(row['emergency_phone']),
           notes:             str(row['notes']),
           performance_meta:  {},
-          technical_meta:    rank ? correctRank({}, rank, isYmd(graduated) ? graduated : null, 0) : {},
+          technical_meta:    rank ? correctRank({}, rank, isPast ? graduated : null, 0) : {},
         })
         .select('id').single()
 
@@ -312,7 +316,7 @@ export async function POST(req: NextRequest) {
       if (catName && !catId) problems.push(`Alumno «${name}»: quedó sin categoría, porque «${catName}» no está en la hoja CATEGORIAS.`)
 
       if (beltText && !rank) problems.push(`Alumno «${name}»: quedó sin cinturón, porque «${beltText}» no está en la lista de la primera hoja.`)
-      if (graduated && !isYmd(graduated)) problems.push(`Alumno «${name}»: quedó sin la fecha de su última graduación, porque «${graduated}» no está escrita como 2025-03-15.`)
+      if (graduated && !isPast) problems.push(`Alumno «${name}»: quedó sin la fecha de su última graduación, porque «${graduated}» ${isYmd(graduated) ? 'todavía no llega' : 'no está escrita como 2025-03-15'}.`)
 
       const planName = str(row['plan_name'])
       const planId   = planName ? (planMap[planName] ?? null) : null
