@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { z } from 'zod'
 import { getClubId, assertClubStaff } from '@/lib/actions/club-context'
+import { pickSchemaFields } from '@/lib/safe-update'
 
 const venueSchema = z.object({
   name: z.string().min(2),
@@ -49,11 +50,8 @@ export async function updateVenue(id: string, input: Partial<VenueInput>) {
   await assertClubStaff()
   const clubId = await getClubId()
   const supabase = createAdminClient()
-  const safeUpdate = Object.fromEntries(
-    Object.entries({ ...input }).filter(([, v]) => v !== undefined)
-  )
   const { data, error } = await supabase
-    .from('venues').update(safeUpdate)
+    .from('venues').update(pickSchemaFields(venueSchema, input))
     .eq('id', id).eq('club_id', clubId).select().single()
   if (error) throw new Error(error.message)
   revalidatePath('/dashboard/venues')

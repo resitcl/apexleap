@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { z } from 'zod'
 import { CLUB_LOGO_MAX_BYTES } from '@/lib/constants'
+import { pickSchemaFields } from '@/lib/safe-update'
 import { getClubId, getClubMembershipRole, assertClubAdmin, assertClubCapability, type CoachPermissions } from '@/lib/actions/club-context'
 
 const clubSchema = z.object({
@@ -105,11 +106,7 @@ export async function updateClubSettings(input: Partial<ClubInput>) {
   const clubId = await getClubId()
   const supabase = createAdminClient()
 
-  const { use_brand_primary_for_ui: brandUiFlag, ...rest } = input
-
-  const columnUpdate: Record<string, unknown> = Object.fromEntries(
-    Object.entries(rest).filter(([, v]) => v !== undefined)
-  )
+  const { use_brand_primary_for_ui: brandUiFlag, ...columnUpdate } = pickSchemaFields(clubSchema, input)
   columnUpdate.updated_at = new Date().toISOString()
 
   // Persistido en JSON para no requerir migración SQL en `clubs`.

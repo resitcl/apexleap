@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { z } from 'zod'
 import { getClubId, assertClubStaff } from '@/lib/actions/club-context'
+import { pickSchemaFields } from '@/lib/safe-update'
 
 const categorySchema = z.object({
   name:        z.string().min(1, 'El nombre es obligatorio'),
@@ -53,7 +54,7 @@ export async function updateCategory(id: string, input: Partial<CategoryInput>) 
   const supabase = createAdminClient()
   const { error } = await supabase
     .from('club_categories')
-    .update(input)
+    .update(pickSchemaFields(categorySchema, input))
     .eq('id', id).eq('club_id', clubId)
   if (error) throw new Error(error.message)
   revalidatePath('/dashboard/settings')
