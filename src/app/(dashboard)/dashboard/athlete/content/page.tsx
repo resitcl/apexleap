@@ -197,7 +197,7 @@ export default async function AthleteContentPage({ searchParams }: PageProps) {
         <>
           {block("Destacados", featured)}
           {featured.length > 0 ? block("Lo último", items) : grid(items)}
-          <Pagination page={page} pageSize={PAGE_SIZE} total={total} href={(n) => href({ page: String(n) })} noun="publicaciones" />
+          <Pagination page={data.page} pageSize={PAGE_SIZE} total={total} href={(n) => href({ page: String(n) })} noun="publicaciones" />
         </>
       )}
     </Page>
@@ -234,8 +234,9 @@ async function load({ type, category, search, month, week, year, page, limit, fe
     featured && page === 1 ? getFeaturedMedia(4).catch(() => []) : [],
   ])
   return {
-    items: list.items as MediaItem[],
+    items: list.items,
     total: list.total,
+    page: list.page,
     /** Solo los meses con algo publicado, del más nuevo al más antiguo. */
     months: months
       .flatMap((byMonth) => Object.entries(byMonth).map(([key, m]): [string, number] => [key, m.total]))

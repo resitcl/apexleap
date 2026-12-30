@@ -12,6 +12,7 @@ import { z } from 'zod'
 import { getClubId, assertClubStaff } from '@/lib/actions/club-context'
 import { addOneDayIso, weekOfMonthFromDate, weekOfMonthRange } from '@/lib/media-archive'
 import { pickSchemaFields } from '@/lib/safe-update'
+import type { MediaItem } from '@/components/media/media'
 
 const mediaSchema = z.object({
   title:         z.string().min(2),
@@ -52,7 +53,7 @@ export async function getMediaItems(params?: {
   visibilityIn?: string[]
   seasonId?: string
   matchId?: string
-}) {
+}): Promise<{ items: MediaItem[]; total: number; page: number; tableExists: boolean }> {
   const clubId = await getClubId()
   const supabase = createAdminClient()
   const page = params?.page ?? 1
@@ -73,7 +74,8 @@ export async function getMediaItems(params?: {
   if (params?.search) {
     const raw = params.search.trim().slice(0, 200).replace(/[%_]/g, ' ')
     if (raw.length > 0) {
-      const pattern = `%${raw}%`
+      // Entre comillas: una coma o un paréntesis en lo escrito rompería la consulta.
+      const pattern = `"%${raw.replace(/[\\"]/g, '\\$&')}%"`
       query = query.or(`title.ilike.${pattern},description.ilike.${pattern}`)
     }
   }
@@ -118,8 +120,10 @@ export async function getMediaItems(params?: {
   }
 
   const { data, error, count } = await query
+  // La lista pudo achicarse: si la página pedida ya no existe, se muestra la primera.
+  if (page > 1 && (error ? error.code === 'PGRST103' : data.length === 0)) return getMediaItems({ ...params, page: 1 })
   if (error) {
-    if (error.code === '42P01') return { items: [], total: 0, tableExists: false }
+    if (error.code === '42P01') return { items: [], total: 0, page, tableExists: false }
 
     // If the complex OR filter caused the error, retry with a simple query (no date filter).
     console.error('[getMediaItems] query error, retrying without date filter:', error.code, error.message)
@@ -136,9 +140,12 @@ export async function getMediaItems(params?: {
       console.error('[getMediaItems] fallback also failed:', fbErr.code, fbErr.message)
       throw new Error(fbErr.message)
     }
-    return { items: fbData ?? [], total: fbCount ?? 0, tableExists: true }
+    // Se mira en cada fila y no en la consulta: una base sin la columna `visibility` la rechazaría entera.
+    const allowed = params?.visibilityIn?.length ? params.visibilityIn : params?.visibility ? [params.visibility] : null
+    const items = (fbData ?? []).filter((i) => !allowed || !i.visibility || allowed.includes(i.visibility))
+    return { items, total: fbCount ?? 0, page, tableExists: true }
   }
-  return { items: data ?? [], total: count ?? 0, tableExists: true }
+  return { items: data ?? [], total: count ?? 0, page, tableExists: true }
 }
 
 /**
