@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ListFilters } from "@/components/ui/list-filters"
-import { Callout, EmptyState, FilterLink, FilterRow, Meter, Page, Pagination } from "@/components/ui/page-kit"
+import { Callout, EmptyState, FilterLink, FilterRow, Meter, Page, Pagination, pageWithin } from "@/components/ui/page-kit"
 import { PersonAvatar } from "@/components/ui/person-avatar"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { getClubSportType, requireClubStaffPage } from "@/lib/actions/club-context"
@@ -70,7 +70,7 @@ export default async function GraduationsPage({ searchParams }: { searchParams: 
   const search = params.search?.trim() ?? ""
   const found = everyone.filter((row) => plain(row.name).includes(plain(search)))
   const rows = view ? found.filter(VIEWS[view].has) : found
-  const page = Math.min(Math.max(1, Math.floor(Number(params.page) || 1)), Math.max(1, Math.ceil(rows.length / PAGE_SIZE)))
+  const page = pageWithin(params.page, rows.length, PAGE_SIZE)
   const candidates = everyone.flatMap(({ id, name, progress }) =>
     progress && (progress.ready || progress.isNear) ? [{ id, name, next: progress.next, ready: progress.ready }] : [])
 

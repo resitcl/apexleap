@@ -18,7 +18,7 @@ import { FINANCE_TABS, financesHref, type FinanceParams, type FinanceTab } from 
 import { isMonth, monthName, shiftMonth } from "@/components/finances/months"
 import { PageHeader } from "@/components/shell/PageHeader"
 import { Button } from "@/components/ui/button"
-import { Callout, Page } from "@/components/ui/page-kit"
+import { Callout, Page, pageWithin } from "@/components/ui/page-kit"
 import { requireClubCapabilityPage } from "@/lib/actions/club-context"
 import { getCoaches, getExpectedMonthIncome, getExpenses, getFinanceSummary, getMonthlyFinanceChart } from "@/lib/actions/finances"
 import { getSubscriptionStats } from "@/lib/actions/subscriptions"
@@ -111,8 +111,7 @@ async function expenses(month: string, params: FinanceParams): Promise<View> {
     }),
     registerExpense(),
   ])
-  const lastPage = Math.max(1, Math.ceil(all.length / PAGE_SIZE))
-  const page = Math.min(Math.max(1, Number(params.page) || 1), lastPage)
+  const page = pageWithin(params.page, all.length, PAGE_SIZE)
   return {
     actions: register,
     more: all.length > 0 && <ExportExpensesButton expenses={all} month={month} />,

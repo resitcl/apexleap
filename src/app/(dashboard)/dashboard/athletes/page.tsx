@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { FilterField, FilterRange, ListFilters } from "@/components/ui/list-filters"
-import { Callout, EmptyState, FilterLink, FilterRow, Page, Pagination } from "@/components/ui/page-kit"
+import { Callout, EmptyState, FilterLink, FilterRow, Page, Pagination, pageWithin } from "@/components/ui/page-kit"
 import { PersonAvatar } from "@/components/ui/person-avatar"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { getCategories } from "@/lib/actions/categories"
@@ -68,7 +68,7 @@ export default async function AthletesPage({ searchParams }: { searchParams: Pro
 
   const { counts, today, timeZone } = list
   const total = list.athletes.length
-  const page = Math.min(Math.max(1, Math.floor(Number(params.page) || 1)), Math.max(1, Math.ceil(total / PAGE_SIZE)))
+  const page = pageWithin(params.page, total, PAGE_SIZE)
   const athletes = list.athletes.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   const reminders = await getPaymentReminderHistory(athletes.filter((a) => a.payStatus === "overdue" || a.payStatus === "due").map((a) => a.id))
   const categoryNames = new Map(categories.map((c) => [c.id, c.name]))

@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { FilterField, ListFilters } from "@/components/ui/list-filters"
-import { Callout, EmptyState, FilterLink, FilterRow, Page, Pagination, RowList, StatStrip, rowClass } from "@/components/ui/page-kit"
+import { Callout, EmptyState, FilterLink, FilterRow, Page, Pagination, RowList, StatStrip, pageWithin, rowClass } from "@/components/ui/page-kit"
 import { PersonAvatar } from "@/components/ui/person-avatar"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { getAthleteNames } from "@/lib/actions/athletes"
@@ -42,7 +42,6 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
   const status   = params.status   ?? ""
   const search   = params.search   ?? ""
   const expiring = params.expiring ?? ""
-  const page     = Math.max(1, Number(params.page) || 1)
 
   let all: ClubDocument[] = []
   let people: Awaited<ReturnType<typeof getAthleteNames>> = []
@@ -82,6 +81,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
     .sort((a, b) =>
       urgency(a) - urgency(b) ||
       (urgency(a) < 2 ? (a.expiry_date ?? "").localeCompare(b.expiry_date ?? "") : 0))
+  const page = pageWithin(params.page, docs.length, PAGE_SIZE)
 
   const showMissing = status === "missing"
   const missingShown = missing.filter((a) => !text || matches(a.name))

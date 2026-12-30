@@ -198,6 +198,11 @@ export function Segmented({ label, items }: { label: string; items: { label: Rea
 }
 
 /** Pie de una lista larga. No se muestra si todo cabe en una página. */
+/** La página pedida en la dirección, sin pasarse de la última: la lista pudo achicarse. */
+export function pageWithin(asked: string | number | undefined, total: number, pageSize: number) {
+  return Math.min(Math.max(1, Math.floor(Number(asked) || 1)), Math.max(1, Math.ceil(total / pageSize)))
+}
+
 export function Pagination({ page, pageSize, total, href, noun }: {
   page: number
   pageSize: number

@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { FilterField, ListFilters } from "@/components/ui/list-filters"
-import { Callout, EmptyState, FilterLink, FilterRow, Page, Pagination, StatStrip } from "@/components/ui/page-kit"
+import { Callout, EmptyState, FilterLink, FilterRow, Page, Pagination, StatStrip, pageWithin } from "@/components/ui/page-kit"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { getAthleteNames } from "@/lib/actions/athletes"
 import { getClubVocab, requireClubStaffPage } from "@/lib/actions/club-context"
@@ -42,7 +42,6 @@ export default async function InventoryPage({ searchParams }: PageProps) {
   const lowStock  = params.lowStock === "1" ? "1" : ""
   const search    = params.search    ?? ""
   const athleteId = params.athleteId ?? ""
-  const page      = Math.max(1, Number(params.page) || 1)
 
   let all: InventoryItem[] = []
   let athletes: { id: string; name: string }[] = []
@@ -50,11 +49,10 @@ export default async function InventoryPage({ searchParams }: PageProps) {
 
   try {
     const [inventory, people] = await Promise.all([
-      // Completo y sin filtros: las cifras y los avisos hablan de todo el inventario.
-      getInventoryItems({ limit: 10000 }),
+      getInventoryItems(),
       getAthleteNames(),
     ])
-    all = inventory.items as InventoryItem[]
+    all = inventory as InventoryItem[]
     athletes = people.map((a) => ({ id: a.id, name: a.name }))
   } catch {
     failed = true
@@ -70,6 +68,7 @@ export default async function InventoryPage({ searchParams }: PageProps) {
     (!lowStock || isShort(i)) &&
     (!athleteId || i.athletes?.id === athleteId) &&
     (!text || plain(i.name).includes(text) || plain(i.serial_number).includes(text)))
+  const page = pageWithin(params.page, items.length, PAGE_SIZE)
 
   const short = all.filter(isShort)
   const outOfStock = short.filter((i) => i.quantity === 0).length
