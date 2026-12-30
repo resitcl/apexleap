@@ -170,7 +170,8 @@ export async function saveMessageTemplate(input: {
   const name = input.name.trim()
   if (!name) throw new Error('La plantilla necesita un nombre.')
 
-  const { data: club } = await supabase.from('clubs').select('settings').eq('id', clubId).single()
+  const { data: club, error: readError } = await supabase.from('clubs').select('settings').eq('id', clubId).single()
+  if (readError) throw new Error(readError.message)
   const settings = (club?.settings ?? {}) as Record<string, unknown>
   const list = (Array.isArray(settings.message_templates) ? settings.message_templates : []) as MessageTemplate[]
 
@@ -198,7 +199,8 @@ export async function deleteMessageTemplate(id: string): Promise<void> {
   await assertAdmin()
   const clubId = await getClubId()
   const supabase = createAdminClient()
-  const { data: club } = await supabase.from('clubs').select('settings').eq('id', clubId).single()
+  const { data: club, error: readError } = await supabase.from('clubs').select('settings').eq('id', clubId).single()
+  if (readError) throw new Error(readError.message)
   const settings = (club?.settings ?? {}) as Record<string, unknown>
   const list = (Array.isArray(settings.message_templates) ? settings.message_templates : []) as MessageTemplate[]
   const next = list.filter((t) => t.id !== id)

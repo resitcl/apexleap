@@ -111,7 +111,8 @@ export async function updateClubSettings(input: Partial<ClubInput>) {
 
   // Persistido en JSON para no requerir migración SQL en `clubs`.
   if (brandUiFlag !== undefined) {
-    const { data: club } = await supabase.from('clubs').select('settings').eq('id', clubId).single()
+    const { data: club, error: readError } = await supabase.from('clubs').select('settings').eq('id', clubId).single()
+    if (readError) throw new Error(readError.message)
     const currentSettings = (club?.settings ?? {}) as Record<string, unknown>
     columnUpdate.settings = { ...currentSettings, use_brand_primary_for_ui: brandUiFlag }
   }
@@ -156,11 +157,13 @@ export async function updatePaymentSettings(paymentSettings: {
   const clubId = await getClubId()
   const supabase = createAdminClient()
 
-  const { data: club } = await supabase
+  // Si no se pudo leer lo guardado, escribir encima borraría el resto de los ajustes.
+  const { data: club, error: readError } = await supabase
     .from('clubs')
     .select('settings')
     .eq('id', clubId)
     .single()
+  if (readError) throw new Error(readError.message)
 
   const currentSettings = (club?.settings ?? {}) as Record<string, unknown>
 
@@ -195,7 +198,8 @@ export async function saveAutoTemplates(
   const clubId = await getClubId()
   const supabase = createAdminClient()
 
-  const { data: club } = await supabase.from('clubs').select('settings').eq('id', clubId).single()
+  const { data: club, error: readError } = await supabase.from('clubs').select('settings').eq('id', clubId).single()
+  if (readError) throw new Error(readError.message)
   const currentSettings = (club?.settings ?? {}) as Record<string, unknown>
 
   const updatedSettings = { ...currentSettings, auto_templates: templates }
@@ -242,7 +246,8 @@ export async function updateCoachPermissions(perms: CoachPermissions) {
   const clubId = await getClubId()
   const supabase = createAdminClient()
 
-  const { data: club } = await supabase.from('clubs').select('settings').eq('id', clubId).single()
+  const { data: club, error: readError } = await supabase.from('clubs').select('settings').eq('id', clubId).single()
+  if (readError) throw new Error(readError.message)
   const current = (club?.settings ?? {}) as Record<string, unknown>
   const updated = {
     ...current,
