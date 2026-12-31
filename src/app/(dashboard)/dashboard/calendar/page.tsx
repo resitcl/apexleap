@@ -4,23 +4,24 @@ import Link from "next/link"
 import { Plus } from "lucide-react"
 import { CalendarView, type CalendarClass, type CalendarEvent } from "@/components/calendar/CalendarView"
 import { ExportSchedulesButton } from "@/components/calendar/ExportSchedulesButton"
-import { ACCESS_RULES, WEEK, WEEKDAYS, dayNames, eventTypeLabel, hhmm, listOf, shortWeekday } from "@/components/calendar/format"
+import { ACCESS_RULES, WEEK, WEEKDAYS, dayNames, eventTypeLabel, hhmm, listOf, shortWeekday, timeRange } from "@/components/calendar/format"
 import { NewEventDialog } from "@/components/calendar/NewEventDialog"
-import { ScheduleRowActions } from "@/components/calendar/ScheduleActions"
+import { ReactivateScheduleButton, ScheduleRowActions } from "@/components/calendar/ScheduleActions"
 import { PageHeader } from "@/components/shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Callout, EmptyState, FilterLink, FilterRow, Page, Panel } from "@/components/ui/page-kit"
+import { Callout, EmptyState, FilterLink, FilterRow, FoldedPanel, Page, Panel, rowClass } from "@/components/ui/page-kit"
 import { getClubVocab, requireClubStaffPage } from "@/lib/actions/club-context"
 import { getCompetitions } from "@/lib/actions/competitions"
 import { getEvents } from "@/lib/actions/events"
 import { getAllMatches } from "@/lib/actions/matches"
-import { getSchedules } from "@/lib/actions/schedules"
+import { getInactiveSchedules, getSchedules } from "@/lib/actions/schedules"
 import { getVenues } from "@/lib/actions/venues"
 import { addDaysYmd, todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
 import { formatDay, plural } from "@/lib/format"
 import { competitionWords } from "@/lib/sport-vocab"
+import { cn } from "@/lib/utils"
 
 export const metadata = { title: "Calendario" }
 
@@ -55,8 +56,9 @@ export default async function CalendarPage({ searchParams }: PageProps) {
   const today = todayYmd(timeZone)
 
   // Si fallan las competencias, los partidos o los eventos, el calendario se muestra igual con el resto.
+  const inVenue = { venueId: venueId || undefined }
   const [loaded, competitions, matches, clubEvents] = await Promise.all([
-    Promise.all([getSchedules({ venueId: venueId || undefined }), getVenues()]).catch(() => null),
+    Promise.all([getSchedules(inVenue), getVenues(), getInactiveSchedules(inVenue)]).catch(() => null),
     Promise.all([getCompetitions({ status: "active", limit: 50 }), getCompetitions({ status: "upcoming", limit: 50 })])
       .then((pages) => pages.flatMap((page) => page.competitions))
       .catch(() => []),
@@ -66,6 +68,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
 
   const schedules = (loaded?.[0] ?? []) as unknown as Schedule[]
   const venues = loaded?.[1] ?? []
+  const inactive = loaded?.[2] ?? []
   const severalVenues = venues.length > 1
   const shown = dow === undefined ? schedules : schedules.filter((s) => s.day_of_week.includes(Number(dow)))
   const conflicts = findConflicts(schedules, today)
@@ -125,7 +128,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
     return query.size > 0 ? `/dashboard/calendar?${query}` : "/dashboard/calendar"
   }
 
-  const isNew = !!loaded && !venueId && schedules.length === 0 && events.length === 0
+  const isNew = !!loaded && !venueId && schedules.length === 0 && inactive.length === 0 && events.length === 0
   const newClass = <Button asChild><Link href="/dashboard/calendar/new"><Plus />Nueva clase</Link></Button>
 
   return (
@@ -228,10 +231,34 @@ export default async function CalendarPage({ searchParams }: PageProps) {
                 </ul>
               ) : (
                 <p className="border-t border-row px-4 py-4 text-muted-foreground md:px-5">
-                  {dow !== undefined ? "No hay clases ese día." : venueId ? "No hay clases en esta sede." : "Aún no hay clases."}
+                  {dow !== undefined ? "No hay clases ese día." : venueId ? "No hay clases en esta sede."
+                    : inactive.length > 0 ? "No hay clases activas." : "Aún no hay clases."}
                 </p>
               )}
             </Panel>
+          )}
+
+          {inactive.length > 0 && (
+            <FoldedPanel title="Clases desactivadas" count={inactive.length}>
+              <ul>
+                {inactive.map((s) => (
+                  <li key={s.id} className={cn(rowClass, "border-t")}>
+                    <div className="min-w-0 flex-1 basis-48">
+                      <Link
+                        href={`/dashboard/calendar/${s.id}`}
+                        className="rounded-sm font-medium break-words outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                      >
+                        {s.name}
+                      </Link>
+                      <p className="text-muted-foreground">
+                        {[dayNames(s.day_of_week), timeRange(s.start_time, s.end_time), severalVenues && s.venue].filter(Boolean).join(" · ")}
+                      </p>
+                    </div>
+                    <ReactivateScheduleButton inRow scheduleId={s.id} name={s.name} />
+                  </li>
+                ))}
+              </ul>
+            </FoldedPanel>
           )}
         </>
       )}

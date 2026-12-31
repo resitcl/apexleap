@@ -1,62 +1,86 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { Pencil, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { Pencil, Power } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { RowMenu } from '@/components/ui/row-menu'
-import { deleteSchedule } from '@/lib/actions/schedules'
+import { updateSchedule } from '@/lib/actions/schedules'
+import { errorText } from '@/lib/error-text'
 
 type Props = { scheduleId: string; name: string }
 
 /** Menú «…» de una clase en la lista. */
 export function ScheduleRowActions({ scheduleId, name }: Props) {
-  const [deleting, setDeleting] = useState(false)
+  const [open, setOpen] = useState(false)
   return (
     <>
       <RowMenu
         label={`Acciones de ${name}`}
         items={[
           { label: 'Editar', icon: Pencil, href: `/dashboard/calendar/${scheduleId}/edit` },
-          { label: 'Eliminar', icon: Trash2, onSelect: () => setDeleting(true), destructive: true },
+          { label: 'Desactivar', icon: Power, onSelect: () => setOpen(true) },
         ]}
       />
-      <DeleteDialog name={name} open={deleting} onClose={() => setDeleting(false)} run={() => deleteSchedule(scheduleId)} />
+      <DeactivateDialog scheduleId={scheduleId} name={name} open={open} onClose={() => setOpen(false)} />
     </>
   )
 }
 
-/** Eliminar desde la página de la clase, que al terminar ya no existe: vuelve al calendario. */
-export function DeleteScheduleButton({ scheduleId, name }: Props) {
-  const router = useRouter()
+export function DeactivateScheduleButton({ scheduleId, name }: Props) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button type="button" variant="outline" onClick={() => setOpen(true)}><Trash2 />Eliminar clase</Button>
-      <DeleteDialog
-        name={name}
-        open={open}
-        onClose={() => setOpen(false)}
-        run={async () => {
-          await deleteSchedule(scheduleId)
-          router.push('/dashboard/calendar')
-        }}
-      />
+      <Button type="button" variant="outline" onClick={() => setOpen(true)}><Power />Desactivar clase</Button>
+      <DeactivateDialog scheduleId={scheduleId} name={name} open={open} onClose={() => setOpen(false)} />
     </>
   )
 }
 
-function DeleteDialog({ name, ...props }: { name: string; open: boolean; onClose: () => void; run: () => Promise<unknown> }) {
+function DeactivateDialog({ scheduleId, name, open, onClose }: Props & { open: boolean; onClose: () => void }) {
   return (
     <ConfirmDialog
-      title={`¿Eliminar ${name}?`}
-      description="Deja de aparecer en el calendario y en el portal. La asistencia ya registrada se conserva."
-      action="Eliminar clase"
-      destructive
-      done="Clase eliminada"
-      failed="No se pudo eliminar la clase. Inténtalo de nuevo."
-      {...props}
+      open={open}
+      onClose={onClose}
+      title={`¿Desactivar ${name}?`}
+      description="Deja de aparecer en el calendario y en el portal. La asistencia ya registrada se conserva, y puedes reactivarla cuando quieras."
+      action="Desactivar clase"
+      run={() => updateSchedule(scheduleId, { is_active: false })}
+      done="Clase desactivada"
+      failed="No se pudo desactivar la clase. Inténtalo de nuevo."
     />
+  )
+}
+
+/** Vuelve a dictar una clase. No pregunta antes, porque se deshace igual de fácil. */
+export function ReactivateScheduleButton({ scheduleId, name, inRow }: Props & { inRow?: boolean }) {
+  const [saving, setSaving] = useState(false)
+
+  async function reactivate() {
+    setSaving(true)
+    try {
+      await updateSchedule(scheduleId, { is_active: true })
+      toast.success(`${name} vuelve a estar en el calendario`)
+    } catch (err) {
+      toast.error(errorText(err, 'No se pudo reactivar la clase. Inténtalo de nuevo.'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Button
+      type="button"
+      variant={inRow ? 'outline' : 'default'}
+      size={inRow ? 'sm' : 'default'}
+      disabled={saving}
+      onClick={reactivate}
+      aria-label={inRow ? `Reactivar ${name}` : undefined}
+      className={inRow ? 'max-md:h-11' : undefined}
+    >
+      <Power />
+      {saving ? 'Reactivando…' : 'Reactivar'}
+    </Button>
   )
 }

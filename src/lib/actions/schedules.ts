@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { z } from 'zod'
 import { getClubId, assertClubStaff } from '@/lib/actions/club-context'
 import { pickSchemaFields } from '@/lib/safe-update'
+import { one } from '@/lib/supabase/one'
 
 const scheduleSchema = z.object({
   name: z.string().min(2),
@@ -55,7 +56,30 @@ export async function getActiveClasses() {
   return (data ?? []) as { id: string; name: string; start_time: string; end_time: string; day_of_week: number[] }[]
 }
 
-export async function createSchedule(input: ScheduleInput) {
+/** Las clases desactivadas. No salen en ninguna otra parte: el calendario las muestra aparte para poder reactivarlas. */
+export async function getInactiveSchedules(filters?: { venueId?: string }) {
+  await assertClubStaff()
+  let q = createAdminClient()
+    .from('schedules')
+    .select('id, name, start_time, end_time, day_of_week, venues(name)')
+    .eq('club_id', await getClubId())
+    .eq('is_active', false)
+    .order('name')
+  if (filters?.venueId) q = q.eq('venue_id', filters.venueId)
+
+  const { data, error } = await q
+  if (error) throw new Error(error.message)
+  return (data ?? []).map((s) => ({
+    id: s.id as string,
+    name: s.name as string,
+    start_time: s.start_time as string,
+    end_time: s.end_time as string,
+    day_of_week: s.day_of_week as number[],
+    venue: one<{ name: string }>(s.venues)?.name ?? null,
+  }))
+}
+
+export async function createSchedule(input: Omit<ScheduleInput, 'is_active'>) {
   await assertClubStaff()
   const clubId = await getClubId()
   const parsed = scheduleSchema.parse(input)
@@ -95,19 +119,4 @@ export async function updateSchedule(id: string, input: Partial<ScheduleInput>) 
   if (error) throw new Error(error.message)
   revalidatePath('/dashboard/calendar')
   return data
-}
-
-export async function deleteSchedule(id: string) {
-  await assertClubStaff()
-  const clubId = await getClubId()
-  const supabase = createAdminClient()
-
-  const { error } = await supabase
-    .from('schedules')
-    .update({ is_active: false })
-    .eq('id', id)
-    .eq('club_id', clubId)
-
-  if (error) throw new Error(error.message)
-  revalidatePath('/dashboard/calendar')
 }
