@@ -12,15 +12,14 @@ import { DEFAULT_TIME_ZONE } from '@/lib/billing-utils'
  */
 export const getClubTimeZone = cache(async function getClubTimeZone(): Promise<string> {
   try {
-    const clubId = await getClubId()
-    const { data } = await createAdminClient()
-      .from('clubs')
-      .select('timezone')
-      .eq('id', clubId)
-      .maybeSingle()
-    const tz = (data?.timezone as string | null | undefined)?.trim()
-    return tz || DEFAULT_TIME_ZONE
+    return await timeZoneOfClub(await getClubId())
   } catch {
     return DEFAULT_TIME_ZONE
   }
 })
+
+/** Lo mismo para un club dado, sin sesión. Tampoco lanza. */
+export async function timeZoneOfClub(clubId: string): Promise<string> {
+  const { data } = await createAdminClient().from('clubs').select('timezone').eq('id', clubId).maybeSingle()
+  return (data?.timezone as string | null | undefined)?.trim() || DEFAULT_TIME_ZONE
+}

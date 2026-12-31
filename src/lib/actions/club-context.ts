@@ -337,7 +337,7 @@ export async function getClubVocab(): Promise<SportVocab> {
   }
 }
 
-export async function getClubInfo(): Promise<{
+export interface ClubInfo {
   id: string
   name: string
   slug: string
@@ -347,8 +347,14 @@ export async function getClubInfo(): Promise<{
   email: string | null
   /** settings JSON del club (payment_settings, auto_templates, etc.) */
   settings: Record<string, unknown>
-}> {
-  const clubId = await getClubId()
+}
+
+export async function getClubInfo(): Promise<ClubInfo> {
+  return getClubInfoById(await getClubId())
+}
+
+/** Lo mismo para un club dado. No comprueba permisos: eso le toca a quien la llama. */
+export async function getClubInfoById(clubId: string): Promise<ClubInfo> {
   const supabase = createAdminClient()
   const { data } = await supabase
     .from('clubs')

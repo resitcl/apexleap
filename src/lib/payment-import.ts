@@ -266,6 +266,18 @@ export type ImportOp =
       amount: number
       note: string | null
     }
+  /** Condonar la cuota que el plan ya debía cobrar pero todavía no se emitía. Desde el Excel no se puede. */
+  | {
+      kind: 'waiveUnissued'
+      row: number
+      subscriptionId: string
+      athleteId: string
+      planId: string
+      periodStart: string
+      planPrice: number
+      concept: string
+      reason: string
+    }
   /** Cobro nuevo (fila sin ID), sin plan asociado. */
   | {
       kind: 'create'
