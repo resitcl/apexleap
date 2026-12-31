@@ -77,9 +77,9 @@ export async function createClubForUser(input: CreateClubInput) {
     {
       club_id: club.id,
       name: 'Bloqueo por mora',
-      description: 'Bloquea el acceso a alumnos con pagos vencidos de más de 3 días',
+      description: 'Limita el portal cuando el atraso llega a los días de gracia del plan',
       type: 'financial',
-      trigger_condition: { overdue_days: 3 },
+      trigger_condition: {},
       action: 'block',
       severity: 'high',
       is_active: true,

@@ -5,10 +5,17 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { z } from 'zod'
 import { getClubId, assertClubCapability, assertClubStaff } from '@/lib/actions/club-context'
 import { pickSchemaFields } from '@/lib/safe-update'
+import { DEFAULT_GRACE_DAYS } from '@/lib/athlete-enrollment-shared'
 
 const optionalPositiveInt = z.preprocess(
   (value) => value === '' || value == null ? null : value,
   z.coerce.number().int().positive().nullable()
+)
+
+// Vacío no es 0: con 0 el portal se limita al primer día de atraso.
+const graceDays = z.preprocess(
+  (value) => value === '' || value == null ? DEFAULT_GRACE_DAYS : value,
+  z.coerce.number().int().min(0)
 )
 
 const planSchema = z.object({
@@ -20,7 +27,7 @@ const planSchema = z.object({
   session_limit: optionalPositiveInt,
   multi_sede: z.boolean().default(false),
   content_level: z.string().optional().nullable(),
-  grace_period_days: z.coerce.number().int().min(0).default(3),
+  grace_period_days: graceDays,
   is_visible: z.boolean().default(true),
   is_active: z.boolean().default(true),
 })
