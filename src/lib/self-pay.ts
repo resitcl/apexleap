@@ -22,6 +22,11 @@ export function isAwaitingReview(p: Pick<OwedRow, 'status' | 'payment_method'>):
  */
 export const RECEIPT = /^comprobante(: \S*\/receipts\/| enviado por whatsapp)/im
 
+/** El archivo del comprobante, si lo adjuntó. */
+export function receiptPath(notes: string): string | null {
+  return notes.match(/^comprobante: (\S*\/receipts\/\S+)/im)?.[1] ?? null
+}
+
 /**
  * Mandó un comprobante: quizás el dinero ya salió, así que no se le cobra además en línea. Quien solo avisó que
  * paga en efectivo puede arrepentirse y elegir otro medio.
