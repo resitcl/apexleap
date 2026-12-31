@@ -61,7 +61,7 @@ export function ReactivateScheduleButton({ scheduleId, name, inRow }: Props & { 
     setSaving(true)
     try {
       await updateSchedule(scheduleId, { is_active: true })
-      toast.success(`${name} vuelve a estar en el calendario`)
+      toast.success('Clase reactivada')
     } catch (err) {
       toast.error(errorText(err, 'No se pudo reactivar la clase. Inténtalo de nuevo.'))
     } finally {
