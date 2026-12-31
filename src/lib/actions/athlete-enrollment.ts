@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getClubId, getClubSportType, getCurrentPerson, getUserRole } from '@/lib/actions/club-context'
 import { changeAthleteMeta, sheetFromForm } from '@/lib/athlete-meta'
+import { restoreOwnRecord } from '@/lib/former-athlete'
 import {
   calculatePeriodEnd,
   calculateNextPeriodStart,
@@ -85,7 +86,8 @@ export async function getMySubscriptionStatus() {
  * Athlete self-enrolls: creates athlete record (if needed) and subscription.
  */
 export async function enrollInPlan(planId: string) {
-  const { userId, clubId, email, fullName, athleteId: ownId } = await getCurrentPerson()
+  const person = await getCurrentPerson()
+  const { userId, clubId, email, fullName } = person
   const supabase = createAdminClient()
 
   if (!email) throw new Error('No se encontró un email asociado a tu cuenta')
@@ -103,6 +105,7 @@ export async function enrollInPlan(planId: string) {
 
   if (planErr || !plan) throw new Error('Plan no encontrado o no disponible')
 
+  const ownId = person.athleteId ?? await restoreOwnRecord(person, fullName || email)
   let athlete = ownId ? { id: ownId } : null
 
   // Misma regla que la página /select-plan, pero del lado servidor (la action se puede invocar
@@ -497,25 +500,27 @@ export async function requestEnrollment(profile: {
   technical_meta?: Record<string, unknown>
   notes?: string
 }) {
-  const { userId, clubId, athleteId, email } = await getCurrentPerson()
+  const person = await getCurrentPerson()
+  const { userId, clubId, email } = person
   const supabase = createAdminClient()
   if (!email) throw new Error('No se encontró un email asociado a tu cuenta')
 
   const sport = await getClubSportType()
 
-  if (athleteId) {
-    // Update existing record
-    const { error } = await changeAthleteMeta(athleteId, ({ technical_meta }) => ({
-      meta: sheetFromForm(technical_meta, profile.technical_meta, sport),
+  const ownId = person.athleteId ?? await restoreOwnRecord(person, profile.name)
+  if (ownId) {
+    // El formulario parte en blanco: lo que no llenó queda como estaba.
+    const { error } = await changeAthleteMeta(ownId, ({ technical_meta, notes }) => ({
+      meta: sheetFromForm(technical_meta, { ...technical_meta, ...profile.technical_meta }, sport),
       columns: {
-        name: profile.name,
-        phone: profile.phone || null,
-        birth_date: profile.birth_date || null,
-        emergency_contact: profile.emergency_contact || null,
-        emergency_phone: profile.emergency_phone || null,
+        name: person.athleteId ? profile.name : undefined, // La recuperada ya está a su nombre, quizás más completo.
+        phone: profile.phone || undefined,
+        birth_date: profile.birth_date || undefined,
+        emergency_contact: profile.emergency_contact || undefined,
+        emergency_phone: profile.emergency_phone || undefined,
         enrollment_status: 'pending_approval',
         enrollment_requested_at: new Date().toISOString(),
-        notes: profile.notes || null,
+        notes: notes?.includes(profile.notes ?? '') ? notes : [profile.notes, notes].filter(Boolean).join('\n') || null,
       },
     }))
     if (error) throw new Error('Error al enviar solicitud: ' + error)
@@ -732,7 +737,8 @@ export async function enrollWithPayment(
   receiptUrl?: string,
   transferReceiptSource?: 'upload' | 'whatsapp'
 ) {
-  const { userId, clubId, email, fullName, athleteId: ownId } = await getCurrentPerson()
+  const person = await getCurrentPerson()
+  const { userId, clubId, email, fullName } = person
   const supabase = createAdminClient()
   if (!email) throw new Error('No se encontró un email asociado a tu cuenta')
 
@@ -768,6 +774,7 @@ export async function enrollWithPayment(
     throw new Error('Este medio de pago no está disponible para inscribirse en línea. Elige otro medio o contacta al club.')
   }
 
+  const ownId = person.athleteId ?? await restoreOwnRecord(person, fullName || email)
   let athlete = ownId ? { id: ownId } : null
 
   if (!athlete) {
@@ -1130,17 +1137,19 @@ export async function saveRegistrationContact(contact: {
   if (!emergencyContact) throw new Error('El nombre del contacto de emergencia es obligatorio')
   if (!emergencyPhone) throw new Error('El teléfono de emergencia es obligatorio')
 
-  const { userId, clubId, athleteId, email } = await getCurrentPerson()
+  const person = await getCurrentPerson()
+  const { userId, clubId, email } = person
   const supabase = createAdminClient()
   if (!email) throw new Error('No se encontró un email asociado a tu cuenta')
 
+  const athleteId = person.athleteId ?? await restoreOwnRecord(person, name)
   if (athleteId) {
     // Ya existe (p. ej. reinscripción): solo actualizamos contacto, sin tocar estado ni
     // technical_meta/birth_date que se completan en el paso de perfil.
     const { error } = await supabase
       .from('athletes')
       .update({
-        name,
+        name: person.athleteId ? name : undefined, // La recuperada ya está a su nombre, quizás más completo.
         phone,
         emergency_contact: emergencyContact,
         emergency_phone: emergencyPhone,

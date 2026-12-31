@@ -9,7 +9,7 @@ import { changeAthleteMeta, sheetFromForm } from '@/lib/athlete-meta'
 import { sendInvitationEmail, sendMembershipStatusEmail } from '@/lib/email'
 import { archiveAthleteForUser, isRecordOfAccount } from '@/lib/admin-athlete-sync'
 import { emailFilter, ilikeExact, sameEmail } from '@/lib/email-match'
-import { cancelPriorSubscriptions } from '@/lib/subscription-activation'
+import { cancelPriorSubscriptions, endPlans } from '@/lib/subscription-activation'
 import { calculateNextPeriodStart, calculatePeriodStartForPayment, getBillingAnchorDay, nowInTimeZone, todayYmd, ymdFromDate, type BillingCycle } from '@/lib/billing-utils'
 import { getClubTimeZone } from '@/lib/club-timezone'
 import { resolveAutoEmail, getAutoTemplate, renderTemplateVars } from '@/lib/auto-templates'
@@ -696,29 +696,6 @@ async function notifyMembershipChange(athleteId: string, variant: 'suspended' | 
 }
 
 type SupabaseAdmin = ReturnType<typeof createAdminClient>
-
-/**
- * Termina el plan de quien se va, también si estaba en pausa. El último cuenta aunque haya vencido: cancelado, pagar
- * después lo que quedó debiendo no se lo devuelve (ver `activateSubscriptionForPaidPayment`).
- */
-async function endPlans(supabase: SupabaseAdmin, clubId: string, athleteId: string) {
-  const { data: plans, error } = await supabase
-    .from('subscriptions')
-    .select('id, status')
-    .eq('club_id', clubId)
-    .eq('athlete_id', athleteId)
-    .order('created_at', { ascending: false })
-  if (error) throw new Error(error.message)
-
-  const open = plans.filter(({ status }, i) => status !== 'cancelled' && (status !== 'expired' || i === 0))
-  if (open.length === 0) return
-  const { error: failed } = await supabase
-    .from('subscriptions')
-    .update({ status: 'cancelled' })
-    .eq('club_id', clubId)
-    .in('id', open.map((plan) => plan.id))
-  if (failed) throw new Error(failed.message)
-}
 
 /** Pausa la facturación: la suscripción activa pasa a 'paused', que el cron ignora. */
 async function pauseSubscriptions(supabase: SupabaseAdmin, clubId: string, athleteIds: string[]) {

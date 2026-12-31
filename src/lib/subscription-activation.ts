@@ -10,6 +10,7 @@ import {
   type BillingCycle,
 } from '@/lib/billing-utils'
 import { ONLINE_GATEWAY_IDS } from '@/lib/payment-methods'
+import { UNPAID_STATUSES } from '@/lib/payment-status'
 import { sendPaymentConfirmationEmail, sendPaymentFailedEmail } from '@/lib/email'
 import { resolveAutoEmail } from '@/lib/auto-templates'
 import { notifyAdminsPaymentSubmitted } from '@/lib/admin-notifications'
@@ -51,6 +52,39 @@ export async function cancelPriorSubscriptions(
 }
 
 /**
+ * Termina el plan de quien se va, también si estaba en pausa. El último cuenta aunque haya vencido: cancelado, pagar
+ * después lo que quedó debiendo no se lo devuelve (ver `activateSubscriptionForPaidPayment`). Un pago en línea que dejó
+ * a medias no es una deuda, así que se cierra también.
+ */
+export async function endPlans(supabase: SupabaseAdmin, clubId: string, athleteId: string) {
+  const { error: unclosed } = await supabase
+    .from('payments')
+    .update({ status: 'failed' })
+    .eq('club_id', clubId)
+    .eq('athlete_id', athleteId)
+    .in('status', UNPAID_STATUSES)
+    .in('payment_method', [...ONLINE_GATEWAY_IDS])
+  if (unclosed) throw new Error(unclosed.message)
+
+  const { data: plans, error } = await supabase
+    .from('subscriptions')
+    .select('id, status')
+    .eq('club_id', clubId)
+    .eq('athlete_id', athleteId)
+    .order('created_at', { ascending: false })
+  if (error) throw new Error(error.message)
+
+  const open = plans.filter(({ status }, i) => status !== 'cancelled' && (status !== 'expired' || i === 0))
+  if (open.length === 0) return
+  const { error: failed } = await supabase
+    .from('subscriptions')
+    .update({ status: 'cancelled' })
+    .eq('club_id', clubId)
+    .in('id', open.map((plan) => plan.id))
+  if (failed) throw new Error(failed.message)
+}
+
+/**
  * Activa/renueva la suscripción al confirmar un pago.
  * Usado por acciones admin, reconciliadores Flow/MP y cron.
  *
@@ -59,7 +93,8 @@ export async function cancelPriorSubscriptions(
  *    vieja mientras hay otra más nueva, o una cuota de un plan anterior), la suscripción no se
  *    toca. Antes se cancelaba y se recreaba en el período viejo, con lo que quedaba "vencida".
  *  - Si el último plan se canceló, a mano o con una baja, pagar un período que ese plan ya había cobrado y que terminó
- *    salda la deuda, pero no lo revive: quien vuelve parte con el plan que se le asigne.
+ *    salda la deuda, pero no lo revive: quien vuelve parte con otro plan. Si ya se inscribió y falta confirmar su pago,
+ *    esa inscripción queda como estaba.
  *  - Si paga un período que ya terminó y el club NO acumula deuda, el próximo cobro es el del
  *    período en curso, no el siguiente al pagado: los meses intermedios no se facturaron por
  *    política y no deben cobrarse retroactivamente al regularizar.
@@ -109,14 +144,16 @@ export async function activateSubscriptionForPaidPayment(
 
   const priorPeriodStart = ((priorSub?.current_period_start as string | null) ?? '').slice(0, 10)
   const paysOlderPeriod = priorSub?.status === 'active' && priorPeriodStart !== '' && priorPeriodStart > startStr
+  const paysEnrollment = priorSub?.status === 'pending_payment' && priorPeriodStart === startStr
 
   let paysEndedPlan = false
-  if (!priorSub && endStr && endStr < todayYmd(timeZone)) {
+  if (priorSub?.status !== 'active' && !paysEnrollment && endStr && endStr < todayYmd(timeZone)) {
     const { data: last } = await supabase
       .from('subscriptions')
       .select('status, current_period_start')
       .eq('club_id', clubId)
       .eq('athlete_id', payment.athlete_id)
+      .neq('status', 'pending_payment')
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle()

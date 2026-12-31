@@ -17,7 +17,7 @@ import { resolveMercadoPagoConfigFromSettings } from "@/lib/mercadopago"
 import { isGatewayMethod } from "@/lib/payment-import-format"
 import { getEnabledPaymentMethodIdsFromClubSettings, isOfflinePaymentMethod } from "@/lib/payment-methods"
 import { paymentRowTone } from "@/lib/payment-status"
-import { isAwaitingReview, pickSelfPayCharge, sentReceipt } from "@/lib/self-pay"
+import { isAwaitingReview, isPlanCharge, pickSelfPayCharge, sentReceipt } from "@/lib/self-pay"
 import { ActionCard } from "@/components/athlete/ActionCard"
 import { FlowPaymentBanner } from "@/components/athlete/FlowPaymentBanner"
 import { MercadoPagoPaymentBanner } from "@/components/athlete/MercadoPagoPaymentBanner"
@@ -115,9 +115,16 @@ export default async function AthletePaymentsPage() {
   // "tu comprobante está en revisión" a quien solo tiene la cuota del mes emitida y sin pagar.
   const inReviewPayments = paymentsList.filter(isAwaitingReview)
   const overdueToPay = overduePayments.filter((p) => !isAwaitingReview(p))
+  // Lo atrasado que el botón no cobra: de un plan anterior o suelto. Limita el acceso igual, aunque la tarea diaria
+  // todavía no lo marque vencido (ver `getAthleteFinancialAccessState`).
+  const isPayableHere = (p: (typeof paymentsList)[number]) => !!plan && isPlanCharge(p, plan.id)
+  const overdueHere = overdueToPay.filter(isPayableHere)
+  const overdueElsewhere = [...pendingPayments.filter((p) => p.due_date < today), ...overduePayments]
+    .filter((p) => !isAwaitingReview(p) && !isPayableHere(p))
+  const overdueCount = overdueHere.length + overdueElsewhere.length
   // Una vencida ya avisada cuenta como pendiente (de validar), igual que en el aviso de arriba.
-  const pendingCount = pendingPayments.length + overduePayments.length - overdueToPay.length
-  const totalOverdueToPay = overdueToPay.reduce((sum, p) => sum + Number(p.amount), 0)
+  const pendingCount = pendingPayments.length + overduePayments.length - overdueCount
+  const total = (rows: typeof paymentsList) => rows.reduce((sum, p) => sum + Number(p.amount), 0)
 
   // La misma regla que usa el servidor al cobrar, con el monto propio de la cuota.
   const charge = plan ? pickSelfPayCharge(paymentsList, plan.id) : null
@@ -165,29 +172,38 @@ export default async function AthletePaymentsPage() {
     />
   )
 
-  // Sin suscripción activa no se puede pagar desde el portal (`submitSelfPayment` la exige).
-  const paySection = sub && plan ? (
-    <PayNowButton
-      planName={plan.name}
-      planPrice={plan.price}
-      planCycle={plan.billing_cycle}
-      overdueCount={overdueToPay.length}
-      overdueTotal={totalOverdueToPay}
-      hasPending={inReviewPayments.length > 0}
-      dueCharge={dueCharge}
-      bankInfo={bankInfo}
-      enabledMethods={enabledMethods}
-      cashInstructions={cashInstructions}
-      flowCheckoutUrl={flowCheckoutUrl}
-      mercadopagoCheckoutUrl={mercadopagoCheckoutUrl}
-    />
-  ) : overdueToPay.length > 0 ? (
-    <ActionCard
-      urgent
-      title={`Tienes ${plural(overdueToPay.length, "pago vencido", "pagos vencidos")} · ${formatMoney(totalOverdueToPay)}`}
-      detail="No tienes un plan activo para pagar desde aquí. Escribe a la administración."
-    />
-  ) : null
+  // Sin suscripción activa no se puede pagar desde el portal (`submitSelfPayment` la exige), y con una se paga solo ese plan.
+  const paySection = (
+    <>
+      {overdueElsewhere.length > 0 && (
+        <ActionCard
+          urgent
+          title={`Tienes ${plural(overdueElsewhere.length, "pago vencido", "pagos vencidos")} · ${formatMoney(total(overdueElsewhere))}`}
+          detail={
+            plan
+              ? "Desde aquí solo se paga tu plan actual. Para regularizar este monto, escribe a la administración."
+              : "No tienes un plan activo para pagar desde aquí. Escribe a la administración."
+          }
+        />
+      )}
+      {sub && plan && (
+        <PayNowButton
+          planName={plan.name}
+          planPrice={plan.price}
+          planCycle={plan.billing_cycle}
+          overdueCount={overdueHere.length}
+          overdueTotal={total(overdueHere)}
+          hasPending={inReviewPayments.length > 0}
+          dueCharge={dueCharge}
+          bankInfo={bankInfo}
+          enabledMethods={enabledMethods}
+          cashInstructions={cashInstructions}
+          flowCheckoutUrl={flowCheckoutUrl}
+          mercadopagoCheckoutUrl={mercadopagoCheckoutUrl}
+        />
+      )}
+    </>
+  )
 
   // Con deuda, pagar va primero. Las `key` son fijas para que React mueva el bloque sin desmontarlo:
   // al avisar un pago la página se refresca y el modal abierto perdería su confirmación.
@@ -195,7 +211,7 @@ export default async function AthletePaymentsPage() {
     { key: 'pay', node: paySection },
     { key: 'plan', node: planSection },
   ]
-  if (overdueToPay.length === 0) sections.reverse()
+  if (overdueCount === 0) sections.reverse()
 
   return (
     <Page>
@@ -214,7 +230,7 @@ export default async function AthletePaymentsPage() {
         stats={[
           { label: "Pagos confirmados", value: formatMoney(totalPaid) },
           { label: "Pendientes", value: pendingCount, tone: pendingCount > 0 ? "warning" : undefined },
-          { label: "Vencidos", value: overdueToPay.length, tone: overdueToPay.length > 0 ? "danger" : undefined },
+          { label: "Vencidos", value: overdueCount, tone: overdueCount > 0 ? "danger" : undefined },
         ]}
       />
 

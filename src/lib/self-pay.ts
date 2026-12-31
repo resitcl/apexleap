@@ -35,6 +35,11 @@ export function sentReceipt(p: Pick<OwedRow, 'status' | 'payment_method' | 'note
   return isAwaitingReview(p) && RECEIPT.test(p.notes ?? '')
 }
 
+/** Desde el portal se paga solo el plan vigente. Lo de un plan anterior, o un cobro suelto, se arregla con el club. */
+export function isPlanCharge(p: Pick<OwedRow, 'plan_id' | 'period_start'>, planId: string): boolean {
+  return p.plan_id === planId && !!p.period_start
+}
+
 /**
  * Qué cuota paga el alumno desde el portal. La usan el servidor (para cobrar) y la pantalla (para
  * mostrarla), así no pueden discrepar:
@@ -48,7 +53,7 @@ export function pickSelfPayCharge<T extends OwedRow>(
   planId: string,
 ): { payment: T; inReview: boolean } | null {
   const owed = payments
-    .filter((p) => (p.status === 'pending' || p.status === 'overdue') && p.plan_id === planId && p.period_start)
+    .filter((p) => (p.status === 'pending' || p.status === 'overdue') && isPlanCharge(p, planId))
     .sort((a, b) => String(a.period_start).localeCompare(String(b.period_start)))
   const unpaid = owed.find((p) => !isAwaitingReview(p))
   if (unpaid) return { payment: unpaid, inReview: false }
