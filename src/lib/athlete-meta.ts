@@ -3,7 +3,7 @@ import { isBjj, keepRank } from '@/lib/belt-progression'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 type Meta = Record<string, unknown>
-type Athlete = { id: string; name: string; technical_meta: Meta | null }
+type Athlete = { id: string; name: string; notes: string | null; technical_meta: Meta | null }
 
 /** La ficha como queda, con las otras columnas que se guardan junto con ella; o por qué no se puede cambiar. */
 export type MetaChange = { meta: Meta; columns?: Record<string, unknown> } | { error: string }
@@ -28,7 +28,7 @@ export async function changeAthleteMeta(
 
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     const { data: athlete, error } = await athletes()
-      .select('id, name, technical_meta, updated_at').eq('id', id).eq('club_id', club).maybeSingle()
+      .select('id, name, notes, technical_meta, updated_at').eq('id', id).eq('club_id', club).maybeSingle()
     if (error) throw new Error(error.message)
     if (!athlete) return { error: 'No encontramos esa ficha. Recarga la página.' }
 

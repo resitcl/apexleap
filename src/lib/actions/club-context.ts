@@ -237,11 +237,13 @@ const LIVE_PLAN = ['active', 'paused', 'pending_payment']
  * cuenta, y desde ahí la persona puede cambiar de correo sin perder de vista sus cuotas. Si ya está unida a otra cuenta
  * también se muestra a quien tenga su correo: suele ser la misma persona, que se hizo una cuenta nueva.
  *
+ * La de quien se dio de baja no cuenta: la recupera `restoreOwnRecord` al inscribirse otra vez.
+ *
  * @param inClub solo donde el club no es el de la sesión, como el código QR de una sede.
  */
 export const getCurrentPerson = cache(async function getCurrentPerson(inClub?: string) {
-  const [clubId, { verifiedEmails, ...account }] = await Promise.all([inClub ?? getClubId(), getSessionAccount()])
-  const { userId, email } = account
+  const [clubId, account] = await Promise.all([inClub ?? getClubId(), getSessionAccount()])
+  const { userId, email, verifiedEmails } = account
   const emails = [...new Set([email, ...verifiedEmails])].filter((address) => address !== null)
 
   const { data, error } = await createAdminClient()
