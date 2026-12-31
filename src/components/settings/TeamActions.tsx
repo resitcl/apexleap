@@ -172,7 +172,7 @@ function RoleForm({ role: current, vocab, save, onClose }: {
     <form onSubmit={handleSubmit} className="space-y-4">
       <RadioField label="Rol" options={roleOptions(vocab)} value={role} onChange={setRole} />
       {hasRecord(current) && !hasRecord(role) && (
-        <p className="text-warning">Su ficha de {athlete} se archiva: deja de aparecer en la lista y en la asistencia.</p>
+        <p className="text-warning">Su ficha de {athlete} se archiva: deja de aparecer en la lista y en la asistencia, y no se le cobran cuotas nuevas.</p>
       )}
       {!hasRecord(current) && hasRecord(role) && (
         <p className="text-muted-foreground">Queda con una ficha de {athlete}. Si ya tenía una, se recupera.</p>

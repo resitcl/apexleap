@@ -15,6 +15,7 @@ import {
 } from '@/lib/billing-utils'
 import { ONLINE_GATEWAY_IDS } from '@/lib/payment-methods'
 import { awaitsValidation } from '@/lib/payment-status'
+import { one } from '@/lib/supabase/one'
 import { sendPaymentReminderEmail } from '@/lib/email'
 import { logPaymentReminder } from '@/lib/payment-reminders'
 import { getAutoTemplate, resolveAutoEmail } from '@/lib/auto-templates'
@@ -87,18 +88,22 @@ export async function generateDuePaymentsForClub(
       id, athlete_id, plan_id, next_billing_date, current_period_end,
       billing_anchor_day,
       plans (id, name, price, billing_cycle),
-      athletes!inner (archived_at)
+      athletes (archived_at)
     `)
     .eq('club_id', clubId)
     .eq('status', 'active')
-    // Ficha archivada (p. ej. pasó a ser del equipo): ya no entrena, así que no se le cobra.
-    .is('athletes.archived_at', null)
     .not('next_billing_date', 'is', null)
     .lte('next_billing_date', today)
 
   for (const sub of subs ?? []) {
     const nextBilling = sub.next_billing_date as string
     if (!nextBilling) continue
+
+    // Ficha archivada (p. ej. pasó a ser del equipo): su plan termina aquí, en vez de seguir emitiendo cuotas.
+    if (one<{ archived_at: string | null }>(sub.athletes)?.archived_at) {
+      await supabase.from('subscriptions').update({ status: 'cancelled' }).eq('id', sub.id).eq('club_id', clubId)
+      continue
+    }
 
     const plansData = sub.plans as unknown
     const plan = Array.isArray(plansData)

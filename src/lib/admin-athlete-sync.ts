@@ -26,13 +26,13 @@ export async function ensureAthleteRecordForUser(params: {
   const supabase = createAdminClient()
 
   // Preferir ficha activa; si sólo existe una archivada (p. ej. pasó de admin a admin+atleta),
-  // reactivarla para que vuelva a nómina y asistencia.
+  // reactivarla para que vuelva a nómina y asistencia. Con varias, la última que se archivó.
   const { data: byUserRows } = await supabase
     .from('athletes')
     .select('id, archived_at')
     .eq('club_id', clubId)
     .eq('user_id', userId)
-    .order('archived_at', { ascending: true, nullsFirst: true })
+    .order('archived_at', { ascending: false, nullsFirst: true })
     .limit(1)
   const byUser = byUserRows?.[0] as { id: string; archived_at: string | null } | undefined
   if (byUser) {
