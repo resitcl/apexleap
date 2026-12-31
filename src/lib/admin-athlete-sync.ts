@@ -1,6 +1,8 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { clerkClient } from '@clerk/nextjs/server'
-import { ilikeExact } from '@/lib/email-match'
+import { ageOn } from '@/lib/athlete-rules'
+import { emailFilter, ilikeExact, sameEmail } from '@/lib/email-match'
+import { getUsersInfo } from '@/lib/user-directory'
 
 /**
  * Asegura que exista una ficha activa en `athletes` para un usuario con rol
@@ -108,62 +110,88 @@ export async function ensureAthleteRecordForUser(params: {
   return (created?.id as string) ?? null
 }
 
+type StaffRecord = { id: string; name: string; birth_date: string | null }
+
 /**
- * Archiva la ficha en `athletes` vinculada a un Clerk user dentro del club.
+ * Archiva las fichas de quien ahora es solo del equipo: dejan de aparecer en la lista, la asistencia y las estadísticas,
+ * y su plan termina al llegar el próximo cobro (ver `billing-cron`). La de un menor es de su hijo: sigue activa y solo se
+ * separa de su cuenta.
  *
- * Se llama cuando un miembro pasa de un rol con jugador (`athlete`, `admin_athlete`)
- * a uno sin jugador (`admin`, `coach`), para que deje de aparecer en la nómina
- * de jugadores, en la toma de asistencia y en estadísticas.
- *
- * Es idempotente: si no hay ficha vinculada al usuario, no hace nada.
- * Solo afecta fichas con `athletes.user_id = userId` (no toca registros sin user_id
- * que pudieran haberse creado por inscripción manual).
+ * @returns los nombres de las archivadas.
  */
-export async function archiveAthleteForUser(params: {
-  clubId: string
-  userId: string
-}): Promise<{ archived: number }> {
-  const { clubId, userId } = params
-  if (!clubId || !userId) return { archived: 0 }
+async function archiveStaffRecords(clubId: string, records: StaffRecord[]): Promise<string[]> {
+  const now = new Date().toISOString()
+  const isMinor = (r: StaffRecord) => !!r.birth_date && ageOn(r.birth_date, now) < 18
+  const own = records.filter((r) => !isMinor(r))
 
-  const supabase = createAdminClient()
-
-  const { data: rows } = await supabase
-    .from('athletes')
-    .select('id')
-    .eq('club_id', clubId)
-    .eq('user_id', userId)
-    .is('archived_at', null)
-
-  const ids = (rows ?? []).map((r) => r.id as string)
-  if (ids.length === 0) return { archived: 0 }
-
-  const { error } = await supabase
-    .from('athletes')
-    .update({
-      archived_at: new Date().toISOString(),
-      status: 'inactive',
-      updated_at: new Date().toISOString(),
-    })
-    .in('id', ids)
-
-  if (error) {
-    console.error('[archiveAthleteForUser] update error:', error)
-    return { archived: 0 }
+  const update = async (rows: StaffRecord[], values: Record<string, string | null>) => {
+    if (rows.length === 0) return
+    const { error } = await createAdminClient()
+      .from('athletes')
+      .update({ ...values, updated_at: now })
+      .eq('club_id', clubId)
+      .in('id', rows.map((r) => r.id))
+    if (error) throw new Error(error.message)
   }
-
-  return { archived: ids.length }
+  await Promise.all([
+    update(own, { archived_at: now, status: 'inactive' }),
+    update(records.filter(isMinor), { user_id: null }),
+  ])
+  return own.map((r) => r.name)
 }
 
 /**
- * Backfill: archiva fichas de `athletes` que pertenezcan a miembros del club
- * cuyo rol actual en `user_clubs` es `admin` o `coach` (sin jugador).
+ * Archiva la ficha unida a una cuenta y, con `email`, también la que tiene ese correo y no está unida a ninguna.
  *
- * Pensado para corregir datos previos al fix de `updateTeamMemberRole`/`linkUserToClub`
- * y no requiere ejecución manual: se llama de forma idempotente al listar atletas.
+ * @returns los nombres de las archivadas.
  */
-export async function cleanupStaffOnlyAthletesForClub(clubId: string): Promise<number> {
-  if (!clubId) return 0
+export async function archiveAthleteForUser({ clubId, userId, email }: {
+  clubId: string
+  userId: string
+  email?: string | null
+}): Promise<string[]> {
+  if (!clubId || !userId) return []
+
+  const { data, error } = await createAdminClient()
+    .from('athletes')
+    .select('id, name, birth_date, user_id, email')
+    .eq('club_id', clubId)
+    .is('archived_at', null)
+    .or([`user_id.eq.${userId}`, ...(email ? [`and(user_id.is.null,${emailFilter(email)})`] : [])].join(','))
+  if (error) throw new Error(error.message)
+  // La base lee un `*` como comodín: el correo tiene que calzar entero.
+  return archiveStaffRecords(clubId, data.filter((r) => r.user_id === userId || sameEmail(r.email, email)))
+}
+
+const trains = (role: string | null | undefined) => role === 'athlete' || role === 'admin_athlete'
+
+/**
+ * Pone la ficha de alguien al día con su nuevo rol: quien entrena tiene una, y la de quien queda solo en el equipo se
+ * archiva.
+ *
+ * @returns los nombres de las fichas archivadas.
+ */
+export async function syncAthleteWithRole({ clubId, userId, previousRole, role }: {
+  clubId: string
+  userId: string
+  previousRole: string | null | undefined
+  role: string
+}): Promise<string[]> {
+  const { email, name } = (await getUsersInfo([userId]))[userId]
+  if (trains(role)) {
+    await ensureAthleteRecordForUser({ clubId, userId, email, name })
+    return []
+  }
+  // Si no era alumno, la ficha sin unir que tenga su correo puede ser de otra persona, como su hijo.
+  return archiveAthleteForUser({ clubId, userId, email: trains(previousRole) ? email : null })
+}
+
+/**
+ * Archiva las fichas unidas a cuentas que son solo del equipo. Corrige datos anteriores a que el cambio de rol lo
+ * hiciera: se llama al listar atletas.
+ */
+export async function cleanupStaffOnlyAthletesForClub(clubId: string): Promise<void> {
+  if (!clubId) return
 
   const supabase = createAdminClient()
 
@@ -175,33 +203,16 @@ export async function cleanupStaffOnlyAthletesForClub(clubId: string): Promise<n
     .in('role', ['admin', 'coach'])
 
   const userIds = (staffOnly ?? []).map((m) => m.user_id as string).filter(Boolean)
-  if (userIds.length === 0) return 0
+  if (userIds.length === 0) return
 
-  const { data: orphanRows } = await supabase
+  const { data: records } = await supabase
     .from('athletes')
-    .select('id')
+    .select('id, name, birth_date')
     .eq('club_id', clubId)
     .in('user_id', userIds)
     .is('archived_at', null)
 
-  const ids = (orphanRows ?? []).map((r) => r.id as string)
-  if (ids.length === 0) return 0
-
-  const { error } = await supabase
-    .from('athletes')
-    .update({
-      archived_at: new Date().toISOString(),
-      status: 'inactive',
-      updated_at: new Date().toISOString(),
-    })
-    .in('id', ids)
-
-  if (error) {
-    console.error('[cleanupStaffOnlyAthletesForClub] update error:', error)
-    return 0
-  }
-
-  return ids.length
+  await archiveStaffRecords(clubId, records ?? [])
 }
 
 /**

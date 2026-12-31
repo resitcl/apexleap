@@ -8,6 +8,7 @@ import { getClubId, getClubInfo, getClubSportType, assertClubStaff } from '@/lib
 import { changeAthleteMeta, sheetFromForm } from '@/lib/athlete-meta'
 import { sendInvitationEmail, sendMembershipStatusEmail } from '@/lib/email'
 import { archiveAthleteForUser } from '@/lib/admin-athlete-sync'
+import { sameEmail } from '@/lib/email-match'
 import { cancelPriorSubscriptions } from '@/lib/subscription-activation'
 import { calculateNextPeriodStart, calculatePeriodStartForPayment, getBillingAnchorDay, nowInTimeZone, todayYmd, ymdFromDate, type BillingCycle } from '@/lib/billing-utils'
 import { getClubTimeZone } from '@/lib/club-timezone'
@@ -35,9 +36,6 @@ const athleteSchema = z.object({
   category: z.string().min(1).default('General'),
   category_id: z.string().uuid().optional().nullable(),
 })
-
-const sameEmail = (a: unknown, b: unknown) =>
-  String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase()
 
 /** El dato que ya tiene otra ficha. Se devuelve en vez de lanzarse: en producción, el texto de un error lanzado no llega a la pantalla. */
 function repeatedField(message: string): string | null {
@@ -126,11 +124,16 @@ export async function getAthleteById(id: string) {
     // se encarga de comunicar la situación.
     const archivedAt = (data as { archived_at?: string | null }).archived_at ?? null
     if (!archivedAt && (clubRole === 'admin' || clubRole === 'coach')) {
-      await archiveAthleteForUser({ clubId, userId: linkedUserId }).catch((e) => {
+      const archived = await archiveAthleteForUser({ clubId, userId: linkedUserId }).catch((e): string[] => {
         console.error('[getAthleteById] archiveAthleteForUser failed:', e)
+        return []
       })
-      ;(data as { archived_at?: string | null }).archived_at = new Date().toISOString()
-      ;(data as { status?: string }).status = 'inactive'
+      if (archived.includes(data.name)) {
+        ;(data as { archived_at?: string | null }).archived_at = new Date().toISOString()
+        ;(data as { status?: string }).status = 'inactive'
+      } else {
+        clubRole = null
+      }
     }
   }
 

@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
-import { ensureAthleteRecordForUser, archiveAthleteForUser } from '@/lib/admin-athlete-sync'
+import { syncAthleteWithRole } from '@/lib/admin-athlete-sync'
 import { startOfDayInTimeZone } from '@/lib/billing-utils'
 import { CLUB_COOKIE } from '@/lib/constants'
 import { ilikeExact } from '@/lib/email-match'
@@ -261,7 +261,7 @@ export async function linkUserToClub(clubId: string, clerkUserId: string, role: 
 
   const { data: existing } = await supabase
     .from('user_clubs')
-    .select('id, is_active')
+    .select('id, role')
     .eq('user_id', clerkUserId)
     .eq('club_id', clubId)
     .single()
@@ -279,25 +279,14 @@ export async function linkUserToClub(clubId: string, clerkUserId: string, role: 
     if (error) throw new Error(error.message)
   }
 
-  if (role === 'admin_athlete' || role === 'athlete') {
-    const { email, name } = (await getUsersInfo([clerkUserId]))[clerkUserId]
-    await ensureAthleteRecordForUser({
-      clubId,
-      userId: clerkUserId,
-      email,
-      name,
-    }).catch((err) => {
-      console.error('[linkUserToClub] ensureAthleteRecordForUser:', err)
+  const archived = await syncAthleteWithRole({ clubId, userId: clerkUserId, previousRole: existing?.role, role })
+    .catch((err): string[] => {
+      console.error('[linkUserToClub] no se pudo poner al día la ficha:', err)
+      return []
     })
-  } else {
-    // Rol staff sin jugador → archivar ficha de atleta si existía.
-    await archiveAthleteForUser({ clubId, userId: clerkUserId }).catch((err) => {
-      console.error('[linkUserToClub] archiveAthleteForUser:', err)
-    })
-  }
 
   revalidatePath('/super-admin', 'layout')
-  return { ok: true }
+  return { archived }
 }
 
 export async function removeUserFromClub(clubId: string, clerkUserId: string) {

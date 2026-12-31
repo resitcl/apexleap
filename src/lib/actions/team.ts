@@ -4,7 +4,7 @@ import { auth, clerkClient } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getClubId, assertClubCapability, isClubAdminRole } from '@/lib/actions/club-context'
-import { ensureAthleteRecordForUser, archiveAthleteForUser } from '@/lib/admin-athlete-sync'
+import { syncAthleteWithRole } from '@/lib/admin-athlete-sync'
 import { getUsersInfo } from '@/lib/user-directory'
 
 function clerkErrMsg(err: unknown): string {
@@ -144,7 +144,7 @@ export async function removeTeamMember(clerkUserId: string): Promise<{ ok: true 
 export async function updateTeamMemberRole(
   clerkUserId: string,
   role: 'admin' | 'admin_athlete' | 'coach' | 'athlete'
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<{ ok: true; archived: string[] } | { ok: false; error: string }> {
   try {
     const { userId } = await auth()
     if (!userId) return { ok: false, error: 'No autorizado' }
@@ -152,16 +152,16 @@ export async function updateTeamMemberRole(
     const clubId = await getClubId()
     const supabase = createAdminClient()
 
-    // Solo admin/admin_athlete pueden cambiar roles.
-    const { data: me } = await supabase
+    const { data: members } = await supabase
       .from('user_clubs')
-      .select('role')
-      .eq('user_id', userId)
+      .select('user_id, role')
+      .in('user_id', [userId, clerkUserId])
       .eq('club_id', clubId)
       .eq('is_active', true)
-      .maybeSingle()
+    const roleOf = (id: string): string => members?.find((m) => m.user_id === id)?.role ?? ''
 
-    if (!me || !isClubAdminRole(me.role)) {
+    // Solo admin/admin_athlete pueden cambiar roles.
+    if (!isClubAdminRole(roleOf(userId))) {
       return { ok: false, error: 'No tienes permisos para cambiar roles.' }
     }
     if (!isClubAdminRole(role) && await isOnlyAdmin(clubId, clerkUserId)) return { ok: false, error: NEEDS_ADMIN }
@@ -175,29 +175,16 @@ export async function updateTeamMemberRole(
 
     if (error) return { ok: false, error: error.message }
 
-    // Si el nuevo rol es admin+atleta o atleta, asegurar registro en `athletes`.
-    if (role === 'admin_athlete' || role === 'athlete') {
-      const { email, name } = (await getUsersInfo([clerkUserId]))[clerkUserId]
-      await ensureAthleteRecordForUser({
-        clubId,
-        userId: clerkUserId,
-        email,
-        name,
-      }).catch((err) => {
-        console.error('[updateTeamMemberRole] ensureAthleteRecordForUser failed:', err)
+    const archived = await syncAthleteWithRole({ clubId, userId: clerkUserId, previousRole: roleOf(clerkUserId), role })
+      .catch((err): string[] => {
+        console.error('[updateTeamMemberRole] no se pudo poner al día la ficha:', err)
+        return []
       })
-    } else {
-      // El nuevo rol no incluye jugador (admin o coach): archivar la ficha del
-      // usuario para que no aparezca en la nómina, asistencia ni estadísticas.
-      await archiveAthleteForUser({ clubId, userId: clerkUserId }).catch((err) => {
-        console.error('[updateTeamMemberRole] archiveAthleteForUser failed:', err)
-      })
-    }
 
     revalidatePath('/dashboard/settings/team')
     revalidatePath('/dashboard/athletes')
     revalidatePath('/dashboard/attendance')
-    return { ok: true }
+    return { ok: true, archived }
   } catch (err: unknown) {
     return { ok: false, error: clerkErrMsg(err) }
   }
