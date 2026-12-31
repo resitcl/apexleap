@@ -57,43 +57,43 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    // Las dos direcciones van aquí y no solo en las variables de entorno: si falta la de crear cuenta, Clerk
-    // junta ambos formularios en uno, con otros textos.
-    <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up" afterSignOutUrl="/" localization={clerkTexts} appearance={clerkLook}>
-      {/* `--font-inter` va en <html>: Tailwind define `--font-sans: var(--font-inter), …` en :root, y
-          si la variable vive más abajo (en <body>) llega vacía a :root y toda la app cae en la
-          fuente del sistema. Así estuvo hasta 2026-12: Inter se descargaba pero nunca se veía. */}
-      <html lang="es" className={inter.variable} suppressHydrationWarning>
-        <body className="font-sans antialiased">
+    // `--font-inter` va en <html>: Tailwind define `--font-sans: var(--font-inter), …` en :root, y
+    // si la variable vive más abajo (en <body>) llega vacía a :root y toda la app cae en la
+    // fuente del sistema. Así estuvo hasta 2026-12: Inter se descargaba pero nunca se veía.
+    <html lang="es" className={inter.variable} suppressHydrationWarning>
+      <body className="font-sans antialiased">
 
-          {/* Pantalla de arranque de la app instalada, en línea para que salga antes que cualquier JS o CSS.
-              En el navegador no va: la página ya llega dibujada y solo la taparía un instante. */}
-          <div
-            id="__splash"
-            style={{
-              position: 'fixed',
-              inset: 0,
-              zIndex: 9999,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: '#ffffff',
-              transition: 'opacity .3s ease',
-            }}
-          >
-            <style dangerouslySetInnerHTML={{ __html: `
-              @media(display-mode:browser){#__splash{display:none!important}}
-              @media(prefers-color-scheme:dark){#__splash{background:#111113!important}}
-              @keyframes __sp{0%,100%{opacity:.6;transform:scale(1)}50%{opacity:1;transform:scale(1.05)}}
-              #__splash svg{animation:__sp 1.8s ease-in-out infinite}
-            `}} />
-            {/* La misma imagen de `public/icons/pwa-icon.svg`. */}
-            <svg width="64" height="64" viewBox="0 0 512 512" aria-hidden="true">
-              <rect width="512" height="512" rx="112" fill="#08724f"/>
-              <path fill="#fff" d="M120 398 217 114H293L392 398H328L282 261Q274 234 266 203Q257 171 248 134H260Q251 171 243 203Q236 235 228 261L184 398ZM180 332V286H332V332Z"/>
-            </svg>
-          </div>
+        {/* Pantalla de arranque de la app instalada, en línea para que salga antes que cualquier JS o CSS.
+            En el navegador no va: la página ya llega dibujada y solo la taparía un instante. */}
+        <div
+          id="__splash"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: '#ffffff',
+            transition: 'opacity .3s ease',
+          }}
+        >
+          <style dangerouslySetInnerHTML={{ __html: `
+            @media(display-mode:browser){#__splash{display:none!important}}
+            @media(prefers-color-scheme:dark){#__splash{background:#111113!important}}
+            @keyframes __sp{0%,100%{opacity:.6;transform:scale(1)}50%{opacity:1;transform:scale(1.05)}}
+            #__splash svg{animation:__sp 1.8s ease-in-out infinite}
+          `}} />
+          {/* La misma imagen de `public/icons/pwa-icon.svg`. */}
+          <svg width="64" height="64" viewBox="0 0 512 512" aria-hidden="true">
+            <rect width="512" height="512" rx="112" fill="#08724f"/>
+            <path fill="#fff" d="M120 398 217 114H293L392 398H328L282 261Q274 234 266 203Q257 171 248 134H260Q251 171 243 203Q236 235 228 261L184 398ZM180 332V286H332V332Z"/>
+          </svg>
+        </div>
 
+        {/* Las dos direcciones van aquí y no solo en las variables de entorno: si falta la de crear cuenta, Clerk
+            junta ambos formularios en uno, con otros textos. */}
+        <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up" afterSignOutUrl="/" localization={clerkTexts} appearance={clerkLook}>
           <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
             {children}
             <Toaster />
@@ -101,8 +101,8 @@ export default function RootLayout({
             <SplashRemover />
             <ClientErrorReporter />
           </ThemeProvider>
-        </body>
-      </html>
-    </ClerkProvider>
+        </ClerkProvider>
+      </body>
+    </html>
   );
 }
