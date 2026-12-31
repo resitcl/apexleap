@@ -12,11 +12,17 @@ import { Label } from '@/components/ui/label'
 import { Panel } from '@/components/ui/page-kit'
 import { createPlan, updatePlan } from '@/lib/actions/plans'
 import type { PlanInput } from '@/lib/actions/plans'
-import { ATHLETE_OVERDUE_HARD_BLOCK_DAYS } from '@/lib/athlete-enrollment-shared'
+import { DEFAULT_GRACE_DAYS } from '@/lib/athlete-enrollment-shared'
 
 const optionalPositiveInt = z.preprocess(
   (value) => value === '' || value == null ? null : value,
   z.coerce.number().int().positive().nullable()
+)
+
+// Vacío no es 0: con 0 el portal se limita al primer día de atraso.
+const graceDays = z.preprocess(
+  (value) => value === '' || value == null ? DEFAULT_GRACE_DAYS : value,
+  z.coerce.number().int().min(0)
 )
 
 const formSchema = z.object({
@@ -28,7 +34,7 @@ const formSchema = z.object({
   session_limit: optionalPositiveInt,
   multi_sede: z.boolean().default(false),
   content_level: z.string().optional().nullable(),
-  grace_period_days: z.coerce.number().int().min(0).default(3),
+  grace_period_days: graceDays,
   is_visible: z.boolean().default(true),
   is_active: z.boolean().default(true),
 })
@@ -58,7 +64,7 @@ export function PlanForm({ planId, defaultValues, people }: Props) {
       session_limit: undefined,
       multi_sede: false,
       content_level: '',
-      grace_period_days: 3,
+      grace_period_days: DEFAULT_GRACE_DAYS,
       is_visible: true,
       is_active: true,
       ...defaultValues,
@@ -134,7 +140,7 @@ export function PlanForm({ planId, defaultValues, people }: Props) {
           <div className="grid content-start gap-1.5">
             <Label htmlFor="grace_period_days">Días de gracia</Label>
             <Input id="grace_period_days" type="number" inputMode="numeric" {...form.register('grace_period_days')} min="0" />
-            <p className="text-xs text-muted-foreground">Es una referencia: el portal siempre se limita a los {ATHLETE_OVERDUE_HARD_BLOCK_DAYS} días de atraso.</p>
+            <p className="text-xs text-muted-foreground">Con estos días de atraso, el portal se limita a Pagos y Mi plan.</p>
           </div>
         </div>
       </Panel>

@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { requireSuperAdmin } from '@/lib/actions/super-admin'
 import { correctRank, isBjj, isYmd, rankFromText } from '@/lib/belt-progression'
 import { todayYmd } from '@/lib/billing-utils'
+import { DEFAULT_GRACE_DAYS } from '@/lib/athlete-enrollment-shared'
 import type { ClubImportResult } from '@/lib/club-import'
 import { sportName } from '@/lib/sport-vocab'
 
@@ -193,7 +194,7 @@ export async function POST(req: NextRequest) {
           billing_cycle:    str(row['billing_cycle']) ?? 'monthly',
           session_limit:    num(row['session_limit']),
           multi_sede:       bool(row['multi_sede']),
-          grace_period_days: num(row['grace_period_days']) ?? 3,
+          grace_period_days: num(row['grace_period_days']) ?? DEFAULT_GRACE_DAYS,
           is_visible:       bool(row['is_visible'] ?? true),
           is_active:        true,
         })

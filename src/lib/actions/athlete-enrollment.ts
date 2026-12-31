@@ -34,7 +34,7 @@ import { createFlowPayment, resolveFlowConfigFromSettings } from '@/lib/flow'
 import { createMercadoPagoPreference, resolveMercadoPagoConfigFromSettings } from '@/lib/mercadopago'
 import { TRANSFER_RECEIPT_MAX_BYTES } from '@/lib/constants'
 import {
-  ATHLETE_OVERDUE_HARD_BLOCK_DAYS,
+  graceIsOver,
   type AthleteFinancialAccessState,
   type OnboardingAthlete,
   type OnboardingData,
@@ -441,13 +441,14 @@ export async function getAthleteFinancialAccessState(): Promise<AthleteFinancial
   if (!awaitingAdminPaymentConfirmation) {
     const { data: activeSub } = await supabase
       .from('subscriptions')
-      .select('id')
+      .select('id, plans(grace_period_days)')
       .eq('club_id', clubId)
       .eq('athlete_id', athleteId)
       .eq('status', 'active')
       .maybeSingle()
 
     if (activeSub) {
+      const plan = activeSub.plans as unknown as { grace_period_days: number | null } | null
       const todayStr = todayYmd(await getClubTimeZone())
       const { data: paymentRows } = await supabase
         .from('payments')
@@ -474,7 +475,7 @@ export async function getAthleteFinancialAccessState(): Promise<AthleteFinancial
         const daysPastDue = Math.max(...daysList)
         delinquency.isLate = daysPastDue >= 1
         delinquency.daysPastDue = daysPastDue
-        delinquency.hardBlocked = daysPastDue >= ATHLETE_OVERDUE_HARD_BLOCK_DAYS
+        delinquency.hardBlocked = graceIsOver(daysPastDue, plan?.grace_period_days)
         delinquency.message = delinquency.hardBlocked
           ? 'Para poder seguir inscrito debes regularizar tu suscripción.'
           : `Tienes un pago atrasado (${daysPastDue} ${daysPastDue === 1 ? 'día' : 'días'}). Regularízalo para evitar restricciones en tu acceso.`

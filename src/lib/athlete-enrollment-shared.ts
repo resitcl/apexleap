@@ -4,8 +4,16 @@
  * solo permite exportar funciones async desde archivos de server actions.
  */
 
-/** Días con cuota impaga antes de bloquear el portal (solo pagos / suscripción / cambio de plan). */
-export const ATHLETE_OVERDUE_HARD_BLOCK_DAYS = 3
+/** Días de gracia de un plan que no los trae: con cuántos días de atraso se limita el portal. */
+export const DEFAULT_GRACE_DAYS = 3
+
+/**
+ * ¿El atraso ya agotó los días de gracia del plan? Desde ahí el portal queda limitado a los pagos,
+ * la suscripción y el cambio de plan. Con 0 se limita al primer día de atraso, nunca antes.
+ */
+export function graceIsOver(daysPastDue: number, graceDays: number | null | undefined): boolean {
+  return daysPastDue >= Math.max(1, graceDays ?? DEFAULT_GRACE_DAYS)
+}
 
 export type AthleteFinancialAccessState = {
   /** Primer pago (transferencia / efectivo) sin confirmar por el admin */
