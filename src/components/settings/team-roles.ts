@@ -16,7 +16,11 @@ export function roleLabel(role: string, vocab: SportVocab): string {
   return roleOptions(vocab).find((o) => o.value === role)?.label ?? role
 }
 
-/** Lo que se hizo y, si la persona dejó de ser alumno, de quién era la ficha que se archivó. */
-export function withArchived(done: string, names: string[]): string {
-  return names.length > 0 ? `${done}. Se archivó la ficha de ${names.join(' y la de ')}.` : done
+/** Lo que se hizo y qué pasó con las fichas de la persona: «Rol cambiado. Se archivó la ficha de Ana Soto.». */
+export function withRecords(done: string, { archived, kept }: { archived: string[]; kept: string[] }): string {
+  const notes = [
+    archived.length > 0 && `Se archivó la ficha de ${archived.join(' y la de ')}.`,
+    kept.length > 0 && `La ficha de ${kept.join(' y la de ')} sigue activa.`,
+  ].filter(Boolean)
+  return notes.length > 0 ? `${done}. ${notes.join(' ')}` : done
 }

@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
-import { syncAthleteWithRole } from '@/lib/admin-athlete-sync'
+import { syncAthleteWithRole, type StaffRecords } from '@/lib/admin-athlete-sync'
 import { startOfDayInTimeZone } from '@/lib/billing-utils'
 import { CLUB_COOKIE } from '@/lib/constants'
 import { ilikeExact } from '@/lib/email-match'
@@ -226,11 +226,11 @@ type Role = 'admin' | 'coach' | 'athlete' | 'admin_athlete'
  * Da acceso a un club a quien ya tiene cuenta en ApexLeap. Si nadie la tiene con ese correo no hace
  * nada y responde `found: false`: primero la persona tiene que crearla.
  */
-export async function giveClubAccess(clubId: string, email: string, role: Role): Promise<{ found: boolean; archived: string[] }> {
+export async function giveClubAccess(clubId: string, email: string, role: Role): Promise<{ found: false } | { found: true; records: StaffRecords }> {
   await requireSuperAdmin()
   const supabase = createAdminClient()
   const address = email.trim().toLowerCase()
-  if (!address) return { found: false, archived: [] }
+  if (!address) return { found: false }
 
   const { data: known } = await supabase.from('users').select('clerk_id').ilike('email', ilikeExact(address)).limit(1)
   let userId = known?.[0]?.clerk_id as string | undefined
@@ -238,7 +238,7 @@ export async function giveClubAccess(clubId: string, email: string, role: Role):
   if (!userId) {
     const clerk = await clerkClient()
     const [account] = (await clerk.users.getUserList({ emailAddress: [address], limit: 1 })).data
-    if (!account) return { found: false, archived: [] }
+    if (!account) return { found: false }
     // La cuenta existe en Clerk y todavía no en nuestra copia.
     const { error } = await supabase.from('users').upsert({
       clerk_id: account.id,
@@ -278,14 +278,14 @@ export async function linkUserToClub(clubId: string, clerkUserId: string, role: 
     if (error) throw new Error(error.message)
   }
 
-  const archived = await syncAthleteWithRole({ clubId, userId: clerkUserId, previousRole: existing?.role, role })
-    .catch((err): string[] => {
+  const records = await syncAthleteWithRole({ clubId, userId: clerkUserId, previousRole: existing?.role, role })
+    .catch((err): StaffRecords => {
       console.error('[linkUserToClub] no se pudo poner al día la ficha:', err)
-      return []
+      return { archived: [], kept: [] }
     })
 
   revalidatePath('/super-admin', 'layout')
-  return { archived }
+  return { records }
 }
 
 export async function removeUserFromClub(clubId: string, clerkUserId: string) {

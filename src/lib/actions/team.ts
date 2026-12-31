@@ -4,7 +4,7 @@ import { auth, clerkClient } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getClubId, assertClubCapability, isClubAdminRole } from '@/lib/actions/club-context'
-import { syncAthleteWithRole } from '@/lib/admin-athlete-sync'
+import { syncAthleteWithRole, type StaffRecords } from '@/lib/admin-athlete-sync'
 import { getUsersInfo } from '@/lib/user-directory'
 
 function clerkErrMsg(err: unknown): string {
@@ -144,7 +144,7 @@ export async function removeTeamMember(clerkUserId: string): Promise<{ ok: true 
 export async function updateTeamMemberRole(
   clerkUserId: string,
   role: 'admin' | 'admin_athlete' | 'coach' | 'athlete'
-): Promise<{ ok: true; archived: string[] } | { ok: false; error: string }> {
+): Promise<{ ok: true; records: StaffRecords } | { ok: false; error: string }> {
   try {
     const { userId } = await auth()
     if (!userId) return { ok: false, error: 'No autorizado' }
@@ -175,16 +175,16 @@ export async function updateTeamMemberRole(
 
     if (error) return { ok: false, error: error.message }
 
-    const archived = await syncAthleteWithRole({ clubId, userId: clerkUserId, previousRole: roleOf(clerkUserId), role })
-      .catch((err): string[] => {
+    const records = await syncAthleteWithRole({ clubId, userId: clerkUserId, previousRole: roleOf(clerkUserId), role })
+      .catch((err): StaffRecords => {
         console.error('[updateTeamMemberRole] no se pudo poner al día la ficha:', err)
-        return []
+        return { archived: [], kept: [] }
       })
 
     revalidatePath('/dashboard/settings/team')
     revalidatePath('/dashboard/athletes')
     revalidatePath('/dashboard/attendance')
-    return { ok: true, archived }
+    return { ok: true, records }
   } catch (err: unknown) {
     return { ok: false, error: clerkErrMsg(err) }
   }

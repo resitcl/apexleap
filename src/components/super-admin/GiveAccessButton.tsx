@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { Copy, UserPlus } from 'lucide-react'
 import { TextField, RadioField } from '@/components/settings/fields'
-import { roleOptions, withArchived, type TeamRole } from '@/components/settings/team-roles'
+import { roleOptions, withRecords, type TeamRole } from '@/components/settings/team-roles'
 import type { SportVocab } from '@/lib/sport-vocab'
 import { Button } from '@/components/ui/button'
 import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
@@ -34,9 +34,9 @@ function GiveAccessForm({ clubId, clubSlug, vocab, onClose }: { clubId: string; 
 
   async function save() {
     if (!role) return
-    const { found, archived } = await giveClubAccess(clubId, email, role)
-    if (!found) throw new Error('Nadie tiene cuenta con ese correo. Envíale el enlace para que la cree y después cámbiale el rol aquí.')
-    toast.success(withArchived(`${email.trim()} ya tiene acceso`, archived))
+    const access = await giveClubAccess(clubId, email, role)
+    if (!access.found) throw new Error('Nadie tiene cuenta con ese correo. Envíale el enlace para que la cree y después cámbiale el rol aquí.')
+    toast.success(withRecords(`${email.trim()} ya tiene acceso`, access.records))
     onClose()
   }
 

@@ -12,7 +12,7 @@ import { RadioField, TextField } from './fields'
 import { RowMenu } from '@/components/ui/row-menu'
 import { errorText } from '@/lib/error-text'
 import type { SportVocab } from '@/lib/sport-vocab'
-import { roleOptions, withArchived, type TeamRole } from './team-roles'
+import { roleOptions, withRecords, type TeamRole } from './team-roles'
 
 /** Las acciones del equipo avisan los errores en su respuesta: aquí pasan a ser una excepción. */
 async function check<T extends { ok: true }>(result: Promise<T | { ok: false; error: string }>): Promise<T> {
@@ -149,7 +149,7 @@ const hasRecord = (role: TeamRole) => role === 'athlete' || role === 'admin_athl
 function RoleForm({ role: current, vocab, save, onClose }: {
   role: TeamRole
   vocab: SportVocab
-  save: (role: TeamRole) => Promise<{ archived: string[] }>
+  save: (role: TeamRole) => Promise<{ records: { archived: string[]; kept: string[] } }>
   onClose: () => void
 }) {
   const [role, setRole] = useState(current)
@@ -160,8 +160,8 @@ function RoleForm({ role: current, vocab, save, onClose }: {
     e.preventDefault()
     setSaving(true)
     try {
-      const { archived } = await save(role)
-      toast.success(withArchived('Rol cambiado', archived))
+      const { records } = await save(role)
+      toast.success(withRecords('Rol cambiado', records))
       onClose()
     } catch (err) {
       toast.error(errorText(err, 'No se pudo cambiar el rol. Inténtalo de nuevo.'))

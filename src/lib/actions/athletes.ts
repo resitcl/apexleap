@@ -124,11 +124,10 @@ export async function getAthleteById(id: string) {
     // se encarga de comunicar la situación.
     const archivedAt = (data as { archived_at?: string | null }).archived_at ?? null
     if (!archivedAt && (clubRole === 'admin' || clubRole === 'coach')) {
-      const archived = await archiveAthleteForUser({ clubId, userId: linkedUserId }).catch((e): string[] => {
+      const records = await archiveAthleteForUser({ clubId, userId: linkedUserId }).catch((e) => {
         console.error('[getAthleteById] archiveAthleteForUser failed:', e)
-        return []
       })
-      if (archived.includes(data.name)) {
+      if (records?.archived.includes(data.name)) {
         ;(data as { archived_at?: string | null }).archived_at = new Date().toISOString()
         ;(data as { status?: string }).status = 'inactive'
       } else {

@@ -2,6 +2,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { clerkClient } from '@clerk/nextjs/server'
 import { ageOn } from '@/lib/athlete-rules'
 import { emailFilter, ilikeExact, sameEmail } from '@/lib/email-match'
+import { plain } from '@/lib/search-text'
 import { getUsersInfo } from '@/lib/user-directory'
 
 /**
@@ -110,26 +111,37 @@ export async function ensureAthleteRecordForUser(params: {
   return (created?.id as string) ?? null
 }
 
-const isMinor = (athlete: { birth_date: string | null }) =>
-  !!athlete.birth_date && ageOn(athlete.birth_date, new Date().toISOString()) < 18
+/** Los nombres de las fichas que se archivaron y de las que siguen activas porque son de otra persona. */
+export type StaffRecords = { archived: string[]; kept: string[] }
+
+const firstName = (name: string) => plain(name).trim().split(/\s+/)[0]
+
+/**
+ * ¿La ficha es de quien entra con esa cuenta? Muchos entran por su hijo: la ficha tiene su correo, pero es de un menor o
+ * está a nombre de otra persona. Una cuenta sin nombre lleva el correo en su lugar: ahí no se puede comparar.
+ */
+function isOwnRecord(record: { name: string; birth_date: string | null }, accountName: string | null): boolean {
+  if (record.birth_date && ageOn(record.birth_date, new Date().toISOString()) < 18) return false
+  return !accountName || accountName.includes('@') || firstName(record.name) === firstName(accountName)
+}
 
 /**
  * Archiva la ficha de quien ahora es solo del equipo: deja de aparecer en la lista, la asistencia y las estadísticas, y
- * su plan termina al llegar el próximo cobro (ver `billing-cron`). Es la unida a su cuenta y, con `email`, también la que
- * tiene ese correo, que queda unida para recuperarla si vuelve a entrenar.
+ * su plan termina al llegar el próximo cobro (ver `billing-cron`). Es la unida a su cuenta y, con `byEmail`, también la
+ * que tiene su correo, que queda unida para recuperarla si vuelve a entrenar.
  *
- * La de un menor es de su hijo: sigue activa y solo se separa de la cuenta.
- *
- * @returns los nombres de las archivadas.
+ * La que es de otra persona, como su hijo, sigue activa y solo se separa de la cuenta.
  */
-export async function archiveAthleteForUser({ clubId, userId, email }: {
+export async function archiveAthleteForUser({ clubId, userId, byEmail }: {
   clubId: string
   userId: string
-  email?: string | null
-}): Promise<string[]> {
-  if (!clubId || !userId) return []
+  byEmail?: boolean
+}): Promise<StaffRecords> {
+  if (!clubId || !userId) return { archived: [], kept: [] }
 
   const supabase = createAdminClient()
+  const account = (await getUsersInfo([userId]))[userId]
+  const email = byEmail ? account.email : null
   const { data, error } = await supabase
     .from('athletes')
     .select('id, name, birth_date, user_id, email')
@@ -138,8 +150,9 @@ export async function archiveAthleteForUser({ clubId, userId, email }: {
     .or([`user_id.eq.${userId}`, ...(email ? [emailFilter(email)] : [])].join(','))
   if (error) throw new Error(error.message)
   // La base lee un `*` como comodín: el correo tiene que calzar entero.
-  const matches = data.filter((row) => row.user_id === userId || sameEmail(row.email, email))
-  const own = matches.filter((row) => !isMinor(row))
+  const records = data.filter((row) => row.user_id === userId || sameEmail(row.email, email))
+  const own = records.filter((row) => isOwnRecord(row, account.name))
+  const others = records.filter((row) => !own.includes(row))
 
   const now = new Date().toISOString()
   const update = async (rows: { id: string }[], values: Record<string, string | null>) => {
@@ -153,9 +166,9 @@ export async function archiveAthleteForUser({ clubId, userId, email }: {
   }
   await Promise.all([
     update(own, { user_id: userId, archived_at: now, status: 'inactive' }),
-    update(matches.filter((row) => isMinor(row) && row.user_id === userId), { user_id: null }),
+    update(others.filter((row) => row.user_id === userId), { user_id: null }),
   ])
-  return own.map((row) => row.name as string)
+  return { archived: own.map((row) => row.name), kept: others.map((row) => row.name) }
 }
 
 const trains = (role: string | null | undefined) => role === 'athlete' || role === 'admin_athlete'
@@ -163,22 +176,19 @@ const trains = (role: string | null | undefined) => role === 'athlete' || role =
 /**
  * Pone la ficha de alguien al día con su nuevo rol: quien entrena tiene una, y la de quien queda solo en el equipo se
  * archiva.
- *
- * @returns los nombres de las fichas archivadas.
  */
 export async function syncAthleteWithRole({ clubId, userId, previousRole, role }: {
   clubId: string
   userId: string
   previousRole: string | null | undefined
   role: string
-}): Promise<string[]> {
-  const { email, name } = (await getUsersInfo([userId]))[userId]
+}): Promise<StaffRecords> {
   if (trains(role)) {
+    const { email, name } = (await getUsersInfo([userId]))[userId]
     await ensureAthleteRecordForUser({ clubId, userId, email, name })
-    return []
+    return { archived: [], kept: [] }
   }
-  // Si no era alumno, la ficha que tenga su correo puede ser de otra persona, como su hijo.
-  return archiveAthleteForUser({ clubId, userId, email: trains(previousRole) ? email : null })
+  return archiveAthleteForUser({ clubId, userId, byEmail: trains(previousRole) })
 }
 
 /**
