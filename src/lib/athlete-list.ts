@@ -10,6 +10,7 @@ import {
   HEALTH_LABELS,
   isAbsent,
   lacksEmergencyContact,
+  shownStatus,
   weeksInARow,
 } from '@/lib/athlete-rules'
 import { calendarDateInTimeZone } from '@/lib/attendance/clubCheckIn'
@@ -65,6 +66,7 @@ export type AthleteRow = {
   document_number: string | null
   photo_url: string | null
   status: string
+  archived_at: string | null
   health_status: string
   category_id: string | null
   birth_date: string | null
@@ -80,7 +82,7 @@ export type AthleteRow = {
 }
 
 const COLUMNS = `
-  id, user_id, name, email, phone, document_number, photo_url, status, health_status, category_id, birth_date,
+  id, user_id, name, email, phone, document_number, photo_url, status, archived_at, health_status, category_id, birth_date,
   created_at, emergency_contact, emergency_phone, technical_meta,
   subscriptions(status, plan_id, created_at, next_billing_date, billing_anchor_day, plans(name, price, billing_cycle)),
   payments(id, concept, status, amount, due_date, period_start, paid_at, payment_method, notes, plan_id),
@@ -106,7 +108,7 @@ export function describeAthlete(row: AthleteRow, today: string, timeZone: string
     name: row.name,
     email: row.email,
     photoUrl: row.photo_url,
-    status: row.status,
+    status: shownStatus(row),
     health: row.health_status,
     categoryId: row.category_id,
     age: row.birth_date ? ageOn(row.birth_date, today) : null,
@@ -166,8 +168,11 @@ async function load(filters: AthleteFilters, attendanceNeeded = 1) {
     .catch((err) => console.error('[athlete-list] no se pudieron poner al día las fichas del equipo:', err))
 
   const minAttendance = Number(filters.minAtt) || 0
+  // Quienes se dieron de baja solo aparecen si se piden.
+  const archived = filters.status === 'archived'
   const rows = await fetchAllRows((from, to) => {
-    const query = supabase.from('athletes').select(COLUMNS, { count: 'exact' }).eq('club_id', clubId).is('archived_at', null)
+    const everyone = supabase.from('athletes').select(COLUMNS, { count: 'exact' }).eq('club_id', clubId)
+    const query = archived ? everyone.not('archived_at', 'is', null) : everyone.is('archived_at', null)
     return (filters.search.trim() ? query.or(personMatch(filters.search)) : query)
       // La última asistencia basta; con un mínimo, tantas como para saber si lo alcanza.
       .order('checked_in_at', { referencedTable: 'attendance', ascending: false })
@@ -186,12 +191,13 @@ async function load(filters: AthleteFilters, attendanceNeeded = 1) {
   const inRange = (value: number | null, min: string, max: string) =>
     (!min && !max) || (value !== null && (!min || value >= Number(min)) && (!max || value <= Number(max)))
 
-  const entries = dedupeAthletes(rows)
+  // De una persona que se dio de baja más de una vez, el historial puede estar en cualquiera de sus fichas.
+  const entries = (archived ? rows : dedupeAthletes(rows))
     .map((row) => ({ row, item: describeAthlete(row, today, timeZone) }))
     .filter(({ row, item }) => {
       const subscription = currentSubscription(row.subscriptions)
       return (!situation || situation(row))
-        && (!filters.status || row.status === filters.status)
+        && (!filters.status || item.status === filters.status)
         && (!filters.health || row.health_status === filters.health)
         && (!filters.categoryId || row.category_id === filters.categoryId)
         && (!filters.subStatus || subscription?.status === filters.subStatus)
@@ -232,7 +238,7 @@ export async function getAthleteSheet(filters: AthleteFilters): Promise<(string 
     row.email ?? '',
     row.phone ?? '',
     row.document_number ?? '',
-    ATHLETE_STATUS_LABELS[row.status] ?? row.status,
+    ATHLETE_STATUS_LABELS[item.status] ?? item.status,
     HEALTH_LABELS[row.health_status] ?? row.health_status,
     item.subscriptionStatus === 'active' ? item.planName ?? '' : '',
     PAYMENT_METHOD_LABELS[item.lastPaidMethod ?? ''] ?? item.lastPaidMethod ?? '',

@@ -1,6 +1,7 @@
 import type { ClubDocument } from '@/components/documents/documents'
 import type { getAthleteById } from '@/lib/actions/athletes'
 import type { PaymentRow } from '@/lib/actions/payments'
+import { shownStatus } from '@/lib/athlete-rules'
 import { calendarDateInTimeZone } from '@/lib/attendance/clubCheckIn'
 import { paidDay } from '@/lib/billing-utils'
 import { one } from '@/lib/supabase/one'
@@ -55,7 +56,7 @@ export function readProfile(raw: Awaited<ReturnType<typeof getAthleteById>>, tim
     document: raw.document_number as string | null,
     birthDate: raw.birth_date as string | null,
     photoUrl: raw.photo_url as string | null,
-    status: raw.status as string,
+    status: shownStatus(raw),
     health: raw.health_status as string,
     notes: (raw.notes ?? '') as string,
     emergencyContact: raw.emergency_contact as string | null,

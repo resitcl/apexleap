@@ -7,8 +7,8 @@ import { z } from 'zod'
 import { getClubId, getClubInfo, getClubSportType, assertClubStaff } from '@/lib/actions/club-context'
 import { changeAthleteMeta, sheetFromForm } from '@/lib/athlete-meta'
 import { sendInvitationEmail, sendMembershipStatusEmail } from '@/lib/email'
-import { archiveAthleteForUser } from '@/lib/admin-athlete-sync'
-import { sameEmail } from '@/lib/email-match'
+import { archiveAthleteForUser, isRecordOfAccount } from '@/lib/admin-athlete-sync'
+import { emailFilter, ilikeExact, sameEmail } from '@/lib/email-match'
 import { cancelPriorSubscriptions } from '@/lib/subscription-activation'
 import { calculateNextPeriodStart, calculatePeriodStartForPayment, getBillingAnchorDay, nowInTimeZone, todayYmd, ymdFromDate, type BillingCycle } from '@/lib/billing-utils'
 import { getClubTimeZone } from '@/lib/club-timezone'
@@ -43,6 +43,9 @@ function repeatedField(message: string): string | null {
   if (message.includes('unique') && message.includes('jersey')) return 'Ese número de camiseta ya está en uso en esta categoría.'
   return null
 }
+
+/** Quien es solo del equipo no tiene ficha vigente: `cleanupStaffOnlyAthletesForClub` la archiva al abrir la lista. */
+const isStaffOnly = (role: string | null) => role === 'admin' || role === 'coach'
 
 export type AthleteInput = z.infer<typeof athleteSchema>
 
@@ -123,7 +126,10 @@ export async function getAthleteById(id: string) {
     // para que deje de aparecer en la nómina/asistencia. El banner del page
     // se encarga de comunicar la situación.
     const archivedAt = (data as { archived_at?: string | null }).archived_at ?? null
-    if (!archivedAt && (clubRole === 'admin' || clubRole === 'coach')) {
+    if (archivedAt && isStaffOnly(clubRole)) {
+      // La de otra persona, como su hijo, se dio de baja aparte: el rol de la cuenta no dice nada de ella.
+      if (!(await isRecordOfAccount(data, linkedUserId))) clubRole = null
+    } else if (isStaffOnly(clubRole)) {
       const records = await archiveAthleteForUser({ clubId, userId: linkedUserId }).catch((e) => {
         console.error('[getAthleteById] archiveAthleteForUser failed:', e)
       })
@@ -139,18 +145,48 @@ export async function getAthleteById(id: string) {
   return { ...data, clubRole }
 }
 
-export async function createAthlete(input: AthleteInput): Promise<{ id?: string; error?: string }> {
+/** La ficha dada de baja con ese correo que se puede recuperar. Si hay una vigente, ninguna: el correo repetido se avisa al guardar. */
+async function findFormer(supabase: SupabaseAdmin, clubId: string, email: string): Promise<{ id: string; name: string } | null> {
+  const { data, error } = await supabase
+    .from('athletes')
+    .select('id, name, email, archived_at')
+    .eq('club_id', clubId)
+    .ilike('email', ilikeExact(email))
+    .order('archived_at', { ascending: false, nullsFirst: true })
+  if (error) throw new Error(error.message)
+
+  const records = data.filter((row) => sameEmail(row.email, email))
+  if (!records[0]?.archived_at) return null
+  for (const { id, name } of records) {
+    if (!isStaffOnly((await getAthleteById(id)).clubRole)) return { id, name }
+  }
+  return null
+}
+
+/**
+ * Crea la ficha. Si alguien se dio de baja con ese mismo correo no la crea: devuelve la anterior en `former`, para
+ * ofrecer recuperarla. Con `asNew` la crea igual, porque una familia puede compartir el correo.
+ */
+export async function createAthlete(input: AthleteInput, asNew = false): Promise<{
+  id?: string
+  error?: string
+  former?: { id: string; name: string }
+}> {
   await assertClubStaff()
   const clubId = await getClubId()
   const parsed = athleteSchema.parse(input)
   const supabase = createAdminClient()
+
+  const email = parsed.email?.trim().toLowerCase() || null
+  const former = email && !asNew ? await findFormer(supabase, clubId, email) : null
+  if (former) return { former }
 
   const { data, error } = await supabase
     .from('athletes')
     .insert({
       ...parsed,
       club_id: clubId,
-      email: parsed.email?.trim().toLowerCase() || null,
+      email,
       // Fecha vacía → NULL (columna DATE): insertar '' lanza un error crudo de Postgres.
       birth_date: parsed.birth_date?.trim() || null,
     })
@@ -252,7 +288,7 @@ export async function updateAthlete(id: string, input: Partial<AthleteInput>): P
   return {}
 }
 
-/** Quita al alumno del club sin borrar pagos ni historial contable (marca archived_at). */
+/** Quita al alumno del club sin borrar nada: queda con `archived_at` y `restoreAthlete` lo recupera. */
 export async function archiveAthlete(id: string) {
   await assertClubStaff()
   const clubId = await getClubId()
@@ -273,7 +309,7 @@ export async function archiveAthlete(id: string) {
 
   // Cancelar la suscripción para que el cron de facturación no siga emitiendo cuotas ni
   // acumulando mora sobre un alumno que ya salió del club.
-  await cancelPriorSubscriptions(supabase, clubId, id)
+  await endPlans(supabase, clubId, id)
 
   // Aviso al alumno solo si esta llamada fue la que lo dio de baja (evita correos repetidos
   // si el alumno ya estaba archivado).
@@ -283,6 +319,60 @@ export async function archiveAthlete(id: string) {
   revalidatePath(`/dashboard/athletes/${id}`)
   revalidatePath('/dashboard/payments')
   revalidatePath('/dashboard/finances')
+}
+
+/**
+ * Recupera a quien se dio de baja, con todo su historial. Vuelve sin plan: el suyo terminó con la baja, y el tiempo que
+ * no estuvo no se cobra. No se le escribe, porque el correo de reactivación dice que su plan sigue.
+ */
+export async function restoreAthlete(id: string): Promise<{ error?: string }> {
+  await assertClubStaff()
+  const clubId = await getClubId()
+  const supabase = createAdminClient()
+
+  const { name, email, user_id: userId, archived_at: archivedAt, clubRole } = await getAthleteById(id)
+  if (!archivedAt) return {}
+  if (isStaffOnly(clubRole)) return { error: `${name} ahora es del equipo. Si vuelve a entrenar, cámbiale el rol en Equipo.` }
+
+  // Vigente puede haber una sola ficha por correo (`idx_athletes_unique_email`), y la lista muestra una sola por cuenta.
+  const filters = [...(email ? [emailFilter(email)] : []), ...(userId ? [`user_id.eq.${userId}`] : [])]
+  if (filters.length > 0) {
+    const { data, error } = await supabase
+      .from('athletes')
+      .select('name, email, user_id')
+      .eq('club_id', clubId)
+      .is('archived_at', null)
+      .or(filters.join(','))
+    if (error) throw new Error(error.message)
+    const hasEmail = (row: { email: string | null }) => !!email && sameEmail(row.email, email)
+    const other = data.find((row) => hasEmail(row) || (userId && row.user_id === userId))
+    if (other) {
+      return {
+        error: `${hasEmail(other) ? 'Ese correo' : 'Esa cuenta'} ya está en la ficha de ${other.name}. Dala de baja o cámbiale el correo, y vuelve a intentarlo.`,
+      }
+    }
+  }
+
+  // Antes de que vuelva: con la ficha vigente, un plan sin terminar emitiría cuotas.
+  await endPlans(supabase, clubId, id)
+
+  const { error } = await supabase
+    .from('athletes')
+    .update({ archived_at: null, status: 'active', enrollment_status: 'approved' })
+    .eq('id', id)
+    .eq('club_id', clubId)
+  if (error) {
+    const repeated = repeatedField(error.message)
+    if (repeated) return { error: repeated }
+    throw new Error(error.message)
+  }
+
+  revalidatePath('/dashboard/athletes')
+  revalidatePath(`/dashboard/athletes/${id}`)
+  revalidatePath('/dashboard/attendance')
+  revalidatePath('/dashboard/payments')
+  revalidatePath('/dashboard/finances')
+  return {}
 }
 
 /** @deprecated Usa archiveAthlete: conserva pagos y reportes. */
@@ -606,6 +696,29 @@ async function notifyMembershipChange(athleteId: string, variant: 'suspended' | 
 }
 
 type SupabaseAdmin = ReturnType<typeof createAdminClient>
+
+/**
+ * Termina el plan de quien se va, también si estaba en pausa. El último cuenta aunque haya vencido: cancelado, pagar
+ * después lo que quedó debiendo no se lo devuelve (ver `activateSubscriptionForPaidPayment`).
+ */
+async function endPlans(supabase: SupabaseAdmin, clubId: string, athleteId: string) {
+  const { data: plans, error } = await supabase
+    .from('subscriptions')
+    .select('id, status')
+    .eq('club_id', clubId)
+    .eq('athlete_id', athleteId)
+    .order('created_at', { ascending: false })
+  if (error) throw new Error(error.message)
+
+  const open = plans.filter(({ status }, i) => status !== 'cancelled' && (status !== 'expired' || i === 0))
+  if (open.length === 0) return
+  const { error: failed } = await supabase
+    .from('subscriptions')
+    .update({ status: 'cancelled' })
+    .eq('club_id', clubId)
+    .in('id', open.map((plan) => plan.id))
+  if (failed) throw new Error(failed.message)
+}
 
 /** Pausa la facturación: la suscripción activa pasa a 'paused', que el cron ignora. */
 async function pauseSubscriptions(supabase: SupabaseAdmin, clubId: string, athleteIds: string[]) {

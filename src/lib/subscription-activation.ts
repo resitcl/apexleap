@@ -58,6 +58,8 @@ export async function cancelPriorSubscriptions(
  *  - Si paga un período anterior al que la suscripción ya tiene vigente (regularizar una cuota
  *    vieja mientras hay otra más nueva, o una cuota de un plan anterior), la suscripción no se
  *    toca. Antes se cancelaba y se recreaba en el período viejo, con lo que quedaba "vencida".
+ *  - Si el último plan se canceló, a mano o con una baja, pagar un período que ese plan ya había cobrado y que terminó
+ *    salda la deuda, pero no lo revive: quien vuelve parte con el plan que se le asigne.
  *  - Si paga un período que ya terminó y el club NO acumula deuda, el próximo cobro es el del
  *    período en curso, no el siguiente al pagado: los meses intermedios no se facturaron por
  *    política y no deben cobrarse retroactivamente al regularizar.
@@ -108,10 +110,23 @@ export async function activateSubscriptionForPaidPayment(
   const priorPeriodStart = ((priorSub?.current_period_start as string | null) ?? '').slice(0, 10)
   const paysOlderPeriod = priorSub?.status === 'active' && priorPeriodStart !== '' && priorPeriodStart > startStr
 
+  let paysEndedPlan = false
+  if (!priorSub && endStr && endStr < todayYmd(timeZone)) {
+    const { data: last } = await supabase
+      .from('subscriptions')
+      .select('status, current_period_start')
+      .eq('club_id', clubId)
+      .eq('athlete_id', payment.athlete_id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    paysEndedPlan = last?.status === 'cancelled' && ((last.current_period_start as string | null) ?? '').slice(0, 10) >= startStr
+  }
+
   let effectiveNextBilling: string | null = nextBillingStr
 
-  if (paysOlderPeriod) {
-    // La suscripción ya va en un período posterior: este pago salda historia, no la renueva.
+  if (paysOlderPeriod || paysEndedPlan) {
+    // La suscripción ya va en un período posterior, o terminó: este pago salda historia, no la renueva.
     effectiveNextBilling = (priorSub?.next_billing_date as string | null) ?? null
   } else {
     if (policy === 'suspend' && cycle !== 'single' && endStr && endStr < todayYmd(timeZone)) {

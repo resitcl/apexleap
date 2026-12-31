@@ -5,8 +5,13 @@ import { addDaysYmd, parseYmd, startOfDayInTimeZone } from '@/lib/billing-utils'
  * solo» de Alumnos parten de aquí: si el aviso dice «3 alumnos», la lista muestra a esos 3.
  */
 
-export const ATHLETE_STATUS_LABELS: Record<string, string> = { active: 'Activo', suspended: 'Suspendido', inactive: 'Inactivo' }
+export const ATHLETE_STATUS_LABELS: Record<string, string> = {
+  active: 'Activo', suspended: 'Suspendido', inactive: 'Inactivo', archived: 'Dado de baja',
+}
 export const HEALTH_LABELS: Record<string, string> = { healthy: 'Apto', observation: 'En observación', injured: 'Lesionado' }
+
+/** El estado que se muestra. La baja manda sobre el que quedó guardado. */
+export const shownStatus = (athlete: { status: string; archived_at: string | null }) => (athlete.archived_at ? 'archived' : athlete.status)
 
 /** Vino alguna vez, pero hace más de 30 días que no viene. */
 export function isAbsent(lastAttendance: string | null | undefined, today: string, timeZone: string): boolean {

@@ -125,6 +125,11 @@ function isOwnRecord(record: { name: string; birth_date: string | null }, accoun
   return !accountName || accountName.includes('@') || firstName(record.name) === firstName(accountName)
 }
 
+/** `isOwnRecord` para una ficha suelta. */
+export async function isRecordOfAccount(record: { name: string; birth_date: string | null }, userId: string): Promise<boolean> {
+  return isOwnRecord(record, (await getUsersInfo([userId]))[userId].name)
+}
+
 /**
  * Archiva la ficha de quien ahora es solo del equipo: deja de aparecer en la lista, la asistencia y las estadísticas, y
  * su plan termina al llegar el próximo cobro (ver `billing-cron`). Es la unida a su cuenta y, con `byEmail`, también la

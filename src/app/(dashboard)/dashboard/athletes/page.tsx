@@ -20,6 +20,7 @@ import { getClubMembershipRole, getClubSportType, getClubVocab, hasClubCapabilit
 import { getPaymentReminderHistory } from "@/lib/actions/communications"
 import { getPlans } from "@/lib/actions/plans"
 import { getAthleteList, type AthleteListItem } from "@/lib/athlete-list"
+import { ATHLETE_STATUS_LABELS } from "@/lib/athlete-rules"
 import { isBjj, rankName } from "@/lib/belt-progression"
 import { formatDay, formatMoney, plural } from "@/lib/format"
 import { vocabTitle } from "@/lib/page-title"
@@ -108,7 +109,7 @@ export default async function AthletesPage({ searchParams }: { searchParams: Pro
         fields={
           <>
             <Select label="Mostrar solo" name="only" value={filters.only} options={Object.entries(ATHLETE_SITUATIONS)} all="A todos" />
-            <Select label="Estado" name="status" value={filters.status} options={[["active", "Activo"], ["suspended", "Suspendido"], ["inactive", "Inactivo"]]} />
+            <Select label="Estado" name="status" value={filters.status} all="Todos menos los de baja" options={Object.entries(ATHLETE_STATUS_LABELS)} />
             <Select label="Salud" name="health" value={filters.health} options={[["healthy", "Apto"], ["observation", "En observación"], ["injured", "Lesionado"]]} />
             <Select label="Plan" name="planId" value={filters.planId} options={plans.map((p) => [p.id, p.name])} />
             <Select label="Suscripción" name="subStatus" value={filters.subStatus} all="Todas" options={[["active", "Activa"], ["paused", "En pausa"], ["expired", "Vencida"], ["cancelled", "Cancelada"]]} />
@@ -272,20 +273,24 @@ function AthleteRow({ athlete, showBelt, category, today, timeZone, lastReminder
         )}
       </TableCell>
       <TableCell className="w-px py-1 pr-3 pl-0 text-right max-md:hidden">
-        <AthleteRowActions athlete={athlete} lastReminder={lastReminder} canCharge={canCharge} canRequest={canRequest} />
+        {/* A quien se dio de baja primero hay que reactivarlo, desde su ficha. */}
+        {athlete.status !== "archived" && (
+          <AthleteRowActions athlete={athlete} lastReminder={lastReminder} canCharge={canCharge} canRequest={canRequest} />
+        )}
       </TableCell>
     </TableRow>
   )
 }
 
 function PayStatus({ athlete, today }: { athlete: AthleteListItem; today: string }) {
-  const { payStatus, debt, dueOn, subscriptionStatus } = athlete
+  const { status, payStatus, debt, dueOn, subscriptionStatus } = athlete
   if (payStatus === "overdue") return <Badge variant="destructive">Debe {formatMoney(debt)}</Badge>
   if (payStatus === "validate") return <Badge variant="warning">Por validar</Badge>
   if (payStatus === "current") return <Badge variant="success">Al día</Badge>
   if (payStatus === "due") {
     return <Badge variant="secondary">{!dueOn ? "Por cobrar" : dueOn === today ? "Vence hoy" : `${dueOn < today ? "Venció" : "Vence"} el ${formatDay(dueOn)}`}</Badge>
   }
+  if (status === "archived") return <Badge variant="secondary">{ATHLETE_STATUS_LABELS.archived}</Badge>
   const without: Record<string, string> = { paused: "Plan en pausa", expired: "Plan vencido", cancelled: "Plan cancelado" }
   return <Badge variant="secondary">{without[subscriptionStatus ?? ""] ?? "Sin plan"}</Badge>
 }

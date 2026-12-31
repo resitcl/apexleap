@@ -1,7 +1,7 @@
 'use client'
 
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { archiveAthlete, reactivateAthlete, suspendAthlete } from '@/lib/actions/athletes'
+import { archiveAthlete, reactivateAthlete, restoreAthlete, suspendAthlete } from '@/lib/actions/athletes'
 
 type Props = { athleteId: string; person: string; open: boolean; onClose: () => void }
 
@@ -32,14 +32,14 @@ export function SuspendDialog({ athleteId, person, status, open, onClose }: Prop
   )
 }
 
-/** Sacar a alguien del club sin borrar su historial. */
+/** Sacar a alguien de la academia sin borrar su historial. */
 export function ArchiveDialog({ athleteId, person, open, onClose, onDone }: Props & { onDone?: () => void }) {
   return (
     <ConfirmDialog
       open={open}
       onClose={onClose}
       title={`¿Dar de baja a ${person}?`}
-      description="Deja de aparecer en la lista y ya no podrá marcar asistencia. Sus pagos no se borran: siguen contando en los reportes."
+      description="Deja de aparecer en la lista y ya no podrá marcar asistencia. Sus pagos siguen en los reportes y su historial se guarda: si vuelve, reactiva su ficha desde el filtro «Dado de baja»."
       action="Dar de baja"
       destructive
       run={async () => {
@@ -50,4 +50,50 @@ export function ArchiveDialog({ athleteId, person, open, onClose, onDone }: Prop
       failed="No se pudo dar de baja. Inténtalo de nuevo."
     />
   )
+}
+
+/** Que vuelva alguien que se dio de baja. */
+export function RestoreDialog({ athleteId, person, open, onClose }: Props) {
+  return (
+    <ConfirmDialog
+      open={open}
+      onClose={onClose}
+      title={`¿Reactivar a ${person}?`}
+      description="Vuelve a la lista y a la asistencia con todo su historial, pero sin plan: no se emiten cuotas hasta que le asignes uno."
+      action="Reactivar"
+      run={() => restore(athleteId)}
+      done={`${person} volvió a la lista`}
+      failed="No se pudo reactivar. Inténtalo de nuevo."
+    />
+  )
+}
+
+/** Al crear una ficha con el correo de alguien que se dio de baja: quizás es la misma persona. */
+export function FormerDialog({ athleteId, person, open, onClose, onRestored, onCreate }: Props & {
+  onRestored: () => void
+  /** Es otra persona: se crea la ficha como estaba escrita. */
+  onCreate: () => void
+}) {
+  return (
+    <ConfirmDialog
+      open={open}
+      onClose={onClose}
+      title={`¿Recuperar la ficha de ${person}?`}
+      description="Tiene ese correo y se dio de baja. Si es la misma persona, vuelve con todo su historial, y lo que escribiste aquí no se guarda."
+      action="Recuperar su ficha"
+      dismiss="Crear otra"
+      onDismiss={onCreate}
+      run={async () => {
+        await restore(athleteId)
+        onRestored()
+      }}
+      done={`${person} volvió a la lista`}
+      failed="No se pudo recuperar la ficha. Inténtalo de nuevo."
+    />
+  )
+}
+
+async function restore(athleteId: string) {
+  const { error } = await restoreAthlete(athleteId)
+  if (error) throw new Error(error)
 }
