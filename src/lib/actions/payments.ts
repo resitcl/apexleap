@@ -92,7 +92,7 @@ export async function getPayments(
     if (status === 'validate') {
       // La misma regla de `isAnnounced`. Los dos `or` se cumplen a la vez.
       query = query
-        .or('payment_method.in.(transfer,cash),notes.ilike."comprobante:%",notes.ilike."comprobante enviado por whatsapp%"')
+        .or('payment_method.in.(transfer,cash),notes.ilike."comprobante: %/receipts/%",notes.ilike."comprobante enviado por whatsapp%"')
         .or(`payment_method.is.null,payment_method.not.in.(${ONLINE_GATEWAY_IDS.join(',')})`)
     }
     if (search)                query = query.or(personMatch(search), { referencedTable: 'athletes' })

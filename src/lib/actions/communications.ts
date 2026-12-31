@@ -391,8 +391,11 @@ export async function sendPaymentRequest(
   const unpaid = ((a.payments ?? []) as Array<ChargeRow & { due_date: string }>)
     .filter((p) => UNPAID_STATUSES.includes(p.status))
     .sort((x, y) => (x.due_date ?? '').localeCompare(y.due_date ?? ''))
-  // La más antigua por la que no ha avisado una transferencia. Si avisó todas, la academia insiste con la primera.
-  const outstanding = unpaid.find((p) => !awaitsValidation(p)) ?? unpaid[0]
+  // La más antigua por la que no ha avisado una transferencia: las otras le toca revisarlas a la academia.
+  const outstanding = unpaid.find((p) => !awaitsValidation(p))
+  if (unpaid.length > 0 && !outstanding) {
+    return { ok: false, error: 'Ya avisó que transfirió. Valida su transferencia en Cobros o, si el dinero no llegó, anula el aviso.' }
+  }
   const amount = Number(outstanding?.amount ?? plan?.price ?? 0)
 
   // Cobro manual: acción explícita del admin → se envía siempre, pero usando el texto/botón de la

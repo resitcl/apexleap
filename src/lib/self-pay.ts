@@ -17,10 +17,10 @@ export function isAwaitingReview(p: Pick<OwedRow, 'status' | 'payment_method'>):
 }
 
 /**
- * La línea que deja la app en las notas cuando alguien manda su comprobante. Una nota de la academia, como «Falta
- * comprobante», no es un aviso.
+ * La línea que deja la app en las notas cuando alguien manda su comprobante: «Comprobante: <ruta del archivo>» o que lo
+ * envió por WhatsApp. Una nota de la academia, como «Comprobante: falta», no es un aviso.
  */
-export const RECEIPT = /^comprobante(:| enviado por whatsapp)/im
+export const RECEIPT = /^comprobante(: \S*\/receipts\/| enviado por whatsapp)/im
 
 /**
  * Mandó un comprobante: quizás el dinero ya salió, así que no se le cobra además en línea. Quien solo avisó que
