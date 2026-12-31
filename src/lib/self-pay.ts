@@ -16,8 +16,16 @@ export function isAwaitingReview(p: Pick<OwedRow, 'status' | 'payment_method'>):
   return (p.status === 'pending' || p.status === 'overdue') && isOfflinePaymentMethod(p.payment_method ?? '')
 }
 
-/** Lo que deja en las notas quien manda su comprobante. */
-export const RECEIPT = /comprobante|http/i
+/**
+ * La línea que deja la app en las notas cuando alguien manda su comprobante: «Comprobante: <ruta del archivo>» o que lo
+ * envió por WhatsApp. Una nota de la academia, como «Comprobante: falta», no es un aviso.
+ */
+export const RECEIPT = /^comprobante(: \S*\/receipts\/| enviado por whatsapp)/im
+
+/** El archivo del comprobante, si lo adjuntó. */
+export function receiptPath(notes: string): string | null {
+  return notes.match(/^comprobante: (\S*\/receipts\/\S+)/im)?.[1] ?? null
+}
 
 /**
  * Mandó un comprobante: quizás el dinero ya salió, así que no se le cobra además en línea. Quien solo avisó que

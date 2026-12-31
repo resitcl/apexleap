@@ -2,7 +2,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Pencil } from "lucide-react"
 import { ACCESS_RULES, dayNames, timeRange } from "@/components/calendar/format"
-import { DeleteScheduleButton } from "@/components/calendar/ScheduleActions"
+import { DeactivateScheduleButton, ReactivateScheduleButton } from "@/components/calendar/ScheduleActions"
 import { PageHeader } from "@/components/shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -47,16 +47,19 @@ export default async function ScheduleDetailPage({ params }: PageProps) {
 
   const venue = schedule.venues as { id: string; name: string } | null
   const fullDate = (ymd: string) => formatDay(ymd, { day: "numeric", month: "long", year: "numeric" })
+  const edit = (variant?: "outline") => (
+    <Button asChild variant={variant}><Link href={`/dashboard/calendar/${id}/edit`}><Pencil />Editar</Link></Button>
+  )
 
   return (
     <Page>
       <PageHeader
         back={{ href: "/dashboard/calendar", label: "Calendario" }}
         title={schedule.name}
-        status={!schedule.is_active && <Badge variant="secondary">Inactiva</Badge>}
+        status={!schedule.is_active && <Badge variant="secondary">Desactivada</Badge>}
         description={schedule.description || undefined}
-        more={<DeleteScheduleButton scheduleId={id} name={schedule.name} />}
-        actions={<Button asChild><Link href={`/dashboard/calendar/${id}/edit`}><Pencil />Editar</Link></Button>}
+        more={schedule.is_active ? <DeactivateScheduleButton scheduleId={id} name={schedule.name} /> : edit("outline")}
+        actions={schedule.is_active ? edit() : <ReactivateScheduleButton scheduleId={id} name={schedule.name} />}
       />
 
       <Panel

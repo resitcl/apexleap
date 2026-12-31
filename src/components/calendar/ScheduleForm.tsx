@@ -27,7 +27,6 @@ interface Props {
     capacity: number | null
     venue_id: string
     access_rule: string
-    is_active: boolean
   }
 }
 
@@ -42,7 +41,6 @@ export function ScheduleForm({ scheduleId, venues, today, defaultValues }: Props
     end_date: '',
     venue_id: '',
     access_rule: 'subscription',
-    is_active: true,
     ...defaultValues,
     start_time: hhmm(defaultValues?.start_time ?? '08:00'),
     end_time: hhmm(defaultValues?.end_time ?? '09:30'),
@@ -76,7 +74,6 @@ export function ScheduleForm({ scheduleId, venues, today, defaultValues }: Props
         capacity: form.capacity ? Number(form.capacity) : null,
         venue_id: form.venue_id || null,
         access_rule: form.access_rule as 'open' | 'subscription' | 'profile',
-        is_active: form.is_active,
       }
       if (scheduleId) await updateSchedule(scheduleId, payload)
       else await createSchedule(payload)
@@ -164,16 +161,6 @@ export function ScheduleForm({ scheduleId, venues, today, defaultValues }: Props
           <Field id="capacity" label="Cupo (opcional)">
             <Input id="capacity" type="number" inputMode="numeric" min="1" value={form.capacity} onChange={(e) => set({ capacity: e.target.value })} placeholder="Sin límite" />
           </Field>
-          {/* Una clase nueva nace activa: inactiva no se vería en ninguna parte. */}
-          {scheduleId && (
-            <label className="flex cursor-pointer gap-3 sm:col-span-2">
-              <input type="checkbox" checked={form.is_active} onChange={(e) => set({ is_active: e.target.checked })} className="mt-0.5 size-4 shrink-0 accent-primary" />
-              <span>
-                <span className="block font-medium">Activa</span>
-                <span className="block text-muted-foreground">Si la desmarcas, desaparece del calendario y del portal.</span>
-              </span>
-            </label>
-          )}
         </div>
       </Panel>
 

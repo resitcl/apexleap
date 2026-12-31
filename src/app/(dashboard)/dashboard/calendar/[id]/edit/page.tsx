@@ -46,7 +46,6 @@ export default async function EditSchedulePage({ params }: PageProps) {
           capacity: schedule.capacity,
           venue_id: schedule.venue_id ?? "",
           access_rule: schedule.access_rule,
-          is_active: schedule.is_active,
         }}
       />
     </Page>

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
+import { paidBetween } from '@/lib/supabase/paid-between'
 import { z } from 'zod'
 import { getClubId, assertClubCapability, getClubMembershipRole } from '@/lib/actions/club-context'
 import {
@@ -91,7 +92,7 @@ export async function getPayments(
     if (status === 'validate') {
       // La misma regla de `isAnnounced`. Los dos `or` se cumplen a la vez.
       query = query
-        .or('payment_method.in.(transfer,cash),notes.ilike.%comprobante%,notes.ilike.%http%')
+        .or('payment_method.in.(transfer,cash),notes.ilike."comprobante: %/receipts/%",notes.ilike."comprobante enviado por whatsapp%"')
         .or(`payment_method.is.null,payment_method.not.in.(${ONLINE_GATEWAY_IDS.join(',')})`)
     }
     if (search)                query = query.or(personMatch(search), { referencedTable: 'athletes' })
@@ -102,8 +103,7 @@ export async function getPayments(
     if (filters.amountMin)     query = query.gte('amount', Number(filters.amountMin))
     if (filters.amountMax)     query = query.lte('amount', Number(filters.amountMax))
     if (filters.paymentMethod) query = query.eq('payment_method', filters.paymentMethod)
-    if (filters.paidFrom)      query = query.gte('paid_at', `${filters.paidFrom}T00:00:00`)
-    if (filters.paidTo)        query = query.lte('paid_at', `${filters.paidTo}T23:59:59.999`)
+    if (filters.paidFrom || filters.paidTo) query = query.or(paidBetween(filters.paidFrom ?? '', filters.paidTo ?? '', timeZone))
     return query.returns<PaymentRow[]>()
   }
 

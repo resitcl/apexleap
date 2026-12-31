@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getClubId, getClubMembershipRole } from '@/lib/actions/club-context'
 import { sendBroadcastEmail, sendPaymentReminderEmail } from '@/lib/email'
 import { getAutoTemplate, renderTemplateVars } from '@/lib/auto-templates'
+import { awaitsValidation, UNPAID_STATUSES } from '@/lib/payment-status'
 import { getLastRemindersByAthlete, logPaymentReminder, type LastReminder } from '@/lib/payment-reminders'
 import { randomUUID } from 'crypto'
 import { revalidatePath } from 'next/cache'
@@ -95,6 +96,13 @@ async function assertAdmin() {
   }
 }
 
+type ChargeRow = { status: string; amount: number; payment_method: string | null; notes: string | null }
+
+/** Lo vencido que se le puede cobrar: lo que ya avisó que transfirió no, mientras la academia lo revisa. */
+const overdueDebt = (payments: ChargeRow[] | null) => (payments ?? [])
+  .filter((p) => p.status === 'overdue' && !awaitsValidation(p))
+  .reduce((sum, p) => sum + Number(p.amount), 0)
+
 /** Lista de alumnos enriquecida para el selector de audiencia y la resolución de destinatarios. */
 export async function getCommunicationsAthletes(): Promise<CommunicationsAthlete[]> {
   await assertAdmin()
@@ -103,7 +111,7 @@ export async function getCommunicationsAthletes(): Promise<CommunicationsAthlete
 
   const { data } = await supabase
     .from('athletes')
-    .select('id, name, email, status, category_id, subscriptions(status, plan_id, plans(name)), payments(status, amount)')
+    .select('id, name, email, status, category_id, subscriptions(status, plan_id, plans(name)), payments(status, amount, payment_method, notes)')
     .eq('club_id', clubId)
     .is('archived_at', null)
     .order('name', { ascending: true })
@@ -111,14 +119,13 @@ export async function getCommunicationsAthletes(): Promise<CommunicationsAthlete
   type Row = {
     id: string; name: string; email: string | null; status: string; category_id: string | null
     subscriptions: Array<{ status: string; plan_id: string | null; plans: { name: string } | { name: string }[] | null }> | null
-    payments: Array<{ status: string; amount: number }> | null
+    payments: ChargeRow[] | null
   }
 
   return ((data ?? []) as unknown as Row[]).map((a) => {
     const activeSub = (a.subscriptions ?? []).find((s) => s.status === 'active')
     const plansData = activeSub?.plans
     const plan = Array.isArray(plansData) ? plansData[0] : plansData
-    const debt = (a.payments ?? []).filter((p) => p.status === 'overdue').reduce((s, p) => s + Number(p.amount), 0)
     return {
       id: a.id,
       name: a.name,
@@ -127,7 +134,7 @@ export async function getCommunicationsAthletes(): Promise<CommunicationsAthlete
       categoryId: a.category_id,
       planId: activeSub?.plan_id ?? null,
       planName: plan?.name ?? null,
-      debt,
+      debt: overdueDebt(a.payments),
     }
   })
 }
@@ -308,7 +315,7 @@ export async function sendMessageToAthlete(
 
   const { data: a } = await supabase
     .from('athletes')
-    .select('name, email, subscriptions(status, plans(name)), payments(status, amount)')
+    .select('name, email, subscriptions(status, plans(name)), payments(status, amount, payment_method, notes)')
     .eq('club_id', clubId)
     .eq('id', athleteId)
     .maybeSingle()
@@ -325,8 +332,7 @@ export async function sendMessageToAthlete(
   const subs = (a.subscriptions ?? []) as Array<{ status: string; plans: { name: string } | { name: string }[] | null }>
   const activeSub = subs.find((s) => s.status === 'active')
   const plan = Array.isArray(activeSub?.plans) ? activeSub?.plans[0] : activeSub?.plans
-  const debt = ((a.payments ?? []) as Array<{ status: string; amount: number }>)
-    .filter((p) => p.status === 'overdue').reduce((s, p) => s + Number(p.amount), 0)
+  const debt = overdueDebt(a.payments as ChargeRow[] | null)
   const firstName = (a.name ?? '').trim().split(/\s+/)[0] || a.name || 'alumno'
   const vars: Record<string, string> = {
     nombre: firstName, nombre_completo: a.name ?? '', plan: plan?.name ?? '',
@@ -364,7 +370,7 @@ export async function sendPaymentRequest(
 
   const { data: a } = await supabase
     .from('athletes')
-    .select('name, email, subscriptions(status, plans(name, price)), payments(status, amount, due_date)')
+    .select('name, email, subscriptions(status, plans(name, price)), payments(status, amount, due_date, payment_method, notes)')
     .eq('club_id', clubId)
     .eq('id', athleteId)
     .maybeSingle()
@@ -382,12 +388,15 @@ export async function sendPaymentRequest(
   const subs = (a.subscriptions ?? []) as Array<{ status: string; plans: { name: string; price: number } | { name: string; price: number }[] | null }>
   const activeSub = subs.find((s) => s.status === 'active')
   const plan = Array.isArray(activeSub?.plans) ? activeSub?.plans[0] : activeSub?.plans
-  const pmts = (a.payments ?? []) as Array<{ status: string; amount: number; due_date: string }>
-  const outstanding = pmts
-    .filter((p) => p.status === 'overdue' || p.status === 'pending')
-    .sort((x, y) => (x.due_date ?? '').localeCompare(y.due_date ?? ''))[0]
-  const debt = pmts.filter((p) => p.status === 'overdue').reduce((s, p) => s + Number(p.amount), 0)
-  const amount = Number(outstanding?.amount ?? (debt > 0 ? debt : plan?.price ?? 0))
+  const unpaid = ((a.payments ?? []) as Array<ChargeRow & { due_date: string }>)
+    .filter((p) => UNPAID_STATUSES.includes(p.status))
+    .sort((x, y) => (x.due_date ?? '').localeCompare(y.due_date ?? ''))
+  // La más antigua por la que no ha avisado una transferencia: las otras le toca revisarlas a la academia.
+  const outstanding = unpaid.find((p) => !awaitsValidation(p))
+  if (unpaid.length > 0 && !outstanding) {
+    return { ok: false, error: 'Ya avisó que transfirió. Valida su transferencia en Cobros o, si el dinero no llegó, anula el aviso.' }
+  }
+  const amount = Number(outstanding?.amount ?? plan?.price ?? 0)
 
   // Cobro manual: acción explícita del admin → se envía siempre, pero usando el texto/botón de la
   // plantilla "Recordatorio / atraso" del club (misma que usa el cron), para mantener consistencia.

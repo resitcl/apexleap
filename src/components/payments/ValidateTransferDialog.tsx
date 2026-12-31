@@ -19,6 +19,7 @@ import {
 } from '@/lib/billing-utils'
 import { errorText } from '@/lib/error-text'
 import { formatDay, formatMoney } from '@/lib/format'
+import { receiptPath } from '@/lib/self-pay'
 
 export type TransferPayment = {
   id: string
@@ -176,7 +177,7 @@ function Receipt({ reference, person }: { reference: string | null; person: stri
 /** «Comprobante: <ruta>» en las notas, o una dirección suelta en los más antiguos. */
 function receiptReference(notes: string | null): string | null {
   if (!notes) return null
-  return notes.match(/Comprobante:\s*(\S+)/i)?.[1] ?? notes.match(/https?:\/\/\S+/i)?.[0] ?? null
+  return receiptPath(notes) ?? notes.match(/https?:\/\/\S+/i)?.[0] ?? null
 }
 
 /** Nunca sale del día en que se pagó: así, pagar atrasado no corre los cobros siguientes. */

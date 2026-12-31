@@ -8,6 +8,7 @@ import { getClubId, getClubInfo, getClubSportType, assertClubStaff } from '@/lib
 import { changeAthleteMeta, sheetFromForm } from '@/lib/athlete-meta'
 import { sendInvitationEmail, sendMembershipStatusEmail } from '@/lib/email'
 import { archiveAthleteForUser } from '@/lib/admin-athlete-sync'
+import { sameEmail } from '@/lib/email-match'
 import { cancelPriorSubscriptions } from '@/lib/subscription-activation'
 import { calculateNextPeriodStart, calculatePeriodStartForPayment, getBillingAnchorDay, nowInTimeZone, todayYmd, ymdFromDate, type BillingCycle } from '@/lib/billing-utils'
 import { getClubTimeZone } from '@/lib/club-timezone'
@@ -36,10 +37,11 @@ const athleteSchema = z.object({
   category_id: z.string().uuid().optional().nullable(),
 })
 
-function translateAthleteError(msg: string): string {
-  if (msg.includes('idx_athletes_jersey_per_category') || msg.includes('unique') && msg.includes('jersey'))
-    return 'Ese número de camiseta ya está en uso en esta categoría.'
-  return msg
+/** El dato que ya tiene otra ficha. Se devuelve en vez de lanzarse: en producción, el texto de un error lanzado no llega a la pantalla. */
+function repeatedField(message: string): string | null {
+  if (message.includes('idx_athletes_unique_email')) return 'Ese correo ya está en la ficha de otra persona.'
+  if (message.includes('unique') && message.includes('jersey')) return 'Ese número de camiseta ya está en uso en esta categoría.'
+  return null
 }
 
 export type AthleteInput = z.infer<typeof athleteSchema>
@@ -122,18 +124,22 @@ export async function getAthleteById(id: string) {
     // se encarga de comunicar la situación.
     const archivedAt = (data as { archived_at?: string | null }).archived_at ?? null
     if (!archivedAt && (clubRole === 'admin' || clubRole === 'coach')) {
-      await archiveAthleteForUser({ clubId, userId: linkedUserId }).catch((e) => {
+      const records = await archiveAthleteForUser({ clubId, userId: linkedUserId }).catch((e) => {
         console.error('[getAthleteById] archiveAthleteForUser failed:', e)
       })
-      ;(data as { archived_at?: string | null }).archived_at = new Date().toISOString()
-      ;(data as { status?: string }).status = 'inactive'
+      if (records?.archived.includes(data.name)) {
+        ;(data as { archived_at?: string | null }).archived_at = new Date().toISOString()
+        ;(data as { status?: string }).status = 'inactive'
+      } else {
+        clubRole = null
+      }
     }
   }
 
   return { ...data, clubRole }
 }
 
-export async function createAthlete(input: AthleteInput) {
+export async function createAthlete(input: AthleteInput): Promise<{ id?: string; error?: string }> {
   await assertClubStaff()
   const clubId = await getClubId()
   const parsed = athleteSchema.parse(input)
@@ -148,10 +154,14 @@ export async function createAthlete(input: AthleteInput) {
       // Fecha vacía → NULL (columna DATE): insertar '' lanza un error crudo de Postgres.
       birth_date: parsed.birth_date?.trim() || null,
     })
-    .select()
+    .select('id')
     .single()
 
-  if (error) throw new Error(translateAthleteError(error.message))
+  if (error) {
+    const repeated = repeatedField(error.message)
+    if (repeated) return { error: repeated }
+    throw new Error(error.message)
+  }
 
   // Enviar email de bienvenida si el alumno tiene email registrado
   if (parsed.email) {
@@ -181,10 +191,10 @@ export async function createAthlete(input: AthleteInput) {
   }
 
   revalidatePath('/dashboard/athletes')
-  return data
+  return { id: data.id }
 }
 
-export async function updateAthlete(id: string, input: Partial<AthleteInput>) {
+export async function updateAthlete(id: string, input: Partial<AthleteInput>): Promise<{ error?: string }> {
   await assertClubStaff()
   const clubId = await getClubId()
   const supabase = createAdminClient()
@@ -195,28 +205,42 @@ export async function updateAthlete(id: string, input: Partial<AthleteInput>) {
   if (safeUpdate.birth_date === '') safeUpdate.birth_date = null
   if (safeUpdate.email === '') safeUpdate.email = null
 
-  // Estado anterior, para saber si esta edición suspende, reactiva o da de baja al alumno.
-  let previousStatus: string | null = null
-  if (typeof safeUpdate.status === 'string') {
-    const { data: before } = await supabase
-      .from('athletes')
-      .select('status')
-      .eq('id', id)
-      .eq('club_id', clubId)
-      .maybeSingle()
-    previousStatus = (before?.status as string | null) ?? null
-  }
+  // Estado anterior, para saber si esta edición suspende, reactiva o da de baja al alumno, y si le cambia el correo.
+  const { data: before } = await supabase
+    .from('athletes')
+    .select('status, email, user_id')
+    .eq('id', id)
+    .eq('club_id', clubId)
+    .maybeSingle()
+  const previousStatus = (before?.status as string | null) ?? null
 
   const { technical_meta: sheet, ...columns } = safeUpdate
-  if (sheet) {
-    const sport = await getClubSportType()
-    const saved = await changeAthleteMeta(id, ({ technical_meta }) =>
-      ({ meta: sheetFromForm(technical_meta, sheet as Record<string, unknown>, sport), columns }))
-      .catch((err: Error) => ({ error: translateAthleteError(err.message) }))
-    if (saved.error) throw new Error(saved.error)
-  } else {
-    const { error } = await supabase.from('athletes').update(columns).eq('id', id).eq('club_id', clubId).select('id').single()
-    if (error) throw new Error(translateAthleteError(error.message))
+  if (before?.user_id && columns.email !== undefined && !sameEmail(before.email, columns.email)) {
+    // La ficha es de quien entra con ese correo: con uno nuevo, la cuenta anterior deja de verla. La de quien administra
+    // y además entrena depende de su rol, no del correo.
+    const { data: owner } = await supabase
+      .from('user_clubs')
+      .select('role')
+      .eq('user_id', before.user_id)
+      .eq('club_id', clubId)
+      .eq('is_active', true)
+      .maybeSingle()
+    if (owner?.role !== 'admin_athlete') columns.user_id = null
+  }
+  try {
+    if (sheet) {
+      const sport = await getClubSportType()
+      const saved = await changeAthleteMeta(id, ({ technical_meta }) =>
+        ({ meta: sheetFromForm(technical_meta, sheet as Record<string, unknown>, sport), columns }))
+      if (saved.error) return saved
+    } else {
+      const { error } = await supabase.from('athletes').update(columns).eq('id', id).eq('club_id', clubId).select('id').single()
+      if (error) throw new Error(error.message)
+    }
+  } catch (err) {
+    const repeated = repeatedField((err as Error).message)
+    if (repeated) return { error: repeated }
+    throw err
   }
 
   if (typeof safeUpdate.status === 'string' && previousStatus && previousStatus !== safeUpdate.status) {
@@ -225,6 +249,7 @@ export async function updateAthlete(id: string, input: Partial<AthleteInput>) {
 
   revalidatePath('/dashboard/athletes')
   revalidatePath(`/dashboard/athletes/${id}`)
+  return {}
 }
 
 /** Quita al alumno del club sin borrar pagos ni historial contable (marca archived_at). */

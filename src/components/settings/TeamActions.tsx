@@ -12,12 +12,13 @@ import { RadioField, TextField } from './fields'
 import { RowMenu } from '@/components/ui/row-menu'
 import { errorText } from '@/lib/error-text'
 import type { SportVocab } from '@/lib/sport-vocab'
-import { roleOptions, type TeamRole } from './team-roles'
+import { roleOptions, withRecords, type TeamRole } from './team-roles'
 
 /** Las acciones del equipo avisan los errores en su respuesta: aquí pasan a ser una excepción. */
-async function check(result: Promise<{ ok: true } | { ok: false; error: string }>) {
+async function check<T extends { ok: true }>(result: Promise<T | { ok: false; error: string }>): Promise<T> {
   const response = await result
   if (!response.ok) throw new Error(response.error)
+  return response
 }
 
 export function InviteButton({ clubSlug, vocab }: { clubSlug: string; vocab: SportVocab }) {
@@ -148,7 +149,7 @@ const hasRecord = (role: TeamRole) => role === 'athlete' || role === 'admin_athl
 function RoleForm({ role: current, vocab, save, onClose }: {
   role: TeamRole
   vocab: SportVocab
-  save: (role: TeamRole) => Promise<unknown>
+  save: (role: TeamRole) => Promise<{ records: { archived: string[]; kept: string[] } }>
   onClose: () => void
 }) {
   const [role, setRole] = useState(current)
@@ -159,8 +160,8 @@ function RoleForm({ role: current, vocab, save, onClose }: {
     e.preventDefault()
     setSaving(true)
     try {
-      await save(role)
-      toast.success('Rol cambiado')
+      const { records } = await save(role)
+      toast.success(withRecords('Rol cambiado', records))
       onClose()
     } catch (err) {
       toast.error(errorText(err, 'No se pudo cambiar el rol. Inténtalo de nuevo.'))
@@ -172,7 +173,7 @@ function RoleForm({ role: current, vocab, save, onClose }: {
     <form onSubmit={handleSubmit} className="space-y-4">
       <RadioField label="Rol" options={roleOptions(vocab)} value={role} onChange={setRole} />
       {hasRecord(current) && !hasRecord(role) && (
-        <p className="text-warning">Su ficha de {athlete} se archiva: deja de aparecer en la lista y en la asistencia.</p>
+        <p className="text-warning">Si tiene ficha de {athlete}, se archiva: deja de aparecer en la lista y en la asistencia, y no se le cobran cuotas nuevas.</p>
       )}
       {!hasRecord(current) && hasRecord(role) && (
         <p className="text-muted-foreground">Queda con una ficha de {athlete}. Si ya tenía una, se recupera.</p>

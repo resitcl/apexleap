@@ -4,6 +4,7 @@ import { auth } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
+import { paidBetween } from '@/lib/supabase/paid-between'
 import { z } from 'zod'
 import { getClubId, assertClubCapability } from '@/lib/actions/club-context'
 import { pickSchemaFields } from '@/lib/safe-update'
@@ -96,15 +97,12 @@ export async function getFinanceSummary(month?: string) {
   const clubId = await getClubId()
   const supabase = createAdminClient()
 
-  const { year, month: mm, start, end, monthKey } = getMonthRange(month, month ? null : await getClubTimeZone())
+  const timeZone = await getClubTimeZone()
+  const { start, end, monthKey } = getMonthRange(month, timeZone)
 
   // Antes se leían TODOS los pagos del club para filtrar un mes en memoria; esa consulta se
   // cortaba en 1.000 filas y el resumen quedaba mal al crecer el club. Ahora se piden solo las
   // cuotas que tocan el mes (pagadas en el mes / con vencimiento en el mes), y paginadas.
-  // El mes de `paid_at` se mantiene en UTC, igual que el `slice(0, 7)` que se usaba.
-  const nextMonthKey =
-    Number(mm) === 12 ? `${Number(year) + 1}-01` : `${year}-${String(Number(mm) + 1).padStart(2, '0')}`
-
   const [expenseRows, paidRows, dueRows] = await Promise.all([
     fetchAllRows((from, to) =>
       supabase
@@ -122,8 +120,7 @@ export async function getFinanceSummary(month?: string) {
         .select('amount', { count: 'exact' })
         .eq('club_id', clubId)
         .eq('status', 'paid')
-        .gte('paid_at', `${monthKey}-01T00:00:00Z`)
-        .lt('paid_at', `${nextMonthKey}-01T00:00:00Z`)
+        .or(paidBetween(start, end, timeZone))
         .order('id')
         .range(from, to),
     ),
@@ -368,7 +365,8 @@ export async function getMonthlyFinanceChart(months = 6) {
   await assertClubCapability('finances')
   const clubId = await getClubId()
   const supabase = createAdminClient()
-  const now = nowInTimeZone(await getClubTimeZone())
+  const timeZone = await getClubTimeZone()
+  const now = nowInTimeZone(timeZone)
 
   const result: { label: string; income: number; expenses: number }[] = []
 
@@ -385,8 +383,7 @@ export async function getMonthlyFinanceChart(months = 6) {
           .select('amount', { count: 'exact' })
           .eq('club_id', clubId)
           .eq('status', 'paid')
-          .gte('paid_at', start)
-          .lte('paid_at', end + 'T23:59:59')
+          .or(paidBetween(start, end, timeZone))
           .order('id')
           .range(from, to),
       ),

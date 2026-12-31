@@ -107,6 +107,8 @@ export async function POST(req: Request) {
       .from('user_clubs')
       .update({ is_active: false })
       .eq('user_id', id)
+    // Su ficha queda libre para la cuenta nueva que tenga su correo.
+    await supabase.from('athletes').update({ user_id: null }).eq('user_id', id)
   }
 
   return NextResponse.json({ received: true })

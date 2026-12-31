@@ -49,7 +49,7 @@ export function PaymentActions({ payment, lastReminder, canRequest, onProfile }:
         label={`Más acciones para el pago de ${person}`}
         items={[
           !onProfile && payment.athletes && { label: 'Ver ficha', icon: User, href: `/dashboard/athletes/${payment.athletes.id}` },
-          unpaid && canRequest && !!payment.athletes?.email && { label: 'Solicitar pago', icon: BellRing, onSelect: () => setDialog('request') },
+          unpaid && !toValidate && canRequest && !!payment.athletes?.email && { label: 'Solicitar pago', icon: BellRing, onSelect: () => setDialog('request') },
           { label: 'Editar', icon: Pencil, onSelect: () => setDialog('edit') },
           isAnnounced(payment) && { label: 'Anular aviso', icon: Undo2, onSelect: () => setDialog('withdraw') },
           { label: 'Eliminar', icon: Trash2, destructive: true, onSelect: () => setDialog('delete') },
