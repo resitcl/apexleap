@@ -15,3 +15,8 @@ export function roleOptions(vocab: SportVocab): { value: TeamRole; label: string
 export function roleLabel(role: string, vocab: SportVocab): string {
   return roleOptions(vocab).find((o) => o.value === role)?.label ?? role
 }
+
+/** Lo que se hizo y, si la persona dejó de ser alumno, de quién era la ficha que se archivó. */
+export function withArchived(done: string, names: string[]): string {
+  return names.length > 0 ? `${done}. Se archivó la ficha de ${names.join(' y la de ')}.` : done
+}

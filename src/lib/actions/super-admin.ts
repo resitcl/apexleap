@@ -226,11 +226,11 @@ type Role = 'admin' | 'coach' | 'athlete' | 'admin_athlete'
  * Da acceso a un club a quien ya tiene cuenta en ApexLeap. Si nadie la tiene con ese correo no hace
  * nada y responde `found: false`: primero la persona tiene que crearla.
  */
-export async function giveClubAccess(clubId: string, email: string, role: Role): Promise<{ found: boolean }> {
+export async function giveClubAccess(clubId: string, email: string, role: Role): Promise<{ found: boolean; archived: string[] }> {
   await requireSuperAdmin()
   const supabase = createAdminClient()
   const address = email.trim().toLowerCase()
-  if (!address) return { found: false }
+  if (!address) return { found: false, archived: [] }
 
   const { data: known } = await supabase.from('users').select('clerk_id').ilike('email', ilikeExact(address)).limit(1)
   let userId = known?.[0]?.clerk_id as string | undefined
@@ -238,7 +238,7 @@ export async function giveClubAccess(clubId: string, email: string, role: Role):
   if (!userId) {
     const clerk = await clerkClient()
     const [account] = (await clerk.users.getUserList({ emailAddress: [address], limit: 1 })).data
-    if (!account) return { found: false }
+    if (!account) return { found: false, archived: [] }
     // La cuenta existe en Clerk y todavía no en nuestra copia.
     const { error } = await supabase.from('users').upsert({
       clerk_id: account.id,
@@ -251,8 +251,7 @@ export async function giveClubAccess(clubId: string, email: string, role: Role):
     userId = account.id
   }
 
-  await linkUserToClub(clubId, userId, role)
-  return { found: true }
+  return { found: true, ...(await linkUserToClub(clubId, userId, role)) }
 }
 
 export async function linkUserToClub(clubId: string, clerkUserId: string, role: Role) {
