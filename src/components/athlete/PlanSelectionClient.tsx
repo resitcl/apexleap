@@ -15,12 +15,7 @@ export function PlanSelectionClient({ plans }: { plans: PlanOption[] }) {
   async function handleSelect(planId: string) {
     setLoading(planId)
     try {
-      const result = await enrollInPlan(planId)
-      if (result.error) {
-        toast.error(result.error)
-        setLoading(null)
-        return
-      }
+      await enrollInPlan(planId)
       toast.success('Inscripción lista. Te damos la bienvenida.')
       router.push('/dashboard/athlete')
       router.refresh()

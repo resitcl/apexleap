@@ -4,7 +4,7 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { CLUB_COOKIE } from '@/lib/constants'
-import { ilikeExact } from '@/lib/email-match'
+import { emailFilter } from '@/lib/email-match'
 import { getSportVocab, type SportVocab } from '@/lib/sport-vocab'
 
 
@@ -227,16 +227,6 @@ const getSessionAccount = cache(async function getSessionAccount() {
   }
 })
 
-/** Si no se pudo averiguar, cuenta como vigente: mejor no mostrar una ficha que mostrar la de otra persona. */
-async function isDeletedAccount(clerkUserId: string): Promise<boolean> {
-  try {
-    await (await clerkClient()).users.getUser(clerkUserId)
-    return false
-  } catch (err) {
-    return (err as { status?: number }).status === 404
-  }
-}
-
 const LIVE_PLAN = ['active', 'paused', 'pending_payment']
 
 /**
@@ -244,8 +234,8 @@ const LIVE_PLAN = ['active', 'paused', 'pending_payment']
  * de buscarla: así todas las pantallas encuentran la misma.
  *
  * La ficha se reconoce por la cuenta o por uno de sus correos. Cuando calza por un correo verificado queda unida a la
- * cuenta: la persona puede cambiar de correo sin perder de vista sus cuotas, y nadie más la ve aunque después use ese
- * correo.
+ * cuenta, y desde ahí la persona puede cambiar de correo sin perder de vista sus cuotas. Si ya está unida a otra cuenta
+ * también se muestra a quien tenga su correo: suele ser la misma persona, que se hizo una cuenta nueva.
  *
  * @param inClub solo donde el club no es el de la sesión, como el código QR de una sede.
  */
@@ -261,30 +251,31 @@ export const getCurrentPerson = cache(async function getCurrentPerson(inClub?: s
     .is('archived_at', null)
     .or([
       `user_id.eq.${userId}`,
-      ...emails.map((address) => `email.ilike."${ilikeExact(address).replace(/[\\"]/g, '\\$&')}"`),
+      ...emails.map(emailFilter),
     ].join(','))
     .order('created_at')
   if (error) throw new Error(error.message)
   // La base lee un `*` como comodín, aunque vaya entre comillas: el correo tiene que calzar entero.
-  const matches = data.filter((row) => row.user_id === userId || emails.includes(row.email?.toLowerCase()))
-  // La que quedó unida a una cuenta que ya no existe vuelve a ser de quien tenga su correo.
-  const isMine = await Promise.all(matches.map((row) => !row.user_id || row.user_id === userId || isDeletedAccount(row.user_id)))
-  const rows = matches.filter((_, i) => isMine[i])
+  const rows = data.filter((row) => row.user_id === userId || emails.includes(row.email?.toLowerCase()))
 
-  // Calza más de una si cambió de correo y se inscribió de nuevo: manda la que tiene un plan, que es donde están sus cuotas.
+  // Calza más de una si cambió de correo y se inscribió de nuevo. Primero, las que no son de otra cuenta; entre ellas,
+  // la que tiene un plan, que es donde están sus cuotas.
   const rank = (row: (typeof rows)[number]) =>
-    (row.subscriptions.some((s) => LIVE_PLAN.includes(s.status)) ? 4 : 0)
+    (!row.user_id || row.user_id === userId ? 8 : 0)
+    + (row.subscriptions.some((s) => LIVE_PLAN.includes(s.status)) ? 4 : 0)
     + (row.user_id === userId ? 2 : 0)
     + (row.email?.toLowerCase() === email ? 1 : 0)
   const [mine] = rows.sort((a, b) => rank(b) - rank(a))
 
   const isLinked = rows.some((row) => row.user_id === userId)
-  if (mine && !isLinked && verifiedEmails.includes(mine.email.toLowerCase())) await linkAthlete(mine, userId, clubId)
+  if (mine && !mine.user_id && !isLinked && verifiedEmails.includes(mine.email.toLowerCase())) {
+    await linkAthlete(mine.id, userId, clubId)
+  }
   return { ...account, clubId, athleteId: (mine?.id ?? null) as string | null }
 })
 
 /** Une la ficha a la cuenta, salvo las del equipo: una ficha unida a quien ya no entrena se archiva. */
-async function linkAthlete(athlete: { id: string; user_id: string | null }, userId: string, clubId: string) {
+async function linkAthlete(athleteId: string, userId: string, clubId: string) {
   const supabase = createAdminClient()
   const { data: member } = await supabase
     .from('user_clubs')
@@ -295,9 +286,12 @@ async function linkAthlete(athlete: { id: string; user_id: string | null }, user
     .maybeSingle()
   if (member?.role !== 'athlete' && member?.role !== 'admin_athlete') return
 
-  const link = supabase.from('athletes').update({ user_id: userId }).eq('id', athlete.id).eq('club_id', clubId)
-  // Solo si nadie más la unió entretanto.
-  const { error } = await (athlete.user_id ? link.eq('user_id', athlete.user_id) : link.is('user_id', null))
+  const { error } = await supabase
+    .from('athletes')
+    .update({ user_id: userId })
+    .eq('id', athleteId)
+    .eq('club_id', clubId)
+    .is('user_id', null)
   // Ya se sabe cuál es su ficha: si no se pudo unir ahora, se intenta en la próxima visita.
   if (error) console.error('[ficha] no se pudo unir a la cuenta:', error.message)
 }
