@@ -1,11 +1,12 @@
 import { cache } from 'react'
 import { assertClubCapability, getClubId } from '@/lib/actions/club-context'
-import { addDaysYmd, daysBetweenYmd, todayYmd } from '@/lib/billing-utils'
+import { addDaysYmd, daysBetweenYmd, paidDay, todayYmd } from '@/lib/billing-utils'
 import { getClubTimeZone } from '@/lib/club-timezone'
 import { isAnnounced, UNPAID_STATUSES } from '@/lib/payment-status'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { one } from '@/lib/supabase/one'
+import { paidBetween } from '@/lib/supabase/paid-between'
 
 /** Alumno al que le toca pagar este mes y todavía no tiene la cuota emitida. */
 export type UnbilledQuota = {
@@ -41,15 +42,13 @@ export const getCollections = cache(async function getCollections() {
   const previousMonth = addDaysYmd(start, -1).slice(0, 7)
 
   const [paid, unpaid, dueThisMonth, subscriptions] = await Promise.all([
-    // El mes de `paid_at` se lee en UTC, igual que en Finanzas.
     fetchAllRows((from, to) =>
       supabase
         .from('payments')
         .select('athlete_id, amount, paid_at', { count: 'exact' })
         .eq('club_id', clubId)
         .eq('status', 'paid')
-        .gte('paid_at', `${previousMonth}-01T00:00:00Z`)
-        .lt('paid_at', `${nextStart}T00:00:00Z`)
+        .or(paidBetween(`${previousMonth}-01`, end, timeZone))
         .order('id')
         .range(from, to),
     ),
@@ -102,7 +101,7 @@ export const getCollections = cache(async function getCollections() {
     })
     .sort((a, b) => a.date.localeCompare(b.date) || a.athleteName.localeCompare(b.athleteName, 'es'))
 
-  const paidThisMonth = paid.filter((p) => String(p.paid_at).startsWith(month))
+  const paidThisMonth = paid.filter((p) => paidDay(p.paid_at, timeZone) >= start)
   const dueUnpaid = unpaid.filter((p) => p.due_date >= start && p.due_date <= end)
   const overdue = unpaid.filter((p) => p.status === 'overdue')
   const oldest = overdue.reduce<string | null>((min, p) => (!min || p.due_date < min ? p.due_date : min), null)
@@ -149,15 +148,14 @@ export async function getCollectionHistory() {
   while (keys.length < 6) keys.unshift(addDaysYmd(`${keys[0]}-01`, -1).slice(0, 7))
   const nextStart = `${addDaysYmd(`${current}-01`, 31).slice(0, 7)}-01`
 
-  const [paid, billed, overdue] = await Promise.all([
+  const [paidRows, billed, overdue] = await Promise.all([
     fetchAllRows((from, to) =>
       supabase
         .from('payments')
         .select('amount, paid_at, payment_method', { count: 'exact' })
         .eq('club_id', clubId)
         .eq('status', 'paid')
-        .gte('paid_at', `${keys[0]}-01T00:00:00Z`)
-        .lt('paid_at', `${nextStart}T00:00:00Z`)
+        .or(paidBetween(`${keys[0]}-01`, addDaysYmd(nextStart, -1), timeZone))
         .order('id')
         .range(from, to),
     ),
@@ -183,7 +181,8 @@ export async function getCollectionHistory() {
     ),
   ])
 
-  const paidNow = paid.filter((p) => String(p.paid_at).startsWith(current))
+  const paid = paidRows.map((p) => ({ ...p, month: paidDay(p.paid_at, timeZone).slice(0, 7) }))
+  const paidNow = paid.filter((p) => p.month === current)
   const byMethod = new Map<string, { amount: unknown }[]>()
   for (const p of paidNow) {
     const method = (p.payment_method as string | null) ?? 'other'
@@ -202,7 +201,7 @@ export async function getCollectionHistory() {
       const due = billed.filter((p) => p.due_date.startsWith(month))
       return {
         month,
-        collected: total(paid.filter((p) => String(p.paid_at).startsWith(month))),
+        collected: total(paid.filter((p) => p.month === month)),
         /** Cuotas que vencían ese mes, pagadas o no. */
         billed: total(due),
         /** Cuánto de eso sigue impago. */
