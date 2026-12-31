@@ -9,6 +9,7 @@ import {
   type ScheduleForCheckIn,
   weekdayInTimeZone,
 } from '@/lib/attendance/clubCheckIn'
+import { getCurrentPerson } from '@/lib/actions/club-context'
 import { getProgressNote } from '@/lib/graduations'
 
 export async function POST(req: NextRequest) {
@@ -57,7 +58,7 @@ export async function POST(req: NextRequest) {
 
     const clubTimeZone = clubRow?.timezone ?? 'America/Santiago'
 
-    // 3. Find athlete by Clerk userId → user_clubs → email match
+    // 3. Que siga inscrito en este club, y cuál es su ficha
     const { data: userClub } = await supabase
       .from('user_clubs')
       .select('club_id, role')
@@ -70,29 +71,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Tu cuenta no está inscrita aquí. Revisa con qué correo entraste.' }, { status: 403 })
     }
 
-    const { data: athletes } = await supabase
-      .from('athletes')
-      .select('id, name, email, status, health_status')
-      .eq('club_id', venue.club_id)
-      .is('archived_at', null)
-
-    if (!athletes || athletes.length === 0) {
-      return NextResponse.json({ error: 'Todavía no hay personas inscritas.' }, { status: 404 })
-    }
-
-    const clerkRes = await fetch(`https://api.clerk.com/v1/users/${userId}`, {
-      headers: { Authorization: `Bearer ${process.env.CLERK_SECRET_KEY}` },
-    })
-    const clerkUser = clerkRes.ok ? await clerkRes.json() : null
-    const primaryEmail = clerkUser?.email_addresses?.find(
-      (e: { id: string }) => e.id === clerkUser?.primary_email_address_id
-    )?.email_address as string | undefined
-
-    if (!primaryEmail) {
-      return NextResponse.json({ error: 'No pudimos leer el correo de tu cuenta. Inténtalo de nuevo.' }, { status: 500 })
-    }
-
-    const athlete = athletes.find((a) => a.email?.toLowerCase() === primaryEmail.toLowerCase())
+    const { athleteId } = await getCurrentPerson(venue.club_id)
+    const { data: athlete } = athleteId
+      ? await supabase.from('athletes').select('id, name, status, health_status').eq('id', athleteId).single()
+      : { data: null }
 
     if (!athlete) {
       return NextResponse.json({

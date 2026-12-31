@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getClubId, assertClubStaff } from '@/lib/actions/club-context'
+import { getDebtorIds } from '@/lib/debtors'
 
 function revalidateRosterRelatedPaths(competitionId?: string | null, matchId?: string | null) {
   const comp = competitionId?.trim() || null
@@ -378,24 +379,19 @@ export async function getAthletesSemaforo() {
   const clubId = await getClubId()
   const supabase = createAdminClient()
 
-  const [athletesRes, overdueRes] = await Promise.all([
+  const [athletesRes, debtorIds] = await Promise.all([
     supabase
       .from('athletes')
       .select('id, name, health_status, jersey_number, category')
       .eq('club_id', clubId)
       .eq('status', 'active')
       .order('name'),
-    supabase
-      .from('payments')
-      .select('athlete_id')
-      .eq('club_id', clubId)
-      .eq('status', 'overdue'),
+    getDebtorIds(clubId),
   ])
 
-  const overdueIds = new Set((overdueRes.data ?? []).map((p) => p.athlete_id))
   return (athletesRes.data ?? []).map((a) => {
     const semaforo: 'green' | 'yellow' | 'red' =
-      a.health_status === 'injured' || overdueIds.has(a.id) ? 'red' :
+      a.health_status === 'injured' || debtorIds.has(a.id) ? 'red' :
       a.health_status === 'observation' ? 'yellow' : 'green'
     return {
       id: a.id,
@@ -418,7 +414,7 @@ export async function getRostersHub() {
   
   const fromDate = sevenDaysAgo.toISOString().split('T')[0]
 
-  const [rostersRes, overdueRes] = await Promise.all([
+  const [rostersRes, debtorIds] = await Promise.all([
     supabase
       .from('rosters')
       .select(`
@@ -434,14 +430,9 @@ export async function getRostersHub() {
       .order('match_date', { ascending: true })
       .limit(50),
 
-    supabase
-      .from('payments')
-      .select('athlete_id')
-      .eq('club_id', clubId)
-      .eq('status', 'overdue'),
+    getDebtorIds(clubId),
   ])
 
-  const overdueIds = new Set((overdueRes.data ?? []).map((p) => p.athlete_id))
   const rows = rostersRes.data ?? []
   const rosterIds = rows.map((r) => r.id)
   let linkedByRoster = new Map<string, string>()
@@ -462,7 +453,7 @@ export async function getRostersHub() {
     const withSem = athletes.map((ra) => {
       const a = ra.athletes
       const semaforo: 'green' | 'yellow' | 'red' = !a ? 'green' :
-        a.health_status === 'injured' || overdueIds.has(a.id) ? 'red' :
+        a.health_status === 'injured' || debtorIds.has(a.id) ? 'red' :
         a.health_status === 'observation' ? 'yellow' : 'green'
       return { ...ra, semaforo }
     })

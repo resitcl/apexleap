@@ -3,9 +3,9 @@
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
-import { getClubId, assertClubCapability } from '@/lib/actions/club-context'
+import { getClubId, getCurrentPerson, assertClubCapability } from '@/lib/actions/club-context'
 import { getClubTimeZone } from '@/lib/club-timezone'
-import { auth, clerkClient } from '@clerk/nextjs/server'
+import { auth } from '@clerk/nextjs/server'
 import {
   calculatePeriodEnd,
   calculateNextPeriodStart,
@@ -20,24 +20,10 @@ import {
  * Get athlete's subscription and payment status with period information.
  */
 export async function getAthletePaymentStatus(athleteId: string) {
-  const clubId = await getClubId()
+  // Recibe la ficha desde el navegador: solo se responde sobre la propia.
+  const { clubId, athleteId: ownId } = await getCurrentPerson()
+  if (!ownId || ownId !== athleteId) throw new Error('No autorizado')
   const supabase = createAdminClient()
-
-  // Verificar pertenencia: esta action recibe `athleteId`, así que sin este check un atleta
-  // podría leer el estado financiero de OTRO atleta del mismo club (IDOR). Solo el propio dueño.
-  const { userId } = await auth()
-  if (!userId) throw new Error('No autorizado')
-  const clerk = await clerkClient()
-  const caller = await clerk.users.getUser(userId)
-  const callerEmail = (caller.emailAddresses[0]?.emailAddress ?? '').trim().toLowerCase()
-  const { data: self } = await supabase
-    .from('athletes')
-    .select('id')
-    .eq('club_id', clubId)
-    .eq('email', callerEmail)
-    .is('archived_at', null)
-    .maybeSingle()
-  if (!self || self.id !== athleteId) throw new Error('No autorizado')
 
   // Get active subscription
   const { data: subscription } = await supabase

@@ -1,9 +1,9 @@
 'use server'
 
-import { auth, clerkClient } from '@clerk/nextjs/server'
+import { auth } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getClubId, getClubSportType, getUserRole } from '@/lib/actions/club-context'
+import { getClubId, getClubSportType, getCurrentPerson, getUserRole } from '@/lib/actions/club-context'
 import { changeAthleteMeta, sheetFromForm } from '@/lib/athlete-meta'
 import {
   calculatePeriodEnd,
@@ -25,14 +25,13 @@ import {
   OFFLINE_METHOD_IDS,
   ONLINE_GATEWAY_IDS,
 } from '@/lib/payment-methods'
-import { isGatewayPayment, UNPAID_STATUSES } from '@/lib/payment-status'
+import { awaitsValidation, isGatewayPayment, UNPAID_STATUSES } from '@/lib/payment-status'
 import { pickSelfPayCharge, sentReceipt } from '@/lib/self-pay'
 import { getClubTimeZone } from '@/lib/club-timezone'
 import { notifyAdminsPaymentSubmitted } from '@/lib/admin-notifications'
 import { createFlowPayment, resolveFlowConfigFromSettings } from '@/lib/flow'
 import { createMercadoPagoPreference, resolveMercadoPagoConfigFromSettings } from '@/lib/mercadopago'
 import { TRANSFER_RECEIPT_MAX_BYTES } from '@/lib/constants'
-import { ilikeExact } from '@/lib/email-match'
 import {
   ATHLETE_OVERDUE_HARD_BLOCK_DAYS,
   type AthleteFinancialAccessState,
@@ -63,40 +62,21 @@ export async function getVisiblePlans() {
  * Check if the current authenticated user has an active subscription in the club.
  */
 export async function getMySubscriptionStatus() {
-  const { userId } = await auth()
-  if (!userId) throw new Error('No autorizado')
+  const { clubId, athleteId } = await getCurrentPerson()
+  if (!athleteId) return { hasAthleteProfile: false, hasActiveSubscription: false, athlete: null, subscription: null }
 
-  const clubId = await getClubId()
-  const supabase = createAdminClient()
-
-  // Find athlete by Clerk email
-  const clerk = await clerkClient()
-  const user = await clerk.users.getUser(userId)
-  const email = (user.emailAddresses[0]?.emailAddress ?? '').trim().toLowerCase() || null
-  if (!email) return { hasAthleteProfile: false, hasActiveSubscription: false, athlete: null, subscription: null }
-
-  const { data: athlete } = await supabase
-    .from('athletes')
-    .select('id, name, email, health_status, status')
-    .eq('club_id', clubId)
-    .ilike('email', ilikeExact(email))
-    .is('archived_at', null)
-    .maybeSingle()
-
-  if (!athlete) return { hasAthleteProfile: false, hasActiveSubscription: false, athlete: null, subscription: null }
-
-  const { data: subscription } = await supabase
+  const { data: subscription } = await createAdminClient()
     .from('subscriptions')
     .select('id, status, start_date, end_date, plans(id, name, price, billing_cycle)')
     .eq('club_id', clubId)
-    .eq('athlete_id', athlete.id)
+    .eq('athlete_id', athleteId)
     .eq('status', 'active')
     .maybeSingle()
 
   return {
     hasAthleteProfile: true,
     hasActiveSubscription: !!subscription,
-    athlete,
+    athlete: { id: athleteId },
     subscription,
   }
 }
@@ -105,17 +85,8 @@ export async function getMySubscriptionStatus() {
  * Athlete self-enrolls: creates athlete record (if needed) and subscription.
  */
 export async function enrollInPlan(planId: string) {
-  const { userId } = await auth()
-  if (!userId) throw new Error('No autorizado')
-
-  const clubId = await getClubId()
+  const { userId, clubId, email, fullName, athleteId: ownId } = await getCurrentPerson()
   const supabase = createAdminClient()
-
-  // Get Clerk user info
-  const clerk = await clerkClient()
-  const user = await clerk.users.getUser(userId)
-  const email = (user.emailAddresses[0]?.emailAddress ?? '').trim().toLowerCase() || null
-  const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ') || email || 'Atleta'
 
   if (!email) throw new Error('No se encontró un email asociado a tu cuenta')
 
@@ -132,14 +103,7 @@ export async function enrollInPlan(planId: string) {
 
   if (planErr || !plan) throw new Error('Plan no encontrado o no disponible')
 
-  // Find or create athlete record
-  let { data: athlete } = await supabase
-    .from('athletes')
-    .select('id')
-    .eq('club_id', clubId)
-    .ilike('email', ilikeExact(email))
-    .is('archived_at', null)
-    .maybeSingle()
+  let athlete = ownId ? { id: ownId } : null
 
   // Misma regla que la página /select-plan, pero del lado servidor (la action se puede invocar
   // directo): con suscripción activa solo se vuelve a elegir plan si el portal está bloqueado
@@ -165,7 +129,8 @@ export async function enrollInPlan(planId: string) {
       .from('athletes')
       .insert({
         club_id: clubId,
-        name: fullName,
+        user_id: userId,
+        name: fullName || email,
         email,
         status: 'active',
         health_status: 'healthy',
@@ -283,10 +248,7 @@ function resolveEnrollmentPaymentMethodIds(settings: Record<string, unknown>): s
  * Gather all data needed for the onboarding wizard.
  */
 export async function getOnboardingData(): Promise<OnboardingData> {
-  const { userId } = await auth()
-  if (!userId) throw new Error('No autorizado')
-
-  const clubId = await getClubId()
+  const { clubId, athleteId, email, fullName, photoUrl } = await getCurrentPerson()
   const supabase = createAdminClient()
 
   // Club info (including settings for bank_info)
@@ -296,26 +258,18 @@ export async function getOnboardingData(): Promise<OnboardingData> {
     .eq('id', clubId)
     .single()
 
-  // Clerk user info
-  const clerk = await clerkClient()
-  const user = await clerk.users.getUser(userId)
-  const email = (user.emailAddresses[0]?.emailAddress ?? '').trim().toLowerCase() || null
-  const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ') || ''
-  const photoUrl = user.imageUrl ?? null
-
   // Check if this is a team sport that requires approval
   const TEAM_SPORTS = ['Fútbol', 'Básquetbol', 'Vóley', 'Rugby', 'Hockey', 'Handball', 'Waterpolo']
   const isTeamSport = TEAM_SPORTS.includes(club?.sport_type ?? '')
 
   // Current athlete record (if exists)
   let athlete: OnboardingAthlete | null = null
-  if (email) {
+  if (athleteId) {
     const { data } = await supabase
       .from('athletes')
       .select('id, name, phone, birth_date, emergency_contact, emergency_phone, technical_meta, enrollment_status')
       .eq('club_id', clubId)
-      .ilike('email', ilikeExact(email))
-      .is('archived_at', null)
+      .eq('id', athleteId)
       .maybeSingle()
     athlete = data as OnboardingAthlete | null
   }
@@ -455,29 +409,15 @@ export async function getAthleteFinancialAccessState(): Promise<AthleteFinancial
   }
   if (role !== 'athlete') return empty
 
-  const clubId = await getClubId()
+  const { clubId, athleteId } = await getCurrentPerson()
+  if (!athleteId) return empty
   const supabase = createAdminClient()
-
-  const clerk = await clerkClient()
-  const user = await clerk.users.getUser(userId)
-  const email = (user.emailAddresses[0]?.emailAddress ?? '').trim().toLowerCase() || null
-  if (!email) return empty
-
-  const { data: athlete } = await supabase
-    .from('athletes')
-    .select('id')
-    .eq('club_id', clubId)
-    .ilike('email', ilikeExact(email))
-    .is('archived_at', null)
-    .maybeSingle()
-
-  if (!athlete) return empty
 
   const { data: pendingSub } = await supabase
     .from('subscriptions')
     .select('id, payment_method')
     .eq('club_id', clubId)
-    .eq('athlete_id', athlete.id)
+    .eq('athlete_id', athleteId)
     .eq('status', 'pending_payment')
     .in('payment_method', OFFLINE_METHOD_IDS)
     .limit(1)
@@ -500,7 +440,7 @@ export async function getAthleteFinancialAccessState(): Promise<AthleteFinancial
       .from('subscriptions')
       .select('id')
       .eq('club_id', clubId)
-      .eq('athlete_id', athlete.id)
+      .eq('athlete_id', athleteId)
       .eq('status', 'active')
       .maybeSingle()
 
@@ -508,12 +448,14 @@ export async function getAthleteFinancialAccessState(): Promise<AthleteFinancial
       const todayStr = todayYmd(await getClubTimeZone())
       const { data: paymentRows } = await supabase
         .from('payments')
-        .select('due_date, status')
+        .select('due_date, status, payment_method, notes')
         .eq('club_id', clubId)
-        .eq('athlete_id', athlete.id)
+        .eq('athlete_id', athleteId)
         .in('status', ['pending', 'overdue'])
 
       const late = (paymentRows ?? []).filter((p) => {
+        // Avisó que transfirió: mientras el club no lo confirme o lo anule, no es una deuda.
+        if (awaitsValidation(p)) return false
         if (!p.due_date) return p.status === 'overdue'
         if (p.status === 'overdue') return true
         if (p.status === 'pending' && p.due_date < todayStr) return true
@@ -555,31 +497,15 @@ export async function requestEnrollment(profile: {
   technical_meta?: Record<string, unknown>
   notes?: string
 }) {
-  const { userId } = await auth()
-  if (!userId) throw new Error('No autorizado')
-
-  const clubId = await getClubId()
+  const { userId, clubId, athleteId, email } = await getCurrentPerson()
   const supabase = createAdminClient()
-
-  const clerk = await clerkClient()
-  const user = await clerk.users.getUser(userId)
-  const email = (user.emailAddresses[0]?.emailAddress ?? '').trim().toLowerCase() || null
   if (!email) throw new Error('No se encontró un email asociado a tu cuenta')
-
-  // Check if athlete already exists
-  const { data: existing } = await supabase
-    .from('athletes')
-    .select('id')
-    .eq('club_id', clubId)
-    .ilike('email', ilikeExact(email))
-    .is('archived_at', null)
-    .maybeSingle()
 
   const sport = await getClubSportType()
 
-  if (existing) {
+  if (athleteId) {
     // Update existing record
-    const { error } = await changeAthleteMeta(existing.id, ({ technical_meta }) => ({
+    const { error } = await changeAthleteMeta(athleteId, ({ technical_meta }) => ({
       meta: sheetFromForm(technical_meta, profile.technical_meta, sport),
       columns: {
         name: profile.name,
@@ -806,16 +732,8 @@ export async function enrollWithPayment(
   receiptUrl?: string,
   transferReceiptSource?: 'upload' | 'whatsapp'
 ) {
-  const { userId } = await auth()
-  if (!userId) throw new Error('No autorizado')
-
-  const clubId = await getClubId()
+  const { userId, clubId, email, fullName, athleteId: ownId } = await getCurrentPerson()
   const supabase = createAdminClient()
-
-  const clerk = await clerkClient()
-  const user = await clerk.users.getUser(userId)
-  const email = (user.emailAddresses[0]?.emailAddress ?? '').trim().toLowerCase() || null
-  const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ') || email || 'Atleta'
   if (!email) throw new Error('No se encontró un email asociado a tu cuenta')
 
   // Validate plan
@@ -850,21 +768,15 @@ export async function enrollWithPayment(
     throw new Error('Este medio de pago no está disponible para inscribirse en línea. Elige otro medio o contacta al club.')
   }
 
-  // Find or create athlete record (auto-link on enrollment)
-  let { data: athlete } = await supabase
-    .from('athletes')
-    .select('id')
-    .eq('club_id', clubId)
-    .ilike('email', ilikeExact(email))
-    .is('archived_at', null)
-    .maybeSingle()
+  let athlete = ownId ? { id: ownId } : null
 
   if (!athlete) {
     const { data: created, error: createErr } = await supabase
       .from('athletes')
       .insert({
         club_id: clubId,
-        name: fullName,
+        user_id: userId,
+        name: fullName || email,
         email,
         status: 'active',
         health_status: 'healthy',
@@ -1208,9 +1120,6 @@ export async function saveRegistrationContact(contact: {
   emergency_contact: string
   emergency_phone: string
 }) {
-  const { userId } = await auth()
-  if (!userId) throw new Error('No autorizado')
-
   const name = contact.name?.trim()
   const phone = contact.phone?.trim()
   const emergencyContact = contact.emergency_contact?.trim()
@@ -1221,26 +1130,11 @@ export async function saveRegistrationContact(contact: {
   if (!emergencyContact) throw new Error('El nombre del contacto de emergencia es obligatorio')
   if (!emergencyPhone) throw new Error('El teléfono de emergencia es obligatorio')
 
-  const clubId = await getClubId()
+  const { userId, clubId, athleteId, email } = await getCurrentPerson()
   const supabase = createAdminClient()
-
-  const clerk = await clerkClient()
-  const user = await clerk.users.getUser(userId)
-  const email = (user.emailAddresses[0]?.emailAddress ?? '').trim().toLowerCase() || null
   if (!email) throw new Error('No se encontró un email asociado a tu cuenta')
 
-  // Solo la ficha vigente: un alumno dado de baja conserva su email en la ficha archivada, y
-  // sin el filtro `.maybeSingle()` falla con 2 filas (archivada + vigente) → data null → el
-  // insert de abajo chocaba con idx_athletes_unique_email al volver a registrarse.
-  const { data: athlete } = await supabase
-    .from('athletes')
-    .select('id')
-    .eq('club_id', clubId)
-    .ilike('email', ilikeExact(email))
-    .is('archived_at', null)
-    .maybeSingle()
-
-  if (athlete) {
+  if (athleteId) {
     // Ya existe (p. ej. reinscripción): solo actualizamos contacto, sin tocar estado ni
     // technical_meta/birth_date que se completan en el paso de perfil.
     const { error } = await supabase
@@ -1251,18 +1145,19 @@ export async function saveRegistrationContact(contact: {
         emergency_contact: emergencyContact,
         emergency_phone: emergencyPhone,
       })
-      .eq('id', athlete.id)
+      .eq('id', athleteId)
       .eq('club_id', clubId)
 
     if (error) throw new Error('Error al guardar tus datos: ' + error.message)
     revalidatePath('/dashboard/athlete')
-    return { success: true, athleteId: athlete.id }
+    return { success: true, athleteId }
   }
 
   const { data: created, error: createErr } = await supabase
     .from('athletes')
     .insert({
       club_id: clubId,
+      user_id: userId,
       name,
       email,
       phone,
@@ -1296,21 +1191,10 @@ export async function markTourCompleted() {
 
 // ─── Team-sport athlete-facing data ──────────────────────────────────────────
 
-async function getMyAthleteId(): Promise<{ athleteId: string; clubId: string }> {
-  const { userId } = await auth()
-  if (!userId) throw new Error('No autorizado')
-  const clubId = await getClubId()
-  const supabase = createAdminClient()
-  const clerk = await clerkClient()
-  const user = await clerk.users.getUser(userId)
-  const email = (user.emailAddresses[0]?.emailAddress ?? '').trim().toLowerCase() || null
-
-  if (!email) throw new Error('No se encontró email')
-  const { data } = await supabase
-    .from('athletes').select('id, email, name').eq('club_id', clubId).ilike('email', ilikeExact(email)).is('archived_at', null).maybeSingle()
-
-  if (!data) throw new Error('Perfil de atleta no encontrado')
-  return { athleteId: data.id, clubId }
+async function getMyAthleteId() {
+  const { athleteId, clubId, email } = await getCurrentPerson()
+  if (!athleteId) throw new Error('No se encontró tu perfil de atleta')
+  return { athleteId, clubId, email }
 }
 
 /**
@@ -1474,27 +1358,8 @@ export async function submitSelfPayment(params: {
   /** Cuota que el alumno vio en pantalla. */
   expectedPaymentId?: string | null
 }) {
-  const { userId } = await auth()
-  if (!userId) throw new Error('No autorizado')
-
-  const clubId = await getClubId()
+  const { athleteId, clubId } = await getMyAthleteId()
   const supabase = createAdminClient()
-
-  const clerk = await clerkClient()
-  const user = await clerk.users.getUser(userId)
-  const email = (user.emailAddresses[0]?.emailAddress ?? '').trim().toLowerCase() || null
-  if (!email) throw new Error('No se encontró un email asociado a tu cuenta')
-
-  // Get athlete
-  const { data: athlete } = await supabase
-    .from('athletes')
-    .select('id')
-    .eq('club_id', clubId)
-    .ilike('email', ilikeExact(email))
-    .is('archived_at', null)
-    .maybeSingle()
-
-  if (!athlete) throw new Error('No se encontró tu perfil de atleta')
 
   const { data: clubRow } = await supabase
     .from('clubs')
@@ -1516,7 +1381,7 @@ export async function submitSelfPayment(params: {
     .from('subscriptions')
     .select('id, plan_id, billing_anchor_day, current_period_start, plans(id, name, price, billing_cycle)')
     .eq('club_id', clubId)
-    .eq('athlete_id', athlete.id)
+    .eq('athlete_id', athleteId)
     .eq('status', 'active')
     .maybeSingle()
 
@@ -1539,7 +1404,7 @@ export async function submitSelfPayment(params: {
   const anchorDay = subscription.billing_anchor_day ?? getBillingAnchorDay(today)
   const target = await resolveSelfPayPeriod(supabase, {
     clubId,
-    athleteId: athlete.id,
+    athleteId,
     planId: plan.id,
     cycle,
     anchorDay,
@@ -1572,7 +1437,7 @@ export async function submitSelfPayment(params: {
   // chocaba con idx_payments_unique_period. La cuota conserva su vencimiento y su monto.
   const { amount: submittedAmount } = await ensureSelfPayPayment(supabase, {
     clubId,
-    athleteId: athlete.id,
+    athleteId,
     planId: plan.id,
     subscriptionId: subscription.id,
     concept,
@@ -1588,7 +1453,7 @@ export async function submitSelfPayment(params: {
   // Aviso al admin: el pago queda pendiente de validación y nadie lo mira si no llega un correo.
   await notifyAdminsPaymentSubmitted(supabase, {
     clubId,
-    athleteId: athlete.id,
+    athleteId,
     amount: submittedAmount,
     paymentMethod: params.paymentMethod,
     concept,
@@ -1843,25 +1708,9 @@ async function resolveSelfPayPeriod(
 }
 
 export async function createFlowCheckoutForSelfPayment(params?: { expectedPaymentId?: string | null }) {
-  const { userId } = await auth()
-  if (!userId) throw new Error('No autorizado')
-
-  const clubId = await getClubId()
-  const supabase = createAdminClient()
-
-  const clerk = await clerkClient()
-  const user = await clerk.users.getUser(userId)
-  const email = (user.emailAddresses[0]?.emailAddress ?? '').trim().toLowerCase() || null
+  const { athleteId, clubId, email } = await getMyAthleteId()
   if (!email) throw new Error('No se encontró un email asociado a tu cuenta')
-
-  const { data: athlete } = await supabase
-    .from('athletes')
-    .select('id')
-    .eq('club_id', clubId)
-    .ilike('email', ilikeExact(email))
-    .is('archived_at', null)
-    .maybeSingle()
-  if (!athlete) throw new Error('No se encontró tu perfil de atleta')
+  const supabase = createAdminClient()
 
   const { data: clubRow } = await supabase
     .from('clubs')
@@ -1881,7 +1730,7 @@ export async function createFlowCheckoutForSelfPayment(params?: { expectedPaymen
     .from('subscriptions')
     .select('id, plan_id, billing_anchor_day, current_period_start, plans(id, name, price, billing_cycle)')
     .eq('club_id', clubId)
-    .eq('athlete_id', athlete.id)
+    .eq('athlete_id', athleteId)
     .eq('status', 'active')
     .maybeSingle()
   if (!subscription) throw new Error('No se encontró una suscripción activa. Contacta al club.')
@@ -1901,7 +1750,7 @@ export async function createFlowCheckoutForSelfPayment(params?: { expectedPaymen
   const anchorDay = subscription.billing_anchor_day ?? getBillingAnchorDay(now)
   const target = await resolveSelfPayPeriod(supabase, {
     clubId,
-    athleteId: athlete.id,
+    athleteId,
     planId: plan.id,
     cycle,
     anchorDay,
@@ -1916,11 +1765,11 @@ export async function createFlowCheckoutForSelfPayment(params?: { expectedPaymen
   const concept = `${plan.name} – ${month}`
 
   // Cierra intentos de pasarela previos abandonados antes de crear el nuevo.
-  await supersedePendingGatewayPayments(supabase, clubId, athlete.id)
+  await supersedePendingGatewayPayments(supabase, clubId, athleteId)
 
   const { id: paymentId, created: createdPayment, amount: chargeAmount } = await ensureSelfPayPayment(supabase, {
     clubId,
-    athleteId: athlete.id,
+    athleteId,
     planId: plan.id,
     subscriptionId: subscription.id,
     concept,
@@ -1969,25 +1818,9 @@ export async function createFlowCheckoutForSelfPayment(params?: { expectedPaymen
 }
 
 export async function createMercadoPagoCheckoutForSelfPayment(params?: { expectedPaymentId?: string | null }) {
-  const { userId } = await auth()
-  if (!userId) throw new Error('No autorizado')
-
-  const clubId = await getClubId()
-  const supabase = createAdminClient()
-
-  const clerk = await clerkClient()
-  const user = await clerk.users.getUser(userId)
-  const email = (user.emailAddresses[0]?.emailAddress ?? '').trim().toLowerCase() || null
+  const { athleteId, clubId, email } = await getMyAthleteId()
   if (!email) throw new Error('No se encontró un email asociado a tu cuenta')
-
-  const { data: athlete } = await supabase
-    .from('athletes')
-    .select('id')
-    .eq('club_id', clubId)
-    .ilike('email', ilikeExact(email))
-    .is('archived_at', null)
-    .maybeSingle()
-  if (!athlete) throw new Error('No se encontró tu perfil de atleta')
+  const supabase = createAdminClient()
 
   const { data: clubRow } = await supabase
     .from('clubs')
@@ -2007,7 +1840,7 @@ export async function createMercadoPagoCheckoutForSelfPayment(params?: { expecte
     .from('subscriptions')
     .select('id, plan_id, billing_anchor_day, current_period_start, plans(id, name, price, billing_cycle)')
     .eq('club_id', clubId)
-    .eq('athlete_id', athlete.id)
+    .eq('athlete_id', athleteId)
     .eq('status', 'active')
     .maybeSingle()
   if (!subscription) throw new Error('No se encontró una suscripción activa. Contacta al club.')
@@ -2027,7 +1860,7 @@ export async function createMercadoPagoCheckoutForSelfPayment(params?: { expecte
   const anchorDay = subscription.billing_anchor_day ?? getBillingAnchorDay(now)
   const target = await resolveSelfPayPeriod(supabase, {
     clubId,
-    athleteId: athlete.id,
+    athleteId,
     planId: plan.id,
     cycle,
     anchorDay,
@@ -2042,11 +1875,11 @@ export async function createMercadoPagoCheckoutForSelfPayment(params?: { expecte
   const concept = `${plan.name} – ${month}`
 
   // Cierra intentos de pasarela previos abandonados antes de crear el nuevo.
-  await supersedePendingGatewayPayments(supabase, clubId, athlete.id)
+  await supersedePendingGatewayPayments(supabase, clubId, athleteId)
 
   const { id: paymentId, created: createdPayment, amount: chargeAmount } = await ensureSelfPayPayment(supabase, {
     clubId,
-    athleteId: athlete.id,
+    athleteId,
     planId: plan.id,
     subscriptionId: subscription.id,
     concept,

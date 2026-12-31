@@ -36,6 +36,9 @@ const athleteSchema = z.object({
   category_id: z.string().uuid().optional().nullable(),
 })
 
+const sameEmail = (a: unknown, b: unknown) =>
+  String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase()
+
 function translateAthleteError(msg: string): string {
   if (msg.includes('idx_athletes_jersey_per_category') || msg.includes('unique') && msg.includes('jersey'))
     return 'Ese número de camiseta ya está en uso en esta categoría.'
@@ -195,19 +198,28 @@ export async function updateAthlete(id: string, input: Partial<AthleteInput>) {
   if (safeUpdate.birth_date === '') safeUpdate.birth_date = null
   if (safeUpdate.email === '') safeUpdate.email = null
 
-  // Estado anterior, para saber si esta edición suspende, reactiva o da de baja al alumno.
-  let previousStatus: string | null = null
-  if (typeof safeUpdate.status === 'string') {
-    const { data: before } = await supabase
-      .from('athletes')
-      .select('status')
-      .eq('id', id)
-      .eq('club_id', clubId)
-      .maybeSingle()
-    previousStatus = (before?.status as string | null) ?? null
-  }
+  // Estado anterior, para saber si esta edición suspende, reactiva o da de baja al alumno, y si le cambia el correo.
+  const { data: before } = await supabase
+    .from('athletes')
+    .select('status, email, user_id')
+    .eq('id', id)
+    .eq('club_id', clubId)
+    .maybeSingle()
+  const previousStatus = (before?.status as string | null) ?? null
 
   const { technical_meta: sheet, ...columns } = safeUpdate
+  if (before?.user_id && columns.email !== undefined && !sameEmail(before.email, columns.email)) {
+    // La ficha es de quien entra con ese correo: con uno nuevo, la cuenta anterior deja de verla. La de quien administra
+    // y además entrena depende de su rol, no del correo.
+    const { data: owner } = await supabase
+      .from('user_clubs')
+      .select('role')
+      .eq('user_id', before.user_id)
+      .eq('club_id', clubId)
+      .eq('is_active', true)
+      .maybeSingle()
+    if (owner?.role !== 'admin_athlete') columns.user_id = null
+  }
   if (sheet) {
     const sport = await getClubSportType()
     const saved = await changeAthleteMeta(id, ({ technical_meta }) =>

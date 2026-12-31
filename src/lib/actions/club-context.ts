@@ -209,78 +209,100 @@ export async function requireClubCapabilityPage(cap: CoachCapability): Promise<v
   redirect('/dashboard')
 }
 
-/**
- * ID del perfil atleta vinculado al usuario actual en el club (por `user_id` o email).
- * Útil para resaltar al jugador en convocatorias. No lanza si no hay perfil.
- */
-export async function resolveCurrentAthleteIdInClub(): Promise<string | null> {
+/** La cuenta con que se entró, tal como está en Clerk. */
+const getSessionAccount = cache(async function getSessionAccount() {
   const { userId } = await auth()
-  if (!userId) return null
+  if (!userId) throw new Error('No autorizado')
+  const user = await (await clerkClient()).users.getUser(userId)
+  const main = user.primaryEmailAddress ?? user.emailAddresses[0]
+
+  return {
+    userId,
+    email: main?.emailAddress.trim().toLowerCase() || null,
+    verifiedEmails: user.emailAddresses
+      .filter((e) => e.verification?.status === 'verified')
+      .map((e) => e.emailAddress.trim().toLowerCase()),
+    fullName: [user.firstName, user.lastName].filter(Boolean).join(' '),
+    photoUrl: user.imageUrl ?? null,
+  }
+})
+
+const LIVE_PLAN = ['active', 'paused', 'pending_payment']
+
+/**
+ * Quien tiene la sesión abierta: su cuenta, el club y su ficha (`athleteId` es `null` si no tiene). Es la única forma
+ * de buscarla: así todas las pantallas encuentran la misma.
+ *
+ * La ficha se reconoce por la cuenta o por uno de sus correos. Cuando calza por un correo verificado queda unida a la
+ * cuenta, y desde ahí la persona puede cambiar de correo sin perder de vista sus cuotas.
+ *
+ * @param inClub solo donde el club no es el de la sesión, como el código QR de una sede.
+ */
+export const getCurrentPerson = cache(async function getCurrentPerson(inClub?: string) {
+  const [clubId, { verifiedEmails, ...account }] = await Promise.all([inClub ?? getClubId(), getSessionAccount()])
+  const { userId, email } = account
+  const emails = [...new Set([email, ...verifiedEmails])].filter((address) => address !== null)
+
+  const { data, error } = await createAdminClient()
+    .from('athletes')
+    .select('id, user_id, email, subscriptions(status)')
+    .eq('club_id', clubId)
+    .is('archived_at', null)
+    .or([
+      `user_id.eq.${userId}`,
+      ...emails.map((address) => `email.ilike."${ilikeExact(address).replace(/[\\"]/g, '\\$&')}"`),
+    ].join(','))
+    .order('created_at')
+  if (error) throw new Error(error.message)
+  // La base lee un `*` como comodín, aunque vaya entre comillas: el correo tiene que calzar entero.
+  const rows = data.filter((row) => row.user_id === userId || emails.includes(row.email?.toLowerCase()))
+
+  // Calza más de una si cambió de correo y se inscribió de nuevo. Primero, las que no son de otra cuenta; entre ellas,
+  // la que tiene un plan, que es donde están sus cuotas.
+  const rank = (row: (typeof rows)[number]) =>
+    (!row.user_id || row.user_id === userId ? 8 : 0)
+    + (row.subscriptions.some((s) => LIVE_PLAN.includes(s.status)) ? 4 : 0)
+    + (row.user_id === userId ? 2 : 0)
+    + (row.email?.toLowerCase() === email ? 1 : 0)
+  const [mine] = rows.sort((a, b) => rank(b) - rank(a))
+
+  const isLinked = rows.some((row) => row.user_id === userId)
+  if (mine && !mine.user_id && !isLinked && verifiedEmails.includes(mine.email.toLowerCase())) {
+    await linkAthlete(mine.id, userId, clubId)
+  }
+  return { ...account, clubId, athleteId: (mine?.id ?? null) as string | null }
+})
+
+/** Une la ficha a la cuenta, salvo las del equipo: una ficha unida a quien ya no entrena se archiva. */
+async function linkAthlete(athleteId: string, userId: string, clubId: string) {
   const supabase = createAdminClient()
-  const clubId = await getClubId()
-
-  const { data: byUserId } = await supabase
-    .from('athletes')
-    .select('id')
-    .eq('club_id', clubId)
+  const { data: member } = await supabase
+    .from('user_clubs')
+    .select('role')
     .eq('user_id', userId)
-    .is('archived_at', null)
-    .limit(1)
-
-  if (byUserId?.[0]?.id) return String(byUserId[0].id)
-
-  const clerk = await clerkClient()
-  const user = await clerk.users.getUser(userId)
-  const email =
-    user.emailAddresses.find((e) => e.id === user.primaryEmailAddressId)?.emailAddress ??
-    user.emailAddresses[0]?.emailAddress ??
-    null
-  if (!email) return null
-
-  const { data } = await supabase
-    .from('athletes')
-    .select('id')
     .eq('club_id', clubId)
-    .ilike('email', ilikeExact(email))
-    .is('archived_at', null)
+    .eq('is_active', true)
     .maybeSingle()
+  if (member?.role !== 'athlete' && member?.role !== 'admin_athlete') return
 
-  return data?.id ? String(data.id) : null
+  const { error } = await supabase
+    .from('athletes')
+    .update({ user_id: userId })
+    .eq('id', athleteId)
+    .eq('club_id', clubId)
+    .is('user_id', null)
+  // Ya se sabe cuál es su ficha: si no se pudo unir ahora, se intenta en la próxima visita.
+  if (error) console.error('[ficha] no se pudo unir a la cuenta:', error.message)
 }
 
-/**
- * ¿La cuenta actual tiene ficha de alumno en el club? Por `user_id` o por correo, igual que el portal.
- * El staff sin ficha no debe ver "Mi Portal": lo llevaba a "No se encontró tu perfil de atleta".
- */
-export const hasOwnAthleteProfile = cache(async function hasOwnAthleteProfile(): Promise<boolean> {
+/** La ficha de quien tiene la sesión abierta. No lanza si no hay sesión o no tiene ficha. */
+export async function resolveCurrentAthleteIdInClub(): Promise<string | null> {
   const { userId } = await auth()
-  if (!userId) return false
-  const supabase = createAdminClient()
-  const clubId = await getClubId()
+  return userId ? (await getCurrentPerson()).athleteId : null
+}
 
-  const { data: byUserId } = await supabase
-    .from('athletes')
-    .select('id')
-    .eq('club_id', clubId)
-    .eq('user_id', userId)
-    .is('archived_at', null)
-    .limit(1)
-  if (byUserId?.length) return true
-
-  const clerk = await clerkClient()
-  const user = await clerk.users.getUser(userId)
-  const email = user.emailAddresses[0]?.emailAddress
-  if (!email) return false
-
-  const { data: byEmail } = await supabase
-    .from('athletes')
-    .select('id')
-    .eq('club_id', clubId)
-    .ilike('email', ilikeExact(email))
-    .is('archived_at', null)
-    .limit(1)
-  return !!byEmail?.length
-})
+/** El equipo sin ficha propia no debe ver «Mi portal»: no hay nada que mostrarle. */
+export const hasOwnAthleteProfile = async () => !!(await resolveCurrentAthleteIdInClub())
 
 /** Nombre y correo de la cuenta, desde la copia local de Clerk: evita otra llamada a su API. */
 export const getAccountIdentity = cache(async function getAccountIdentity(): Promise<{ name: string | null; email: string | null }> {

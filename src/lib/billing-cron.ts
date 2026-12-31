@@ -14,6 +14,7 @@ import {
   type BillingPolicy,
 } from '@/lib/billing-utils'
 import { ONLINE_GATEWAY_IDS } from '@/lib/payment-methods'
+import { awaitsValidation } from '@/lib/payment-status'
 import { sendPaymentReminderEmail } from '@/lib/email'
 import { logPaymentReminder } from '@/lib/payment-reminders'
 import { getAutoTemplate, resolveAutoEmail } from '@/lib/auto-templates'
@@ -85,10 +86,13 @@ export async function generateDuePaymentsForClub(
     .select(`
       id, athlete_id, plan_id, next_billing_date, current_period_end,
       billing_anchor_day,
-      plans (id, name, price, billing_cycle)
+      plans (id, name, price, billing_cycle),
+      athletes!inner (archived_at)
     `)
     .eq('club_id', clubId)
     .eq('status', 'active')
+    // Ficha archivada (p. ej. pasó a ser del equipo): ya no entrena, así que no se le cobra.
+    .is('athletes.archived_at', null)
     .not('next_billing_date', 'is', null)
     .lte('next_billing_date', today)
 
@@ -378,12 +382,13 @@ export async function sendPaymentRemindersForClub(clubId: string, timeZone?: str
   //    vencimiento futuro) y a 1/7/15 días de mora.
   const { data: payments } = await supabase
     .from('payments')
-    .select('id, athlete_id, amount, due_date, status, plans(name), athletes(name, email, status, archived_at)')
+    .select('id, athlete_id, amount, due_date, status, payment_method, notes, plans(name), athletes(name, email, status, archived_at)')
     .eq('club_id', clubId)
     .in('status', ['pending', 'overdue'])
     .not('due_date', 'is', null)
 
   for (const p of payments ?? []) {
+    if (awaitsValidation(p)) continue // ya avisó que transfirió: le toca al club confirmarlo
     const due = (p.due_date as string).slice(0, 10)
     const offset = Math.round((todayMs - parseYmd(due).getTime()) / 86400000)
     if (!REMINDER_OFFSETS.includes(offset)) continue
