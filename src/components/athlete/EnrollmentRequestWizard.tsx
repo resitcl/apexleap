@@ -46,7 +46,7 @@ export function EnrollmentRequestWizard({ data, sportConfig }: Props) {
 
     setLoading(true)
     try {
-      await requestEnrollment({
+      const result = await requestEnrollment({
         name: person.name,
         phone: person.phone || undefined,
         birth_date: person.birthDate || undefined,
@@ -55,6 +55,10 @@ export function EnrollmentRequestWizard({ data, sportConfig }: Props) {
         technical_meta: techMeta,
         notes: notes || undefined,
       })
+      if (result.error) {
+        toast.error(result.error)
+        return
+      }
       toast.success('Solicitud enviada')
       startTransition(() => {
         router.refresh()

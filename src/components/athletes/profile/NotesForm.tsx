@@ -17,8 +17,9 @@ export function NotesForm({ athleteId, person, notes }: { athleteId: string; per
     setSaving(true)
     try {
       // Vacío y no `undefined`: borrar la nota también se guarda.
-      await updateAthlete(athleteId, { notes: text.trim() })
-      toast.success('Notas guardadas')
+      const { error } = await updateAthlete(athleteId, { notes: text.trim() })
+      if (error) toast.error(error)
+      else toast.success('Notas guardadas')
     } catch (err) {
       toast.error(errorText(err, 'No se pudieron guardar las notas. Inténtalo de nuevo.'))
     } finally {

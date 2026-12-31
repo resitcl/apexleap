@@ -39,6 +39,9 @@ import {
   type OnboardingData,
 } from '@/lib/athlete-enrollment-shared'
 
+/** La ficha de otra cuenta no se le muestra, y no puede haber dos con el mismo correo. */
+const EMAIL_TAKEN = 'Tu correo ya está en la ficha de otra persona. Pide a la administración que lo corrija para poder inscribirte.'
+
 /**
  * Get visible plans for the current club (public-facing, for athlete selection).
  */
@@ -138,6 +141,7 @@ export async function enrollInPlan(planId: string) {
       .select('id')
       .single()
 
+    if (createErr?.code === '23505') return { error: EMAIL_TAKEN }
     if (createErr) throw new Error('Error al crear tu perfil de atleta: ' + createErr.message)
     athlete = created
   } else {
@@ -541,6 +545,7 @@ export async function requestEnrollment(profile: {
         notes: profile.notes || null,
       })
 
+    if (error?.code === '23505') return { error: EMAIL_TAKEN }
     if (error) throw new Error('Error al crear solicitud: ' + error.message)
   }
 
@@ -786,6 +791,7 @@ export async function enrollWithPayment(
       .select('id')
       .single()
 
+    if (createErr?.code === '23505') return { error: EMAIL_TAKEN }
     if (createErr) throw new Error('Error al crear tu perfil: ' + createErr.message)
     athlete = created
   } else {
@@ -1171,6 +1177,7 @@ export async function saveRegistrationContact(contact: {
     .select('id')
     .single()
 
+  if (createErr?.code === '23505') return { error: EMAIL_TAKEN }
   if (createErr) throw new Error('Error al guardar tus datos: ' + createErr.message)
   revalidatePath('/dashboard/athlete')
   return { success: true, athleteId: created.id }

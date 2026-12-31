@@ -98,19 +98,15 @@ export function AthleteForm({ athleteId, defaultValues, categories, sportType, p
         performance_meta: {},
       }
 
-      if (isEditing) {
-        await updateAthlete(athleteId, input)
-        toast.success('Datos guardados')
-        router.push(`/dashboard/athletes/${athleteId}`)
-      } else {
-        const athlete = await createAthlete(input)
-        toast.success('Ficha creada')
-        router.push(`/dashboard/athletes/${athlete.id}`)
+      const saved: { id?: string; error?: string } = isEditing ? await updateAthlete(athleteId, input) : await createAthlete(input)
+      if (saved.error) {
+        toast.error(saved.error)
+        return
       }
+      toast.success(isEditing ? 'Datos guardados' : 'Ficha creada')
+      router.push(`/dashboard/athletes/${saved.id ?? athleteId}`)
     } catch (err) {
-      toast.error(errorText(err, values.jersey_number
-        ? 'No se pudo guardar. Revisa que el número de camiseta no esté repetido en su categoría.'
-        : 'No se pudo guardar. Revisa los datos e inténtalo de nuevo.'))
+      toast.error(errorText(err, 'No se pudo guardar. Revisa los datos e inténtalo de nuevo.'))
     } finally {
       setLoading(false)
     }

@@ -137,12 +137,16 @@ export function AthleteOnboardingWizard({ data }: { data: OnboardingData }) {
     }
     setSavingContact(true)
     try {
-      await saveRegistrationContact({
+      const result = await saveRegistrationContact({
         name: contact.name.trim(),
         phone: contact.phone.trim(),
         emergency_contact: contact.emergencyContact.trim(),
         emergency_phone: contact.emergencyPhone.trim(),
       })
+      if (result.error) {
+        toast.error(result.error)
+        return
+      }
       setStep('plan')
     } catch (err) {
       toast.error(errorText(err, 'No pudimos guardar tus datos. Vuelve a intentarlo.'))

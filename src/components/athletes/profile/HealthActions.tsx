@@ -27,8 +27,9 @@ export function HealthStatusPicker({ athleteId, current, disabled }: { athleteId
     if (next === shown) return
     setSaving(next)
     try {
-      await updateAthlete(athleteId, { health_status: next })
-      toast.success(`Salud: ${HEALTH_LABELS[next].toLowerCase()}`)
+      const { error } = await updateAthlete(athleteId, { health_status: next })
+      if (error) toast.error(error)
+      else toast.success(`Salud: ${HEALTH_LABELS[next].toLowerCase()}`)
     } catch (err) {
       toast.error(errorText(err, 'No se pudo guardar. Inténtalo de nuevo.'))
     } finally {

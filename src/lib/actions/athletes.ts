@@ -39,10 +39,11 @@ const athleteSchema = z.object({
 const sameEmail = (a: unknown, b: unknown) =>
   String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase()
 
-function translateAthleteError(msg: string): string {
-  if (msg.includes('idx_athletes_jersey_per_category') || msg.includes('unique') && msg.includes('jersey'))
-    return 'Ese número de camiseta ya está en uso en esta categoría.'
-  return msg
+/** El dato que ya tiene otra ficha. Se devuelve en vez de lanzarse: en producción, el texto de un error lanzado no llega a la pantalla. */
+function repeatedField(message: string): string | null {
+  if (message.includes('idx_athletes_unique_email')) return 'Ese correo ya está en la ficha de otra persona.'
+  if (message.includes('unique') && message.includes('jersey')) return 'Ese número de camiseta ya está en uso en esta categoría.'
+  return null
 }
 
 export type AthleteInput = z.infer<typeof athleteSchema>
@@ -136,7 +137,7 @@ export async function getAthleteById(id: string) {
   return { ...data, clubRole }
 }
 
-export async function createAthlete(input: AthleteInput) {
+export async function createAthlete(input: AthleteInput): Promise<{ id?: string; error?: string }> {
   await assertClubStaff()
   const clubId = await getClubId()
   const parsed = athleteSchema.parse(input)
@@ -151,10 +152,14 @@ export async function createAthlete(input: AthleteInput) {
       // Fecha vacía → NULL (columna DATE): insertar '' lanza un error crudo de Postgres.
       birth_date: parsed.birth_date?.trim() || null,
     })
-    .select()
+    .select('id')
     .single()
 
-  if (error) throw new Error(translateAthleteError(error.message))
+  if (error) {
+    const repeated = repeatedField(error.message)
+    if (repeated) return { error: repeated }
+    throw new Error(error.message)
+  }
 
   // Enviar email de bienvenida si el alumno tiene email registrado
   if (parsed.email) {
@@ -184,10 +189,10 @@ export async function createAthlete(input: AthleteInput) {
   }
 
   revalidatePath('/dashboard/athletes')
-  return data
+  return { id: data.id }
 }
 
-export async function updateAthlete(id: string, input: Partial<AthleteInput>) {
+export async function updateAthlete(id: string, input: Partial<AthleteInput>): Promise<{ error?: string }> {
   await assertClubStaff()
   const clubId = await getClubId()
   const supabase = createAdminClient()
@@ -220,15 +225,20 @@ export async function updateAthlete(id: string, input: Partial<AthleteInput>) {
       .maybeSingle()
     if (owner?.role !== 'admin_athlete') columns.user_id = null
   }
-  if (sheet) {
-    const sport = await getClubSportType()
-    const saved = await changeAthleteMeta(id, ({ technical_meta }) =>
-      ({ meta: sheetFromForm(technical_meta, sheet as Record<string, unknown>, sport), columns }))
-      .catch((err: Error) => ({ error: translateAthleteError(err.message) }))
-    if (saved.error) throw new Error(saved.error)
-  } else {
-    const { error } = await supabase.from('athletes').update(columns).eq('id', id).eq('club_id', clubId).select('id').single()
-    if (error) throw new Error(translateAthleteError(error.message))
+  try {
+    if (sheet) {
+      const sport = await getClubSportType()
+      const saved = await changeAthleteMeta(id, ({ technical_meta }) =>
+        ({ meta: sheetFromForm(technical_meta, sheet as Record<string, unknown>, sport), columns }))
+      if (saved.error) return saved
+    } else {
+      const { error } = await supabase.from('athletes').update(columns).eq('id', id).eq('club_id', clubId).select('id').single()
+      if (error) throw new Error(error.message)
+    }
+  } catch (err) {
+    const repeated = repeatedField((err as Error).message)
+    if (repeated) return { error: repeated }
+    throw err
   }
 
   if (typeof safeUpdate.status === 'string' && previousStatus && previousStatus !== safeUpdate.status) {
@@ -237,6 +247,7 @@ export async function updateAthlete(id: string, input: Partial<AthleteInput>) {
 
   revalidatePath('/dashboard/athletes')
   revalidatePath(`/dashboard/athletes/${id}`)
+  return {}
 }
 
 /** Quita al alumno del club sin borrar pagos ni historial contable (marca archived_at). */
