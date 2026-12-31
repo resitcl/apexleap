@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type MouseEvent, type ReactNode } from 'react'
+import { useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -20,7 +20,7 @@ import { errorText } from '@/lib/error-text'
  * Se queda abierta hasta que la acción termina: si falla, la persona sigue donde estaba. Va fuera del
  * menú que la abre, porque el menú desaparece al elegir una opción.
  */
-export function ConfirmDialog({ open, onClose, title, description, action, dismiss = 'Cancelar', destructive, run, done, failed }: {
+export function ConfirmDialog({ open, onClose, title, description, action, dismiss = 'Cancelar', onDismiss, destructive, run, done, failed }: {
   open: boolean
   onClose: () => void
   title: string
@@ -29,6 +29,8 @@ export function ConfirmDialog({ open, onClose, title, description, action, dismi
   action: string
   /** Texto del botón que se arrepiente, por si «Cancelar» se confunde con la acción. */
   dismiss?: string
+  /** Lo que hace ese botón además de cerrar. Cerrar con Escape no lo llama. */
+  onDismiss?: () => void
   destructive?: boolean
   run: () => Promise<unknown>
   /** Aviso cuando resultó. */
@@ -37,6 +39,7 @@ export function ConfirmDialog({ open, onClose, title, description, action, dismi
   failed: string
 }) {
   const [saving, setSaving] = useState(false)
+  const main = useRef<HTMLButtonElement>(null)
 
   async function confirm(e: MouseEvent) {
     e.preventDefault()
@@ -54,14 +57,17 @@ export function ConfirmDialog({ open, onClose, title, description, action, dismi
 
   return (
     <AlertDialog open={open} onOpenChange={(next) => { if (!next && !saving) onClose() }}>
-      <AlertDialogContent>
+      <AlertDialogContent
+        // Al abrir, Enter cancela. Si ese botón hace otra cosa, Enter elige el principal.
+        onOpenAutoFocus={onDismiss && ((e) => { e.preventDefault(); main.current?.focus() })}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={saving}>{dismiss}</AlertDialogCancel>
-          <AlertDialogAction variant={destructive ? 'destructive' : 'default'} disabled={saving} onClick={confirm}>
+          <AlertDialogCancel disabled={saving} onClick={onDismiss}>{dismiss}</AlertDialogCancel>
+          <AlertDialogAction ref={main} variant={destructive ? 'destructive' : 'default'} disabled={saving} onClick={confirm}>
             {saving ? 'Un momento…' : action}
           </AlertDialogAction>
         </AlertDialogFooter>

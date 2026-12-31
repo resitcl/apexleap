@@ -16,6 +16,7 @@ import { isBjj, isRankField } from '@/lib/belt-progression'
 import { errorText } from '@/lib/error-text'
 import { getSportConfig, isMartialArtsAcademySport } from '@/lib/sport-fields'
 import { cn } from '@/lib/utils'
+import { FormerDialog } from './MembershipDialogs'
 
 type TechnicalMeta = Record<string, unknown>
 
@@ -49,6 +50,8 @@ export function AthleteForm({ athleteId, defaultValues, categories, sportType, p
 }) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
+  /** La ficha dada de baja que tiene el mismo correo. */
+  const [former, setFormer] = useState<{ id: string; name: string } | null>(null)
   const isEditing = !!athleteId
   const sportConfig = getSportConfig(sportType)
   // En jiu-jitsu el cinturón se pide al crear la ficha; después se gradúa o se corrige desde ella.
@@ -76,7 +79,7 @@ export function AthleteForm({ athleteId, defaultValues, categories, sportType, p
   })
   const { errors } = form.formState
 
-  async function onSubmit(values: FormValues) {
+  async function onSubmit(values: FormValues, asNew = false) {
     setLoading(true)
     try {
       const cleanMeta: TechnicalMeta = {}
@@ -98,9 +101,13 @@ export function AthleteForm({ athleteId, defaultValues, categories, sportType, p
         performance_meta: {},
       }
 
-      const saved: { id?: string; error?: string } = isEditing ? await updateAthlete(athleteId, input) : await createAthlete(input)
+      const saved: Awaited<ReturnType<typeof createAthlete>> = isEditing ? await updateAthlete(athleteId, input) : await createAthlete(input, asNew)
       if (saved.error) {
         toast.error(saved.error)
+        return
+      }
+      if (saved.former) {
+        setFormer(saved.former)
         return
       }
       toast.success(isEditing ? 'Datos guardados' : 'Ficha creada')
@@ -113,7 +120,7 @@ export function AthleteForm({ athleteId, defaultValues, categories, sportType, p
   }
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} autoComplete="off" className="flex max-w-3xl flex-col gap-6">
+    <form onSubmit={form.handleSubmit((values) => onSubmit(values))} autoComplete="off" className="flex max-w-3xl flex-col gap-6">
       <Section title="Datos personales">
         <Field id="name" label="Nombre completo" required error={errors.name?.message} className="sm:col-span-2">
           <Input id="name" aria-invalid={!!errors.name} {...form.register('name')} />
@@ -213,6 +220,17 @@ export function AthleteForm({ athleteId, defaultValues, categories, sportType, p
         <Button type="button" variant="outline" onClick={() => router.back()} disabled={loading}>Cancelar</Button>
         <Button type="submit" disabled={loading}>{loading ? 'Guardando…' : isEditing ? 'Guardar cambios' : `Crear ${person}`}</Button>
       </div>
+
+      {former && (
+        <FormerDialog
+          athleteId={former.id}
+          person={former.name}
+          open
+          onClose={() => setFormer(null)}
+          onRestored={() => router.push(`/dashboard/athletes/${former.id}`)}
+          onCreate={() => form.handleSubmit((values) => onSubmit(values, true))()}
+        />
+      )}
     </form>
   )
 }

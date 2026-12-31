@@ -11,6 +11,7 @@ import { NotesForm } from "@/components/athletes/profile/NotesForm"
 import { RequestPaymentButton, ValidateTransferButton } from "@/components/athletes/profile/PaymentNotice"
 import { PaymentsTab } from "@/components/athletes/profile/PaymentsTab"
 import { ProfileMoreActions } from "@/components/athletes/profile/ProfileMoreActions"
+import { RestoreButton } from "@/components/athletes/profile/RestoreButton"
 import { SummaryTab } from "@/components/athletes/profile/SummaryTab"
 import { classNoun } from "@/components/athlete/agenda"
 import { capitalize } from "@/components/calendar/format"
@@ -181,12 +182,10 @@ function describe(profile: AthleteProfile, sport: string | null, isTeamSport: bo
 }
 
 function Status({ profile, vocab }: { profile: AthleteProfile; vocab: SportVocab }) {
-  const { status, health, clubRole, archivedAt } = profile
+  const { status, health, clubRole } = profile
   return (
     <span className="flex flex-wrap gap-1.5">
-      <Badge variant={!archivedAt && status === "active" ? "success" : "secondary"}>
-        {archivedAt ? "Dado de baja" : ATHLETE_STATUS_LABELS[status] ?? status}
-      </Badge>
+      <Badge variant={status === "active" ? "success" : "secondary"}>{ATHLETE_STATUS_LABELS[status] ?? status}</Badge>
       {health !== "healthy" && <Badge variant="warning">{HEALTH_LABELS[health] ?? health}</Badge>}
       {clubRole && clubRole !== "athlete" && <Badge variant="secondary">{roleLabel(clubRole, vocab)}</Badge>}
     </span>
@@ -209,7 +208,7 @@ function GoneNotice({ profile, archivedAt, timeZone, vocab }: {
     )
   }
   return (
-    <Callout>
+    <Callout action={<RestoreButton athleteId={profile.id} person={profile.name} />}>
       <strong className="font-semibold">Se dio de baja el {formatInClubZone(archivedAt, { day: "numeric", month: "long", year: "numeric" }, timeZone)}.</strong>{" "}
       No aparece en la lista ni puede marcar asistencia. Sus pagos siguen en los reportes.
     </Callout>
