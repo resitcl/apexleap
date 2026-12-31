@@ -3,7 +3,7 @@
 import { auth, clerkClient } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getClubId, assertClubCapability } from '@/lib/actions/club-context'
+import { getClubId, assertClubCapability, isClubAdminRole } from '@/lib/actions/club-context'
 import { ensureAthleteRecordForUser, archiveAthleteForUser } from '@/lib/admin-athlete-sync'
 import { getUsersInfo } from '@/lib/user-directory'
 
@@ -19,6 +19,20 @@ function clerkErrMsg(err: unknown): string {
     if (typeof e.longMessage === 'string') return e.longMessage
   }
   return String(err)
+}
+
+const NEEDS_ADMIN = 'La academia no puede quedarse sin administrador. Antes, dale ese rol a otra persona.'
+
+/** Si es la única persona que administra la academia. */
+async function isOnlyAdmin(clubId: string, clerkUserId: string): Promise<boolean> {
+  const { data, error } = await createAdminClient()
+    .from('user_clubs')
+    .select('user_id')
+    .eq('club_id', clubId)
+    .eq('is_active', true)
+    .in('role', ['admin', 'admin_athlete'])
+  if (error) throw new Error(error.message)
+  return data.length === 1 && data[0].user_id === clerkUserId
 }
 
 export async function inviteUserToClub(
@@ -113,6 +127,7 @@ export async function removeTeamMember(clerkUserId: string): Promise<{ ok: true 
 
     const clubId = await getClubId()
     const supabase = createAdminClient()
+    if (await isOnlyAdmin(clubId, clerkUserId)) return { ok: false, error: NEEDS_ADMIN }
 
     const { error } = await supabase
       .from('user_clubs').update({ is_active: false })
@@ -146,9 +161,10 @@ export async function updateTeamMemberRole(
       .eq('is_active', true)
       .maybeSingle()
 
-    if (!me || !['admin', 'admin_athlete'].includes(me.role)) {
+    if (!me || !isClubAdminRole(me.role)) {
       return { ok: false, error: 'No tienes permisos para cambiar roles.' }
     }
+    if (!isClubAdminRole(role) && await isOnlyAdmin(clubId, clerkUserId)) return { ok: false, error: NEEDS_ADMIN }
 
     const { error } = await supabase
       .from('user_clubs')
