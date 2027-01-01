@@ -120,7 +120,7 @@ export default async function AthletePaymentsPage() {
   const isPayableHere = (p: (typeof paymentsList)[number]) => !!plan && isPlanCharge(p, plan.id)
   const overdueHere = overdueToPay.filter(isPayableHere)
   const overdueElsewhere = [...pendingPayments.filter((p) => p.due_date < today), ...overduePayments]
-    .filter((p) => !isAwaitingReview(p) && !isPayableHere(p))
+    .filter((p) => !isAwaitingReview(p) && !isGatewayMethod(p.payment_method) && !isPayableHere(p))
   const overdueCount = overdueHere.length + overdueElsewhere.length
   // Una vencida ya avisada cuenta como pendiente (de validar), igual que en el aviso de arriba.
   const pendingCount = pendingPayments.length + overduePayments.length - overdueCount

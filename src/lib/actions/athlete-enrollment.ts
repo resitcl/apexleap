@@ -460,6 +460,8 @@ export async function getAthleteFinancialAccessState(): Promise<AthleteFinancial
       const late = (paymentRows ?? []).filter((p) => {
         // Avisó que transfirió: mientras el club no lo confirme o lo anule, no es una deuda.
         if (awaitsValidation(p)) return false
+        // Lo creó un pago en línea que no se terminó. Una cuota emitida conserva su medio aunque se intente pagar en línea.
+        if (isGatewayPayment(p)) return false
         if (!p.due_date) return p.status === 'overdue'
         if (p.status === 'overdue') return true
         if (p.status === 'pending' && p.due_date < todayStr) return true
