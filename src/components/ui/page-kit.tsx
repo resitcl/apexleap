@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ChevronDown } from 'lucide-react'
 import { Figure } from '@/components/motion/Figure'
 import { Glide } from '@/components/motion/Glide'
+import { Sheet } from '@/components/motion/Sheet'
 import { PageHeader } from '@/components/shell/PageHeader'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -48,7 +49,7 @@ export function Page({ children, stage, horizon, className, loading }: {
   horizon?: ReactNode
   /** Para la hoja. */
   className?: string
-  /** Es la silueta de la carga: llega subiendo, y el contenido la reemplaza en el mismo lugar. */
+  /** Es la silueta de la carga: el contenido la reemplaza en el mismo lugar. */
   loading?: boolean
 }) {
   const all = blocks(children)
@@ -57,8 +58,8 @@ export function Page({ children, stage, horizon, className, loading }: {
   const rest = split < 0 ? [] : all.slice(split)
 
   return (
-    // Dos siluetas seguidas son la misma (comparten nombre): se reemplazan sin animar.
-    <ViewTransition name={loading ? 'loading' : undefined} enter={loading ? 'page-in' : 'page'} exit="page" share="none" default="none">
+    // Sin animación propia: marca el límite para que las filas de adentro no se animen al cambiar de página.
+    <ViewTransition default="none">
       <div data-page className="flex grow flex-col">
         <div className={cn('on-stage', horizon ? 'grid gap-x-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]' : 'flex flex-col gap-7 pb-7 md:pb-9')}>
           {horizon ? (
@@ -70,17 +71,7 @@ export function Page({ children, stage, horizon, className, loading }: {
           ) : top}
           {stage}
         </div>
-        <div
-          data-canvas
-          className={cn('relative isolate -mx-(--gutter-x) flex grow flex-col gap-6 px-(--gutter-x) pt-6 pb-[calc(2rem+var(--nav-space))] md:gap-7 md:pt-8', className)}
-        >
-          {/* Solo su parte alta viaja entre páginas: completa, una lista larga sería una imagen de miles de píxeles. */}
-          <span aria-hidden className="absolute inset-x-0 top-[calc(min(100%,100dvh)-2rem)] bottom-0 -z-2 bg-canvas" />
-          <ViewTransition name="canvas" share="canvas" enter="none" exit="none" default="none">
-            <span aria-hidden className="absolute inset-x-0 top-0 -z-1 h-[min(100%,100dvh)] rounded-t-[1.75rem] bg-canvas md:rounded-tr-none md:rounded-tl-[2.5rem]" />
-          </ViewTransition>
-          {rest}
-        </div>
+        <Sheet loading={loading} className={className}>{rest}</Sheet>
       </div>
     </ViewTransition>
   )

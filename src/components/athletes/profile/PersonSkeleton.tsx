@@ -26,7 +26,10 @@ export function PersonSkeleton() {
         current={person.name}
         lead={<PersonTravel id={id} part="photo"><PersonAvatar name={person.name} photoUrl={person.photoUrl} className="size-16 md:size-20" /></PersonTravel>}
         description={<Skeleton className="mt-1 h-4 w-44 max-w-full" />}
-        tabs={<Skeleton className="h-6 w-80 max-w-full" />}
+        status={<Skeleton className="h-6 w-14 rounded-full" />}
+        // Reservan su lugar: sin ellos el nombre cambiaría de ancho al llegar los botones.
+        actions={<Skeleton className="h-10 w-59 rounded-full max-md:h-11 max-md:w-full" />}
+        tabs={<div className="flex h-10 items-center max-md:h-11"><Skeleton className="h-5 w-80 max-w-full" /></div>}
       />
       <span role="status" className="sr-only">Cargando…</span>
       <div aria-busy="true" className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

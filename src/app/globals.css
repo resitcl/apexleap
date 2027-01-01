@@ -436,12 +436,6 @@
     transform: scaleY(0);
   }
 }
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-}
 @keyframes leave-right {
   to {
     opacity: 0;
@@ -450,8 +444,26 @@
 }
 
 /*
- * Cambio de página. React toma una foto de lo que se va y de lo que llega (`ViewTransition`), y aquí se dice
- * cómo se pasa de una a otra. El marco (menú y barra) queda quieto: solo cambia la página.
+ * Cambio de página. La hoja se desliza hasta su nuevo lugar (`motion/Sheet`), el título y las pestañas no se
+ * mueven, y lo que recién llega aparece. Lo que se va no se funde con nada: simplemente ya no está.
+ */
+[data-arrive] > [data-canvas] > *,
+[data-arrive] > .on-stage > :not(:first-child),
+[data-arrive='all'] > .on-stage,
+[data-arrive='loading'] > .on-stage > [aria-busy],
+[data-arrive] > .on-stage [data-slot='page-description'],
+[data-arrive] > .on-stage [data-slot='page-actions'] {
+  animation: appear 0.28s ease-out backwards;
+}
+/* La silueta solo se asoma si la página tarda. */
+[data-arrive='loading'] > [data-canvas] > *,
+[data-arrive='loading'] > .on-stage > [aria-busy] {
+  animation-delay: 0.16s;
+}
+
+/*
+ * Lo que viaja de una pantalla a otra o dentro de una lista. React toma una foto de lo que se va y de lo que
+ * llega (`ViewTransition`), y aquí se dice cómo se pasa de una a otra. Todo lo demás queda quieto.
  */
 ::view-transition {
   pointer-events: none;
@@ -467,34 +479,12 @@
 ::view-transition-new(root) {
   animation: none;
 }
-::view-transition-old(.page) {
-  animation: vanish 0.16s ease-out forwards;
-}
-::view-transition-new(.page) {
-  animation: appear 0.3s ease-out 0.06s backwards;
-}
-::view-transition-new(.page-in) {
-  animation: rise 0.42s var(--ease-fluid) 0.04s backwards;
-}
 /* Lo que entra se dibuja encima de todo: la barra del celular y los avisos tienen que seguir delante. */
 ::view-transition-group(bottom-nav) {
   z-index: 2;
 }
 ::view-transition-group(notices) {
   z-index: 3;
-}
-/* La hoja es la misma en todas las páginas: sube o baja hasta donde la deja el encabezado. */
-::view-transition-group(.canvas) {
-  animation-duration: 0.5s;
-  z-index: -1;
-}
-::view-transition-old(.canvas) {
-  display: none;
-}
-::view-transition-new(.canvas) {
-  animation: none;
-  height: auto;
-  width: 100%;
 }
 /* Una persona que pasa de la lista a su ficha: se ve una sola, sin fundido. */
 ::view-transition-group(.travel) {
