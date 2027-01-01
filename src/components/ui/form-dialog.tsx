@@ -25,7 +25,7 @@ export function FormDialog({ open, onClose, title, description, className, child
         onInteractOutside={(e) => e.preventDefault()}
         className={cn('flex max-h-[90dvh] flex-col gap-0 p-0 sm:max-w-md', className)}
       >
-        <DialogHeader className="px-5 pt-5 pr-12 pb-4">
+        <DialogHeader className="px-6 pt-6 pr-14 pb-4">
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
@@ -37,7 +37,7 @@ export function FormDialog({ open, onClose, title, description, className, child
 
 /** La parte de la ventana que se desplaza. */
 export function DialogBody({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn('min-h-0 flex-1 overflow-y-auto px-5 pb-5', className)}>{children}</div>
+  return <div className={cn('min-h-0 flex-1 overflow-y-auto px-6 pb-6', className)}>{children}</div>
 }
 
 /** Formulario dentro de `FormDialog`. Si `run` lanza un error, se muestra sobre los botones y no se cierra. */
@@ -71,7 +71,7 @@ export function DialogForm({ run, failed, submit, saving = 'Guardando…', cance
   return (
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
       <DialogBody>{children}</DialogBody>
-      <div className="border-t px-5 py-4">
+      <div className="border-t border-row px-6 py-4">
         {error && <p role="alert" className="mb-3 text-danger">{error}</p>}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>{cancel}</Button>

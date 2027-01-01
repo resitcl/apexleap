@@ -66,7 +66,7 @@ export default async function PendingEnrollmentsPage() {
             ].filter(Boolean)
 
             return (
-              <li key={person.id} className="flex flex-col gap-4 border-row px-4 py-4 not-first:border-t md:flex-row md:items-start md:gap-6 md:px-5">
+              <li key={person.id} className="flex flex-col gap-4 border-row px-5 py-4 not-first:border-t md:flex-row md:items-start md:gap-6 md:px-6">
                 <div className="flex min-w-0 flex-1 gap-3">
                   <PersonAvatar name={person.name} />
                   <div className="min-w-0 flex-1 space-y-1">

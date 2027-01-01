@@ -105,7 +105,7 @@ function Editor(props: EditorProps) {
             onClick={() => setView(value)}
             className={cn(
               'h-9 rounded-md font-medium outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 md:h-7',
-              view === value ? 'bg-background shadow-xs' : 'text-muted-foreground hover:text-foreground',
+              view === value ? 'bg-card shadow-control' : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {label}
@@ -174,7 +174,7 @@ function StatsForm({ match, competitionId, sport, athletes, calledIds, stats, se
             <table className="w-full">
               <thead>
                 <tr className="text-xs text-muted-foreground">
-                  <th scope="col" className="sticky left-0 bg-background bg-clip-padding py-2 pr-3 pl-5 text-left font-medium">Nombre</th>
+                  <th scope="col" className="sticky left-0 bg-popover bg-clip-padding py-2 pr-3 pl-5 text-left font-medium">Nombre</th>
                   {cols.map((c) => (
                     <th key={c.key} scope="col" className="px-1 py-2 text-center font-medium"><abbr title={statName(c.key)} className="no-underline">{c.abbr}</abbr></th>
                   ))}
@@ -190,7 +190,7 @@ function StatsForm({ match, competitionId, sport, athletes, calledIds, stats, se
                     )}
                     {people.map((a) => (
                       <tr key={a.id} className="border-t border-row">
-                        <th scope="row" className="sticky left-0 max-w-36 truncate bg-background bg-clip-padding py-1 pr-3 pl-5 text-left font-medium sm:max-w-52">{a.name}</th>
+                        <th scope="row" className="sticky left-0 max-w-36 truncate bg-popover bg-clip-padding py-1 pr-3 pl-5 text-left font-medium sm:max-w-52">{a.name}</th>
                         {cols.map((c) => (
                           <td key={c.key} className="px-1 py-1 text-center">
                             <input

@@ -93,7 +93,7 @@ export default async function TournamentsPage({ searchParams }: { searchParams: 
 
         {medals.length > 0 && (
           <Panel flush title="Medallas de los últimos 12 meses">
-            <p className="flex flex-wrap gap-x-4 gap-y-1 px-4 pb-3 md:px-5">
+            <p className="flex flex-wrap gap-x-4 gap-y-1 px-5 pb-3 md:px-6">
               {MEDALS.map(({ tier, one, many }) => {
                 const count = medals.filter(({ placing }) => placing.medal === tier).length
                 return count > 0 && <span key={tier} className="inline-flex items-center gap-1.5 font-medium"><Medal tier={tier} />{plural(count, one, many)}</span>
@@ -101,7 +101,7 @@ export default async function TournamentsPage({ searchParams }: { searchParams: 
             </p>
             <ul>
               {medals.slice(0, MEDALS_SHOWN).map(({ athlete, event, date, placing }) => (
-                <li key={athlete.id + placing.id} className="border-t border-row px-4 py-3 md:px-5">
+                <li key={athlete.id + placing.id} className="border-t border-row px-5 py-3 md:px-6">
                   <p className="flex items-center gap-2">
                     <Medal tier={placing.medal} />
                     <Link href={`/dashboard/athletes/${athlete.id}`} className="min-w-0 truncate font-medium hover:underline">{athlete.name}</Link>

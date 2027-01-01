@@ -30,7 +30,7 @@ export function PlanSelectionClient({ plans }: { plans: PlanOption[] }) {
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {plans.map((plan) => (
-        <li key={plan.id} className="flex flex-col gap-4 rounded-xl border bg-card p-4 md:p-5">
+        <li key={plan.id} className="flex flex-col gap-4 sheet p-4 md:p-5">
           <PlanDetails plan={plan} />
           <Button type="button" onClick={() => handleSelect(plan.id)} disabled={!!loading} className="w-full">
             {loading === plan.id ? 'Inscribiendo…' : 'Elegir este plan'}

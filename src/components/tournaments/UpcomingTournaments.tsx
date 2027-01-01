@@ -67,7 +67,7 @@ export function UpcomingTournamentsSkeleton({ className }: { className?: string 
     <Panel flush title="Campeonatos" className={className}>
       <div aria-hidden>
         {Array.from({ length: SHOWN }, (_, i) => (
-          <div key={i} className="flex items-center gap-3 border-t border-row px-4 py-3 md:px-5">
+          <div key={i} className="flex items-center gap-3 border-t border-row px-5 py-3 md:px-6">
             <Skeleton className="h-4 w-13" />
             <div className="flex-1 space-y-2">
               <Skeleton className="h-4 w-3/4" />

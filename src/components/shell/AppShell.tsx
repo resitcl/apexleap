@@ -61,7 +61,7 @@ export function AppShell({ data, children }: { data: ShellData; children: ReactN
       <NavigationProgress />
       {/* `dvh` y no `vh`: en celular `100vh` cuenta la barra del navegador como si estuviera oculta, y
           el menú inferior quedaba fuera de la pantalla. */}
-      <div className="flex h-dvh overflow-hidden overscroll-none bg-background text-sm text-foreground">
+      <div className="relative flex h-dvh overflow-hidden overscroll-none [--nav-space:0px] max-md:[--nav-space:calc(5.25rem+env(safe-area-inset-bottom))] bg-background text-sm text-foreground">
         <a
           href="#contenido"
           className="sr-only z-[70] rounded-lg bg-primary px-4 py-2 font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -80,7 +80,7 @@ export function AppShell({ data, children }: { data: ShellData; children: ReactN
           <main
             id="contenido"
             tabIndex={-1}
-            className="relative flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-3.5 pb-8 outline-none md:px-8 md:pt-7 max-lg:md:px-6"
+            className="relative flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-3.5 pb-[calc(2rem+var(--nav-space))] outline-none md:px-9 md:pt-8 max-lg:md:px-6"
           >
             {children}
           </main>

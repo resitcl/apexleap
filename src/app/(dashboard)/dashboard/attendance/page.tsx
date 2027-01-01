@@ -165,8 +165,8 @@ export default async function AttendancePage({ searchParams }: PageProps) {
 
       {tab === "today" && !failed && (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <section className="overflow-hidden rounded-xl border max-lg:order-last">
-            <h2 className="px-4 py-3.5 text-base font-semibold md:px-5">
+          <section className="sheet overflow-hidden max-lg:order-last">
+            <h2 className="px-5 py-3.5 text-base font-semibold md:px-6">
               {todayRecords.length === 0 ? "Asistencia de hoy" : `${validToday} ${validToday === 1 ? "presente" : "presentes"} hoy`}
             </h2>
             {todayRecords.length === 0 ? (
@@ -177,7 +177,7 @@ export default async function AttendancePage({ searchParams }: PageProps) {
                   const athlete = record.athletes as { name: string } | null
                   const schedule = record.schedules as { name?: string } | null
                   return (
-                    <li key={record.id} className="flex items-center gap-4 border-t border-row px-4 py-2.5 md:px-5">
+                    <li key={record.id} className="flex items-center gap-4 border-t border-row px-5 py-2.5 md:px-6">
                       <span className="w-12 shrink-0 font-medium">{time(record.checked_in_at)}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{athlete?.name ?? "Sin nombre"}</span>
@@ -251,12 +251,12 @@ export default async function AttendancePage({ searchParams }: PageProps) {
         />
       ) : (
         <>
-          <ul className="overflow-hidden rounded-xl border">
+          <ul className="sheet overflow-hidden">
             {history.records.map((record) => {
               const athlete = record.athletes as { id: string; name: string } | null
               const schedule = record.schedules as { name: string } | null
               return (
-                <li key={record.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-row px-4 py-2.5 not-first:border-t md:px-5">
+                <li key={record.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-row px-5 py-2.5 not-first:border-t md:px-6">
                   <span className="min-w-0 flex-1 basis-48">
                     {athlete
                       ? <Link href={`/dashboard/athletes/${athlete.id}`} className="block truncate font-medium hover:underline">{athlete.name}</Link>

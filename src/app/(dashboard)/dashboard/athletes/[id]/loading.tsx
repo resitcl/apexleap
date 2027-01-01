@@ -1,1 +1,1 @@
-export { PageSkeleton as default } from '@/components/shell/PageSkeleton'
+export { PersonSkeleton as default } from '@/components/athletes/profile/PersonSkeleton'

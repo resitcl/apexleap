@@ -82,7 +82,7 @@ export default async function SuperAdminClubPage({ params }: Props) {
           <Panel title="Cuentas del equipo" flush aside={<GiveAccessButton clubId={id} clubSlug={club.slug} vocab={vocab} />}>
             {staff.length > 0
               ? <MemberList members={staff} {...listProps} />
-              : <p className="px-4 pb-4 text-muted-foreground md:px-5">Nadie administra este club todavía.</p>}
+              : <p className="px-5 pb-4 text-muted-foreground md:px-6">Nadie administra este club todavía.</p>}
           </Panel>
           {others.length > 0 && (
             <FoldedPanel title={`${vocab.athletes} con cuenta`} count={others.length}><MemberList members={others} {...listProps} /></FoldedPanel>

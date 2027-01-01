@@ -123,7 +123,7 @@ export default async function CompetitionsPage({ searchParams }: { searchParams:
             const rosters = c.rosters?.length ?? 0
             return (
               <li key={c.id} className="@container relative border-row transition-colors not-first:border-t hover:bg-accent">
-                <div className="flex items-start gap-3 px-4 py-3 md:px-5 @xl:items-center @xl:gap-4">
+                <div className="flex items-start gap-3 px-5 py-3 md:px-6 @xl:items-center @xl:gap-4">
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/dashboard/competitions/${c.id}`}

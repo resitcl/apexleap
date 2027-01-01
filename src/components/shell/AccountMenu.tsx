@@ -4,13 +4,12 @@ import { useRouter } from 'next/navigation'
 import { useClerk, useUser } from '@clerk/nextjs'
 import { useTheme } from 'next-themes'
 import { ArrowLeftRight, Building2, ChevronsUpDown, LogOut, Moon, UserRound } from 'lucide-react'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem,
   DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { PersonAvatar } from '@/components/ui/person-avatar'
 import { cn } from '@/lib/utils'
-import { initials } from './ClubMark'
 import { useShell } from './shell-context'
 
 /** Nombre y foto de la cuenta. El servidor ya trae el nombre, así que no parpadea mientras carga Clerk. */
@@ -33,12 +32,7 @@ export function useAccount() {
 }
 
 export function AccountAvatar({ name, imageUrl, className }: { name: string; imageUrl?: string; className?: string }) {
-  return (
-    <Avatar className={className}>
-      <AvatarImage src={imageUrl} alt="" />
-      <AvatarFallback className="text-xs font-semibold">{initials(name)}</AvatarFallback>
-    </Avatar>
-  )
+  return <PersonAvatar name={name} photoUrl={imageUrl} className={className} />
 }
 
 export const THEMES = [

@@ -55,9 +55,9 @@ export function MoreActions({ children, className }: { children: ReactNode; clas
         // Elegir una opción cierra la lista; lo que pasa dentro de un diálogo abierto no llega aquí.
         onClick={(e) => { if (listRef.current?.contains(e.target as Node)) setOpen(false) }}
         className={cn(
-          'absolute top-full right-0 z-40 mt-1.5 flex w-60 flex-col rounded-xl border bg-popover p-1.5 shadow-lg [&[hidden]]:hidden',
+          'absolute top-full right-0 z-40 mt-1.5 flex w-60 flex-col origin-top-right rounded-2xl bg-popover p-1.5 shadow-float duration-250 ease-fluid animate-in fade-in-0 zoom-in-90 [&[hidden]]:hidden',
           // Los botones pierden su forma y pasan a ser filas de la lista.
-          '[&_[data-slot=button]]:h-11 [&_[data-slot=button]]:w-full [&_[data-slot=button]]:justify-start [&_[data-slot=button]]:gap-2.5 [&_[data-slot=button]]:rounded-lg [&_[data-slot=button]]:border-0 [&_[data-slot=button]]:bg-transparent [&_[data-slot=button]]:px-2.5 [&_[data-slot=button]]:text-sm [&_[data-slot=button]]:font-medium [&_[data-slot=button]]:text-popover-foreground [&_[data-slot=button]:hover]:bg-accent [&_[data-slot=button]:focus-visible]:bg-accent md:[&_[data-slot=button]]:h-9',
+          '[&_[data-slot=button]]:h-11 [&_[data-slot=button]]:w-full [&_[data-slot=button]]:justify-start [&_[data-slot=button]]:gap-2.5 [&_[data-slot=button]]:rounded-lg [&_[data-slot=button]]:shadow-none [&_[data-slot=button]]:active:scale-100 [&_[data-slot=button]]:bg-transparent [&_[data-slot=button]]:px-2.5 [&_[data-slot=button]]:text-sm [&_[data-slot=button]]:font-medium [&_[data-slot=button]]:text-popover-foreground [&_[data-slot=button]:hover]:bg-accent [&_[data-slot=button]:focus-visible]:bg-accent md:[&_[data-slot=button]]:h-9',
           '[&_[data-slot=button]_svg]:text-muted-foreground',
         )}
       >

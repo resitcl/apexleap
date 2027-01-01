@@ -110,7 +110,7 @@ export function PlatformTourWizard({ data, isTeamSport }: Props) {
     >
       <RowList>
         {stop.features.map((feature) => (
-          <li key={feature} className="border-row px-4 py-3 not-first:border-t md:px-5">{feature}</li>
+          <li key={feature} className="border-row px-5 py-3 not-first:border-t md:px-6">{feature}</li>
         ))}
       </RowList>
 

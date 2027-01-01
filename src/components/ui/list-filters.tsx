@@ -76,12 +76,12 @@ export function ListFilters({ searchLabel, chips, fields, active = 0 }: {
             autoComplete="off"
             defaultValue={search}
             onChange={(e) => type(e.target.value)}
-            className="field w-full pl-9 md:pr-1.5"
+            className="field w-full rounded-full pl-9 md:h-10 md:pr-1.5"
           />
         </div>
         {chips && <div className="min-w-0 max-md:order-last max-md:w-full md:flex-1">{chips}</div>}
         {fields && (
-          <Button type="button" variant="outline" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={cn('md:h-9', !chips && 'md:ml-auto')}>
+          <Button type="button" variant="outline" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={cn(!chips && 'md:ml-auto')}>
             <SlidersHorizontal />
             Filtros
             {active > 0 && <span className="font-normal text-muted-foreground tabular-nums">{active}</span>}
@@ -91,7 +91,7 @@ export function ListFilters({ searchLabel, chips, fields, active = 0 }: {
 
       {fields && open && (
         // Con otra dirección, los campos parten de nuevo con los valores que llegan del servidor.
-        <form key={params.toString()} onSubmit={apply} className="rounded-xl border p-4 md:p-5">
+        <form key={params.toString()} onSubmit={apply} className="sheet origin-top p-5 duration-300 ease-fluid animate-in fade-in-0 slide-in-from-top-2 md:p-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{fields}</div>
           <div className="mt-5 flex flex-wrap gap-2 max-md:[&>*]:flex-1">
             <Button type="submit">Aplicar</Button>

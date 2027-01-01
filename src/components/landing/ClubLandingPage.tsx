@@ -98,7 +98,7 @@ export function ClubLandingPage({ club, today, coaches, athletes, categories, me
         </>
       )}
 
-      <header className="sticky top-0 z-40 border-b bg-background">
+      <header className="glass sticky top-0 z-40">
         <div className="mx-auto flex h-16 max-w-5xl items-center gap-2.5 px-4 md:px-6">
           <ClubMark name={club.name} logoUrl={club.logo_url?.trim() || null} />
           <span className="min-w-0 flex-1 truncate font-semibold">{club.name}</span>
@@ -259,7 +259,7 @@ function MatchPanel({ title, matches, status, today }: { title: string; matches:
           const score = matchScore({ is_home: match.is_home, home_score, away_score })
           const outcome = matchOutcome({ ...match, home_score, away_score, status }, today)
           return (
-            <li key={match.id} className="flex items-center gap-4 border-t border-row px-4 py-2.5 md:px-5">
+            <li key={match.id} className="flex items-center gap-4 border-t border-row px-5 py-2.5 md:px-6">
               <div className="w-14 shrink-0">
                 <p className="font-medium">{dayMonth(match.match_date)}</p>
                 <p className="text-xs text-muted-foreground">{dateDetail(match.match_date, null, today)}</p>

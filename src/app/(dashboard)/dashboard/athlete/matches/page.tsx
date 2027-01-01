@@ -61,7 +61,7 @@ export default async function AthleteMatchesPage() {
       {matches.length > 0 && groups.map(({ title, rows, empty }) => (
         <Panel key={title} flush title={title}>
           {rows.length === 0 ? (
-            <p className="border-t border-row px-4 py-6 text-muted-foreground md:px-5">{empty}</p>
+            <p className="border-t border-row px-5 py-6 text-muted-foreground md:px-6">{empty}</p>
           ) : (
             <ul>
               {rows.map((m) => (

@@ -20,7 +20,7 @@ export function MatchRow({ match, today, competition, isStaff }: {
   const outcome = matchOutcome(match, today)
   return (
     <li className="@container relative border-t border-row transition-colors hover:bg-accent">
-      <div className="flex items-start gap-3 px-4 py-2.5 md:px-5 @xl:items-center @xl:gap-4">
+      <div className="flex items-start gap-3 px-5 py-2.5 md:px-6 @xl:items-center @xl:gap-4">
         <div className="w-16 shrink-0">
           <p className="font-medium">{dayMonth(match.match_date)}</p>
           <p className="text-xs text-muted-foreground">{dateDetail(match.match_date, match.match_time, today)}</p>

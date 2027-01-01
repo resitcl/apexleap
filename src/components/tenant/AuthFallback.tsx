@@ -5,7 +5,7 @@ import { useClerk } from '@clerk/nextjs'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 
-const FRAME = 'w-full max-w-[25rem] rounded-xl border'
+const FRAME = 'w-full max-w-[25rem] sheet'
 const PATIENCE_MS = 15_000
 
 /** Clerk no cargó, o lleva demasiado: no siempre avisa que falló. Si termina de cargar después, deja de ser cierto. */

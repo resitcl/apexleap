@@ -554,7 +554,7 @@ export function TacticalBoard({ sport }: { sport: Sport }) {
                 onClick={() => setTool(id)}
                 className={cn(
                   'grid h-9 w-10 place-items-center rounded-md outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 md:h-7 md:w-9',
-                  tool === id ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                  tool === id ? 'bg-card text-foreground shadow-control' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 <Icon aria-hidden className="size-4" />
@@ -627,7 +627,7 @@ export function TacticalBoard({ sport }: { sport: Sport }) {
           </div>
         </div>
 
-        <div ref={courtRef} className="relative min-h-60 flex-1 overflow-hidden rounded-xl border">
+        <div ref={courtRef} className="relative min-h-60 flex-1 sheet overflow-hidden">
           <canvas
             ref={canvasRef}
             role="img"
@@ -716,7 +716,7 @@ export function TacticalBoard({ sport }: { sport: Sport }) {
           {savedPlays.length === 0 ? (
             <p className="text-muted-foreground">Aún no guardas ninguna. Arma la jugada en la cancha y elige «Guardar jugada».</p>
           ) : (
-            <ul className="overflow-hidden rounded-xl border">
+            <ul className="sheet overflow-hidden">
               {savedPlays.toReversed().map((play) => (
                 <li key={play.id} className="flex items-center gap-1 border-row pr-1.5 not-first:border-t">
                   <button

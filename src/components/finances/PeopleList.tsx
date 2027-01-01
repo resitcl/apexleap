@@ -38,11 +38,11 @@ export function PeopleList({ people, expenses, month }: {
           <span className="font-medium text-foreground tabular-nums">{formatMoney(payroll)} al mes</span> en {plural(fixed.length, 'sueldo fijo', 'sueldos fijos')}
         </p>
       )}
-      <div className="overflow-hidden rounded-xl border">
+      <div className="sheet overflow-hidden">
         <Table>
           <TableHeader className="max-md:hidden">
             <TableRow className="hover:bg-transparent">
-              <TableHead className="pl-5">Nombre</TableHead>
+              <TableHead className="pl-6">Nombre</TableHead>
               <TableHead className="max-lg:hidden">Contacto</TableHead>
               <TableHead>Cómo se le paga</TableHead>
               <TableHead className="text-right">Pagado en {month}</TableHead>
@@ -55,7 +55,7 @@ export function PeopleList({ people, expenses, month }: {
               const pay = payOf(person)
               return (
                 <TableRow key={person.id}>
-                  <TableCell className="w-full max-w-0 pl-4 md:pl-5">
+                  <TableCell className="w-full max-w-0 pl-5 md:pl-6">
                     <span className="flex items-center gap-3">
                       <PersonAvatar name={person.name} className="max-md:size-10" />
                       <span className="min-w-0">

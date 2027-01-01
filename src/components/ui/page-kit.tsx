@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react'
+import { ViewTransition, type ReactNode } from 'react'
 import Link from 'next/link'
 import { ChevronDown } from 'lucide-react'
+import { Figure } from '@/components/motion/Figure'
+import { Glide } from '@/components/motion/Glide'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -19,9 +21,19 @@ const TONE_SOFT: Record<Tone, string> = {
   info: 'bg-info-soft text-info',
 }
 
-/** Una sola separación entre los bloques de la página. */
-export function Page({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('flex flex-col gap-6', className)}>{children}</div>
+/** Una sola separación entre los bloques de la página, que se funde completa al cambiar de pantalla. */
+export function Page({ children, className, loading }: {
+  children: ReactNode
+  className?: string
+  /** Es la silueta de la carga: llega subiendo, y el contenido la reemplaza en el mismo lugar. */
+  loading?: boolean
+}) {
+  return (
+    // Dos siluetas seguidas son la misma (comparten nombre): se reemplazan sin animar.
+    <ViewTransition name={loading ? 'loading' : undefined} enter={loading ? 'page-in' : 'page'} exit="page" share="none" default="none">
+      <div className={cn('flex flex-col gap-6 md:gap-7', className)}>{children}</div>
+    </ViewTransition>
+  )
 }
 
 export type Stat = {
@@ -35,26 +47,40 @@ export type Stat = {
 }
 
 /**
- * Las cifras de la página, en una franja. Acepta `false` para armar la lista con condiciones.
- * En celular su tamaño sigue el ancho de la franja: así un monto de ocho cifras cabe en media pantalla.
+ * Las cifras de la página, escritas sobre el fondo y sin cajas. La primera es la que manda: va grande, y
+ * las demás la acompañan. Acepta `false` para armar la lista con condiciones.
+ * Su tamaño sigue el ancho de la franja: así un monto de ocho cifras cabe también en el celular.
  */
 export function StatStrip({ stats, label = 'Cifras principales' }: { stats: (Stat | false | null | undefined)[]; label?: string }) {
   const cells = stats.filter((s): s is Stat => !!s)
   return (
-    <section aria-label={label} className="@container grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border md:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
-      {cells.map((s, i) => {
-        const body = (
-          <>
-            <span className="text-muted-foreground">{s.label}</span>
-            <span className={cn('text-2xl font-semibold tracking-[-0.01em] break-words tabular-nums max-md:text-[clamp(1.125rem,5.9cqi,1.5rem)] max-md:leading-8', s.tone && TONE_TEXT[s.tone])}>{s.value}</span>
-            {s.hint && <span className="text-xs text-subtle-foreground">{s.hint}</span>}
-          </>
-        )
-        const cell = 'flex flex-col gap-0.5 bg-card px-4 py-3.5 max-md:last:odd:col-span-2 md:px-5 md:py-4'
-        return s.href
-          ? <Link key={i} href={s.href} className={cn(cell, 'outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset')}>{body}</Link>
-          : <div key={i} className={cell}>{body}</div>
-      })}
+    <section aria-label={label} className="@container">
+      <div className={cn('grid gap-x-4 gap-y-6 @3xl:flex @3xl:items-baseline @3xl:gap-x-12', cells.length === 3 ? 'grid-cols-2' : 'grid-cols-3')}>
+        {cells.map((s, i) => {
+          const lead = i === 0
+          const body = (
+            <>
+              <span
+                className={cn(
+                  'font-semibold break-words tabular-nums',
+                  lead
+                    ? 'text-[clamp(2.25rem,13cqi,3.5rem)] leading-none font-stretch-[88%] tracking-[-0.035em]'
+                    : 'text-[clamp(1rem,5.2cqi,1.625rem)] leading-tight font-stretch-[92%] tracking-[-0.02em]',
+                  s.tone && TONE_TEXT[s.tone],
+                )}
+              >
+                {typeof s.value === 'string' || typeof s.value === 'number' ? <Figure text={String(s.value)} /> : s.value}
+              </span>
+              <span className={cn(lead ? 'mt-2 text-base font-medium' : 'mt-0.5 text-xs font-medium @3xl:text-sm')}>{s.label}</span>
+              {s.hint && <span className={cn('text-muted-foreground', !lead && 'text-xs')}>{s.hint}</span>}
+            </>
+          )
+          const cell = cn('flex min-w-0 flex-col', lead ? 'col-span-full @3xl:min-w-72 @3xl:flex-[1.7]' : '@3xl:flex-1')
+          return s.href
+            ? <Link key={i} href={s.href} className={cn(cell, 'relative rounded-lg outline-none before:absolute before:-inset-x-3 before:-inset-y-2.5 before:rounded-2xl before:transition-colors before:duration-200 hover:before:bg-card/70 focus-visible:before:ring-[3px] focus-visible:before:ring-ring/50 *:relative')}>{body}</Link>
+            : <div key={i} className={cell}>{body}</div>
+        })}
+      </div>
     </section>
   )
 }
@@ -69,12 +95,12 @@ export function Panel({ title, aside, children, flush, className }: {
   className?: string
 }) {
   return (
-    <section className={cn('overflow-hidden rounded-xl border bg-card', className)}>
-      <div className="flex min-h-13 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 md:px-5">
+    <section className={cn('sheet overflow-hidden', className)}>
+      <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-5 pt-3 pb-2 md:px-6">
         <h2 className="min-w-0 flex-1 text-base font-semibold">{title}</h2>
         {aside}
       </div>
-      {flush ? children : <div className="px-4 pb-4 md:px-5 md:pb-5">{children}</div>}
+      {flush ? children : <div className="px-5 pb-5 md:px-6 md:pb-6">{children}</div>}
     </section>
   )
 }
@@ -82,12 +108,12 @@ export function Panel({ title, aside, children, flush, className }: {
 /** Lista que se consulta de vez en cuando: parte cerrada, para no tapar lo de todos los días. */
 export function FoldedPanel({ title, count, children }: { title: ReactNode; count: number; children: ReactNode }) {
   return (
-    <details className="group overflow-hidden rounded-xl border bg-card">
-      <summary className="flex min-h-13 cursor-pointer list-none items-center gap-3 px-4 py-2.5 outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:px-5 [&::-webkit-details-marker]:hidden">
+    <details className="group sheet overflow-hidden">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-2.5 outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:px-6 [&::-webkit-details-marker]:hidden">
         <h2 className="min-w-0 flex-1 text-base font-semibold">
           {title} <span className="font-normal text-subtle-foreground tabular-nums">{count}</span>
         </h2>
-        <ChevronDown aria-hidden className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
+        <ChevronDown aria-hidden className="size-4 text-muted-foreground transition-transform duration-300 ease-fluid group-open:rotate-180" />
       </summary>
       {children}
     </details>
@@ -96,11 +122,11 @@ export function FoldedPanel({ title, count, children }: { title: ReactNode; coun
 
 /** Lista con borde propio. Dentro de un `Panel flush` se usa sin ella: basta `<ul>` con `rowClass`. */
 export function RowList({ children, className }: { children: ReactNode; className?: string }) {
-  return <ul className={cn('overflow-hidden rounded-xl border bg-card', className)}>{children}</ul>
+  return <ul className={cn('sheet overflow-hidden', className)}>{children}</ul>
 }
 
 /** Cada fila de una lista. En un `Panel flush` agregar `border-t`, para separar la primera del título. */
-export const rowClass = 'flex flex-wrap items-center gap-x-4 gap-y-2 border-row px-4 py-2.5 not-first:border-t md:px-5'
+export const rowClass = 'flex flex-wrap items-center gap-x-4 gap-y-2 border-row px-5 py-3 not-first:border-t md:px-6'
 
 /** Pares de dato y valor, alineados a los lados. */
 export function DataList({ items, className }: { items: ({ label: ReactNode; value: ReactNode } | false | null | undefined)[]; className?: string }) {
@@ -120,8 +146,8 @@ export function DataList({ items, className }: { items: ({ label: ReactNode; val
 export function Meter({ value, label, tone, className }: { value: number; label: string; tone?: Tone; className?: string }) {
   const fill = { success: 'bg-success', warning: 'bg-warning', danger: 'bg-danger', info: 'bg-info' }
   return (
-    <div role="img" aria-label={label} className={cn('h-2 overflow-hidden rounded-full bg-muted', className)}>
-      <div className={cn('h-full rounded-full', tone ? fill[tone] : 'bg-primary')} style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
+    <div role="img" aria-label={label} className={cn('h-2 overflow-hidden rounded-full bg-foreground/10', className)}>
+      <div className={cn('h-full grow-x rounded-full transition-[width] duration-700 ease-fluid', tone ? fill[tone] : 'bg-primary')} style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
     </div>
   )
 }
@@ -129,7 +155,7 @@ export function Meter({ value, label, tone, className }: { value: number; label:
 /** Aviso dentro de la página: qué pasa y, si corresponde, un botón para resolverlo. */
 export function Callout({ tone = 'warning', children, action, className }: { tone?: Tone; children: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-4 py-3 md:px-5', TONE_SOFT[tone], className)}>
+    <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-5 py-3.5 md:px-6', TONE_SOFT[tone], className)}>
       <div className="min-w-0 flex-1 basis-56">{children}</div>
       {action}
     </div>
@@ -139,7 +165,7 @@ export function Callout({ tone = 'warning', children, action, className }: { ton
 /** Lo que se ve cuando todavía no hay nada, con el primer paso a mano. */
 export function EmptyState({ title, description, action, className }: { title: ReactNode; description?: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className={cn('flex flex-col items-center rounded-xl border px-6 py-14 text-center', className)}>
+    <div className={cn('sheet flex flex-col items-center px-6 py-16 text-center', className)}>
       <h2 className="text-base font-semibold">{title}</h2>
       {description && <p className="mt-1 max-w-md text-muted-foreground">{description}</p>}
       {action && <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div>}
@@ -149,9 +175,14 @@ export function EmptyState({ title, description, action, className }: { title: R
 
 /** Aspecto de un filtro, para los que son botones. Los que son enlaces usan `FilterLink`. */
 export const chipClass = (active: boolean) => cn(
-  'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 md:h-8 md:px-2.5',
-  active ? 'border-primary bg-primary-soft text-primary' : 'bg-background text-muted-foreground hover:bg-accent hover:text-foreground',
+  'relative inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium whitespace-nowrap outline-none transition-colors duration-200 focus-visible:ring-[3px] focus-visible:ring-ring/50 md:h-9',
+  active
+    ? 'bg-card text-primary shadow-control in-data-glide:bg-transparent in-data-glide:shadow-none'
+    : 'text-muted-foreground hover:text-foreground',
 )
+
+/** Lo elegido es siempre lo mismo: una hoja blanca que se desliza debajo. */
+const CHOSEN = 'bg-card shadow-control dark:bg-popover'
 
 /** Fila de filtros. En celular se desplaza de lado, para no ocupar media pantalla. */
 export function FilterRow({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
@@ -159,8 +190,9 @@ export function FilterRow({ label, children, className }: { label: string; child
     <div
       role="group"
       aria-label={label}
-      className={cn('flex items-center gap-2 max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 max-md:[scrollbar-width:none] md:flex-wrap max-md:[&::-webkit-scrollbar]:hidden', className)}
+      className={cn('relative flex items-center gap-0.5 max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 max-md:py-1 max-md:[scrollbar-width:none] md:flex-wrap max-md:[&::-webkit-scrollbar]:hidden', className)}
     >
+      <Glide id={label} className={cn('rounded-full', CHOSEN)} />
       {children}
     </div>
   )
@@ -178,7 +210,8 @@ export function FilterLink({ href, active, count, children }: { href: string; ac
 /** Dos o tres formas de ver la misma página. Para cambiar de página están las pestañas de `PageHeader`. */
 export function Segmented({ label, items }: { label: string; items: { label: ReactNode; href: string; active: boolean }[] }) {
   return (
-    <nav aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1 rounded-lg bg-muted p-1 max-md:w-full">
+    <nav aria-label={label} className="relative grid auto-cols-fr grid-flow-col gap-1 rounded-full bg-foreground/6 p-1 max-md:w-full">
+      <Glide id={label} className={cn('rounded-full', CHOSEN)} />
       {items.map((item) => (
         <Link
           key={item.href}
@@ -186,8 +219,8 @@ export function Segmented({ label, items }: { label: string; items: { label: Rea
           scroll={false}
           aria-current={item.active ? 'true' : undefined}
           className={cn(
-            'flex h-9 items-center justify-center rounded-md px-3 text-sm font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 md:h-7',
-            item.active ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+            'relative flex h-10 items-center justify-center rounded-full px-4 text-sm font-medium whitespace-nowrap outline-none transition-colors duration-200 focus-visible:ring-[3px] focus-visible:ring-ring/50 md:h-8',
+            item.active ? 'bg-card text-foreground shadow-control in-data-glide:bg-transparent in-data-glide:shadow-none' : 'text-muted-foreground hover:text-foreground',
           )}
         >
           {item.label}

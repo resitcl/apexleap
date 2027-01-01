@@ -74,11 +74,11 @@ export function ExpenseList({ month, filters, expenses, total, amount, page, pag
               </>
             )}
           </p>
-          <div className="overflow-hidden rounded-xl border">
+          <div className="sheet overflow-hidden">
             <Table>
               <TableHeader className="max-md:hidden">
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="pl-5">Concepto</TableHead>
+                  <TableHead className="pl-6">Concepto</TableHead>
                   <TableHead className="max-lg:hidden">Categoría</TableHead>
                   <TableHead className="max-lg:hidden">Pagado a</TableHead>
                   <TableHead>Fecha</TableHead>
@@ -93,7 +93,7 @@ export function ExpenseList({ month, filters, expenses, total, amount, page, pag
                   const date = formatDay(expense.date)
                   return (
                     <TableRow key={expense.id}>
-                      <TableCell className="w-full max-w-0 pl-4 md:pl-5">
+                      <TableCell className="w-full max-w-0 pl-5 md:pl-6">
                         <span className="block truncate font-medium" title={expense.concept}>{expense.concept}</span>
                         {/* Lo que en computador va en columnas. */}
                         <span className="block truncate text-muted-foreground lg:hidden">

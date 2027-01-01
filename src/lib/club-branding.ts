@@ -76,8 +76,11 @@ function reach(color: Rgb, target: Rgb, against: Rgb, min: number): Rgb {
 
 const WHITE: Rgb = [255, 255, 255]
 const BLACK: Rgb = [0, 0, 0]
-const INK = toRgb('#18181b')
-const DARK_BACKGROUND = toRgb('#111113')
+const INK = toRgb('#0f2730')
+/** El fondo claro de la página, más oscuro que una hoja: si se lee aquí, se lee en todas partes. */
+const LIGHT_BACKGROUND = toRgb('#e9eef1')
+/** De noche la hoja es más clara que el fondo, así que manda ella. */
+const DARK_BACKGROUND = toRgb('#132027')
 
 /** Contraste mínimo de un texto normal (WCAG AA). */
 const TEXT_CONTRAST = 4.5
@@ -101,7 +104,8 @@ const INVISIBLE_BELOW = 1.2
 export function clubThemeCss(primaryHex: string | null | undefined, useBrandForUi: boolean | null | undefined): string {
   const hex = normalizeClubPrimary(primaryHex)
   if (useBrandForUi === false || hex === DEFAULT_CLUB_PRIMARY) return ''
-  const brand = toRgb(hex)
+  // Negro puro es el valor con que nace una academia que aún no elige color: va la tinta de la app.
+  const brand = hex === '#000000' ? INK : toRgb(hex)
 
   const onLight = contrast(brand, WHITE) < INVISIBLE_BELOW ? INK : brand
   const softOnLight = mix(onLight, WHITE, 0.9)
@@ -109,7 +113,7 @@ export function clubThemeCss(primaryHex: string | null | undefined, useBrandForU
   const light = {
     fill: pale ? onLight : reach(onLight, BLACK, WHITE, TEXT_CONTRAST),
     on: pale ? INK : WHITE,
-    text: reach(onLight, BLACK, softOnLight, TEXT_CONTRAST),
+    text: reach(onLight, BLACK, luminance(softOnLight) < luminance(LIGHT_BACKGROUND) ? softOnLight : LIGHT_BACKGROUND, TEXT_CONTRAST),
     soft: softOnLight,
   }
 

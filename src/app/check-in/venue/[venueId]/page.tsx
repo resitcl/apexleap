@@ -89,7 +89,7 @@ export default function VenueCheckInPage() {
         <>
           <CheckInHeading>{venue.clubName}, {venue.venueName}</CheckInHeading>
           {classes.length === 0 ? (
-            <div className="mt-6 rounded-xl border px-4 py-6 text-center">
+            <div className="mt-6 sheet px-4 py-6 text-center">
               <p className="font-medium">No quedan clases hoy en esta sede</p>
               <p className="text-muted-foreground">Si viniste a una, avísale a quien la hizo.</p>
             </div>
@@ -97,7 +97,7 @@ export default function VenueCheckInPage() {
             <DocumentForm value={document} onChange={setDocument} onSubmit={checkIn} autoFocus={classes.length === 1}>
               <fieldset className="min-w-0">
                 <legend className="mb-1.5 font-medium">{classes.length > 1 ? '¿A qué clase vienes?' : 'Clase'}</legend>
-                <div className="overflow-hidden rounded-xl border bg-card">
+                <div className="sheet overflow-hidden">
                   {classes.map((c) => (
                     <label key={c.id} className="flex min-h-11 items-center gap-3 border-row px-4 py-2.5 not-first:border-t has-focus-visible:bg-accent">
                       {classes.length > 1 && (

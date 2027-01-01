@@ -37,11 +37,11 @@ export default async function PlansPage() {
           action={create}
         />
       ) : (
-        <div className="overflow-hidden rounded-xl border">
+        <div className="sheet overflow-hidden">
           <Table>
             <TableHeader className="max-lg:hidden">
               <TableRow className="hover:bg-transparent">
-                <TableHead className="pl-5">Plan</TableHead>
+                <TableHead className="pl-6">Plan</TableHead>
                 <TableHead>Precio</TableHead>
                 <TableHead>Matrícula</TableHead>
                 <TableHead>{vocab.athletes}</TableHead>
@@ -60,7 +60,7 @@ export default async function PlansPage() {
                     <TableCell className="w-full max-w-0 p-0">
                       <Link
                         href={`/dashboard/plans/${plan.id}`}
-                        className="group/plan block py-2.5 pr-3 pl-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:pl-5"
+                        className="group/plan block py-2.5 pr-3 pl-5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:pl-6"
                       >
                         <span className="block truncate font-medium group-hover/plan:underline">{plan.name}</span>
                         {/* Lo que en computador va en columnas. */}

@@ -118,15 +118,15 @@ export default async function GraduationsPage({ searchParams }: { searchParams: 
             />
           ) : (
             <>
-              <div className="overflow-hidden rounded-xl border">
+              <div className="sheet overflow-hidden">
                 <Table className="max-md:block">
                   <TableHeader className="max-md:hidden">
                     <TableRow className="hover:bg-transparent">
-                      <TableHead className="pl-5">Alumno</TableHead>
+                      <TableHead className="pl-6">Alumno</TableHead>
                       <TableHead>Cinturón</TableHead>
                       <TableHead>Próximo paso</TableHead>
                       <TableHead>Clases</TableHead>
-                      <TableHead className="pr-5">Se graduó</TableHead>
+                      <TableHead className="pr-6">Se graduó</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody className="max-md:block">
@@ -157,7 +157,7 @@ function StudentRow({ row, today }: { row: GraduationRow; today: string }) {
 
   return (
     <TableRow className="max-md:relative max-md:flex max-md:min-h-17 max-md:items-center max-md:gap-3 max-md:px-4 max-md:py-3">
-      <TableCell className="max-md:min-w-0 max-md:flex-1 max-md:p-0 md:max-w-80 md:pl-5">
+      <TableCell className="max-md:min-w-0 max-md:flex-1 max-md:p-0 md:max-w-80 md:pl-6">
         <Link
           href={`/dashboard/athletes/${row.id}`}
           className="group flex min-w-0 items-center gap-3 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 max-md:after:absolute max-md:after:inset-0"
@@ -190,7 +190,7 @@ function StudentRow({ row, today }: { row: GraduationRow; today: string }) {
           </span>
         )}
       </TableCell>
-      <TableCell className="pr-5 text-muted-foreground tabular-nums max-md:hidden">
+      <TableCell className="pr-6 text-muted-foreground tabular-nums max-md:hidden">
         {graduatedOn && formatDay(graduatedOn, { day: "numeric", month: "short", ...(!sameYear && { year: "numeric" }) })}
       </TableCell>
     </TableRow>

@@ -17,7 +17,7 @@ export function MediaCard({ item, today, category }: { item: MediaItem; today: s
   const details = [date, category, HIDDEN_FROM_PEOPLE[item.visibility ?? '']]
 
   return (
-    <li className="flex flex-col overflow-hidden rounded-xl border bg-card">
+    <li className="flex flex-col sheet overflow-hidden">
       <MediaPlayerDialog
         title={item.title}
         url={item.url}

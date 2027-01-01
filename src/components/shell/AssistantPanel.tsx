@@ -177,7 +177,7 @@ export function AssistantPanel({ open, onOpenChange }: { open: boolean; onOpenCh
             onChange={(e) => setInput(e.target.value)}
             aria-label="Tu pregunta"
             placeholder="Escribe tu pregunta"
-            className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-base outline-none placeholder:text-subtle-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:h-9 md:text-sm"
+            className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-base outline-none placeholder:text-subtle-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:h-9 md:text-sm"
           />
           <Button type="submit" size="icon" aria-label="Enviar" disabled={!input.trim() || busy} className="max-md:size-11">
             {busy ? <Loader2 className="animate-spin" /> : <ArrowUp />}

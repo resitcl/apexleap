@@ -102,7 +102,7 @@ export function CalendarView({ today, competition, classes, events }: {
           <Button type="button" variant="outline" size="icon" aria-label="Mes siguiente" onClick={() => showMonth(1)}><ChevronRight /></Button>
         </div>
 
-        <div className="overflow-hidden rounded-xl border">
+        <div className="sheet overflow-hidden">
           <div aria-hidden className="grid grid-cols-7 border-b bg-card py-2 text-center text-xs text-subtle-foreground md:text-left">
             {WEEK.map((day) => (
               <span key={day} className="md:px-2">
@@ -158,7 +158,7 @@ export function CalendarView({ today, competition, classes, events }: {
               ))}
             </ul>
           ) : (
-            <p className="border-t border-row px-4 py-4 text-muted-foreground md:px-5">No hay nada programado.</p>
+            <p className="border-t border-row px-5 py-4 text-muted-foreground md:px-6">No hay nada programado.</p>
           )}
         </Panel>
 
@@ -167,7 +167,7 @@ export function CalendarView({ today, competition, classes, events }: {
             <UpcomingList events={upcoming.slice(0, UPCOMING_SHOWN)} />
             {upcoming.length > UPCOMING_SHOWN && (
               <details className="group border-t border-row">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center px-4 font-medium text-primary outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:px-5 [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center px-5 font-medium text-primary outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:px-6 [&::-webkit-details-marker]:hidden">
                   <span className="group-open:hidden">Ver {upcoming.length - UPCOMING_SHOWN} más</span>
                   <span className="hidden group-open:inline">Ver menos</span>
                 </summary>
@@ -262,7 +262,7 @@ function ItemRow({ item, lead, sub, detail, description, action }: {
   description?: string | null
   action?: ReactNode
 }) {
-  const row = 'flex items-start gap-3 px-4 py-2.5 md:px-5'
+  const row = 'flex items-start gap-3 px-5 py-2.5 md:px-6'
   const body = (
     <>
       <span className="w-18 shrink-0 tabular-nums">

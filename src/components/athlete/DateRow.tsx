@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { todayYmd } from '@/lib/billing-utils'
 import { formatDay } from '@/lib/format'
 
-const ROW = 'flex items-center gap-3 px-4 py-3 md:px-5'
+const ROW = 'flex items-center gap-3 px-5 py-3 md:px-6'
 const LINK = `${ROW} outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset`
 
 /** Fila de una lista por fecha, dentro de un `Panel flush`: el día a la izquierda, qué es y un dato breve. */

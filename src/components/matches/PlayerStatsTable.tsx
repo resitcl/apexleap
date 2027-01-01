@@ -11,14 +11,14 @@ export function PlayerStatsTable({ rows, athleteLabel }: {
     <Table>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead className="sticky left-0 bg-card bg-clip-padding pl-4 md:pl-5">{athleteLabel}</TableHead>
+          <TableHead className="sticky left-0 bg-card bg-clip-padding pl-5 md:pl-6">{athleteLabel}</TableHead>
           {columns.map((key) => <TableHead key={key} className="text-right last:pr-4 md:last:pr-5">{statName(key)}</TableHead>)}
         </TableRow>
       </TableHeader>
       <TableBody>
         {rows.map((r) => (
           <TableRow key={r.id} className="hover:bg-transparent">
-            <TableCell className="sticky left-0 bg-card bg-clip-padding pl-4 font-medium md:pl-5">{r.name}</TableCell>
+            <TableCell className="sticky left-0 bg-card bg-clip-padding pl-5 font-medium md:pl-6">{r.name}</TableCell>
             {columns.map((key) => (
               <TableCell key={key} className="text-right tabular-nums last:pr-4 md:last:pr-5">{r.stats[key]?.toLocaleString('es-CL')}</TableCell>
             ))}

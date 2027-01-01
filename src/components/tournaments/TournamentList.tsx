@@ -31,7 +31,7 @@ export function TournamentItem({ tournament, today, action, children }: {
 }) {
   const { name, url, start } = tournament
   return (
-    <li className="flex items-start gap-3 border-t border-row px-4 py-3 md:px-5">
+    <li className="flex items-start gap-3 border-t border-row px-5 py-3 md:px-6">
       <time dateTime={start} className="w-13 shrink-0 font-medium tabular-nums">{formatDay(start)}</time>
       <div className="min-w-0 flex-1">
         <a href={url} target="_blank" rel="noopener noreferrer" className="rounded-sm font-medium break-words outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50">

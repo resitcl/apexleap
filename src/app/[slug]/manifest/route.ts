@@ -36,7 +36,7 @@ export async function GET(
     scope: '/',
     display: 'standalone' as const,
     orientation: 'portrait-primary' as const,
-    background_color: '#fafafa',
+    background_color: '#e9eef1',
     theme_color: normalizeClubPrimary(club.primary_color),
     lang: 'es',
     dir: 'ltr' as const,

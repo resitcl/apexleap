@@ -47,7 +47,7 @@ export default async function LandingPage() {
 
   return (
     <div className="min-h-dvh bg-background text-base">
-      <header className="sticky top-0 z-40 border-b bg-background">
+      <header className="glass sticky top-0 z-40">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-4 md:px-6">
           <Link href="/" className="flex items-center gap-2.5 rounded-md font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
             <ClubMark name="ApexLeap" logoUrl={null} />
@@ -73,7 +73,7 @@ export default async function LandingPage() {
 
       <main className="mx-auto max-w-6xl px-4 md:px-6">
         <section className="pt-14 md:pt-20">
-          <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-balance md:text-5xl">
+          <h1 className="max-w-3xl text-4xl font-semibold tracking-[-0.035em] text-balance md:text-6xl">
             La administración de tu academia de <span className="whitespace-nowrap">jiu-jitsu</span>, en un solo lugar
           </h1>
           <p className="mt-5 max-w-2xl text-lg text-pretty text-muted-foreground">
@@ -85,11 +85,11 @@ export default async function LandingPage() {
           </div>
 
           {/* En celular se muestra el panel como se ve en un celular: el de computador no se alcanzaría a leer. */}
-          <div className="mt-16 overflow-hidden rounded-xl border max-md:hidden">
+          <div className="mt-16 overflow-hidden rounded-3xl shadow-float max-md:hidden">
             <Screenshot name="panel" width={2560} height={1600} alt={PANEL_ALT} className="w-full" sizes="(min-width: 1152px) 1104px, 100vw" />
           </div>
-          <div className="mt-12 overflow-hidden rounded-xl border md:hidden">
-            <Screenshot name="panel-celular" width={780} height={1220} alt={PANEL_ALT} className="w-full" sizes="100vw" />
+          <div className="mt-12 overflow-hidden rounded-3xl shadow-float md:hidden">
+            <Screenshot name="panel-celular" width={780} height={1520} alt={PANEL_ALT} className="w-full" sizes="100vw" />
           </div>
         </section>
 
@@ -113,8 +113,8 @@ export default async function LandingPage() {
               {PORTAL.map((text) => <CheckItem key={text}>{text}</CheckItem>)}
             </ul>
           </div>
-          <div className="flex justify-center rounded-xl border bg-muted px-6 pt-10 md:px-10">
-            <Screenshot name="portal" width={780} height={1252} alt="Progreso del alumno en el celular: su cinturón y las clases que le faltan para el próximo grado" className="w-72 rounded-t-2xl border-x border-t" sizes="288px" />
+          <div className="flex justify-center overflow-hidden rounded-3xl bg-foreground/6 px-6 pt-10 md:px-10">
+            <Screenshot name="portal" width={780} height={1520} alt="Progreso del alumno en el celular: su cinturón y las clases que le faltan para el próximo grado" className="w-72 rounded-t-3xl shadow-float" sizes="288px" />
           </div>
         </section>
 
@@ -131,7 +131,7 @@ export default async function LandingPage() {
         </section>
 
         <section id="precio" className="scroll-mt-16 py-20 md:py-28">
-          <div className="grid gap-8 rounded-xl border p-6 md:grid-cols-2 md:gap-16 md:p-10">
+          <div className="sheet grid gap-8 p-6 md:grid-cols-2 md:gap-16 md:p-10">
             <div>
               <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">Un solo plan</h2>
               <p className="mt-6"><span className="text-4xl font-semibold tracking-tight">US$29</span> <span className="text-muted-foreground">al mes por academia</span></p>

@@ -12,7 +12,7 @@ export function ActionCard({ label, title, detail, action, urgent }: {
   return (
     <section
       className={cn(
-        'flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border p-4 md:px-5',
+        'flex flex-wrap items-center gap-x-4 gap-y-3 sheet p-5 md:px-6',
         urgent ? 'border-danger/30 bg-danger-soft' : 'bg-card',
       )}
     >

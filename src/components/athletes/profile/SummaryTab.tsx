@@ -47,7 +47,7 @@ export function SummaryTab({ profile, summary, today, timeZone, noun, sport, pro
         <Panel flush title="Últimos pagos" aside={payments.length > LAST_PAYMENTS && seeAll('pagos')}>
           {payments.length > 0
             ? <PaymentRows payments={payments.slice(0, LAST_PAYMENTS)} today={today} />
-            : <p className="border-t border-row px-4 py-10 text-center text-muted-foreground md:px-5">Todavía no tiene pagos.</p>}
+            : <p className="border-t border-row px-5 py-10 text-center text-muted-foreground md:px-6">Todavía no tiene pagos.</p>}
         </Panel>
       </div>
 

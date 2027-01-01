@@ -2,6 +2,7 @@
 
 import Link, { useLinkStatus } from 'next/link'
 import { Loader2, MessageCircle, Search } from 'lucide-react'
+import { Glide } from '@/components/motion/Glide'
 import type { NavSection } from '@/lib/navigation'
 import { cn } from '@/lib/utils'
 import { AccountMenu } from './AccountMenu'
@@ -10,7 +11,7 @@ import { NavIcon } from './nav-icons'
 import { NoticesMenu } from './NoticesMenu'
 import { useShell } from './shell-context'
 
-const ITEM = 'flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50'
+const ITEM = 'relative flex h-10 w-full items-center gap-3 rounded-xl px-3 text-left outline-none transition-colors duration-200 focus-visible:ring-[3px] focus-visible:ring-ring/50'
 const IDLE = 'font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
 
 /** Menú de computador y tablet. En celular lo reemplaza la barra inferior (`BottomNav`). */
@@ -20,7 +21,7 @@ export function Sidebar() {
   const footer = menu.sections.filter((s) => s.footer)
 
   return (
-    <aside className="hidden w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar md:flex">
+    <aside className="hidden w-62 shrink-0 flex-col bg-sidebar md:flex">
       <div className="flex items-center gap-1 pt-4 pr-2.5 pb-3.5 pl-[18px]">
         <Link href={menu.home} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
           <ClubMark name={club.name} logoUrl={club.logoUrl} />
@@ -34,7 +35,7 @@ export function Sidebar() {
           <button
             type="button"
             onClick={openSearch}
-            className="flex h-9 w-full items-center gap-2 rounded-lg border border-border bg-background px-2.5 text-subtle-foreground outline-none transition-colors hover:border-input focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="flex h-9 w-full items-center gap-2 rounded-full bg-foreground/5 px-3 text-subtle-foreground outline-none transition-colors duration-200 hover:bg-foreground/9 focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
             <Search aria-hidden className="size-4 shrink-0" />
             <span className="flex-1 text-left">Buscar</span>
@@ -44,7 +45,8 @@ export function Sidebar() {
       )}
 
       <nav aria-label="Menú principal" className="flex-1 overflow-y-auto px-3">
-        <ul className="space-y-0.5">
+        <ul className="relative space-y-0.5">
+          <Glide id={`menu-${menu.id}`} className="rounded-xl bg-card shadow-control dark:bg-popover" />
           {main.map((section) => <SidebarLink key={section.id} section={section} />)}
         </ul>
       </nav>
@@ -63,7 +65,7 @@ export function Sidebar() {
         )}
       </div>
 
-      <div className="border-t border-sidebar-border p-2">
+      <div className="p-2 pt-0">
         <AccountMenu />
       </div>
     </aside>
@@ -79,7 +81,7 @@ function SidebarLink({ section }: { section: NavSection }) {
       <Link
         href={section.tabs[0].href}
         aria-current={isActive ? 'page' : undefined}
-        className={cn(ITEM, isActive ? 'bg-primary-soft font-semibold text-primary' : IDLE)}
+        className={cn(ITEM, isActive ? 'bg-card font-semibold text-primary shadow-control in-data-glide:bg-transparent in-data-glide:shadow-none' : IDLE)}
       >
         <NavIcon name={section.icon} className="size-[18px] shrink-0" />
         <span className="flex-1 truncate">{section.label}</span>
@@ -98,7 +100,7 @@ function LinkTrailing({ alert }: { alert: NavSection['alert'] }) {
 
 export function AlertCount({ alert }: { alert: NonNullable<NavSection['alert']> }) {
   return (
-    <span className="grid h-5 min-w-[22px] place-items-center rounded-md bg-danger-soft px-1.5 text-xs font-semibold text-danger tabular-nums">
+    <span className="grid h-5 min-w-[22px] place-items-center rounded-full bg-danger-soft px-1.5 text-xs font-semibold text-danger tabular-nums">
       <span aria-hidden>{alert.count > 99 ? '99+' : alert.count}</span>
       <span className="sr-only">, {alert.label}</span>
     </span>

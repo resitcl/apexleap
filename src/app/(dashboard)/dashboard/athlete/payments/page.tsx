@@ -240,7 +240,7 @@ export default async function AthletePaymentsPage() {
         ) : (
           <ul>
             {paymentsList.map((p) => (
-              <li key={p.id} className="flex items-center gap-4 border-t border-row px-4 py-3 md:px-5">
+              <li key={p.id} className="flex items-center gap-4 border-t border-row px-5 py-3 md:px-6">
                 <div className="min-w-0 flex-1">
                   <p className="font-medium break-words">{p.concept ?? "Pago recurrente"}</p>
                   <p className="text-muted-foreground">

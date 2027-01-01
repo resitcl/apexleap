@@ -13,7 +13,7 @@ import { plural } from "@/lib/format"
 export const metadata = { title: "Estadísticas" }
 
 const NUMBER = "text-right tabular-nums last:pr-4 md:last:pr-5"
-const FIRST = "sticky left-0 bg-card bg-clip-padding pl-4 md:pl-5"
+const FIRST = "sticky left-0 bg-card bg-clip-padding pl-5 md:pl-6"
 
 const number = (value: number) => value.toLocaleString("es-CL", { maximumFractionDigits: 1 })
 
@@ -41,7 +41,7 @@ export default async function AthleteStatsPage() {
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="pl-4 md:pl-5"><span className="sr-only">Estadística</span></TableHead>
+                  <TableHead className="pl-6 md:pl-6"><span className="sr-only">Estadística</span></TableHead>
                   <TableHead className={NUMBER}>Total</TableHead>
                   <TableHead className={NUMBER}>Por partido</TableHead>
                   <TableHead className={NUMBER}>Máximo</TableHead>
@@ -50,7 +50,7 @@ export default async function AthleteStatsPage() {
               <TableBody>
                 {keys.map((key) => (
                   <TableRow key={key} className="hover:bg-transparent">
-                    <TableCell className="pl-4 font-medium whitespace-normal md:pl-5">{statName(key)}</TableCell>
+                    <TableCell className="pl-6 font-medium whitespace-normal md:pl-6">{statName(key)}</TableCell>
                     <TableCell className={NUMBER}>{number(totals[key])}</TableCell>
                     <TableCell className={NUMBER}>{number(totals[key] / matchCount)}</TableCell>
                     <TableCell className={NUMBER}>{number(Math.max(...byMatch.map((m) => m.stats[key] ?? 0)))}</TableCell>

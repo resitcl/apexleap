@@ -36,7 +36,7 @@ export function OptionDot({ checked }: { checked: boolean }) {
   return (
     <span
       aria-hidden
-      className={cn('flex size-5 shrink-0 items-center justify-center rounded-full border', checked ? 'border-primary bg-primary' : 'border-input bg-background')}
+      className={cn('flex size-5 shrink-0 items-center justify-center rounded-full border', checked ? 'border-primary bg-primary' : 'border-input bg-card')}
     >
       {checked && <span className="size-2 rounded-full bg-primary-foreground" />}
     </span>
@@ -173,7 +173,7 @@ export function TransferPanel({ bankInfo, amount, waLink, delivery, onDeliveryCh
               onClick={() => onDeliveryChange(id)}
               className={cn(
                 'flex h-9 items-center justify-center gap-2 rounded-md px-3 font-medium outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                delivery === id ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                delivery === id ? 'bg-card text-foreground shadow-control' : 'text-muted-foreground hover:text-foreground',
               )}
             >
               <DeliveryIcon aria-hidden className="size-4" />

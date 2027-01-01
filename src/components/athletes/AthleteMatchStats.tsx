@@ -9,7 +9,7 @@ import { plural } from '@/lib/format'
 type Stats = Record<string, number>
 
 const NUMBER = 'text-right tabular-nums last:pr-4 md:last:pr-5'
-const FIRST = 'sticky left-0 bg-card bg-clip-padding pl-4 md:pl-5'
+const FIRST = 'sticky left-0 bg-card bg-clip-padding pl-5 md:pl-6'
 
 const number = (value: number) => value.toLocaleString('es-CL', { maximumFractionDigits: 1 })
 const sum = (stats: Stats, ...keys: string[]) => keys.reduce((total, key) => total + (stats[key] ?? 0), 0)

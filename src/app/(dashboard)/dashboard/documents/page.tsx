@@ -220,15 +220,15 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
 
       {!showMissing && docs.length > 0 && (
         <>
-          <div className="overflow-hidden rounded-xl border bg-card">
+          <div className="sheet overflow-hidden">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="pl-4 md:pl-5">Documento</TableHead>
+                  <TableHead className="pl-6 md:pl-6">Documento</TableHead>
                   <TableHead className="max-md:hidden">{vocab.athlete}</TableHead>
                   <TableHead className="max-md:hidden">Vencimiento</TableHead>
                   <TableHead>Estado</TableHead>
-                  <TableHead className="pr-4 md:pr-5"><span className="sr-only">Acciones</span></TableHead>
+                  <TableHead className="pr-6 md:pr-6"><span className="sr-only">Acciones</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -237,7 +237,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
                   const due = expiry(doc)
                   return (
                     <TableRow key={doc.id}>
-                      <TableCell className="min-w-40 whitespace-normal pl-4 md:pl-5">
+                      <TableCell className="min-w-40 whitespace-normal pl-5 md:pl-6">
                         {doc.file_url
                           ? <a href={doc.file_url} target="_blank" rel="noopener noreferrer" className="block font-medium hover:underline">{doc.name}</a>
                           : <span className="block font-medium">{doc.name}</span>}

@@ -68,7 +68,7 @@ export default async function TeamPage() {
       <PageHeader actions={<InviteButton clubSlug={team.clubSlug} vocab={vocab} />} />
       <SettingsColumn>
         <Panel title={`Administradores y ${coaches}`} flush>
-          {staff.length > 0 ? <MemberList members={staff} {...listProps} /> : <p className="px-4 pb-4 text-muted-foreground md:px-5">Todavía no hay administradores ni {coaches}.</p>}
+          {staff.length > 0 ? <MemberList members={staff} {...listProps} /> : <p className="px-5 pb-4 text-muted-foreground md:px-6">Todavía no hay administradores ni {coaches}.</p>}
         </Panel>
 
         {pending.length > 0 && (
