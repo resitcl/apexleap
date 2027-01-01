@@ -218,8 +218,8 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
 
 /** Las cifras del club y la página pedida de la lista. */
 async function load(filters: PaymentFilters, asked: number) {
-  const collections = await getCollections()
   if (filters.status === "unbilled") {
+    const collections = await getCollections()
     const term = filters.search.trim().toLocaleLowerCase("es")
     const quotas = collections.unbilled.filter((q) =>
       (!term || q.athleteName.toLocaleLowerCase("es").includes(term)) && (!filters.athleteId || q.athleteId === filters.athleteId))
@@ -237,7 +237,8 @@ async function load(filters: PaymentFilters, asked: number) {
 
   let page = Math.max(1, Math.floor(asked))
   const read = () => getPayments({ ...filters, page, limit: PAGE_SIZE })
-  let found = await read().catch(() => null)
+  const [collections, first] = await Promise.all([getCollections(), read().catch(() => null)])
+  let found = first
   // Un pago que se registra sale de «Por cobrar», y la última página puede dejar de existir: se vuelve a la primera.
   if (!found || (page > 1 && found.payments.length === 0)) {
     page = 1

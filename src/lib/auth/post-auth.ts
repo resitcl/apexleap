@@ -6,18 +6,13 @@ export async function getPostAuthRedirectPath() {
   const { userId } = await auth()
   if (!userId) return '/sign-in'
 
-  const supabase = createAdminClient()
-
-  const { data: superAdmin } = await supabase
-    .from('super_admins')
-    .select('id')
-    .eq('user_id', userId)
-    .maybeSingle()
+  const [{ data: superAdmin }, role] = await Promise.all([
+    createAdminClient().from('super_admins').select('id').eq('user_id', userId).maybeSingle(),
+    // El rol en el club que tiene abierto, no en el último al que entró: hay quien administra uno y entrena en otro.
+    getClubMembershipRole().catch(() => null),
+  ])
 
   if (superAdmin) return '/super-admin'
-
-  // El rol en el club que tiene abierto, no en el último al que entró: hay quien administra uno y entrena en otro.
-  const role = await getClubMembershipRole().catch(() => null)
   if (!role) return '/onboarding'
   return role === 'athlete' ? '/dashboard/athlete' : '/dashboard'
 }

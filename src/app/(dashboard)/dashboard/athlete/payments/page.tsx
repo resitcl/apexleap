@@ -6,7 +6,7 @@ import { redirect } from "next/navigation"
 import { checkUserHasClub } from "@/lib/actions/onboarding"
 import { getMySubscriptionStatus } from "@/lib/actions/athlete-enrollment"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { getClubId } from "@/lib/actions/club-context"
+import { getClubId, resolveCurrentAthleteIdInClub } from "@/lib/actions/club-context"
 import { getAthletePaymentStatus } from "@/lib/actions/billing"
 import { getClubSettings } from "@/lib/actions/settings"
 import { formatPeriod, paidDay, parseYmd, todayYmd } from "@/lib/billing-utils"
@@ -44,20 +44,28 @@ export default async function AthletePaymentsPage() {
   const hasClub = await checkUserHasClub().catch(() => false)
   if (!hasClub) redirect("/onboarding")
 
-  const subStatus = await getMySubscriptionStatus()
-  if (!subStatus.hasAthleteProfile) return <NoProfile />
+  const athleteId = await resolveCurrentAthleteIdInClub()
+  if (!athleteId) return <NoProfile />
 
   const clubId = await getClubId()
   const supabase = createAdminClient()
-  const athleteId = subStatus.athlete!.id
   const timeZone = await getClubTimeZone()
   const today = todayYmd(timeZone)
 
-  // Get detailed payment status with periods
-  const paymentStatus = await getAthletePaymentStatus(athleteId).catch(() => null)
-
-  // Get club settings for bank info and enabled payment methods (used in PayNow modal)
-  const clubSettings = await getClubSettings().catch(() => null)
+  const [subStatus, paymentStatus, clubSettings, { data: payments }] = await Promise.all([
+    getMySubscriptionStatus(),
+    // Detailed payment status with periods
+    getAthletePaymentStatus(athleteId).catch(() => null),
+    // Club settings for bank info and enabled payment methods (used in PayNow modal)
+    getClubSettings().catch(() => null),
+    supabase
+      .from('payments')
+      .select('id, plan_id, concept, amount, status, due_date, paid_at, created_at, period_start, period_end, payment_method, notes')
+      .eq('club_id', clubId)
+      .eq('athlete_id', athleteId)
+      .order('due_date', { ascending: false })
+      .limit(50),
+  ])
   const rawSettings = (clubSettings?.settings ?? {}) as Record<string, unknown>
   const paymentSettingsBlock = rawSettings.payment_settings as {
     bank_info?: Record<string, string> | null
@@ -91,14 +99,6 @@ export default async function AthletePaymentsPage() {
   const enabledMethods = (getEnabledPaymentMethodIdsFromClubSettings(rawSettings) ?? ['transfer', 'cash']).filter(
     (id) => isOfflinePaymentMethod(id) || gatewayReady[id] === true,
   )
-
-  const { data: payments } = await supabase
-    .from('payments')
-    .select('id, plan_id, concept, amount, status, due_date, paid_at, created_at, period_start, period_end, payment_method, notes')
-    .eq('club_id', clubId)
-    .eq('athlete_id', athleteId)
-    .order('due_date', { ascending: false })
-    .limit(50)
 
   const paymentsList = payments ?? []
 

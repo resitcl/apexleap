@@ -197,17 +197,40 @@ export async function getExpectedMonthIncome(monthIso: string) {
 
   const details: ExpectedMonthDetail[] = []
 
-  const pendingRows = await fetchAllRows((from, to) =>
-    supabase
-      .from('payments')
-      .select('amount, athlete_id, due_date, concept, athletes(name)', { count: 'exact' })
-      .eq('club_id', clubId)
-      .in('status', ['pending', 'overdue'])
-      .gte('due_date', start)
-      .lte('due_date', end)
-      .order('id')
-      .range(from, to),
-  )
+  const [pendingRows, dueInMonth, subs] = await Promise.all([
+    fetchAllRows((from, to) =>
+      supabase
+        .from('payments')
+        .select('amount, athlete_id, due_date, concept, athletes(name)', { count: 'exact' })
+        .eq('club_id', clubId)
+        .in('status', ['pending', 'overdue'])
+        .gte('due_date', start)
+        .lte('due_date', end)
+        .order('id')
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) =>
+      supabase
+        .from('payments')
+        .select('athlete_id', { count: 'exact' })
+        .eq('club_id', clubId)
+        .gte('due_date', start)
+        .lte('due_date', end)
+        .order('id')
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) =>
+      supabase
+        .from('subscriptions')
+        .select('athlete_id, next_billing_date, plans(name, price), athletes(name, archived_at)', { count: 'exact' })
+        .eq('club_id', clubId)
+        .eq('status', 'active')
+        .gte('next_billing_date', start)
+        .lte('next_billing_date', end)
+        .order('id')
+        .range(from, to),
+    ),
+  ])
 
   let fromScheduled = 0
   for (const p of pendingRows ?? []) {
@@ -224,31 +247,8 @@ export async function getExpectedMonthIncome(monthIso: string) {
     })
   }
 
-  const dueInMonth = await fetchAllRows((from, to) =>
-    supabase
-      .from('payments')
-      .select('athlete_id', { count: 'exact' })
-      .eq('club_id', clubId)
-      .gte('due_date', start)
-      .lte('due_date', end)
-      .order('id')
-      .range(from, to),
-  )
-
   const athletesWithAnyDueInMonth = new Set(
     (dueInMonth ?? []).map((p) => p.athlete_id).filter(Boolean) as string[],
-  )
-
-  const subs = await fetchAllRows((from, to) =>
-    supabase
-      .from('subscriptions')
-      .select('athlete_id, next_billing_date, plans(name, price), athletes(name, archived_at)', { count: 'exact' })
-      .eq('club_id', clubId)
-      .eq('status', 'active')
-      .gte('next_billing_date', start)
-      .lte('next_billing_date', end)
-      .order('id')
-      .range(from, to),
   )
 
   let fromSubscriptions = 0
@@ -368,10 +368,8 @@ export async function getMonthlyFinanceChart(months = 6) {
   const timeZone = await getClubTimeZone()
   const now = nowInTimeZone(timeZone)
 
-  const result: { label: string; income: number; expenses: number }[] = []
-
-  for (let i = months - 1; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+  return Promise.all(Array.from({ length: months }, async (_, k) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - (months - 1 - k), 1)
     const start = d.toISOString().split('T')[0]
     const end = new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().split('T')[0]
     const label = d.toLocaleDateString('es-CL', { month: 'short' })
@@ -401,8 +399,6 @@ export async function getMonthlyFinanceChart(months = 6) {
 
     const income   = incomeRows.reduce((s, r) => s + Number(r.amount), 0)
     const expenses = expenseRows.reduce((s, r) => s + Number(r.amount), 0)
-    result.push({ label, income, expenses })
-  }
-
-  return result
+    return { label, income, expenses }
+  }))
 }

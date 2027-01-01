@@ -3,7 +3,7 @@
 import { auth } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getClubId, getClubSportType, getCurrentPerson, getUserRole } from '@/lib/actions/club-context'
+import { getClubId, getClubRow, getClubSportType, getCurrentPerson, getUserRole } from '@/lib/actions/club-context'
 import { changeAthleteMeta, sheetFromForm } from '@/lib/athlete-meta'
 import { restoreOwnRecord } from '@/lib/former-athlete'
 import {
@@ -254,28 +254,50 @@ export async function getOnboardingData(): Promise<OnboardingData> {
   const { clubId, athleteId, email, fullName, photoUrl } = await getCurrentPerson()
   const supabase = createAdminClient()
 
-  // Club info (including settings for bank_info)
-  const { data: club } = await supabase
-    .from('clubs')
-    .select('id, name, slug, sport_type, logo_url, primary_color, settings')
-    .eq('id', clubId)
-    .single()
+  const mine = async <T,>(query: (athleteId: string) => PromiseLike<{ data: T | null }>): Promise<{ data: T | null }> =>
+    athleteId ? query(athleteId) : { data: null }
+
+  const [club, { data: record }, { data: activeSub }, { data: pendingSub }, { data: plans }] = await Promise.all([
+    // Trae también los ajustes, donde van los datos bancarios.
+    getClubRow().catch(() => null),
+    mine((id) => supabase
+      .from('athletes')
+      .select('id, name, phone, birth_date, emergency_contact, emergency_phone, technical_meta, enrollment_status')
+      .eq('club_id', clubId)
+      .eq('id', id)
+      .maybeSingle()),
+    mine((id) => supabase
+      .from('subscriptions')
+      .select('id')
+      .eq('club_id', clubId)
+      .eq('athlete_id', id)
+      .eq('status', 'active')
+      .maybeSingle()),
+    mine((id) => supabase
+      .from('subscriptions')
+      .select('id, payment_method, plans(name)')
+      .eq('club_id', clubId)
+      .eq('athlete_id', id)
+      .eq('status', 'pending_payment')
+      .in('payment_method', OFFLINE_METHOD_IDS)
+      .limit(1)
+      .maybeSingle()),
+    // Los planes que el club ofrece
+    supabase
+      .from('plans')
+      .select('id, name, description, price, billing_cycle, session_limit, enrollment_fee')
+      .eq('club_id', clubId)
+      .eq('is_active', true)
+      .eq('is_visible', true)
+      .order('price', { ascending: true }),
+  ])
 
   // Check if this is a team sport that requires approval
   const TEAM_SPORTS = ['Fútbol', 'Básquetbol', 'Vóley', 'Rugby', 'Hockey', 'Handball', 'Waterpolo']
   const isTeamSport = TEAM_SPORTS.includes(club?.sport_type ?? '')
 
   // Current athlete record (if exists)
-  let athlete: OnboardingAthlete | null = null
-  if (athleteId) {
-    const { data } = await supabase
-      .from('athletes')
-      .select('id, name, phone, birth_date, emergency_contact, emergency_phone, technical_meta, enrollment_status')
-      .eq('club_id', clubId)
-      .eq('id', athleteId)
-      .maybeSingle()
-    athlete = data as OnboardingAthlete | null
-  }
+  const athlete = record as OnboardingAthlete | null
   
   // For team sports: check if athlete needs approval before payment
   const needsApproval = isTeamSport && (!athlete || athlete.enrollment_status === null)
@@ -288,43 +310,17 @@ export async function getOnboardingData(): Promise<OnboardingData> {
   let hasPendingPayment = false
   let pendingPaymentPlanName: string | null = null
   if (athlete) {
-    const { data: activeSub } = await supabase
-      .from('subscriptions')
-      .select('id')
-      .eq('club_id', clubId)
-      .eq('athlete_id', athlete.id)
-      .eq('status', 'active')
-      .maybeSingle()
     hasActiveSubscription = !!activeSub
 
     if (!hasActiveSubscription) {
-      const { data: pendingSub } = await supabase
-        .from('subscriptions')
-        .select('id, payment_method, plans(name)')
-        .eq('club_id', clubId)
-        .eq('athlete_id', athlete.id)
-        .eq('status', 'pending_payment')
-        .in('payment_method', OFFLINE_METHOD_IDS)
-        .limit(1)
-        .maybeSingle()
       // Solo los medios OFFLINE (transferencia/efectivo) muestran "pendiente de confirmación del
       // admin". Una pasarela online pendiente = pago no completado → el alumno puede reintentar
       // (vuelve al wizard), no queda encerrado.
-      const pendingMethod = (pendingSub as { payment_method?: string } | null)?.payment_method ?? ''
-      hasPendingPayment = !!pendingSub && isOfflinePaymentMethod(pendingMethod)
-      const planRow = pendingSub?.plans as { name?: string } | null | undefined
-      pendingPaymentPlanName = hasPendingPayment ? (planRow?.name ?? null) : null
+      const pending = pendingSub as unknown as { payment_method: string | null; plans: { name?: string } | null } | null
+      hasPendingPayment = !!pending && isOfflinePaymentMethod(pending.payment_method ?? '')
+      pendingPaymentPlanName = hasPendingPayment ? (pending?.plans?.name ?? null) : null
     }
   }
-
-  // Visible plans
-  const { data: plans } = await supabase
-    .from('plans')
-    .select('id, name, description, price, billing_cycle, session_limit, enrollment_fee')
-    .eq('club_id', clubId)
-    .eq('is_active', true)
-    .eq('is_visible', true)
-    .order('price', { ascending: true })
 
   // Check if profile is complete: has basic info + sport-specific fields
   const hasBasicInfo = !!athlete && !!athlete.phone && !!athlete.birth_date
@@ -335,7 +331,7 @@ export async function getOnboardingData(): Promise<OnboardingData> {
   const tourCompleted = !!athlete?.technical_meta?.onboarding_tour_completed
 
   // Extract bank_info (priorizar payment_settings del formulario de pagos)
-  const settings = (club?.settings ?? {}) as Record<string, unknown>
+  const settings = club?.settings ?? {}
   const psBank = (settings.payment_settings as { bank_info?: Record<string, unknown> } | undefined)?.bank_info
   const topBank = settings.bank_info as Record<string, unknown> | undefined
   const merged = { ...topBank, ...psBank } as {
@@ -416,15 +412,30 @@ export async function getAthleteFinancialAccessState(): Promise<AthleteFinancial
   if (!athleteId) return empty
   const supabase = createAdminClient()
 
-  const { data: pendingSub } = await supabase
-    .from('subscriptions')
-    .select('id, payment_method')
-    .eq('club_id', clubId)
-    .eq('athlete_id', athleteId)
-    .eq('status', 'pending_payment')
-    .in('payment_method', OFFLINE_METHOD_IDS)
-    .limit(1)
-    .maybeSingle()
+  const [{ data: pendingSub }, { data: activeSub }, { data: paymentRows }] = await Promise.all([
+    supabase
+      .from('subscriptions')
+      .select('id, payment_method')
+      .eq('club_id', clubId)
+      .eq('athlete_id', athleteId)
+      .eq('status', 'pending_payment')
+      .in('payment_method', OFFLINE_METHOD_IDS)
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from('subscriptions')
+      .select('id, plans(grace_period_days)')
+      .eq('club_id', clubId)
+      .eq('athlete_id', athleteId)
+      .eq('status', 'active')
+      .maybeSingle(),
+    supabase
+      .from('payments')
+      .select('due_date, status, payment_method, notes')
+      .eq('club_id', clubId)
+      .eq('athlete_id', athleteId)
+      .in('status', ['pending', 'overdue']),
+  ])
 
   // Solo transferencia/efectivo bloquean el portal esperando confirmación del admin. Una pasarela
   // online pendiente NO debe encerrar al alumno: puede reintentar el pago o cambiar de medio.
@@ -439,23 +450,9 @@ export async function getAthleteFinancialAccessState(): Promise<AthleteFinancial
   }
 
   if (!awaitingAdminPaymentConfirmation) {
-    const { data: activeSub } = await supabase
-      .from('subscriptions')
-      .select('id, plans(grace_period_days)')
-      .eq('club_id', clubId)
-      .eq('athlete_id', athleteId)
-      .eq('status', 'active')
-      .maybeSingle()
-
     if (activeSub) {
       const plan = activeSub.plans as unknown as { grace_period_days: number | null } | null
       const todayStr = todayYmd(await getClubTimeZone())
-      const { data: paymentRows } = await supabase
-        .from('payments')
-        .select('due_date, status, payment_method, notes')
-        .eq('club_id', clubId)
-        .eq('athlete_id', athleteId)
-        .in('status', ['pending', 'overdue'])
 
       const late = (paymentRows ?? []).filter((p) => {
         // Avisó que transfirió: mientras el club no lo confirme o lo anule, no es una deuda.

@@ -12,7 +12,7 @@ import {
 import { getClubSettings } from "@/lib/actions/settings"
 import { isSuperAdmin } from "@/lib/actions/super-admin"
 import { isBjj } from "@/lib/belt-progression"
-import { clubThemeCss } from "@/lib/club-branding"
+import { clubThemeCss, useBrandPrimaryFromClubSettings as brandPrimaryOn } from "@/lib/club-branding"
 import { MINI_COOKIE } from "@/lib/menu-cookie"
 import { buildClubMenu, buildPortalMenu } from "@/lib/navigation"
 import { isMartialArtsAcademySport } from "@/lib/sport-fields"
@@ -48,16 +48,13 @@ export async function generateMetadata(): Promise<Metadata> {
 const NO_ALERTS: Awaited<ReturnType<typeof getSidebarAlerts>> = {
   overduePayments: 0, expiringSoonDocs: 0, expiringSubscriptions: 0,
   pendingEnrollments: 0, pendingEnrollmentPaid: 0, paidToday: 0,
-  clubName: null, primaryColor: null, secondaryColor: null, logoUrl: null, useBrandPrimaryForUi: true,
 }
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
-  // Todo el armazón se resuelve en UNA ronda paralela. Antes eran 5 awaits en serie y cada uno
-  // repetía por dentro `getClubId()` (cookies + consulta a user_clubs): ~10 viajes encadenados
-  // a la base antes del primer byte, que en el arranque de la PWA se veían como pantalla negra.
-  // `getClubId` y `getClubMembershipRole` están cacheados por request, así que no se duplican.
+  // Nada se ve hasta que esto responde: son dos viajes seguidos a la base. Primero el club y el rol, que salen juntos
+  // (`getMembership`), y luego el resto a la vez. Uno más aquí se nota cada vez que se abre la app.
   const [alertsRes, settingsRes, superAdminRes, roleRes, ownProfileRes, identityRes, coachPermsRes] = await Promise.allSettled([
     getSidebarAlerts(),
     getClubSettings(),
@@ -70,9 +67,8 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   ])
 
   const alerts = alertsRes.status === 'fulfilled' ? alertsRes.value : NO_ALERTS
-  const sportType = settingsRes.status === 'fulfilled'
-    ? ((settingsRes.value as { sport_type?: string | null })?.sport_type ?? null)
-    : null
+  const club = settingsRes.status === 'fulfilled' ? settingsRes.value : null
+  const sportType = club?.sport_type ?? null
   const role = roleRes.status === 'fulfilled' ? roleRes.value : 'admin'
   const identity = identityRes.status === 'fulfilled' ? identityRes.value : null
   const hasPortal = ownProfileRes.status === 'fulfilled' && ownProfileRes.value
@@ -148,14 +144,14 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     },
   ].filter((n) => n.count > 0)
 
-  const themeCss = clubThemeCss(alerts.primaryColor, alerts.useBrandPrimaryForUi)
+  const themeCss = clubThemeCss(club?.primary_color ?? null, brandPrimaryOn(club?.settings))
 
   return (
     <>
       {themeCss && <style dangerouslySetInnerHTML={{ __html: themeCss }} />}
       <AppShell
         data={{
-          club: { name: alerts.clubName ?? 'ApexLeap', logoUrl: alerts.logoUrl },
+          club: { name: club?.name ?? 'ApexLeap', logoUrl: club?.logo_url ?? null },
           user: { name: identity?.name || identity?.email || 'Tu cuenta', email: identity?.email ?? null },
           roles: { club: role === 'coach' ? vocab.coach : 'Administración', portal: vocab.athlete },
           menus: { club: clubMenu, portal: portalMenu },
@@ -164,7 +160,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           isSuperAdmin: superAdminRes.status === 'fulfilled' && superAdminRes.value,
         }}
       >
-        <AgreementGateWrapper>{children}</AgreementGateWrapper>
+        {role === 'admin' || role === 'coach' ? children : <AgreementGateWrapper>{children}</AgreementGateWrapper>}
       </AppShell>
     </>
   )

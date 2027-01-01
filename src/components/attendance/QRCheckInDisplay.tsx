@@ -2,6 +2,7 @@
 
 import { useRef, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Printer } from 'lucide-react'
 import { QRCodeCanvas } from 'qrcode.react'
 import { toast } from 'sonner'
@@ -27,6 +28,7 @@ export function QRCheckInDisplay({ venues, people }: {
   /** «alumnos», «jugadores»: como les dice el club, en minúscula. */
   people: string
 }) {
+  const router = useRouter()
   const [venueId, setVenueId] = useState('')
   /** Códigos cambiados en esta visita: la página trae los que había al abrirla. */
   const [newTokens, setNewTokens] = useState<Record<string, string>>({})
@@ -52,6 +54,8 @@ export function QRCheckInDisplay({ venues, people }: {
     const data = await res.json()
     if (!res.ok || !data.qrToken) throw new Error(data.error)
     setNewTokens((prev) => ({ ...prev, [venue.id]: data.qrToken }))
+    // Las pantallas ya vistas recuerdan el código anterior.
+    router.refresh()
   }
 
   function print() {

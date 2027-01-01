@@ -31,6 +31,8 @@ type PageResult<T> = {
 const PAGE_SIZE = 1000
 /** Tope de seguridad contra un bucle sin fin (200 páginas = 200.000 filas). */
 const MAX_PAGES = 200
+/** Cuántas páginas se piden a la vez, como mucho. */
+const AT_ONCE = 10
 
 export async function fetchAllRows<T>(
   page: (from: number, to: number) => PromiseLike<PageResult<T>>,
@@ -48,6 +50,16 @@ export async function fetchAllRows<T>(
     rows.push(...batch)
 
     if (batch.length === 0) break
+    // La primera vino completa y ya se sabe cuántas son: las que siguen se piden a la vez. Si alguna llega corta,
+    // se deja ahí y el ciclo sigue desde esa fila.
+    if (i === 0 && batch.length === PAGE_SIZE && typeof count === 'number' && count > PAGE_SIZE) {
+      const starts = Array.from({ length: Math.min(Math.ceil(count / PAGE_SIZE) - 1, AT_ONCE) }, (_, k) => (k + 1) * PAGE_SIZE)
+      for (const next of await Promise.all(starts.map((start) => page(start, start + PAGE_SIZE - 1)))) {
+        if (next.error) throw new Error(next.error.message)
+        rows.push(...(next.data ?? []))
+        if (rows.length % PAGE_SIZE !== 0) break
+      }
+    }
     if (typeof count === 'number') {
       if (rows.length >= count) break
     } else if (batch.length < PAGE_SIZE) {

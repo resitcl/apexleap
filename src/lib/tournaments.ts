@@ -1,5 +1,5 @@
 import { unstable_cache } from 'next/cache'
-import { getClubId, resolveCurrentAthleteIdInClub } from '@/lib/actions/club-context'
+import { getClubId, getClubRow, resolveCurrentAthleteIdInClub } from '@/lib/actions/club-context'
 import { changeAthleteMeta } from '@/lib/athlete-meta'
 import { dedupeAthletes } from '@/lib/athlete-rules'
 import { readRank, type Rank } from '@/lib/belt-progression'
@@ -102,13 +102,13 @@ export type TournamentList = {
 export async function getTournamentList(today: string): Promise<TournamentList | null> {
   const [all, club] = await Promise.all([
     getTournaments(),
-    createAdminClient().from('clubs').select('country').eq('id', await getClubId()).single(),
+    getClubRow().catch(() => null),
   ])
   if (!all) return null
 
   const tournaments = all.filter((t) => t.end >= today)
   // En la ficha del club, el país es texto libre: «Chile», «México».
-  const written = plain(club.data?.country).trim()
+  const written = plain(club?.country).trim()
   const home = [...new Set([...SOUTH_AMERICA, ...all.map((t) => t.country)])].find((code) => plain(countryName(code)) === written) ?? 'CL'
   const countries = [home, ...(SOUTH_AMERICA.includes(home) ? SOUTH_AMERICA.filter((code) => code !== home) : [])]
     .map((code) => ({ code, count: tournaments.filter((t) => t.country === code).length }))

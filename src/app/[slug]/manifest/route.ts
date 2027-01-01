@@ -32,11 +32,13 @@ export async function GET(
     short_name: club.name.length > 12 ? `${club.name.slice(0, 12).trim()}…` : club.name,
     description: `Acceso a ${club.name}`,
     // Entrada por URL del club; scope en `/` para que /dashboard siga dentro de la PWA al iniciar sesión.
-    start_url: `/${club.slug}/`,
+    // `id` es la identidad de las que ya están instaladas, que se abrían con la barra final (y daban un salto más).
+    id: `/${club.slug}/`,
+    start_url: `/${club.slug}`,
     scope: '/',
     display: 'standalone' as const,
     orientation: 'portrait-primary' as const,
-    background_color: '#e9eef1',
+    background_color: '#f1f4f3',
     theme_color: normalizeClubPrimary(club.primary_color),
     lang: 'es',
     dir: 'ltr' as const,

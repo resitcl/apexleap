@@ -6,7 +6,7 @@ import { reportClientError } from '@/lib/client-error-report'
 /**
  * Escucha errores globales del navegador (window.onerror + unhandledrejection) y los reporta.
  * Captura la clase de crash que los error boundaries de React NO atrapan — p.ej. los fallos de
- * commit del DOM en React 19 ("insertBefore"/"removeChild" en navegaciones, ver SplashRemover).
+ * commit del DOM en React 19 ("insertBefore"/"removeChild" en navegaciones).
  */
 export function ClientErrorReporter() {
   useEffect(() => {

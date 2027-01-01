@@ -25,37 +25,34 @@ export async function getAthletePaymentStatus(athleteId: string) {
   if (!ownId || ownId !== athleteId) throw new Error('No autorizado')
   const supabase = createAdminClient()
 
-  // Get active subscription
-  const { data: subscription } = await supabase
-    .from('subscriptions')
-    .select(`
-      id, status, start_date, end_date,
-      current_period_start, current_period_end, next_billing_date,
-      billing_anchor_day,
-      plans (id, name, price, billing_cycle)
-    `)
-    .eq('club_id', clubId)
-    .eq('athlete_id', athleteId)
-    .eq('status', 'active')
-    .maybeSingle()
-
-  // Get payment history
-  const { data: payments } = await supabase
-    .from('payments')
-    .select('id, amount, status, due_date, paid_at, period_start, period_end, concept, is_waived')
-    .eq('club_id', clubId)
-    .eq('athlete_id', athleteId)
-    .order('due_date', { ascending: false })
-    .limit(12) // Last 12 payments
-
-  // Get overdue payments
-  const { data: overduePayments } = await supabase
-    .from('payments')
-    .select('id, amount, status, due_date, period_start, period_end, concept')
-    .eq('club_id', clubId)
-    .eq('athlete_id', athleteId)
-    .eq('status', 'overdue')
-    .order('due_date', { ascending: true })
+  const [{ data: subscription }, { data: payments }, { data: overduePayments }] = await Promise.all([
+    supabase
+      .from('subscriptions')
+      .select(`
+        id, status, start_date, end_date,
+        current_period_start, current_period_end, next_billing_date,
+        billing_anchor_day,
+        plans (id, name, price, billing_cycle)
+      `)
+      .eq('club_id', clubId)
+      .eq('athlete_id', athleteId)
+      .eq('status', 'active')
+      .maybeSingle(),
+    supabase
+      .from('payments')
+      .select('id, amount, status, due_date, paid_at, period_start, period_end, concept, is_waived')
+      .eq('club_id', clubId)
+      .eq('athlete_id', athleteId)
+      .order('due_date', { ascending: false })
+      .limit(12),
+    supabase
+      .from('payments')
+      .select('id, amount, status, due_date, period_start, period_end, concept')
+      .eq('club_id', clubId)
+      .eq('athlete_id', athleteId)
+      .eq('status', 'overdue')
+      .order('due_date', { ascending: true }),
+  ])
 
   const plansData = subscription?.plans as unknown
   const plan = Array.isArray(plansData) ? plansData[0] : plansData as { id: string; name: string; price: number; billing_cycle: string } | null

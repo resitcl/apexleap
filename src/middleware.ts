@@ -60,7 +60,9 @@ const clerkMw = clerkMiddleware(async (auth, request) => {
   const segments = pathname.split('/').filter(Boolean)
   if (segments.length === 1 && !KNOWN_ROOTS.has(segments[0])) {
     const url = request.nextUrl.clone()
-    url.pathname = `/${segments[0]}/signin`
+    // `/club` es lo que abre la app instalada. Con la sesión iniciada va directo, sin pasar por la página de ingreso.
+    const { userId } = await auth()
+    url.pathname = userId ? `/api/join/${segments[0]}` : `/${segments[0]}/signin`
     return NextResponse.redirect(url)
   }
 
