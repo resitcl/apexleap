@@ -86,6 +86,8 @@ export function Glide({ id, className }: {
     changed.observe(group, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-current', 'aria-pressed'] })
     resized.observe(group)
     return () => {
+      // Si se va a mitad de camino, la marca de la página que llega sigue desde donde iba.
+      if (mark.getBoundingClientRect().width) lastPlaces.set(id, { place: measure(mark), at: Date.now() })
       group.removeEventListener('click', onClick)
       changed.disconnect()
       resized.disconnect()

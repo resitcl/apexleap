@@ -1,31 +1,43 @@
+'use client'
+
+import { usePathname } from 'next/navigation'
 import { Page } from '@/components/ui/page-kit'
 import { Skeleton } from '@/components/ui/skeleton'
+import { PageHeader, knownHeading } from './PageHeader'
+import { useShell } from './shell-context'
 
 /**
- * Se ve apenas se toca un enlace, mientras el servidor arma la página. Imita la forma común de las
- * pantallas (título, cifras, lista) para que el contenido no salte al llegar.
+ * Se ve apenas se toca un enlace, mientras el servidor arma la página. El título y las pestañas de una sección
+ * ya se conocen: van de inmediato, y al llegar el contenido no cambian. Lo demás imita una lista, y solo se
+ * asoma si la página tarda.
  */
 export function PageSkeleton() {
+  const pathname = usePathname()
+  const { active, menu } = useShell()
+  const ownTitle = knownHeading(pathname)
+  // El inicio del portal saluda por el nombre, y eso se sabe recién después de la primera visita.
+  const isSection = active?.tab.href.split('?')[0] === pathname && (pathname !== menu.home || menu.id !== 'portal' || !!ownTitle)
+
   return (
     <Page
       loading
-      stage={
-        <div aria-busy="true" className="flex h-13 items-center justify-between gap-4">
-          <span role="status" className="sr-only">Cargando…</span>
+      stage={!isSection && (
+        <div aria-busy="true" className="flex h-13 items-center">
           <Skeleton className="h-10 w-52 rounded-xl" />
-          <Skeleton className="h-10 w-36 rounded-full max-md:hidden" />
         </div>
-      }
+      )}
     >
-      <div className="sheet overflow-hidden">
-          {Array.from({ length: 7 }, (_, i) => (
-            <div key={i} className="flex h-18 items-center gap-3.5 border-row px-5 not-first:border-t md:h-16 md:px-6">
-              <Skeleton className="size-10 shrink-0 rounded-full" />
-              <Skeleton className="h-4 w-44 max-w-full" />
-              <Skeleton className="ml-auto h-4 w-24 max-md:hidden" />
-              <Skeleton className="h-6 w-20 rounded-full max-md:ml-auto" />
-            </div>
-          ))}
+      {isSection && <PageHeader title={ownTitle} />}
+      <div aria-busy="true" className="sheet overflow-hidden">
+        <span role="status" className="sr-only">Cargando…</span>
+        {Array.from({ length: 7 }, (_, i) => (
+          <div key={i} className="flex h-18 items-center gap-3.5 border-row px-5 not-first:border-t md:h-16 md:px-6">
+            <Skeleton className="size-10 shrink-0 rounded-full" />
+            <Skeleton className="h-4 w-44 max-w-full" />
+            <Skeleton className="ml-auto h-4 w-24 max-md:hidden" />
+            <Skeleton className="h-6 w-20 rounded-full max-md:ml-auto" />
+          </div>
+        ))}
       </div>
     </Page>
   )

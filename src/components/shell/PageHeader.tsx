@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { ChevronLeft, ChevronRight, MessageCircle, Search } from 'lucide-react'
 import { Glide } from '@/components/motion/Glide'
 import { Button } from '@/components/ui/button'
@@ -37,12 +38,23 @@ type Props = {
   tabs?: ReactNode
 }
 
+/** Los títulos propios de las páginas ya visitadas: su carga los muestra de inmediato. */
+const headings = new Map<string, string>()
+
+export const knownHeading = (path: string) => headings.get(path)
+
 /** Encabezado de todas las pantallas del panel y del portal. */
 export function PageHeader({ title, description, back, current, lead, status, actions, more, mobileActions = 'icons', tabs }: Props) {
   const { active, menu, isClub, hasAssistant, openSearch, openAssistant } = useShell()
   const section = active?.section
   const isHome = section?.id === 'home'
   const heading = title ?? section?.label
+  const pathname = usePathname()
+
+  useEffect(() => {
+    if (typeof title === 'string') headings.set(pathname, title)
+  }, [pathname, title])
+
   const sectionTabs = !back && !tabs && section && section.tabs.length > 1 ? section.tabs : null
   const icons = mobileActions === 'icons' && !back
 
@@ -81,7 +93,7 @@ export function PageHeader({ title, description, back, current, lead, status, ac
             <h1 className="min-w-0 display pb-0.5 text-[2.5rem] text-foreground max-md:break-words md:text-[3.25rem]">{heading}</h1>
             {status}
           </div>
-          {description && <div className="text-muted-foreground">{description}</div>}
+          {description && <div data-slot="page-description" className="text-muted-foreground">{description}</div>}
         </div>
         {!back && (
           <div className="flex items-center gap-2 md:hidden">
@@ -115,7 +127,8 @@ const TAB = 'flex shrink-0 items-center gap-1.5 border-b-[2.5px] pt-2 pb-2 outli
 export function TabBar({ label, tabs, current }: { label: string; tabs: NavTab[]; current: string }) {
   const currentRef = useRef<HTMLAnchorElement>(null)
 
-  useEffect(() => {
+  // Antes de pintar: en celular las pestañas no deben aparecer corridas y acomodarse después.
+  useLayoutEffect(() => {
     const tab = currentRef.current
     const list = tab?.parentElement
     if (tab && list) list.scrollLeft = tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2
