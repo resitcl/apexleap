@@ -1,51 +1,21 @@
-'use client'
+import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { getClubBySlug } from '@/lib/actions/onboarding'
+import { getPostAuthRedirectPath } from '@/lib/auth/post-auth'
+import { TENANT_ENTRY_SLUG_COOKIE } from '@/lib/constants'
 
-import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { useAuth } from '@clerk/nextjs'
-import { Loader2 } from 'lucide-react'
+export const dynamic = 'force-dynamic'
 
-export default function PostAuthPage() {
-  const router = useRouter()
-  const { isLoaded, userId } = useAuth()
+/**
+ * Entrada de la app instalada y de quien acaba de iniciar sesión: decide a qué pantalla va y la abre.
+ *
+ * Lo resuelve el servidor. Antes esperaba a que el navegador bajara la app, cargara Clerk y preguntara por el destino:
+ * tres viajes mirando «Preparando tu panel» cada vez que se abría.
+ */
+export default async function PostAuthPage() {
+  // Vino por el enlace de un club: `join` lo deja como el club abierto y borra esta cookie.
+  const slug = (await cookies()).get(TENANT_ENTRY_SLUG_COOKIE)?.value?.trim().toLowerCase()
+  const club = slug ? await getClubBySlug(slug) : null
 
-  useEffect(() => {
-    if (!isLoaded) return
-
-    if (!userId) {
-      router.replace('/sign-in')
-      return
-    }
-
-    let cancelled = false
-
-    async function resolveRedirect() {
-      try {
-        const res = await fetch('/api/post-auth', { cache: 'no-store' })
-        const data = await res.json() as { path?: string }
-        if (!cancelled) {
-          router.replace(data.path || '/dashboard')
-        }
-      } catch {
-        if (!cancelled) {
-          router.replace('/dashboard')
-        }
-      }
-    }
-
-    void resolveRedirect()
-
-    return () => {
-      cancelled = true
-    }
-  }, [isLoaded, router, userId])
-
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4">
-      <div className="flex items-center gap-3 text-sm text-muted-foreground">
-        <Loader2 className="w-4 h-4 animate-spin" />
-        <span>Preparando tu panel...</span>
-      </div>
-    </div>
-  )
+  redirect(club ? `/api/join/${club.slug}` : await getPostAuthRedirectPath())
 }

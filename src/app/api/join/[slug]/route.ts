@@ -18,12 +18,21 @@ export async function GET(
 
   const supabase = createAdminClient()
 
-  // Find club by slug
-  const { data: club } = await supabase
-    .from('clubs')
-    .select('id, name, slug, is_active')
-    .eq('slug', slug.trim().toLowerCase())
-    .single()
+  // Por aquí se abre la app instalada de cada club: todo lo que hay que saber se pide a la vez.
+  const [{ data: club }, { data: existingUser }] = await Promise.all([
+    // El club y, si ya es parte de él, su rol.
+    supabase
+      .from('clubs')
+      .select('id, slug, is_active, user_clubs(id, is_active, role)')
+      .eq('slug', slug.trim().toLowerCase())
+      .eq('user_clubs.user_id', userId)
+      .single(),
+    supabase
+      .from('users')
+      .select('clerk_id')
+      .eq('clerk_id', userId)
+      .maybeSingle(),
+  ])
 
   if (!club || !club.is_active) {
     const u = new URL('/sign-in', request.url)
@@ -32,12 +41,6 @@ export async function GET(
   }
 
   // Ensure user exists in Supabase (webhook may not have fired yet for new users)
-  const { data: existingUser } = await supabase
-    .from('users')
-    .select('clerk_id')
-    .eq('clerk_id', userId)
-    .maybeSingle()
-
   if (!existingUser) {
     try {
       const clerk = await clerkClient()
@@ -61,12 +64,7 @@ export async function GET(
   }
 
   // Check if user is already linked to this club
-  const { data: existing } = await supabase
-    .from('user_clubs')
-    .select('id, is_active, role')
-    .eq('user_id', userId)
-    .eq('club_id', club.id)
-    .maybeSingle()
+  const existing = club.user_clubs[0]
 
   if (existing) {
     // Reingreso por el enlace del club: siempre como alumno, igual que un alta nueva.

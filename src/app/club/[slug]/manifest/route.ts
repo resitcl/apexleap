@@ -42,7 +42,7 @@ export async function GET(
     scope: '/',
     display: 'standalone' as const,
     orientation: 'portrait-primary' as const,
-    background_color: '#e9eef1',
+    background_color: '#f1f4f3',
     theme_color: normalizeClubPrimary(typeof c.primary_color === 'string' ? c.primary_color : null),
     lang: 'es',
     dir: 'ltr' as const,

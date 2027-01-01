@@ -62,6 +62,9 @@ const nextConfig: NextConfig = {
   // Comprobantes por Server Action (multipart): el default de Next es 1 MB y devuelve error no-RSC → toast genérico en el cliente.
   // 4 MB encaja con el tope ~4.5 MB de Vercel para el body de la función.
   experimental: {
+    // Volver a una pantalla vista hace menos de 30 segundos no la pide de nuevo. Guardar algo borra lo recordado, así que
+    // lo propio se ve al tiro; lo que hizo otra persona puede tardar eso en aparecer.
+    staleTimes: { dynamic: 30 },
     serverActions: {
       bodySizeLimit: "4mb",
     },

@@ -2,6 +2,7 @@
 
 import { auth } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
+import { getClubId } from '@/lib/actions/club-context'
 import { useBrandPrimaryFromClubSettings } from '@/lib/club-branding'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { z } from 'zod'
@@ -18,19 +19,7 @@ const createClubSchema = z.object({
 export type CreateClubInput = z.infer<typeof createClubSchema>
 
 export async function checkUserHasClub() {
-  const { userId } = await auth()
-  if (!userId) return false
-
-  const supabase = createAdminClient()
-  const { data } = await supabase
-    .from('user_clubs')
-    .select('club_id')
-    .eq('user_id', userId)
-    .eq('is_active', true)
-    .limit(1)
-    .single()
-
-  return !!data
+  return getClubId().then(() => true, () => false)
 }
 
 export async function createClubForUser(input: CreateClubInput) {

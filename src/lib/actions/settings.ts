@@ -5,7 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { z } from 'zod'
 import { CLUB_LOGO_MAX_BYTES } from '@/lib/constants'
 import { pickSchemaFields } from '@/lib/safe-update'
-import { getClubId, getClubMembershipRole, assertClubAdmin, assertClubCapability, type CoachPermissions } from '@/lib/actions/club-context'
+import { getClubId, getClubMembershipRole, getClubRow, assertClubAdmin, assertClubCapability, type CoachPermissions } from '@/lib/actions/club-context'
 
 const clubSchema = z.object({
   name: z.string().min(2),
@@ -28,15 +28,7 @@ export type ClubInput = z.infer<typeof clubSchema>
 
 
 export async function getClubSettings() {
-  const clubId = await getClubId()
-  const supabase = createAdminClient()
-  const { data, error } = await supabase
-    .from('clubs')
-    .select('*')
-    .eq('id', clubId)
-    .single()
-  if (error) throw new Error(error.message)
-  return data
+  return getClubRow()
 }
 
 /**

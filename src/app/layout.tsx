@@ -5,10 +5,10 @@ import localFont from "next/font/local";
 import { ClerkProvider } from "@clerk/nextjs";
 import { clerkLook, clerkTexts } from "@/lib/clerk-ui";
 import { ThemeProvider } from "next-themes";
+import { LateData } from "@/components/motion/LateData";
 import { TapOrigin } from "@/components/motion/TapOrigin";
 import { Toaster } from "@/components/ui/sonner";
 import { RegisterServiceWorker } from "@/components/pwa/RegisterServiceWorker";
-import { SplashRemover } from "@/components/pwa/SplashRemover";
 import { ClientErrorReporter } from "@/components/pwa/ClientErrorReporter";
 import "./globals.css";
 
@@ -48,8 +48,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#e9eef1" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a1317" },
+    { media: "(prefers-color-scheme: light)", color: "#f1f4f3" },
+    { media: "(prefers-color-scheme: dark)", color: "#070c0b" },
   ],
 };
 
@@ -67,41 +67,12 @@ export default function RootLayout({
           fuente del sistema. Así estuvo hasta 2026-12: se descargaba pero nunca se veía. */}
       <html lang="es" className={instrument.variable} suppressHydrationWarning>
         <body className="font-sans antialiased">
-
-          {/* Pantalla de arranque de la app instalada, en línea para que salga antes que cualquier JS o CSS.
-              En el navegador no va: la página ya llega dibujada y solo la taparía un instante. */}
-          <div
-            id="__splash"
-            style={{
-              position: 'fixed',
-              inset: 0,
-              zIndex: 9999,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: '#e9eef1',
-              transition: 'opacity .3s ease',
-            }}
-          >
-            <style dangerouslySetInnerHTML={{ __html: `
-              @media(display-mode:browser){#__splash{display:none!important}}
-              @media(prefers-color-scheme:dark){#__splash{background:#0a1317!important}}
-              @keyframes __sp{0%,100%{opacity:.6;transform:scale(1)}50%{opacity:1;transform:scale(1.05)}}
-              #__splash svg{animation:__sp 1.8s ease-in-out infinite}
-            `}} />
-            {/* La misma imagen de `public/icons/pwa-icon.svg`. */}
-            <svg width="64" height="64" viewBox="0 0 512 512" aria-hidden="true">
-              <rect width="512" height="512" rx="112" fill="#08724f"/>
-              <path fill="#fff" d="M120 398 217 114H293L392 398H328L282 261Q274 234 266 203Q257 171 248 134H260Q251 171 243 203Q236 235 228 261L184 398ZM180 332V286H332V332Z"/>
-            </svg>
-          </div>
-
           <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
             {children}
             <TapOrigin />
+            <LateData />
             <Toaster />
             <RegisterServiceWorker />
-            <SplashRemover />
             <ClientErrorReporter />
           </ThemeProvider>
         </body>

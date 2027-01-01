@@ -198,10 +198,10 @@ export async function syncAthleteWithRole({ clubId, userId, previousRole, role }
 
 /**
  * Archiva las fichas unidas a cuentas que son solo del equipo. Corrige datos anteriores a que el cambio de rol lo
- * hiciera: se llama al listar atletas.
+ * hiciera: se llama al listar atletas. Devuelve cuántas archivó.
  */
-export async function cleanupStaffOnlyAthletesForClub(clubId: string): Promise<void> {
-  if (!clubId) return
+export async function cleanupStaffOnlyAthletesForClub(clubId: string): Promise<number> {
+  if (!clubId) return 0
 
   const supabase = createAdminClient()
 
@@ -213,7 +213,7 @@ export async function cleanupStaffOnlyAthletesForClub(clubId: string): Promise<v
     .in('role', ['admin', 'coach'])
 
   const userIds = (staffOnly ?? []).map((m) => m.user_id as string).filter(Boolean)
-  if (userIds.length === 0) return
+  if (userIds.length === 0) return 0
 
   const { data: records } = await supabase
     .from('athletes')
@@ -223,7 +223,8 @@ export async function cleanupStaffOnlyAthletesForClub(clubId: string): Promise<v
     .is('archived_at', null)
 
   const linked = new Set((records ?? []).map((row) => row.user_id as string))
-  await Promise.all([...linked].map((userId) => archiveAthleteForUser({ clubId, userId })))
+  const done = await Promise.all([...linked].map((userId) => archiveAthleteForUser({ clubId, userId })))
+  return done.reduce((sum, { archived }) => sum + archived.length, 0)
 }
 
 /**

@@ -48,6 +48,7 @@ async function logCommunication(
       failed_count: entry.failedCount,
       sent_by: userId ?? null,
     })
+    revalidatePath('/dashboard/communications')
   } catch {
     // best-effort
   }

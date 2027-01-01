@@ -7,7 +7,7 @@ import { checkUserHasClub } from "@/lib/actions/onboarding"
 import { getAthletePortal } from "@/lib/actions/dashboard"
 import type { OnboardingData } from "@/lib/athlete-enrollment-shared"
 import { getOnboardingData, getMyRosters, getMyMatches } from "@/lib/actions/athlete-enrollment"
-import { getClubId, getUserRole } from "@/lib/actions/club-context"
+import { getClubId, getClubSportType, getUserRole, resolveCurrentAthleteIdInClub } from "@/lib/actions/club-context"
 import { getClubSettings } from "@/lib/actions/settings"
 import { getMediaItems } from "@/lib/actions/media"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -69,11 +69,53 @@ function PortalNotice({ title, description }: { title: string; description: stri
   )
 }
 
+/** Lo que muestra el inicio de quien ya tiene su plan. */
+async function loadHome() {
+  const [clubId, athleteId, timeZone, sportType] = await Promise.all([
+    getClubId(), resolveCurrentAthleteIdInClub(), getClubTimeZone(), getClubSportType(),
+  ])
+  const today = todayYmd(timeZone)
+  const { isTeamSport } = getSportVocab(sportType)
+
+  const [portal, owed, week, agenda, media, rosters, matches, belt] = await Promise.all([
+    getAthletePortal().catch((e) => {
+      console.error("[portal] no se pudo cargar el inicio:", e)
+      return null
+    }),
+    athleteId
+      ? createAdminClient()
+          .from("payments")
+          .select("id, plan_id, concept, amount, status, due_date, period_start, payment_method")
+          .eq("club_id", clubId)
+          .eq("athlete_id", athleteId)
+          .in("status", ["pending", "overdue"])
+          .order("due_date")
+      : { data: [], error: null },
+    getUpcomingClasses(today, 8).catch(() => []),
+    getUpcomingEvents(today).catch(() => []),
+    getMediaItems({ page: 1, limit: 1, visibilityIn: ["public", "members"] })
+      .then((r) => (r.items[0] ?? null) as MediaItem | null)
+      .catch(() => null),
+    isTeamSport ? getMyRosters().catch(() => []) : [],
+    isTeamSport ? getMyMatches().catch(() => []) : [],
+    isBjj(sportType)
+      ? getMyBeltStatus().catch((e) => {
+          console.error("[portal] no se pudo calcular el progreso:", e)
+          return null
+        })
+      : null,
+  ])
+  return { timeZone, today, portal, owed, week, agenda, media, rosters, matches, belt }
+}
+
 export default async function AthletePage() {
   const hasClub = await checkUserHasClub().catch(() => false)
   if (!hasClub) redirect("/onboarding")
 
   const role = await getUserRole().catch(() => 'athlete' as const)
+  // Se pide a la vez que el estado de su inscripción: casi siempre ya está inscrito, y así no espera lo uno para lo otro.
+  const home = loadHome()
+  home.catch(() => {}) // Si falla y hace falta, el error sale al usarlo.
   let onboardingData: OnboardingData | null = null
   if (role === 'athlete') {
     onboardingData = await getOnboardingData().catch(() => null)
@@ -143,10 +185,7 @@ export default async function AthletePage() {
     return <PlatformTourWizard data={onboardingData} isTeamSport={onboardingData.isTeamSport} />
   }
 
-  const portal = await getAthletePortal().catch((e) => {
-    console.error("[portal] no se pudo cargar el inicio:", e)
-    return null
-  })
+  const { timeZone, today, portal, owed, week, agenda, media, rosters, matches, belt } = await home
   if (!portal) {
     return <PortalNotice title="No pudimos cargar tu inicio" description="Vuelve a intentarlo en unos minutos." />
   }
@@ -170,32 +209,6 @@ export default async function AthletePage() {
   type Match = { id: string; opponent: string | null; match_date: string; is_home: boolean; status: string; location: string | null }
 
   const { isTeamSport } = vocab
-  const clubId = await getClubId()
-  const timeZone = await getClubTimeZone()
-  const today = todayYmd(timeZone)
-
-  const [owed, week, agenda, media, rosters, matches, belt] = await Promise.all([
-    createAdminClient()
-      .from("payments")
-      .select("id, plan_id, concept, amount, status, due_date, period_start, payment_method")
-      .eq("club_id", clubId)
-      .eq("athlete_id", athlete.id)
-      .in("status", ["pending", "overdue"])
-      .order("due_date"),
-    getUpcomingClasses(today, 8).catch(() => []),
-    getUpcomingEvents(today).catch(() => []),
-    getMediaItems({ page: 1, limit: 1, visibilityIn: ["public", "members"] })
-      .then((r) => (r.items[0] ?? null) as MediaItem | null)
-      .catch(() => null),
-    isTeamSport ? getMyRosters().catch(() => []) : [],
-    isTeamSport ? getMyMatches().catch(() => []) : [],
-    isBjj(sportType)
-      ? getMyBeltStatus().catch((e) => {
-          console.error("[portal] no se pudo calcular el progreso:", e)
-          return null
-        })
-      : null,
-  ])
   // Sin esta lista no se puede decir que el plan está al día: mejor la pantalla de error.
   if (owed.error) throw new Error(owed.error.message)
 

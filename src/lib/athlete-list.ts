@@ -163,14 +163,10 @@ async function load(filters: AthleteFilters, attendanceNeeded = 1) {
   const supabase = createAdminClient()
   const today = todayYmd(timeZone)
 
-  // Quien administra y además entrena debe tener ficha; quien pasó a ser solo del equipo, no.
-  await Promise.all([syncAdminAthletesForClub(clubId), cleanupStaffOnlyAthletesForClub(clubId)])
-    .catch((err) => console.error('[athlete-list] no se pudieron poner al día las fichas del equipo:', err))
-
   const minAttendance = Number(filters.minAtt) || 0
   // Quienes se dieron de baja solo aparecen si se piden.
   const archived = filters.status === 'archived'
-  const rows = await fetchAllRows((from, to) => {
+  const read = () => fetchAllRows((from, to) => {
     const everyone = supabase.from('athletes').select(COLUMNS, { count: 'exact' }).eq('club_id', clubId)
     const query = archived ? everyone.not('archived_at', 'is', null) : everyone.is('archived_at', null)
     return (filters.search.trim() ? query.or(personMatch(filters.search)) : query)
@@ -179,7 +175,21 @@ async function load(filters: AthleteFilters, attendanceNeeded = 1) {
       .limit(Math.max(attendanceNeeded, minAttendance), { referencedTable: 'attendance' })
       .order('id')
       .range(from, to)
-  }) as unknown as AthleteRow[]
+  }) as unknown as Promise<AthleteRow[]>
+
+  // Quien administra y además entrena debe tener ficha; quien pasó a ser solo del equipo, no. Casi nunca hay algo que
+  // corregir, así que se revisa mientras se lee la lista, y solo si algo cambió se vuelve a leer.
+  const [listed, changes] = await Promise.all([
+    read(),
+    Promise.all([syncAdminAthletesForClub(clubId), cleanupStaffOnlyAthletesForClub(clubId)])
+      .then(([added, removed]) => added + removed)
+      .catch((err) => {
+        console.error('[athlete-list] no se pudieron poner al día las fichas del equipo:', err)
+        // Pudo alcanzar a corregir una parte.
+        return 1
+      }),
+  ])
+  const rows = changes ? await read() : listed
 
   const situations: Record<AthleteSituation, (row: AthleteRow) => boolean> = {
     absent: (row) => row.status === 'active' && isAbsent(row.attendance[0]?.checked_in_at, today, timeZone),

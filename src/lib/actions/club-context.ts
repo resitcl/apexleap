@@ -9,92 +9,68 @@ import { getSportVocab, type SportVocab } from '@/lib/sport-vocab'
 
 
 /**
- * Club activo del usuario. Envuelto en `cache()` de React: se resuelve UNA vez por request
- * aunque lo llamen decenas de veces (el layout, la página y cada server action lo invocan).
- * Antes cada llamada repetía la lectura de cookies + la consulta a `user_clubs`, y eso se
- * acumulaba en el TTFB hasta dejar la pantalla en negro en el arranque de la PWA.
+ * El club abierto: su fila, y el rol de quien tiene la sesión. Todo sale de UNA consulta por pantalla, porque lo piden
+ * el armazón, los permisos y casi cada dato. Por separado eran tres o cuatro viajes seguidos a la base (club, rol, zona
+ * horaria, deporte) antes de empezar a buscar lo que la pantalla muestra.
+ *
+ * `cache()` solo recuerda mientras se dibuja una pantalla: una acción que cambia el club no deja datos viejos.
  */
-export const getClubId = cache(async function getClubId(): Promise<string> {
+const getMembership = cache(async function getMembership() {
   const { userId } = await auth()
   if (!userId) throw new Error('No autorizado')
 
-  const supabase = createAdminClient()
+  // Fuera de una visita no hay cookies: vale el último club al que se unió.
+  const preferred = await cookies().then((jar) => jar.get(CLUB_COOKIE)?.value, () => undefined)
 
-  try {
-    const cookieStore = await cookies()
-    const preferred = cookieStore.get(CLUB_COOKIE)?.value
-    if (preferred) {
-      const { data } = await supabase
-        .from('user_clubs')
-        .select('club_id')
-        .eq('user_id', userId)
-        .eq('club_id', preferred)
-        .eq('is_active', true)
-        .maybeSingle()
-      if (data) return data.club_id as string
-    }
-  } catch {
-    // cookies() not available in this context — fall through to DB
-  }
-
-  const { data, error } = await supabase
+  const { data, error } = await createAdminClient()
     .from('user_clubs')
-    .select('club_id')
+    .select('club_id, role, clubs(*)')
     .eq('user_id', userId)
     .eq('is_active', true)
     .order('created_at', { ascending: false })
-    .limit(1)
-    .single()
+  const mine = data?.find((row) => row.club_id === preferred) ?? data?.[0]
+  if (error || !mine) throw new Error('Club no encontrado')
 
-  if (error || !data) throw new Error('Club no encontrado')
-  return data.club_id as string
+  return {
+    clubId: mine.club_id as string,
+    role: (mine.role as string | null) ?? 'athlete',
+    // Supabase no conoce los tipos de estas tablas: la relación con el club llega como objeto.
+    club: mine.clubs as unknown as ClubRow | null,
+  }
 })
+
+/** La fila de `clubs`, con los tipos de lo que se usa en todas partes. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type ClubRow = Record<string, any> & {
+  name: string
+  slug: string
+  sport_type: string | null
+  logo_url: string | null
+  primary_color: string | null
+  secondary_color: string | null
+  email: string | null
+  timezone?: string | null
+  settings: Record<string, unknown> | null
+}
+
+export const getClubId = async (): Promise<string> => (await getMembership()).clubId
+
+/** La fila del club abierto. Lanza si no hay sesión o no tiene club. */
+export async function getClubRow(): Promise<ClubRow> {
+  const { club } = await getMembership()
+  if (!club) throw new Error('Club no encontrado')
+  return club
+}
 
 /** Rol en `user_clubs` (incluye admin que también entrena como jugador). */
 export type UserRole = 'admin' | 'admin_athlete' | 'coach' | 'athlete'
 
-/**
- * Rol tal como está en `user_clubs.role` (incluye admin_athlete).
- * Cacheado por request: lo consultan el layout y cada guard de permisos.
- */
-export const getClubMembershipRole = cache(async function getClubMembershipRole(): Promise<string> {
-  const { userId } = await auth()
-  if (!userId) throw new Error('No autorizado')
-
-  const supabase = createAdminClient()
-  const clubId = await getClubId()
-
-  const { data } = await supabase
-    .from('user_clubs')
-    .select('role')
-    .eq('user_id', userId)
-    .eq('club_id', clubId)
-    .eq('is_active', true)
-    .single()
-
-  return (data?.role as string) ?? 'athlete'
-})
+/** Rol tal como está en `user_clubs.role` (incluye admin_athlete). */
+export const getClubMembershipRole = async (): Promise<string> => (await getMembership()).role
 
 export async function getUserRole(): Promise<UserRole> {
-  const { userId } = await auth()
-  if (!userId) throw new Error('No autorizado')
-
-  const supabase = createAdminClient()
-  const clubId = await getClubId()
-
-  const { data } = await supabase
-    .from('user_clubs')
-    .select('role')
-    .eq('user_id', userId)
-    .eq('club_id', clubId)
-    .eq('is_active', true)
-    .single()
-
-  const raw = (data?.role as string) ?? 'athlete'
-  if (raw === 'admin' || raw === 'admin_athlete' || raw === 'coach' || raw === 'athlete') {
-    return raw
-  }
-  return 'athlete'
+  const raw = await getClubMembershipRole()
+  return raw === 'admin' || raw === 'admin_athlete' || raw === 'coach' ? raw : 'athlete'
 }
 
 /** Rol de staff que puede usar el asistente IA del club (no atletas). */
@@ -163,10 +139,7 @@ export type CoachPermissions = Record<CoachCapability, boolean>
 
 /** Lee los permisos de coach del club actual (clubs.settings.coach_permissions). Default: todo en false. */
 export async function getCoachPermissions(): Promise<CoachPermissions> {
-  const clubId = await getClubId()
-  const supabase = createAdminClient()
-  const { data } = await supabase.from('clubs').select('settings').eq('id', clubId).single()
-  const settings = (data?.settings ?? {}) as Record<string, unknown>
+  const settings = (await getClubRow()).settings ?? {}
   const raw = (settings.coach_permissions ?? {}) as Record<string, unknown>
   const out = {} as CoachPermissions
   for (const cap of COACH_CAPABILITIES) out[cap] = raw[cap] === true
@@ -316,14 +289,7 @@ export const getAccountIdentity = cache(async function getAccountIdentity(): Pro
 })
 
 export async function getClubSportType(): Promise<string | null> {
-  const clubId = await getClubId()
-  const supabase = createAdminClient()
-  const { data } = await supabase
-    .from('clubs')
-    .select('sport_type')
-    .eq('id', clubId)
-    .single()
-  return data?.sport_type ?? null
+  return (await getClubRow()).sport_type ?? null
 }
 
 /**
@@ -350,21 +316,15 @@ export async function getClubInfo(): Promise<{
   /** settings JSON del club (payment_settings, auto_templates, etc.) */
   settings: Record<string, unknown>
 }> {
-  const clubId = await getClubId()
-  const supabase = createAdminClient()
-  const { data } = await supabase
-    .from('clubs')
-    .select('id, name, slug, logo_url, primary_color, email, settings')
-    .eq('id', clubId)
-    .single()
+  const { clubId, club } = await getMembership()
   return {
     id: clubId,
-    name: data?.name ?? 'Club',
-    slug: data?.slug ?? 'club',
-    logo_url: (data?.logo_url as string | null) ?? null,
-    primary_color: (data?.primary_color as string | null) ?? null,
-    email: (data?.email as string | null) ?? null,
-    settings: (data?.settings as Record<string, unknown> | null) ?? {},
+    name: club?.name ?? 'Club',
+    slug: club?.slug ?? 'club',
+    logo_url: club?.logo_url ?? null,
+    primary_color: club?.primary_color ?? null,
+    email: club?.email ?? null,
+    settings: club?.settings ?? {},
   }
 }
 
