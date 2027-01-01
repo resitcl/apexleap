@@ -34,7 +34,7 @@ export function RosterItem({ roster, people, today, competition, live, showPeopl
   const score = live?.score && live.score.status !== 'upcoming' ? live.score : null
 
   return (
-    <li className={cn('border-row px-4 py-4 not-first:border-t md:px-5', className)}>
+    <li className={cn('border-row px-5 py-4 not-first:border-t md:px-6', className)}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 basis-56">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

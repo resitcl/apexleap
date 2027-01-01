@@ -189,7 +189,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
           {loaded && (
             <Panel flush title="Clases de la semana">
               {(schedules.length > 1 || dow !== undefined) && (
-                <FilterRow label="Día" className="px-4 pb-3 max-md:mx-0 md:px-5">
+                <FilterRow label="Día" className="px-5 pb-3 max-md:mx-0 md:px-6">
                   <FilterLink href={filterHref({ dow: undefined })} active={dow === undefined}>Todas</FilterLink>
                   {WEEK.map((day) => (
                     <FilterLink key={day} href={filterHref({ dow: String(day) })} active={dow === String(day)}>{shortWeekday(day)}</FilterLink>
@@ -199,7 +199,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
               {shown.length > 0 ? (
                 <ul>
                   {shown.map((s) => (
-                    <li key={s.id} className="relative flex items-center gap-4 border-t border-row px-4 py-2.5 transition-colors hover:bg-accent md:px-5">
+                    <li key={s.id} className="relative flex items-center gap-4 border-t border-row px-5 py-2.5 transition-colors hover:bg-accent md:px-6">
                       <div className="w-14 shrink-0 tabular-nums md:w-24">
                         <p className="font-medium">{hhmm(s.start_time)}</p>
                         <p className="text-muted-foreground">a {hhmm(s.end_time)}</p>
@@ -230,7 +230,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
                   ))}
                 </ul>
               ) : (
-                <p className="border-t border-row px-4 py-4 text-muted-foreground md:px-5">
+                <p className="border-t border-row px-5 py-4 text-muted-foreground md:px-6">
                   {dow !== undefined ? "No hay clases ese día." : venueId ? "No hay clases en esta sede."
                     : inactive.length > 0 ? "No hay clases activas." : "Aún no hay clases."}
                 </p>

@@ -10,6 +10,7 @@ import { PaymentActions } from "@/components/payments/PaymentActions"
 import { PaymentStatusBadge } from "@/components/payments/PaymentStatusBadge"
 import { countPaymentFields, paymentsHref, readPaymentFilters, type PaymentFilters, type PaymentParams, type PaymentView } from "@/components/payments/filters"
 import { PAYMENT_ACTION, PAYMENT_AMOUNT, PAYMENT_DETAIL, PAYMENT_ROW, PAYMENT_WHAT } from "@/components/payments/row-layout"
+import { LiveRow } from "@/components/motion/LiveRow"
 import { PageHeader } from "@/components/shell/PageHeader"
 import { Button } from "@/components/ui/button"
 import { FilterField, FilterRange, ListFilters } from "@/components/ui/list-filters"
@@ -94,9 +95,9 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
             label: `Cobrado en ${month}`,
             value: formatMoney(collections.collected.amount),
             hint: collections.goal > 0 && (
-              <span className="flex flex-col gap-2">
-                {collections.progress}% de {formatMoney(collections.goal)}
+              <span className="mt-1 flex max-w-md flex-col gap-2.5">
                 <Meter value={collections.progress} label={`Se ha cobrado el ${collections.progress}% de ${month}`} />
+                {collections.progress}% de {formatMoney(collections.goal)}
               </span>
             ),
           },
@@ -173,11 +174,11 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         <Nothing view={view} filtered={filtered} month={month} athletes={vocab.athletes.toLowerCase()} register={register} />
       ) : (
         <>
-          <div className="overflow-hidden rounded-xl border">
+          <div className="sheet overflow-hidden">
             <Table className="max-md:block">
               <TableHeader className="max-md:hidden">
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="pl-5">{vocab.athlete}</TableHead>
+                  <TableHead className="pl-6">{vocab.athlete}</TableHead>
                   <TableHead>Plan</TableHead>
                   <TableHead>{view === "paid" ? "Pagado el" : view === "unbilled" ? "Le toca pagar" : "Vence"}</TableHead>
                   {view !== "unbilled" && <TableHead>{view === "paid" ? "Medio de pago" : "Estado"}</TableHead>}
@@ -277,6 +278,7 @@ function PaymentTableRow({ payment, view, today, timeZone, lastReminder, repeate
   ].filter(Boolean)
 
   return (
+    <LiveRow>
     <TableRow className={PAYMENT_ROW}>
       <TableCell className={PAYMENT_WHAT}>
         {payment.athletes
@@ -314,6 +316,7 @@ function PaymentTableRow({ payment, view, today, timeZone, lastReminder, repeate
         <PaymentActions payment={payment} lastReminder={lastReminder} canRequest={canRequest} />
       </TableCell>
     </TableRow>
+    </LiveRow>
   )
 }
 

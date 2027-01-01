@@ -171,7 +171,7 @@ function BrandBlock({ club, canUploadLogo }: { club: Club; canUploadLogo: boolea
             aria-label="Elegir el color"
             value={normalizeClubPrimary(values.primary_color)}
             onChange={(e) => set({ primary_color: e.target.value })}
-            className="size-11 shrink-0 cursor-pointer rounded-lg border bg-background p-1 md:size-9"
+            className="size-11 shrink-0 cursor-pointer rounded-lg border bg-card p-1 md:size-9"
           />
           <Input
             id={colorId}

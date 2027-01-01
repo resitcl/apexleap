@@ -26,7 +26,7 @@ import { PlatformTourWizard } from "@/components/athlete/PlatformTourWizard"
 import { EnrollmentRequestWizard, PendingApprovalScreen, RejectedScreen } from "@/components/athlete/EnrollmentRequestWizard"
 import { PendingAdminPaymentScreen } from "@/components/athlete/PendingAdminPaymentScreen"
 import { ActionCard } from "@/components/athlete/ActionCard"
-import { AthleteIdentityCard } from "@/components/athlete/AthleteIdentityCard"
+import { AthleteIdentity } from "@/components/athlete/AthleteIdentity"
 import { DateRow } from "@/components/athlete/DateRow"
 import { PlanStatusCard, type OwedPayment } from "@/components/athlete/PlanStatusCard"
 import { classNoun, getUpcomingClasses, getUpcomingEvents } from "@/components/athlete/agenda"
@@ -224,7 +224,20 @@ export default async function AthletePage() {
   const firstName = athlete.name?.trim().split(/\s+/)[0]
 
   return (
-    <Page>
+    <Page
+      stage={
+        <AthleteIdentity
+          sportType={sportType}
+          isTeamSport={isTeamSport}
+          technicalMeta={athlete.technical_meta ?? null}
+          jerseyNumber={athlete.jersey_number ?? null}
+          progress={belt?.progress}
+          noun={noun}
+          thisMonth={portal.monthCheckIns}
+          perWeek={portal.perWeek}
+        />
+      }
+    >
       <PageHeader title={firstName ? `Hola, ${firstName}` : undefined} />
 
       {/* En computador, dos columnas. En celular, una sola en que los eventos van después del contenido. */}
@@ -301,17 +314,6 @@ export default async function AthletePage() {
         </div>
 
         <div className="contents lg:flex lg:flex-col lg:gap-6">
-          <AthleteIdentityCard
-            sportType={sportType}
-            isTeamSport={isTeamSport}
-            technicalMeta={athlete.technical_meta ?? null}
-            jerseyNumber={athlete.jersey_number ?? null}
-            progress={belt?.progress}
-            sessions={noun.many}
-            thisMonth={portal.monthCheckIns}
-            perWeek={portal.perWeek}
-          />
-
           {media && publishedOn && (
             <ActionCard
               label={publishedOn >= addDaysYmd(today, -NEW_CONTENT_DAYS) ? "Contenido nuevo" : "Último contenido"}

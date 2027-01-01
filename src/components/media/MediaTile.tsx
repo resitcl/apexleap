@@ -17,7 +17,7 @@ export function MediaTile({ item, detail }: {
         rel="noopener noreferrer"
         className="group block rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
-        <span className="relative flex aspect-video items-center justify-center overflow-hidden rounded-xl border bg-muted">
+        <span className="relative flex aspect-video items-center justify-center overflow-hidden rounded-2xl bg-foreground/6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {thumbnail && <img src={thumbnail} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />}
           {(!thumbnail || item.type === 'video') && (

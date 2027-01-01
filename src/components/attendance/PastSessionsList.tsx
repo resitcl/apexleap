@@ -53,7 +53,7 @@ export function PastSessionsList({ groups, timeZone }: { groups: SessionGroup[];
               aria-expanded={isOpen}
               aria-controls={key}
               onClick={() => setOpen(isOpen ? open.filter((k) => k !== key) : [...open, key])}
-              className="flex w-full items-center gap-4 px-4 py-2.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:px-5"
+              className="flex w-full items-center gap-4 px-5 py-2.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:px-6"
             >
               <span className="w-18 shrink-0">
                 <span className="block font-medium">{formatDay(group.date)}</span>
@@ -73,7 +73,7 @@ export function PastSessionsList({ groups, timeZone }: { groups: SessionGroup[];
                 {group.records.map((record) => {
                   const name = record.athletes?.name ?? 'Sin nombre'
                   return (
-                    <li key={record.id} className="flex items-center gap-3 border-t border-row px-4 py-2 md:px-5">
+                    <li key={record.id} className="flex items-center gap-3 border-t border-row px-5 py-2 md:px-6">
                       <PersonAvatar name={name} photoUrl={record.athletes?.photo_url} />
                       <span className="min-w-0 flex-1">
                         {record.athletes

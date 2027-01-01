@@ -51,7 +51,7 @@ export function CheckInDone({ name, already, details, progress, action }: {
       </h1>
       {name && <p className="mt-1 text-base font-medium">{name}</p>}
       <p className="mt-1 text-muted-foreground">{details.filter(Boolean).join(', ')}</p>
-      {progress && <p className="mt-6 w-full rounded-xl border px-4 py-3 font-medium">{progress}</p>}
+      {progress && <p className="mt-6 w-full sheet px-4 py-3 font-medium">{progress}</p>}
       {action && <div className="mt-6">{action}</div>}
     </div>
   )

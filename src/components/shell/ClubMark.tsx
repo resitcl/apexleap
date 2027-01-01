@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 
 const SIZES = {
   sm: { px: 28, box: 'size-7 rounded-lg', text: 'text-xs' },
+  menu: { px: 36, box: 'size-9 rounded-[0.7rem]', text: 'text-sm' },
   md: { px: 48, box: 'size-12 rounded-xl', text: 'text-lg' },
   lg: { px: 64, box: 'size-16 rounded-2xl', text: 'text-2xl' },
 }

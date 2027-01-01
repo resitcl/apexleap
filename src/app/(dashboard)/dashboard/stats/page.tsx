@@ -87,7 +87,7 @@ export default async function StatsPage() {
               <li key={person.id} className="border-t border-row">
                 <Link
                   href={`/dashboard/athletes/${person.id}`}
-                  className="flex min-h-11 items-center gap-3 px-4 py-2 outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:px-5"
+                  className="flex min-h-11 items-center gap-3 px-5 py-2 outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:px-6"
                 >
                   <span aria-hidden className="w-5 text-subtle-foreground tabular-nums">{i + 1}</span>
                   <span className="min-w-0 flex-1 truncate font-medium">{person.name}</span>
@@ -123,7 +123,7 @@ function Collections({ months, methods, aging }: Awaited<ReturnType<typeof getCo
             inProgress
           />
         </div>
-        <p className="border-t border-row px-4 py-3 text-xs text-subtle-foreground md:px-5">
+        <p className="border-t border-row px-5 py-3 text-xs text-subtle-foreground md:px-6">
           Cobrado: lo que entró en el mes, aunque la cuota sea de otro. Emitido: las cuotas que vencen ese mes. Sin pagar: lo que falta de ellas.
         </p>
       </Panel>
@@ -144,7 +144,7 @@ function Collections({ months, methods, aging }: Awaited<ReturnType<typeof getCo
               ))}
             </ul>
           ) : (
-            <p className="border-t border-row px-4 py-3 text-muted-foreground md:px-5">Todavía no hay cobros en {thisMonth}.</p>
+            <p className="border-t border-row px-5 py-3 text-muted-foreground md:px-6">Todavía no hay cobros en {thisMonth}.</p>
           )}
         </Panel>
 
@@ -169,7 +169,7 @@ function Collections({ months, methods, aging }: Awaited<ReturnType<typeof getCo
               ))}
             </ul>
           ) : (
-            <p className="border-t border-row px-4 py-3 text-muted-foreground md:px-5">No hay pagos vencidos.</p>
+            <p className="border-t border-row px-5 py-3 text-muted-foreground md:px-6">No hay pagos vencidos.</p>
           )}
         </Panel>
       </div>

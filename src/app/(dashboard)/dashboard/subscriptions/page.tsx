@@ -200,11 +200,11 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
 
           {rows.length > 0 ? (
             <>
-              <div className="overflow-hidden rounded-xl border">
+              <div className="sheet overflow-hidden">
                 <Table>
                   <TableHeader className="max-lg:hidden">
                     <TableRow className="hover:bg-transparent">
-                      <TableHead className="pl-5">{vocab.athlete}</TableHead>
+                      <TableHead className="pl-6">{vocab.athlete}</TableHead>
                       <TableHead>Plan</TableHead>
                       <TableHead className="max-xl:hidden">Precio</TableHead>
                       <TableHead>Vence</TableHead>
@@ -232,7 +232,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
                           </span>
                         </>
                       )
-                      const whoClass = "flex items-center gap-3 py-2.5 pr-3 pl-4 md:pl-5 lg:py-2"
+                      const whoClass = "flex items-center gap-3 py-2.5 pr-3 pl-5 md:pl-6 lg:py-2"
 
                       return (
                         <TableRow key={sub.id}>

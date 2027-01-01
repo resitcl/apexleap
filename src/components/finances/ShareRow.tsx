@@ -16,7 +16,7 @@ export function ShareRow({ label, note, amount, total, tone, href }: {
 }) {
   const share = total > 0 ? (amount / total) * 100 : 0
   const percent = share > 0 && share < 1 ? 'menos del 1%' : `${Math.round(share)}%`
-  const className = 'grid gap-1.5 px-4 py-2.5 md:px-5'
+  const className = 'grid gap-1.5 px-5 py-2.5 md:px-6'
   const body = (
     <>
       <span className="flex justify-between gap-4">

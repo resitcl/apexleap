@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight, MessageCircle, Search } from 'lucide-react'
+import { Glide } from '@/components/motion/Glide'
 import { Button } from '@/components/ui/button'
 import type { NavTab } from '@/lib/navigation'
 import { cn } from '@/lib/utils'
@@ -16,7 +17,7 @@ type Props = {
   title?: ReactNode
   description?: ReactNode
   /** Pantalla de detalle: de dónde viene. Reemplaza a las pestañas de la sección. */
-  back?: { href: string; label: string }
+  back?: { href: string; /** Si falta, usa el nombre de la sección. */ label?: string }
   /** Nombre corto para el final de la ruta, si el título es largo o no es texto. */
   current?: ReactNode
   /** A la izquierda del título, por ejemplo una foto. */
@@ -66,7 +67,7 @@ export function PageHeader({ title, description, back, current, lead, status, ac
         <nav aria-label="Ruta" className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
           <Link href={back.href} className="flex shrink-0 items-center gap-1 rounded-md outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 max-md:min-h-11">
             <ChevronLeft aria-hidden className="size-4 md:hidden" />
-            {back.label}
+            {back.label ?? section?.label}
           </Link>
           <ChevronRight aria-hidden className="size-3.5 shrink-0 text-subtle-foreground max-md:hidden" />
           <span aria-current="page" className="truncate text-subtle-foreground max-md:hidden">{current ?? title}</span>
@@ -77,10 +78,10 @@ export function PageHeader({ title, description, back, current, lead, status, ac
         {lead}
         <div className="min-w-0 flex-1 max-md:basis-1/3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="min-w-0 text-2xl font-semibold tracking-[-0.01em] text-foreground max-md:break-words">{heading}</h1>
+            <h1 className="min-w-0 display pb-0.5 text-[2.5rem] text-foreground max-md:break-words md:text-[3.25rem]">{heading}</h1>
             {status}
           </div>
-          {description && <p className="text-muted-foreground">{description}</p>}
+          {description && <div className="text-muted-foreground">{description}</div>}
         </div>
         {!back && (
           <div className="flex items-center gap-2 md:hidden">
@@ -89,7 +90,7 @@ export function PageHeader({ title, description, back, current, lead, status, ac
                 <Search />
               </Button>
             )}
-            {isClub && isHome && <NoticesMenu className="size-11 border [&_svg]:size-5" />}
+            {isClub && isHome && <NoticesMenu className="size-11 rounded-full bg-card text-foreground [&_svg]:size-5" />}
             {/* En el club, el asistente está en la hoja «Más». La administración general no la necesita. */}
             {hasAssistant && !isClub && (
               <Button type="button" variant="outline" size="icon" aria-label="Asistente" onClick={openAssistant} className="size-11 [&_svg]:size-5">
@@ -108,7 +109,7 @@ export function PageHeader({ title, description, back, current, lead, status, ac
   )
 }
 
-const TAB = 'flex shrink-0 items-center gap-1.5 border-b-2 pt-2 pb-2.5 outline-none focus-visible:rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/50 max-md:min-h-11'
+const TAB = 'flex shrink-0 items-center gap-1.5 border-b-[2.5px] pt-2 pb-2 outline-none transition-colors duration-200 focus-visible:rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/50 max-md:min-h-11'
 
 /** Pestañas subrayadas. En celular se desplazan de lado y dejan la actual a la vista. */
 export function TabBar({ label, tabs, current }: { label: string; tabs: NavTab[]; current: string }) {
@@ -121,7 +122,8 @@ export function TabBar({ label, tabs, current }: { label: string; tabs: NavTab[]
   }, [current])
 
   return (
-    <nav aria-label={`Secciones de ${label}`} className="relative flex gap-6 overflow-x-auto border-b [scrollbar-width:none] max-md:-mx-4 max-md:px-4 [&::-webkit-scrollbar]:hidden">
+    <nav aria-label={`Secciones de ${label}`} className="relative flex gap-6 overflow-x-auto [scrollbar-width:none] max-md:-mx-5 max-md:px-5 [&::-webkit-scrollbar]:hidden">
+      <Glide id="tabs" className="z-1 border-b-[2.5px] border-primary" />
       {tabs.map((tab) => {
         const isCurrent = tab.href === current
         return (
@@ -130,7 +132,7 @@ export function TabBar({ label, tabs, current }: { label: string; tabs: NavTab[]
             ref={isCurrent ? currentRef : undefined}
             href={tab.href}
             aria-current={isCurrent ? 'page' : undefined}
-            className={cn(TAB, isCurrent ? 'border-primary font-semibold text-foreground' : 'border-transparent font-medium text-muted-foreground hover:text-foreground')}
+            className={cn(TAB, isCurrent ? 'border-primary font-semibold text-foreground in-data-glide:border-transparent' : 'border-transparent font-medium text-muted-foreground hover:text-foreground')}
           >
             {tab.label}
             {!!tab.count && (

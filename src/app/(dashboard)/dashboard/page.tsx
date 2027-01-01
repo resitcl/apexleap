@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { ChevronRight, Plus, UserPlus } from "lucide-react"
+import { IncomeHorizon } from "@/components/home/IncomeHorizon"
 import { PageHeader } from "@/components/shell/PageHeader"
 import { Button } from "@/components/ui/button"
 import { EmptyState, Meter, Page, Panel, StatStrip } from "@/components/ui/page-kit"
@@ -27,7 +28,7 @@ export default async function DashboardPage() {
   if (role === "athlete") redirect("/dashboard/athlete")
 
   const [vocab, overview] = await Promise.all([getClubVocab(), getHomeOverview()])
-  const { today, athletes, attendance, classes, money, upcoming } = overview
+  const { today, athletes, attendance, classes, money, income, upcoming } = overview
 
   const athlete = vocab.athlete.toLowerCase()
   const people = vocab.athletes.toLowerCase()
@@ -42,7 +43,7 @@ export default async function DashboardPage() {
   const isNew = athletes.total === 0
 
   return (
-    <Page>
+    <Page horizon={!isNew && money && income?.some((m) => m.amount > 0) && <IncomeHorizon months={income} goal={money.goal} />}>
       <PageHeader
         description={capitalize(formatDay(today, { weekday: "long", day: "numeric", month: "long" }).replace(",", ""))}
         actions={
@@ -68,6 +69,19 @@ export default async function DashboardPage() {
         <>
           <StatStrip
             stats={[
+              money && {
+                label: `Cobrado en ${month}`,
+                value: formatMoney(money.collected.amount),
+                hint: <Collected money={money} athlete={athlete} people={people} />,
+                href: "/dashboard/payments?status=paid",
+              },
+              money && {
+                label: "Vencido",
+                value: formatMoney(money.overdue.amount),
+                tone: money.overdue.athletes > 0 ? "danger" : undefined,
+                hint: money.overdue.athletes > 0 ? `${plural(money.overdue.athletes, `${athlete} debe`, `${people} deben`)} pagos` : "Nadie debe pagos",
+                href: "/dashboard/payments?status=overdue",
+              },
               {
                 label: `${vocab.athletes} activos`,
                 value: athletes.active,
@@ -75,30 +89,18 @@ export default async function DashboardPage() {
                 href: "/dashboard/athletes?status=active",
               },
               { label: "Asistencias de hoy", value: attendance.today, hint: classesLeft(classes), href: "/dashboard/attendance" },
-              money && {
-                label: `Cobrado en ${month}`,
-                value: formatMoney(money.collected.amount),
-                hint: `${formatMoney(money.previous.amount)} en ${monthName(`${money.previous.month}-01`)}`,
-                href: "/dashboard/payments?status=paid",
-              },
-              money && {
-                label: "Vencido",
-                value: formatMoney(money.overdue.amount),
-                hint: money.overdue.athletes > 0 ? `${plural(money.overdue.athletes, `${athlete} debe`, `${people} deben`)} pagos` : "Nadie debe pagos",
-                href: "/dashboard/payments?status=overdue",
-              },
             ]}
           />
 
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-10">
             <div className="flex min-w-0 flex-col gap-6">
-              <Panel title="Por resolver" flush>
+              <Panel title="Por resolver" flush open>
                 {tasks.length > 0
                   ? <ul>{tasks.map((task) => <Row key={task.href + task.title} {...task} />)}</ul>
-                  : <p className="border-t border-row px-4 py-4 text-muted-foreground md:px-5">Está todo al día.</p>}
+                  : <p className="border-t border-row px-5 py-4 text-muted-foreground md:px-6">Está todo al día.</p>}
               </Panel>
 
-              <Panel title="Clases de hoy" flush>
+              <Panel title="Clases de hoy" flush open>
                 {classes.length > 0 ? (
                   <ul>
                     {classes.map((c) => (
@@ -119,25 +121,12 @@ export default async function DashboardPage() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="border-t border-row px-4 py-4 text-muted-foreground md:px-5">Hoy no hay clases.</p>
+                  <p className="border-t border-row px-5 py-4 text-muted-foreground md:px-6">Hoy no hay clases.</p>
                 )}
               </Panel>
             </div>
 
             <div className="flex min-w-0 flex-col gap-6">
-              {money && money.goal > 0 && (
-                <Panel title={`Cobranza de ${month}`}>
-                  <p className="text-2xl font-semibold tracking-[-0.01em] tabular-nums">{money.progress}%</p>
-                  <Meter value={money.progress} label={`${money.progress}% cobrado`} className="my-2" />
-                  <dl className="space-y-1.5">
-                    <Line label={money.collected.athletes === 1 ? `Pagó 1 ${athlete}` : `Pagaron ${money.collected.athletes} ${people}`} value={formatMoney(money.collected.amount)} />
-                    {money.missing.athletes > 0 && (
-                      <Line label={money.missing.athletes === 1 ? `Falta 1 ${athlete}` : `Faltan ${money.missing.athletes} ${people}`} value={formatMoney(money.missing.amount)} />
-                    )}
-                  </dl>
-                </Panel>
-              )}
-
               <Panel title="Asistencia de los últimos 7 días">
                 <WeekChart days={attendance.days} />
               </Panel>
@@ -146,7 +135,7 @@ export default async function DashboardPage() {
                 <Panel title="Próximos eventos" flush>
                   <ul>
                     {upcoming.map((item) => (
-                      <li key={item.key} className="relative flex gap-4 border-t border-row px-4 py-2.5 transition-colors hover:bg-accent md:px-5">
+                      <li key={item.key} className="relative flex gap-4 border-t border-row px-5 py-3 transition-colors hover:bg-accent md:px-6">
                         <span className="w-14 shrink-0 font-medium">{formatDay(item.date)}</span>
                         <span className="min-w-0">
                           <Link href={item.href} className="block font-medium break-words outline-none after:absolute after:inset-0 focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50 focus-visible:after:ring-inset">
@@ -172,7 +161,7 @@ type Task = { title: string; detail: string; action: string; href: string }
 /** Fila con una sola acción. En celular se toca la fila entera. */
 function Row({ lead, title, detail, action, href, strong }: Task & { lead?: ReactNode; strong?: boolean }) {
   return (
-    <li className="relative flex items-center gap-4 border-t border-row px-4 py-2.5 max-md:active:bg-accent md:px-5">
+    <li className="relative flex items-center gap-4 border-t border-row px-5 py-3 transition-colors duration-150 max-md:active:bg-accent md:px-6">
       {lead}
       <div className="min-w-0 flex-1">
         <p className="font-medium">{title}</p>
@@ -188,12 +177,17 @@ function Row({ lead, title, detail, action, href, strong }: Task & { lead?: Reac
   )
 }
 
-function Line({ label, value }: { label: string; value: string }) {
+/** Cuánto se lleva del mes, cuánto falta y contra qué compararlo. */
+function Collected({ money, athlete, people }: { money: NonNullable<Overview["money"]>; athlete: string; people: string }) {
+  const { goal, progress, missing, previous } = money
   return (
-    <div className="flex justify-between gap-4">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-medium tabular-nums">{value}</dd>
-    </div>
+    <span className="mt-1 flex max-w-md flex-col gap-2.5">
+      {goal > 0 && <Meter value={progress} label={`${progress}% cobrado`} />}
+      <span>
+        {missing.athletes > 0 && `Faltan ${formatMoney(missing.amount)} de ${plural(missing.athletes, athlete, people)}. `}
+        En {monthName(`${previous.month}-01`)} fueron {formatMoney(previous.amount)}.
+      </span>
+    </span>
   )
 }
 
@@ -201,7 +195,7 @@ function Line({ label, value }: { label: string; value: string }) {
 function WeekChart({ days }: { days: Overview["attendance"]["days"] }) {
   const max = Math.max(...days.map((d) => d.count), 1)
   return (
-    <ol className="grid grid-cols-7 items-end gap-2 text-xs">
+    <ol className="grid grid-cols-7 items-end gap-2.5 pt-2 text-xs">
       {days.map((day, i) => (
         <li key={day.date} className="flex flex-col items-center gap-1.5">
           <span className="sr-only">
@@ -210,8 +204,8 @@ function WeekChart({ days }: { days: Overview["attendance"]["days"] }) {
           <span aria-hidden className="text-muted-foreground tabular-nums">{day.count || ""}</span>
           <span
             aria-hidden
-            className={cn("w-full max-w-6 rounded-t-sm", i === days.length - 1 ? "bg-primary" : "bg-input")}
-            style={{ height: Math.max(2, Math.round((day.count / max) * 84)) }}
+            className={cn("grow-y w-full max-w-9 rounded-lg", i === days.length - 1 ? "bg-primary" : "bg-foreground/12")}
+            style={{ height: Math.max(4, Math.round((day.count / max) * 112)), animationDelay: `${i * 35}ms` }}
           />
           <span aria-hidden className="text-subtle-foreground">{formatDay(day.date, { weekday: "short" }).slice(0, 3)}</span>
         </li>

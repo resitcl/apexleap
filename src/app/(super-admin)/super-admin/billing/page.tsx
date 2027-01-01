@@ -59,15 +59,15 @@ export default async function SuperAdminBillingPage() {
             ]}
           />
 
-          <div className="overflow-hidden rounded-xl border">
+          <div className="sheet overflow-hidden">
             <Table>
               <TableHeader className="max-lg:hidden">
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="pl-5">Club</TableHead>
+                  <TableHead className="pl-6">Club</TableHead>
                   <TableHead>Plan</TableHead>
                   <TableHead>Estado</TableHead>
                   <TableHead>Vence</TableHead>
-                  <TableHead className="pr-5 text-right">Al mes</TableHead>
+                  <TableHead className="pr-6 text-right">Al mes</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -85,7 +85,7 @@ export default async function SuperAdminBillingPage() {
                       <TableCell className="w-full max-w-0 p-0">
                         <Link
                           href={`/super-admin/clubs/${club.id}`}
-                          className="group/club flex items-center gap-3 py-2.5 pr-3 pl-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:pl-5"
+                          className="group/club flex items-center gap-3 py-2.5 pr-3 pl-5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:pl-6"
                         >
                           <ClubMark name={club.name} logoUrl={club.logo_url} color={club.primary_color} />
                           <span className="min-w-0 flex-1">
@@ -102,7 +102,7 @@ export default async function SuperAdminBillingPage() {
                       <TableCell className="tabular-nums max-lg:hidden">
                         {date && <span className={past ? "text-warning" : undefined}>{date}{past && ", ya pasó"}</span>}
                       </TableCell>
-                      <TableCell className="pr-5 text-right tabular-nums max-lg:hidden">{amount > 0 && formatMoney(amount)}</TableCell>
+                      <TableCell className="pr-6 text-right tabular-nums max-lg:hidden">{amount > 0 && formatMoney(amount)}</TableCell>
                     </TableRow>
                   )
                 })}

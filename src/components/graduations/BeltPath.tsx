@@ -24,7 +24,7 @@ export function BeltPath({ rank, progress, graduations }: { rank: Rank; progress
           <li
             key={`${step.belt}${step.stripes}`}
             aria-current={isNext ? 'step' : undefined}
-            className={cn('flex min-h-12 items-center gap-3 border-t border-row px-4 py-2 md:px-5', isNext && 'bg-primary-soft')}
+            className={cn('flex min-h-12 items-center gap-3 border-t border-row px-5 py-2 md:px-6', isNext && 'bg-primary-soft')}
           >
             <span className={cn(!received && !isNext && 'opacity-40')}><Belt {...step} small /></span>
             <span className={cn('min-w-0 flex-1', received || isNext ? 'font-medium' : 'text-muted-foreground')}>{capitalize(stepName(step))}</span>

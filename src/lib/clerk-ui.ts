@@ -360,8 +360,8 @@ export const clerkTexts: ProviderProps['localization'] = {
 
 /** Alto y letra de campos y botones. En celular, 44 px para el dedo y 16 px para que el iPhone no acerque la pantalla. */
 const control = {
-  minHeight: '2.25rem',
-  fontSize: '0.875rem',
+  minHeight: '2.5rem',
+  fontSize: '0.90625rem',
   boxShadow: 'none',
   '@media (max-width: 767px)': { minHeight: '2.75rem', fontSize: '1rem' },
 }
@@ -372,25 +372,25 @@ export const clerkLook: ProviderProps['appearance'] = {
   variables: {
     colorPrimary: 'var(--primary)',
     colorPrimaryForeground: 'var(--primary-foreground)',
-    colorBackground: 'var(--background)',
+    colorBackground: 'var(--card)',
     colorForeground: 'var(--foreground)',
     colorNeutral: 'var(--foreground)',
     colorMuted: 'var(--muted)',
     colorMutedForeground: 'var(--muted-foreground)',
-    colorInput: 'var(--background)',
+    colorInput: 'var(--card)',
     colorInputForeground: 'var(--foreground)',
     colorRing: 'var(--ring)',
     colorDanger: 'var(--danger)',
     colorSuccess: 'var(--success)',
     colorWarning: 'var(--warning)',
     fontFamily: 'inherit',
-    fontSize: '0.875rem',
+    fontSize: '0.90625rem',
     borderRadius: 'var(--radius)',
   },
   elements: {
-    cardBox: { border: '1px solid var(--border)', boxShadow: 'none' },
+    cardBox: { border: 'none', borderRadius: 'var(--radius-2xl)', boxShadow: 'var(--light-sheet)' },
     card: { border: 'none', boxShadow: 'none' },
-    footer: { background: 'var(--background)' },
+    footer: { background: 'var(--card)' },
     headerTitle: { fontSize: '1rem', fontWeight: 600 },
     formFieldInput: outlined,
     socialButtonsBlockButton: outlined,

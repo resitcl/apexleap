@@ -195,16 +195,16 @@ export default async function InventoryPage({ searchParams }: PageProps) {
 
       {items.length > 0 && (
         <>
-          <div className="overflow-hidden rounded-xl border bg-card">
+          <div className="sheet overflow-hidden">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="pl-4 md:pl-5">Artículo</TableHead>
+                  <TableHead className="pl-6 md:pl-6">Artículo</TableHead>
                   <TableHead className="max-md:hidden">Estado</TableHead>
                   <TableHead>Cantidad</TableHead>
                   <TableHead className="max-md:hidden">Asignado a</TableHead>
                   <TableHead className="text-right max-md:hidden">Valor de compra</TableHead>
-                  <TableHead className="pr-4 md:pr-5"><span className="sr-only">Acciones</span></TableHead>
+                  <TableHead className="pr-6 md:pr-6"><span className="sr-only">Acciones</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -213,7 +213,7 @@ export default async function InventoryPage({ searchParams }: PageProps) {
                   const details = [item.description, item.notes].filter(Boolean).join(" · ")
                   return (
                     <TableRow key={item.id}>
-                      <TableCell className="min-w-40 whitespace-normal pl-4 md:pl-5">
+                      <TableCell className="min-w-40 whitespace-normal pl-5 md:pl-6">
                         <span className="block font-medium">{item.name}</span>
                         <span className="block text-muted-foreground">
                           {categoryLabel(item.category)}

@@ -8,17 +8,17 @@ import { reportClientError } from '@/lib/client-error-report'
  * clases de Tailwind ni variables del tema.
  */
 const CSS = `
-  body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; box-sizing: border-box; text-align: center; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #fff; color: #18181b; }
+  body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; box-sizing: border-box; text-align: center; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #e9eef1; color: #0f2730; }
   h1 { margin: 0; font-size: 24px; line-height: 1.33; font-weight: 600; letter-spacing: -0.01em; }
-  p { margin: 0; max-width: 24rem; color: #52525b; }
+  p { margin: 0; max-width: 24rem; color: #465a64; }
   div { margin-top: 16px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-  a, button { box-sizing: border-box; height: 44px; padding: 0 16px; display: inline-flex; align-items: center; border: 1px solid #d4d4d8; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-weight: 500; text-decoration: none; cursor: pointer; }
-  button { border-color: #18181b; background: #18181b; color: #fff; }
+  a, button { box-sizing: border-box; height: 44px; padding: 0 16px; display: inline-flex; align-items: center; border: 1px solid #c5d1d7; border-radius: 12px; background: transparent; color: inherit; font: inherit; font-weight: 500; text-decoration: none; cursor: pointer; }
+  button { border-color: #0f2730; background: #0f2730; color: #fff; }
   @media (prefers-color-scheme: dark) {
-    body { background: #0f0f10; color: #fafafa; }
-    p { color: #a1a1aa; }
-    a { border-color: #3f3f46; }
-    button { border-color: #fafafa; background: #fafafa; color: #18181b; }
+    body { background: #0a1317; color: #e8f0f3; }
+    p { color: #a6b8c0; }
+    a { border-color: #3a4f59; }
+    button { border-color: #e8f0f3; background: #e8f0f3; color: #0f2730; }
   }
 `
 

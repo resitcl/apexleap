@@ -58,9 +58,9 @@ export function WelcomeScreen({ club, step, title, description, children, wide }
 /** Qué está pasando y qué sigue, en las pantallas de espera. */
 export function WelcomeNotes({ items }: { items: { title: ReactNode; text: ReactNode }[] }) {
   return (
-    <ul className="overflow-hidden rounded-xl border bg-card">
+    <ul className="sheet overflow-hidden">
       {items.map((item, i) => (
-        <li key={i} className="border-row px-4 py-3.5 not-first:border-t md:px-5">
+        <li key={i} className="border-row px-5 py-3.5 not-first:border-t md:px-6">
           <p className="font-medium">{item.title}</p>
           <p className="mt-0.5 text-muted-foreground">{item.text}</p>
         </li>

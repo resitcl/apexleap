@@ -96,7 +96,7 @@ export default async function PlanDetailPage({ params }: PageProps) {
                   <li key={sub.id} className="border-t border-row">
                     <Link
                       href={`/dashboard/athletes/${sub.athletes?.id ?? sub.athlete_id}`}
-                      className="group flex items-center gap-3 px-4 py-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:px-5"
+                      className="group flex items-center gap-3 px-5 py-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:px-6"
                     >
                       <PersonAvatar name={name} />
                       <span className="min-w-0 flex-1">

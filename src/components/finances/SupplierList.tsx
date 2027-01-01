@@ -17,11 +17,11 @@ export function SupplierList({ suppliers }: { suppliers: Supplier[] }) {
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border">
+    <div className="sheet overflow-hidden">
       <Table>
         <TableHeader className="max-md:hidden">
           <TableRow className="hover:bg-transparent">
-            <TableHead className="pl-5">Proveedor</TableHead>
+            <TableHead className="pl-6">Proveedor</TableHead>
             <TableHead>Contacto</TableHead>
             <TableHead>Datos para transferirle</TableHead>
             <TableHead><span className="sr-only">Acciones</span></TableHead>
@@ -37,7 +37,7 @@ export function SupplierList({ suppliers }: { suppliers: Supplier[] }) {
             ].filter(Boolean)
             return (
               <TableRow key={supplier.id} className="align-top">
-                <TableCell className="w-full max-w-0 pl-4 align-top whitespace-normal md:pl-5">
+                <TableCell className="w-full max-w-0 pl-5 align-top whitespace-normal md:pl-6">
                   <span className="flex flex-wrap items-center gap-x-2">
                     <span className="min-w-0 font-medium break-words">{supplier.name}</span>
                     {!supplier.is_active && <Badge variant="secondary">Inactivo</Badge>}

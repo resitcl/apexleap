@@ -17,6 +17,7 @@ import { classNoun } from "@/components/athlete/agenda"
 import { capitalize } from "@/components/calendar/format"
 import { isExpired, isExpiring } from "@/components/documents/documents"
 import { roleLabel } from "@/components/settings/team-roles"
+import { PersonTravel } from "@/components/motion/person"
 import { PageHeader, TabBar } from "@/components/shell/PageHeader"
 import { AddTournamentButton } from "@/components/tournaments/TournamentDialogs"
 import { TournamentRecord } from "@/components/tournaments/TournamentRecord"
@@ -132,7 +133,7 @@ export default async function AthleteProfilePage({ params, searchParams }: PageP
         />
       ) : (
         <Panel flush title={vocab.competitions} aside={add}>
-          <p className="border-t border-row px-4 py-10 text-center text-muted-foreground md:px-5">No tiene {words.many} registrad{words.o}s.</p>
+          <p className="border-t border-row px-5 py-10 text-center text-muted-foreground md:px-6">No tiene {words.many} registrad{words.o}s.</p>
         </Panel>
       )
     },
@@ -145,8 +146,9 @@ export default async function AthleteProfilePage({ params, searchParams }: PageP
     <Page>
       <PageHeader
         back={{ href: "/dashboard/athletes", label: vocab.athletes }}
-        title={name}
-        lead={<PersonAvatar name={name} photoUrl={profile.photoUrl} className="size-14" />}
+        title={<PersonTravel id={id} part="name"><span className="inline-block">{name}</span></PersonTravel>}
+        current={name}
+        lead={<PersonTravel id={id} part="photo"><PersonAvatar name={name} photoUrl={profile.photoUrl} className="size-16 md:size-20" /></PersonTravel>}
         status={<Status profile={profile} vocab={vocab} />}
         description={describe(profile, sport, vocab.isTeamSport, categories.find((c) => c.id === profile.categoryId)?.name)}
         more={

@@ -28,7 +28,7 @@ export function TournamentRecord({ entries, sportType, today, label, aheadTitle,
   const federations = getMartialArtsFederationOptions(sportType)
 
   const row = (e: TournamentHistoryEntry) => (
-    <li key={e.id} className="flex items-start gap-3 border-t border-row px-4 py-3 md:px-5">
+    <li key={e.id} className="flex items-start gap-3 border-t border-row px-5 py-3 md:px-6">
       <span className="w-13 shrink-0 leading-tight font-medium tabular-nums">
         {e.date ? (
           <time dateTime={e.date}>

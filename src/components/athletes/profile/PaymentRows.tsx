@@ -28,10 +28,10 @@ export function PaymentRows({ payments, today, actions }: {
     <Table className="max-md:block">
       <TableHeader className="max-md:hidden">
         <TableRow className="hover:bg-transparent">
-          <TableHead className="pl-5">Concepto</TableHead>
+          <TableHead className="pl-6">Concepto</TableHead>
           <TableHead>Vence</TableHead>
           <TableHead>Estado</TableHead>
-          <TableHead className={cn('text-right', !actions && 'pr-5')}>Monto</TableHead>
+          <TableHead className={cn('text-right', !actions && 'pr-6')}>Monto</TableHead>
           {actions && <TableHead><span className="sr-only">Acciones</span></TableHead>}
         </TableRow>
       </TableHeader>
@@ -54,7 +54,7 @@ export function PaymentRows({ payments, today, actions }: {
                   {actions && (paid || announced) && <span className="text-xs text-muted-foreground">{paid || announced}</span>}
                 </span>
               </TableCell>
-              <TableCell className={cn(PAYMENT_AMOUNT, !actions && 'md:pr-5')}>{formatMoney(payment.amount)}</TableCell>
+              <TableCell className={cn(PAYMENT_AMOUNT, !actions && 'md:pr-6')}>{formatMoney(payment.amount)}</TableCell>
               {actions && (
                 <TableCell className={PAYMENT_ACTION}>
                   <PaymentActions payment={payment} lastReminder={actions.lastReminder} canRequest={actions.canRequest} onProfile />

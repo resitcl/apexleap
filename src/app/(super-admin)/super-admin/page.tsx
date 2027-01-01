@@ -67,11 +67,11 @@ export default async function SuperAdminClubsPage({ searchParams }: { searchPara
           action={<Button asChild variant="outline"><Link href="/super-admin">Quitar la búsqueda</Link></Button>}
         />
       ) : (
-        <div className="overflow-hidden rounded-xl border">
+        <div className="sheet overflow-hidden">
           <Table>
             <TableHeader className="max-lg:hidden">
               <TableRow className="hover:bg-transparent">
-                <TableHead className="pl-5">Club</TableHead>
+                <TableHead className="pl-6">Club</TableHead>
                 <TableHead>Alumnos</TableHead>
                 <TableHead>Cuentas</TableHead>
                 <TableHead>Plan</TableHead>
@@ -92,7 +92,7 @@ export default async function SuperAdminClubsPage({ searchParams }: { searchPara
                     <TableCell className="w-full max-w-0 p-0">
                       <Link
                         href={`/super-admin/clubs/${club.id}`}
-                        className="group/club flex items-center gap-3 py-2.5 pr-3 pl-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:pl-5"
+                        className="group/club flex items-center gap-3 py-2.5 pr-3 pl-5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:pl-6"
                       >
                         <ClubMark name={club.name} logoUrl={club.logo_url} color={club.primary_color} />
                         <span className="min-w-0 flex-1">
@@ -115,7 +115,7 @@ export default async function SuperAdminClubsPage({ searchParams }: { searchPara
                     <TableCell className="tabular-nums max-lg:hidden">{club.accounts.toLocaleString("es-CL")}</TableCell>
                     <TableCell className="max-lg:hidden">{plan ?? <span className="text-subtle-foreground">Sin plan</span>}</TableCell>
                     <TableCell className="max-md:hidden">{status && <Badge variant={status.variant}>{status.label}</Badge>}</TableCell>
-                    <TableCell className="pr-4 pl-0 md:pr-5"><EnterClubButton clubId={club.id} clubName={club.name} variant="outline" size="sm" /></TableCell>
+                    <TableCell className="pr-6 pl-0 md:pr-6"><EnterClubButton clubId={club.id} clubName={club.name} variant="outline" size="sm" /></TableCell>
                   </TableRow>
                 )
               })}

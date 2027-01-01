@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import type { ReactNode } from "react"
+import { cookies } from "next/headers"
 import { AgreementGateWrapper } from "@/components/agreements/AgreementGateWrapper"
 import { AppShell } from "@/components/shell/AppShell"
 import type { Notice } from "@/components/shell/shell-context"
@@ -12,6 +13,7 @@ import { getClubSettings } from "@/lib/actions/settings"
 import { isSuperAdmin } from "@/lib/actions/super-admin"
 import { isBjj } from "@/lib/belt-progression"
 import { clubThemeCss } from "@/lib/club-branding"
+import { MINI_COOKIE } from "@/lib/menu-cookie"
 import { buildClubMenu, buildPortalMenu } from "@/lib/navigation"
 import { isMartialArtsAcademySport } from "@/lib/sport-fields"
 import { getSportVocab } from "@/lib/sport-vocab"
@@ -158,6 +160,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           roles: { club: role === 'coach' ? vocab.coach : 'Administración', portal: vocab.athlete },
           menus: { club: clubMenu, portal: portalMenu },
           notices,
+          mini: (await cookies()).get(MINI_COOKIE)?.value === '1',
           isSuperAdmin: superAdminRes.status === 'fulfilled' && superAdminRes.value,
         }}
       >

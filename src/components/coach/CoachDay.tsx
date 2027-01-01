@@ -128,7 +128,7 @@ export function CoachDay({ people, classes, attendance, nextClassId, minutesNow,
                       aria-pressed={c.id === current.id}
                       onClick={() => setClassId(c.id)}
                       className={cn(
-                        'flex w-full items-center gap-4 px-4 py-2.5 text-left outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:px-5',
+                        'flex w-full items-center gap-4 px-5 py-2.5 text-left outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:px-6',
                         c.id === current.id ? 'bg-primary-soft' : 'hover:bg-accent',
                       )}
                     >
@@ -218,7 +218,7 @@ function ClassAttendance({ current, people, records, present, onChange, peopleLa
       className="lg:col-start-1 lg:row-span-2 lg:row-start-1"
     >
       {people.length > 8 && (
-        <div className="px-4 pb-3 md:px-5">
+        <div className="px-5 pb-3 md:px-6">
           <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} aria-label={`Buscar ${peopleLabel}`} placeholder="Buscar por nombre" />
         </div>
       )}
@@ -229,7 +229,7 @@ function ClassAttendance({ current, people, records, present, onChange, peopleLa
           const isSaving = saving.includes(person.id)
           const note = graduationNote(person)
           return (
-            <li key={person.id} className="flex min-h-13 items-center gap-3 border-t border-row px-4 py-1.5 md:px-5">
+            <li key={person.id} className="flex min-h-13 items-center gap-3 border-t border-row px-5 py-1.5 md:px-6">
               <PersonAvatar name={person.name} photoUrl={person.photo_url} />
               <div className="min-w-0 flex-1">
                 <p className="font-medium break-words">{person.name}</p>
@@ -261,7 +261,7 @@ function ClassAttendance({ current, people, records, present, onChange, peopleLa
           )
         })}
         {shown.length === 0 && (
-          <li className="border-t border-row px-4 py-6 text-center text-muted-foreground md:px-5">No hay nadie con ese nombre.</li>
+          <li className="border-t border-row px-5 py-6 text-center text-muted-foreground md:px-6">No hay nadie con ese nombre.</li>
         )}
       </ul>
     </Panel>
@@ -279,8 +279,8 @@ function Group({ id, title, people, presentIds, detail, closed }: {
 }) {
   if (people.length === 0) return null
   return (
-    <details id={id} open={!closed} className="group overflow-hidden rounded-xl border bg-card">
-      <summary className="flex min-h-13 cursor-pointer list-none items-center gap-3 px-4 py-2.5 outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:px-5 [&::-webkit-details-marker]:hidden">
+    <details id={id} open={!closed} className="group sheet overflow-hidden">
+      <summary className="flex min-h-13 cursor-pointer list-none items-center gap-3 px-5 py-2.5 outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:px-6 [&::-webkit-details-marker]:hidden">
         <h2 className="min-w-0 flex-1 text-base font-semibold">
           {title} <span className="font-normal text-subtle-foreground tabular-nums">{people.length}</span>
         </h2>
@@ -291,7 +291,7 @@ function Group({ id, title, people, presentIds, detail, closed }: {
           <li key={person.id} className="border-t border-row">
             <Link
               href={`/dashboard/athletes/${person.id}`}
-              className="flex min-h-11 items-center gap-3 px-4 py-2 outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:px-5"
+              className="flex min-h-11 items-center gap-3 px-5 py-2 outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:px-6"
             >
               <span className="min-w-0 flex-1">
                 <span className="block font-medium break-words">{person.name}</span>

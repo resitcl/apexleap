@@ -13,9 +13,9 @@ export interface MonthRow {
 const FILLS = ['bg-success', 'bg-subtle-foreground/70']
 
 // Orillas de cada columna: en celular van justas, para que quepan montos de ocho cifras.
-const FIRST = 'pr-1 pl-4 md:pr-3 md:pl-5'
+const FIRST = 'pr-1 pl-5 md:pr-3 md:pl-6'
 const MIDDLE = 'px-1.5 md:px-3'
-const LAST = 'pr-4 pl-1.5 md:pr-5 md:pl-3'
+const LAST = 'pr-5 pl-1.5 md:pr-6 md:pl-3'
 
 /**
  * Plata mes a mes. Los dos primeros montos llevan su barra, todas en la misma escala: es el gráfico y la

@@ -50,7 +50,7 @@ export function PaymentsTab({ profile, summary, today, lastReminder, canCharge, 
       />
 
       {payments.length > 0 ? (
-        <div className="overflow-hidden rounded-xl border">
+        <div className="sheet overflow-hidden">
           <PaymentRows payments={payments} today={today} actions={canCharge ? { lastReminder, canRequest } : undefined} />
         </div>
       ) : (

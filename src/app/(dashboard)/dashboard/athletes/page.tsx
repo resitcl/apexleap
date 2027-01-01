@@ -8,6 +8,8 @@ import { BulkStatusButton } from "@/components/athletes/BulkStatusButton"
 import { ExportAthletesButton } from "@/components/athletes/ExportAthletesButton"
 import { SendInvitationDialog } from "@/components/athletes/SendInvitationDialog"
 import { ATHLETE_SITUATIONS, ATHLETE_SORTS, athletesHref, countAthleteFields, readAthleteFilters, type AthleteParams } from "@/components/athletes/filters"
+import { PersonLink, PersonTravel } from "@/components/motion/person"
+import { LiveRow } from "@/components/motion/LiveRow"
 import { PageHeader } from "@/components/shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -142,11 +144,11 @@ export default async function AthletesPage({ searchParams }: { searchParams: Pro
 
       {total > 0 ? (
         <>
-          <div className="overflow-hidden rounded-xl border">
+          <div className="sheet overflow-hidden">
             <Table className="max-md:block">
               <TableHeader className="max-md:hidden">
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="pl-5">{vocab.athlete}</TableHead>
+                  <TableHead className="pl-6">{vocab.athlete}</TableHead>
                   <TableHead>Plan</TableHead>
                   <TableHead>Último pago</TableHead>
                   <TableHead>Próximo cobro</TableHead>
@@ -238,16 +240,21 @@ function AthleteRow({ athlete, showBelt, category, today, timeZone, lastReminder
 
   return (
     // En celular la fila completa abre la ficha, y las acciones quedan ahí dentro.
-    <TableRow className="max-md:relative max-md:flex max-md:min-h-17 max-md:items-center max-md:gap-3 max-md:px-4">
-      <TableCell className="max-md:min-w-0 max-md:flex-1 max-md:px-0 md:max-w-80 md:pl-5">
-        <Link
-          href={`/dashboard/athletes/${athlete.id}`}
-          className="group flex min-w-0 items-center gap-3 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 max-md:after:absolute max-md:after:inset-0"
+    <LiveRow>
+    <TableRow className="group/row max-md:relative max-md:flex max-md:min-h-18 max-md:items-center max-md:gap-3 max-md:px-6">
+      <TableCell className="max-md:min-w-0 max-md:flex-1 max-md:px-0 md:max-w-80 md:pl-6">
+        <PersonLink
+          person={{ id: athlete.id, name: athlete.name, photoUrl: athlete.photoUrl }}
+          className="flex min-w-0 items-center gap-3.5 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 max-md:after:absolute max-md:after:inset-0"
         >
-          <PersonAvatar name={athlete.name} photoUrl={athlete.photoUrl} className="max-md:size-10" />
+          <PersonTravel id={athlete.id} part="photo">
+            <PersonAvatar name={athlete.name} photoUrl={athlete.photoUrl} className="size-10" />
+          </PersonTravel>
           <span className="min-w-0">
             <span className="flex items-center gap-2">
-              <span className="truncate font-medium group-hover:underline">{athlete.name}</span>
+              <PersonTravel id={athlete.id} part="name">
+                <span className="truncate font-semibold transition-colors duration-150 group-hover/row:text-primary">{athlete.name}</span>
+              </PersonTravel>
               {rank && <span className="max-md:hidden"><Belt {...rank} small label={`Cinturón ${rankName(rank).toLowerCase()}`} /></span>}
               {condition && <Badge variant={condition === "Lesionado" ? "warning" : "secondary"} className="max-md:hidden">{condition}</Badge>}
             </span>
@@ -259,7 +266,7 @@ function AthleteRow({ athlete, showBelt, category, today, timeZone, lastReminder
               <span className="truncate">{[condition, rank ? rankName(rank) : plan].filter(Boolean).join(", ")}</span>
             </span>
           </span>
-        </Link>
+        </PersonLink>
       </TableCell>
       <TableCell className={cn("max-md:hidden", athlete.subscriptionStatus !== "active" && "text-subtle-foreground")}>
         <span className="block max-w-48 truncate">{plan}</span>
@@ -279,6 +286,7 @@ function AthleteRow({ athlete, showBelt, category, today, timeZone, lastReminder
         )}
       </TableCell>
     </TableRow>
+    </LiveRow>
   )
 }
 

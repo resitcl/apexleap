@@ -58,7 +58,7 @@ export default async function ProgressPage() {
       <PageHeader />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <section className="rounded-xl border bg-card px-4 py-5 md:px-5">
+        <section className="sheet px-5 py-5 md:px-6">
           <p className="mb-2 text-muted-foreground">Cinturón {rankName(rank).toLowerCase()}</p>
           <Belt {...rank} />
           {progress ? (

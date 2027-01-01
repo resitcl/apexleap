@@ -4,13 +4,12 @@ import { useRouter } from 'next/navigation'
 import { useClerk, useUser } from '@clerk/nextjs'
 import { useTheme } from 'next-themes'
 import { ArrowLeftRight, Building2, ChevronsUpDown, LogOut, Moon, UserRound } from 'lucide-react'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem,
   DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { PersonAvatar } from '@/components/ui/person-avatar'
 import { cn } from '@/lib/utils'
-import { initials } from './ClubMark'
 import { useShell } from './shell-context'
 
 /** Nombre y foto de la cuenta. El servidor ya trae el nombre, así que no parpadea mientras carga Clerk. */
@@ -33,12 +32,7 @@ export function useAccount() {
 }
 
 export function AccountAvatar({ name, imageUrl, className }: { name: string; imageUrl?: string; className?: string }) {
-  return (
-    <Avatar className={className}>
-      <AvatarImage src={imageUrl} alt="" />
-      <AvatarFallback className="text-xs font-semibold">{initials(name)}</AvatarFallback>
-    </Avatar>
-  )
+  return <PersonAvatar name={name} photoUrl={imageUrl} className={className} />
 }
 
 export const THEMES = [
@@ -57,27 +51,27 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={compact ? `Tu cuenta, ${account.name}` : undefined}
+        aria-label={`Tu cuenta, ${account.name}`}
         className={cn(
-          'flex items-center rounded-lg outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50',
-          compact ? 'size-11 justify-center rounded-full' : 'w-full gap-2.5 p-2 text-left hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent',
+          'flex items-center rounded-full outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50',
+          compact ? 'size-11 justify-center rounded-full' : 'w-full gap-2.5 overflow-hidden p-2 text-left whitespace-nowrap hover:bg-accent data-[state=open]:bg-accent',
         )}
       >
         <AccountAvatar name={account.name} imageUrl={account.imageUrl} className={compact ? 'size-9' : undefined} />
         {!compact && (
           <>
-            <span className="min-w-0 flex-1">
+            <span className="min-w-0 flex-1 transition-opacity duration-200 in-data-mini:opacity-0">
               <span className="block truncate font-medium text-foreground">{account.name}</span>
               <span className="block truncate text-xs text-subtle-foreground">{role}</span>
             </span>
-            <ChevronsUpDown aria-hidden className="size-4 shrink-0 text-subtle-foreground" />
+            <ChevronsUpDown aria-hidden className="mr-1.5 size-4 shrink-0 text-subtle-foreground in-data-mini:hidden" />
           </>
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         side={compact ? 'bottom' : 'top'}
         align={compact ? 'end' : 'start'}
-        className={compact ? 'min-w-56' : 'w-(--radix-dropdown-menu-trigger-width)'}
+        className={compact ? 'min-w-56' : 'w-(--radix-dropdown-menu-trigger-width) min-w-54'}
       >
         {account.switchTo && (
           <DropdownMenuItem onSelect={() => router.push(account.switchTo!.href)}>

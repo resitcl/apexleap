@@ -53,10 +53,10 @@ export default async function MatchesPage() {
       )}
 
       {matches.length > 0 && (
-        <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="sheet overflow-hidden">
           {groups.map(({ title, rows }) => rows.length > 0 && (
             <section key={title} className="border-row not-first:border-t">
-              <h2 className="px-4 pt-3 pb-2 text-xs font-medium text-muted-foreground md:px-5">{title}</h2>
+              <h2 className="px-5 pt-3 pb-2 text-xs font-medium text-muted-foreground md:px-6">{title}</h2>
               <ul>
                 {rows.map((m) => (
                   <MatchRow

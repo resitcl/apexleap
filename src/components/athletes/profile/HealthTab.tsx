@@ -21,7 +21,7 @@ export function HealthTab({ profile, timeZone }: { profile: AthleteProfile; time
         aside={!archivedAt && <NewInjuryButton athleteId={id} person={name} timeZone={timeZone} />}
       >
         {injuries.length === 0 ? (
-          <p className="border-t border-row px-4 py-10 text-center text-muted-foreground md:px-5">No tiene lesiones registradas.</p>
+          <p className="border-t border-row px-5 py-10 text-center text-muted-foreground md:px-6">No tiene lesiones registradas.</p>
         ) : (
           <ul>
             {[...active, ...injuries.filter((i) => i.actual_recovery)].map((injury) => (

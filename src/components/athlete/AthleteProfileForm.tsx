@@ -115,7 +115,7 @@ export function AthleteProfileForm({ athlete, sportConfig, sportType }: Props) {
       )}
 
       {/* Con cambios sin guardar, los botones quedan a la vista aunque el formulario siga hacia abajo. */}
-      <div className={cn("flex gap-3", hasChanges && "sticky bottom-0 -mx-4 border-t bg-background px-4 py-3 md:mx-0 md:px-0")}>
+      <div className={cn("flex gap-3", hasChanges && "sticky bottom-[calc(-2rem-var(--nav-space,0px))] mb-[calc(-2rem-var(--nav-space,0px))] -mx-5 bg-canvas px-5 pt-3 pb-[calc(0.75rem+var(--nav-space,0px))] md:mx-0 md:px-0")}>
         <Button type="submit" disabled={isPending || !hasChanges || !person.name.trim()} className="max-md:flex-1">
           {isPending ? "Guardando…" : "Guardar cambios"}
         </Button>

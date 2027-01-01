@@ -5,6 +5,7 @@ import localFont from "next/font/local";
 import { ClerkProvider } from "@clerk/nextjs";
 import { clerkLook, clerkTexts } from "@/lib/clerk-ui";
 import { ThemeProvider } from "next-themes";
+import { TapOrigin } from "@/components/motion/TapOrigin";
 import { Toaster } from "@/components/ui/sonner";
 import { RegisterServiceWorker } from "@/components/pwa/RegisterServiceWorker";
 import { SplashRemover } from "@/components/pwa/SplashRemover";
@@ -12,19 +13,20 @@ import { ClientErrorReporter } from "@/components/pwa/ClientErrorReporter";
 import "./globals.css";
 
 /**
- * Inter servida desde el repo, no desde Google Fonts: con `next/font/google` el build de Vercel
+ * Instrument Sans servida desde el repo, no desde Google Fonts: con `next/font/google` el build de Vercel
  * descarga la fuente en cada deploy y, cuando Google responde con su formato `/l/font?kit=…`,
  * Turbopack no la resuelve y el deploy de producción falla (pasó el 2026-12-07).
  *
- * Es el mismo archivo que entregaba Google: Inter v21 variable, subset latin, pesos 400–900
- * (licencia OFL en `./fonts/OFL.txt`). Los pesos bajo 400 siguen cayendo en 400, como antes.
+ * Es el archivo variable original (licencia OFL en `./fonts/OFL.txt`): pesos 400 a 700 y ancho 75 a 100 %,
+ * que es lo que usan las cifras grandes para entrar sin achicarse.
  */
-const inter = localFont({
-  src: "./fonts/inter-latin-var.woff2",
-  variable: "--font-inter",
-  weight: "400 900",
+const instrument = localFont({
+  src: "./fonts/instrument-sans-var.woff2",
+  variable: "--font-instrument",
+  weight: "400 700",
   style: "normal",
   display: "swap",
+  declarations: [{ prop: "font-stretch", value: "75% 100%" }],
 });
 
 export const metadata: Metadata = {
@@ -46,8 +48,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#111113" },
+    { media: "(prefers-color-scheme: light)", color: "#e9eef1" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a1317" },
   ],
 };
 
@@ -60,10 +62,10 @@ export default function RootLayout({
     // Las dos direcciones van aquí y no solo en las variables de entorno: si falta la de crear cuenta, Clerk
     // junta ambos formularios en uno, con otros textos.
     <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up" afterSignOutUrl="/" localization={clerkTexts} appearance={clerkLook}>
-      {/* `--font-inter` va en <html>: Tailwind define `--font-sans: var(--font-inter), …` en :root, y
+      {/* La fuente va en <html>: Tailwind define `--font-sans: var(--font-instrument), …` en :root, y
           si la variable vive más abajo (en <body>) llega vacía a :root y toda la app cae en la
-          fuente del sistema. Así estuvo hasta 2026-12: Inter se descargaba pero nunca se veía. */}
-      <html lang="es" className={inter.variable} suppressHydrationWarning>
+          fuente del sistema. Así estuvo hasta 2026-12: se descargaba pero nunca se veía. */}
+      <html lang="es" className={instrument.variable} suppressHydrationWarning>
         <body className="font-sans antialiased">
 
           {/* Pantalla de arranque de la app instalada, en línea para que salga antes que cualquier JS o CSS.
@@ -77,13 +79,13 @@ export default function RootLayout({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              background: '#ffffff',
+              background: '#e9eef1',
               transition: 'opacity .3s ease',
             }}
           >
             <style dangerouslySetInnerHTML={{ __html: `
               @media(display-mode:browser){#__splash{display:none!important}}
-              @media(prefers-color-scheme:dark){#__splash{background:#111113!important}}
+              @media(prefers-color-scheme:dark){#__splash{background:#0a1317!important}}
               @keyframes __sp{0%,100%{opacity:.6;transform:scale(1)}50%{opacity:1;transform:scale(1.05)}}
               #__splash svg{animation:__sp 1.8s ease-in-out infinite}
             `}} />
@@ -96,6 +98,7 @@ export default function RootLayout({
 
           <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
             {children}
+            <TapOrigin />
             <Toaster />
             <RegisterServiceWorker />
             <SplashRemover />

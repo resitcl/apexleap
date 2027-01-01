@@ -81,7 +81,7 @@ export default async function AthleteAttendancePage() {
 
         <Panel flush title="Últimas asistencias">
           {records.length === 0 ? (
-            <p className="border-t border-row px-4 py-10 text-center text-muted-foreground md:px-5">
+            <p className="border-t border-row px-5 py-10 text-center text-muted-foreground md:px-6">
               Todavía no tienes asistencias. La primera aparecerá aquí apenas escanees el código.
             </p>
           ) : (

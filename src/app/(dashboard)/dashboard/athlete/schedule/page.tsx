@@ -43,7 +43,7 @@ export default async function AthleteSchedulePage() {
           >
             <ol>
               {week.map(({ date, classes }, i) => (
-                <li key={date} className="border-t border-row px-4 py-3 sm:flex sm:gap-6 md:px-5">
+                <li key={date} className="border-t border-row px-5 py-3 sm:flex sm:gap-6 md:px-6">
                   <h3 className="shrink-0 font-semibold max-sm:mb-1.5 sm:w-32">
                     {i === 0 ? "Hoy" : i === 1 ? "Mañana" : capitalize(formatDay(date, { weekday: "long" }))}{" "}
                     <time dateTime={date} className="font-normal text-muted-foreground">{formatDay(date)}</time>

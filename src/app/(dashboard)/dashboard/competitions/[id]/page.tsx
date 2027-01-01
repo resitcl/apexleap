@@ -42,7 +42,7 @@ function record(matches: Awaited<ReturnType<typeof getMatches>>) {
 
 /** Lo que dice un `Panel flush` cuando no tiene filas. */
 function Empty({ children }: { children: ReactNode }) {
-  return <p className="px-4 pb-4 text-muted-foreground md:px-5 md:pb-5">{children}</p>
+  return <p className="px-5 pb-4 text-muted-foreground md:px-6 md:pb-5">{children}</p>
 }
 
 export default async function CompetitionDetailPage({ params }: { params: Promise<{ id: string }> }) {

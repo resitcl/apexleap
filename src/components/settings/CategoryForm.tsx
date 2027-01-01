@@ -71,7 +71,7 @@ function CategoryFields({ category, order, onClose }: { category?: ClubCategory;
             title="Otro color"
             value={color || COLORS[0].value}
             onChange={(e) => setColor(e.target.value)}
-            className="ml-1.5 size-11 cursor-pointer rounded-lg border bg-background p-1 md:size-9"
+            className="ml-1.5 size-11 cursor-pointer rounded-lg border bg-card p-1 md:size-9"
           />
         </div>
       </fieldset>
