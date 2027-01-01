@@ -8,6 +8,7 @@ import { BottomNav } from './BottomNav'
 import { GlobalSearch } from './GlobalSearch'
 import { NavigationProgress } from './NavigationProgress'
 import { ShellContext, type ShellData } from './shell-context'
+import { MINI_COOKIE } from '@/lib/menu-cookie'
 import { Sidebar } from './Sidebar'
 
 /**
@@ -19,6 +20,7 @@ export function AppShell({ data, children }: { data: ShellData; children: ReactN
   const tabParam = useSearchParams().get('tab')
   const [searchOpen, setSearchOpen] = useState(false)
   const [assistantOpen, setAssistantOpen] = useState(false)
+  const [mini, setMini] = useState(data.mini)
 
   const { club, portal } = data.menus
   const inPortal = !club || (isPortalPath(pathname) && !!portal)
@@ -29,6 +31,11 @@ export function AppShell({ data, children }: { data: ShellData; children: ReactN
 
   const openSearch = useCallback(() => setSearchOpen(true), [])
   const openAssistant = useCallback(() => setAssistantOpen(true), [])
+  const toggleMini = useCallback(() => setMini((was) => !was), [])
+
+  useEffect(() => {
+    if (mini !== data.mini) document.cookie = `${MINI_COOKIE}=${mini ? 1 : 0}; path=/; max-age=31536000; samesite=lax`
+  }, [mini, data.mini])
 
   const value = useMemo(
     () => ({
@@ -39,10 +46,12 @@ export function AppShell({ data, children }: { data: ShellData; children: ReactN
       active: findActive(menu, pathname, tabParam),
       isClub,
       hasAssistant,
+      mini,
+      toggleMini,
       openSearch,
       openAssistant,
     }),
-    [data, menu, otherMenu, isClub, hasAssistant, pathname, tabParam, openSearch, openAssistant],
+    [data, menu, otherMenu, isClub, hasAssistant, mini, pathname, tabParam, toggleMini, openSearch, openAssistant],
   )
 
   useEffect(() => {
@@ -56,12 +65,24 @@ export function AppShell({ data, children }: { data: ShellData; children: ReactN
     return () => document.removeEventListener('keydown', onKey)
   }, [isClub])
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'b' || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return
+      // Dentro de un texto con formato, ese atajo es «negrita».
+      if ((e.target as HTMLElement).isContentEditable) return
+      e.preventDefault()
+      toggleMini()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [toggleMini])
+
   return (
     <ShellContext value={value}>
       <NavigationProgress />
       {/* `dvh` y no `vh`: en celular `100vh` cuenta la barra del navegador como si estuviera oculta, y
           el menú inferior quedaba fuera de la pantalla. */}
-      <div className="relative flex h-dvh overflow-hidden overscroll-none [--nav-space:0px] max-md:[--nav-space:calc(5.25rem+env(safe-area-inset-bottom))] bg-background text-sm text-foreground">
+      <div className="relative flex h-dvh overflow-hidden overscroll-none [--nav-space:0px] max-md:[--nav-space:calc(5.25rem+env(safe-area-inset-bottom))] stage-light text-sm text-foreground">
         <a
           href="#contenido"
           className="sr-only z-[70] rounded-lg bg-primary px-4 py-2 font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -80,7 +101,7 @@ export function AppShell({ data, children }: { data: ShellData; children: ReactN
           <main
             id="contenido"
             tabIndex={-1}
-            className="relative flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-3.5 pb-[calc(2rem+var(--nav-space))] outline-none md:px-9 md:pt-8 max-lg:md:px-6"
+            className="relative flex flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain px-(--gutter-x) pt-3.5 outline-none [--gutter-x:1.25rem] md:pt-7 md:[--gutter-x:1.5rem] lg:[--gutter-x:2.5rem] [&:not(:has([data-page]))]:bg-canvas [&:not(:has([data-page]))]:pb-[calc(2rem+var(--nav-space))] md:[&:not(:has([data-page]))]:rounded-tl-[2.5rem]"
           >
             {children}
           </main>

@@ -20,7 +20,6 @@ export function PersonSkeleton() {
 
   return (
     <Page loading>
-      <span role="status" className="sr-only">Cargando…</span>
       <PageHeader
         back={{ href: '/dashboard/athletes' }}
         title={<PersonTravel id={id} part="name"><span className="inline-block">{person.name}</span></PersonTravel>}
@@ -29,6 +28,7 @@ export function PersonSkeleton() {
         description={<Skeleton className="mt-1 h-4 w-44 max-w-full" />}
         tabs={<Skeleton className="h-6 w-80 max-w-full" />}
       />
+      <span role="status" className="sr-only">Cargando…</span>
       <div aria-busy="true" className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="grid gap-6"><BlockSkeleton rows={2} /><BlockSkeleton rows={5} /></div>
         <BlockSkeleton rows={6} />

@@ -79,9 +79,9 @@ export function ListFilters({ searchLabel, chips, fields, active = 0 }: {
             className="field w-full rounded-full pl-9 md:h-10 md:pr-1.5"
           />
         </div>
-        {chips && <div className="min-w-0 max-md:order-last max-md:w-full md:flex-1">{chips}</div>}
+        {chips && <div className="min-w-0 max-md:order-last max-md:w-full md:max-w-full">{chips}</div>}
         {fields && (
-          <Button type="button" variant="outline" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={cn(!chips && 'md:ml-auto')}>
+          <Button type="button" variant="outline" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="md:ml-auto">
             <SlidersHorizontal />
             Filtros
             {active > 0 && <span className="font-normal text-muted-foreground tabular-nums">{active}</span>}

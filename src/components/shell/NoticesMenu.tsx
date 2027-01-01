@@ -44,13 +44,13 @@ export function NoticesMenu({ className }: { className?: string }) {
       <PopoverTrigger
         aria-label={pending.length ? `Avisos, ${pending.length} sin leer` : 'Avisos'}
         className={cn(
-          'relative grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=open]:bg-sidebar-accent',
+          'relative grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=open]:bg-accent',
           className,
         )}
       >
         <Bell aria-hidden strokeWidth={1.75} className="size-[18px]" />
         {pending.length > 0 && (
-          <span aria-hidden className="absolute top-1.5 right-1.5 size-2 rounded-full border border-sidebar bg-[#d92d20] dark:bg-[#ff6b5e]" />
+          <span aria-hidden className="absolute top-[22%] right-[22%] size-2 rounded-full bg-[#ff5c4d] ring-2 ring-white" />
         )}
       </PopoverTrigger>
       <PopoverContent>

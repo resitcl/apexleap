@@ -1,8 +1,9 @@
-import { ViewTransition, type ReactNode } from 'react'
+import { Children, cloneElement, Fragment, isValidElement, ViewTransition, type ReactNode } from 'react'
 import Link from 'next/link'
 import { ChevronDown } from 'lucide-react'
 import { Figure } from '@/components/motion/Figure'
 import { Glide } from '@/components/motion/Glide'
+import { PageHeader } from '@/components/shell/PageHeader'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -21,17 +22,66 @@ const TONE_SOFT: Record<Tone, string> = {
   info: 'bg-info-soft text-info',
 }
 
-/** Una sola separación entre los bloques de la página, que se funde completa al cambiar de pantalla. */
-export function Page({ children, className, loading }: {
+/**
+ * Los bloques de una página, aunque vengan agrupados en fragmentos. Cada uno lleva en su `key` la del grupo del que
+ * sale: sin eso, dos de grupos distintos serían el mismo para React y al actualizar la página quedarían repetidos.
+ */
+function blocks(children: ReactNode, group = ''): ReactNode[] {
+  return Children.toArray(children).flatMap((child) => {
+    if (!isValidElement<{ children?: ReactNode }>(child)) return [child]
+    const key = `${group}${child.key}`
+    return child.type === Fragment ? blocks(child.props.children, key) : [cloneElement(child, { key })]
+  })
+}
+
+const isStage = (block: ReactNode) => isValidElement(block) && (block.type === PageHeader || block.type === StatStrip)
+
+/**
+ * Toda página son dos planos. El encabezado y las cifras con que parte van sobre el color de la academia, y lo que
+ * sigue, en la hoja que sube encima. Cada página solo pone sus bloques en orden: aquí se reparten.
+ */
+export function Page({ children, stage, horizon, className, loading }: {
   children: ReactNode
+  /** Otro contenido para la parte alta, debajo del encabezado. */
+  stage?: ReactNode
+  /** Lo que se asoma detrás de la hoja, a la derecha de las cifras. */
+  horizon?: ReactNode
+  /** Para la hoja. */
   className?: string
   /** Es la silueta de la carga: llega subiendo, y el contenido la reemplaza en el mismo lugar. */
   loading?: boolean
 }) {
+  const all = blocks(children)
+  const split = all.findIndex((block) => !isStage(block))
+  const top = split < 0 ? all : all.slice(0, split)
+  const rest = split < 0 ? [] : all.slice(split)
+
   return (
     // Dos siluetas seguidas son la misma (comparten nombre): se reemplazan sin animar.
     <ViewTransition name={loading ? 'loading' : undefined} enter={loading ? 'page-in' : 'page'} exit="page" share="none" default="none">
-      <div className={cn('flex flex-col gap-6 md:gap-7', className)}>{children}</div>
+      <div data-page className="flex grow flex-col">
+        <div className={cn('on-stage', horizon ? 'grid gap-x-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]' : 'flex flex-col gap-7 pb-7 md:pb-9')}>
+          {horizon ? (
+            <>
+              <div className="pb-7 lg:col-span-2 md:pb-10">{top[0]}</div>
+              <div className="flex flex-col gap-7 pb-7 md:pb-10">{top.slice(1)}</div>
+              <div className="flex flex-col justify-end">{horizon}</div>
+            </>
+          ) : top}
+          {stage}
+        </div>
+        <div
+          data-canvas
+          className={cn('relative isolate -mx-(--gutter-x) flex grow flex-col gap-6 px-(--gutter-x) pt-6 pb-[calc(2rem+var(--nav-space))] md:gap-7 md:pt-8', className)}
+        >
+          {/* Solo su parte alta viaja entre páginas: completa, una lista larga sería una imagen de miles de píxeles. */}
+          <span aria-hidden className="absolute inset-x-0 top-[calc(min(100%,100dvh)-2rem)] bottom-0 -z-2 bg-canvas" />
+          <ViewTransition name="canvas" share="canvas" enter="none" exit="none" default="none">
+            <span aria-hidden className="absolute inset-x-0 top-0 -z-1 h-[min(100%,100dvh)] rounded-t-[1.75rem] bg-canvas md:rounded-tr-none md:rounded-tl-[2.5rem]" />
+          </ViewTransition>
+          {rest}
+        </div>
+      </div>
     </ViewTransition>
   )
 }
@@ -47,7 +97,7 @@ export type Stat = {
 }
 
 /**
- * Las cifras de la página, escritas sobre el fondo y sin cajas. La primera es la que manda: va grande, y
+ * Las cifras de la página, escritas sobre el fondo y sin cajas. La primera es la que manda: va enorme, y
  * las demás la acompañan. Acepta `false` para armar la lista con condiciones.
  * Su tamaño sigue el ancho de la franja: así un monto de ocho cifras cabe también en el celular.
  */
@@ -62,22 +112,22 @@ export function StatStrip({ stats, label = 'Cifras principales' }: { stats: (Sta
             <>
               <span
                 className={cn(
-                  'font-semibold break-words tabular-nums',
+                  'display break-words tabular-nums',
                   lead
-                    ? 'text-[clamp(2.25rem,13cqi,3.5rem)] leading-none font-stretch-[88%] tracking-[-0.035em]'
-                    : 'text-[clamp(1rem,5.2cqi,1.625rem)] leading-tight font-stretch-[92%] tracking-[-0.02em]',
+                    ? 'whitespace-nowrap text-[clamp(3rem,18cqi,6.25rem)] @3xl:text-[clamp(3.5rem,8.6cqi,6.25rem)] tracking-[-0.035em]'
+                    : 'text-[clamp(1.25rem,6.6cqi,2.25rem)]',
                   s.tone && TONE_TEXT[s.tone],
                 )}
               >
                 {typeof s.value === 'string' || typeof s.value === 'number' ? <Figure text={String(s.value)} /> : s.value}
               </span>
-              <span className={cn(lead ? 'mt-2 text-base font-medium' : 'mt-0.5 text-xs font-medium @3xl:text-sm')}>{s.label}</span>
+              <span className={cn(lead ? 'mt-2.5 text-base font-medium' : 'mt-1.5 text-xs font-medium @xl:text-sm')}>{s.label}</span>
               {s.hint && <span className={cn('text-muted-foreground', !lead && 'text-xs')}>{s.hint}</span>}
             </>
           )
-          const cell = cn('flex min-w-0 flex-col', lead ? 'col-span-full @3xl:min-w-72 @3xl:flex-[1.7]' : '@3xl:flex-1')
+          const cell = cn('flex min-w-0 flex-col', lead ? cn('col-span-full @3xl:min-w-72', cells.length > 3 ? '@3xl:flex-none' : '@3xl:flex-[1.7]') : '@3xl:flex-1')
           return s.href
-            ? <Link key={i} href={s.href} className={cn(cell, 'relative rounded-lg outline-none before:absolute before:-inset-x-3 before:-inset-y-2.5 before:rounded-2xl before:transition-colors before:duration-200 hover:before:bg-card/70 focus-visible:before:ring-[3px] focus-visible:before:ring-ring/50 *:relative')}>{body}</Link>
+            ? <Link key={i} href={s.href} className={cn(cell, 'relative rounded-lg outline-none before:absolute before:-inset-x-3 before:-inset-y-2.5 before:rounded-2xl before:transition-colors before:duration-200 hover:before:bg-accent focus-visible:before:ring-[3px] focus-visible:before:ring-ring/50 *:relative')}>{body}</Link>
             : <div key={i} className={cell}>{body}</div>
         })}
       </div>
@@ -86,18 +136,20 @@ export function StatStrip({ stats, label = 'Cifras principales' }: { stats: (Sta
 }
 
 /** Bloque con título. `flush` deja el contenido de borde a borde, para listas y tablas. */
-export function Panel({ title, aside, children, flush, className }: {
+export function Panel({ title, aside, children, flush, open, className }: {
   title: ReactNode
   /** A la derecha del título: un enlace, un botón o un dato. */
   aside?: ReactNode
   children: ReactNode
   flush?: boolean
+  /** Lo principal de la página: va directo sobre la hoja, aunque tenga otros bloques al lado. */
+  open?: boolean
   className?: string
 }) {
   return (
-    <section className={cn('sheet overflow-hidden', className)}>
+    <section className={cn('sheet overflow-hidden', open && 'sheet-open', className)}>
       <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-5 pt-3 pb-2 md:px-6">
-        <h2 className="min-w-0 flex-1 text-base font-semibold">{title}</h2>
+        <h2 className={cn('min-w-0 flex-1', open ? 'display text-[1.75rem]' : 'text-base font-semibold')}>{title}</h2>
         {aside}
       </div>
       {flush ? children : <div className="px-5 pb-5 md:px-6 md:pb-6">{children}</div>}
@@ -177,12 +229,12 @@ export function EmptyState({ title, description, action, className }: { title: R
 export const chipClass = (active: boolean) => cn(
   'relative inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium whitespace-nowrap outline-none transition-colors duration-200 focus-visible:ring-[3px] focus-visible:ring-ring/50 md:h-9',
   active
-    ? 'bg-card text-primary shadow-control in-data-glide:bg-transparent in-data-glide:shadow-none'
+    ? 'bg-primary text-primary-foreground in-data-glide:bg-transparent'
     : 'text-muted-foreground hover:text-foreground',
 )
 
-/** Lo elegido es siempre lo mismo: una hoja blanca que se desliza debajo. */
-const CHOSEN = 'bg-card shadow-control dark:bg-popover'
+/** Lo elegido es siempre lo mismo: una pieza del color de la academia que se desliza debajo. */
+const CHOSEN = 'bg-primary'
 
 /** Fila de filtros. En celular se desplaza de lado, para no ocupar media pantalla. */
 export function FilterRow({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
@@ -190,7 +242,7 @@ export function FilterRow({ label, children, className }: { label: string; child
     <div
       role="group"
       aria-label={label}
-      className={cn('relative flex items-center gap-0.5 max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 max-md:py-1 max-md:[scrollbar-width:none] md:flex-wrap max-md:[&::-webkit-scrollbar]:hidden', className)}
+      className={cn('relative flex items-center gap-0.5 max-md:-mx-5 max-md:overflow-x-auto max-md:px-5 max-md:py-1 max-md:[scrollbar-width:none] md:flex-wrap max-md:[&::-webkit-scrollbar]:hidden', className)}
     >
       <Glide id={label} className={cn('rounded-full', CHOSEN)} />
       {children}
@@ -220,7 +272,7 @@ export function Segmented({ label, items }: { label: string; items: { label: Rea
           aria-current={item.active ? 'true' : undefined}
           className={cn(
             'relative flex h-10 items-center justify-center rounded-full px-4 text-sm font-medium whitespace-nowrap outline-none transition-colors duration-200 focus-visible:ring-[3px] focus-visible:ring-ring/50 md:h-8',
-            item.active ? 'bg-card text-foreground shadow-control in-data-glide:bg-transparent in-data-glide:shadow-none' : 'text-muted-foreground hover:text-foreground',
+            item.active ? 'bg-primary text-primary-foreground in-data-glide:bg-transparent' : 'text-muted-foreground hover:text-foreground',
           )}
         >
           {item.label}

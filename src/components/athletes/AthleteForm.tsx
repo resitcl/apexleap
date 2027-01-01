@@ -216,7 +216,7 @@ export function AthleteForm({ athleteId, defaultValues, categories, sportType, p
       </Section>
 
       {/* El formulario es largo: en celular los botones quedan siempre a mano. */}
-      <div className="flex gap-2 max-md:sticky max-md:bottom-[calc(-2rem-var(--nav-space,0px))] max-md:mb-[calc(-2rem-var(--nav-space,0px))] max-md:-mx-4 max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-[calc(0.5rem+var(--nav-space,0px))] max-md:[&>*]:flex-1 md:justify-end">
+      <div className="flex gap-2 max-md:sticky max-md:bottom-[calc(-2rem-var(--nav-space,0px))] max-md:mb-[calc(-2rem-var(--nav-space,0px))] max-md:-mx-5 max-md:bg-canvas max-md:px-5 max-md:pt-3 max-md:pb-[calc(0.5rem+var(--nav-space,0px))] max-md:[&>*]:flex-1 md:justify-end">
         <Button type="button" variant="outline" onClick={() => router.back()} disabled={loading}>Cancelar</Button>
         <Button type="submit" disabled={loading}>{loading ? 'Guardando…' : isEditing ? 'Guardar cambios' : `Crear ${person}`}</Button>
       </div>

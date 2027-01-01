@@ -17,7 +17,7 @@ export function FinanceViews({ tab, month }: { tab: FinanceTab; month: string | 
   return (
     <div
       ref={boxRef}
-      className="relative max-md:-mx-4 max-md:w-screen max-md:overflow-x-auto max-md:px-4 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden"
+      className="relative max-md:-mx-5 max-md:w-screen max-md:overflow-x-auto max-md:px-5 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden"
     >
       <div className="w-max">
         <Segmented

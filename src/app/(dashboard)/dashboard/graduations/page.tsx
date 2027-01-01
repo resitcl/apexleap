@@ -156,7 +156,7 @@ function StudentRow({ row, today }: { row: GraduationRow; today: string }) {
   const sameYear = graduatedOn?.slice(0, 4) === today.slice(0, 4)
 
   return (
-    <TableRow className="max-md:relative max-md:flex max-md:min-h-17 max-md:items-center max-md:gap-3 max-md:px-4 max-md:py-3">
+    <TableRow className="max-md:relative max-md:flex max-md:min-h-17 max-md:items-center max-md:gap-3 max-md:px-5 max-md:py-3">
       <TableCell className="max-md:min-w-0 max-md:flex-1 max-md:p-0 md:max-w-80 md:pl-6">
         <Link
           href={`/dashboard/athletes/${row.id}`}

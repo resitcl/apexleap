@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { ChevronRight, Plus, UserPlus } from "lucide-react"
+import { IncomeHorizon } from "@/components/home/IncomeHorizon"
 import { PageHeader } from "@/components/shell/PageHeader"
 import { Button } from "@/components/ui/button"
 import { EmptyState, Meter, Page, Panel, StatStrip } from "@/components/ui/page-kit"
@@ -27,7 +28,7 @@ export default async function DashboardPage() {
   if (role === "athlete") redirect("/dashboard/athlete")
 
   const [vocab, overview] = await Promise.all([getClubVocab(), getHomeOverview()])
-  const { today, athletes, attendance, classes, money, upcoming } = overview
+  const { today, athletes, attendance, classes, money, income, upcoming } = overview
 
   const athlete = vocab.athlete.toLowerCase()
   const people = vocab.athletes.toLowerCase()
@@ -42,7 +43,7 @@ export default async function DashboardPage() {
   const isNew = athletes.total === 0
 
   return (
-    <Page>
+    <Page horizon={!isNew && money && income?.some((m) => m.amount > 0) && <IncomeHorizon months={income} goal={money.goal} />}>
       <PageHeader
         description={capitalize(formatDay(today, { weekday: "long", day: "numeric", month: "long" }).replace(",", ""))}
         actions={
@@ -91,15 +92,15 @@ export default async function DashboardPage() {
             ]}
           />
 
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-10">
             <div className="flex min-w-0 flex-col gap-6">
-              <Panel title="Por resolver" flush>
+              <Panel title="Por resolver" flush open>
                 {tasks.length > 0
                   ? <ul>{tasks.map((task) => <Row key={task.href + task.title} {...task} />)}</ul>
                   : <p className="border-t border-row px-5 py-4 text-muted-foreground md:px-6">Está todo al día.</p>}
               </Panel>
 
-              <Panel title="Clases de hoy" flush>
+              <Panel title="Clases de hoy" flush open>
                 {classes.length > 0 ? (
                   <ul>
                     {classes.map((c) => (
@@ -203,7 +204,7 @@ function WeekChart({ days }: { days: Overview["attendance"]["days"] }) {
           <span aria-hidden className="text-muted-foreground tabular-nums">{day.count || ""}</span>
           <span
             aria-hidden
-            className={cn("grow-y w-full max-w-9 rounded-lg", i === days.length - 1 ? "lit bg-primary" : "bg-foreground/12")}
+            className={cn("grow-y w-full max-w-9 rounded-lg", i === days.length - 1 ? "bg-primary" : "bg-foreground/12")}
             style={{ height: Math.max(4, Math.round((day.count / max) * 112)), animationDelay: `${i * 35}ms` }}
           />
           <span aria-hidden className="text-subtle-foreground">{formatDay(day.date, { weekday: "short" }).slice(0, 3)}</span>

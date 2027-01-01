@@ -20,6 +20,8 @@ export type ShellData = {
   menus: { club: NavMenu | null; portal: NavMenu | null }
   notices: Notice[]
   isSuperAdmin: boolean
+  /** Dejó el menú replegado la última vez. Viene de una cookie, para que la página llegue ya así. */
+  mini: boolean
 }
 
 type ShellContext = ShellData & {
@@ -33,6 +35,7 @@ type ShellContext = ShellData & {
   isClub: boolean
   /** El portal no tiene asistente. */
   hasAssistant: boolean
+  toggleMini: () => void
   openSearch: () => void
   openAssistant: () => void
 }

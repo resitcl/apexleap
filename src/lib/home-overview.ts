@@ -5,7 +5,7 @@ import { calendarDateInTimeZone } from '@/lib/attendance/clubCheckIn'
 import { isBjj } from '@/lib/belt-progression'
 import { addDaysYmd, nowInTimeZone, startOfDayInTimeZone, todayYmd } from '@/lib/billing-utils'
 import { getClubTimeZone } from '@/lib/club-timezone'
-import { getCollections } from '@/lib/collections'
+import { getCollections, getMonthlyIncome } from '@/lib/collections'
 import { getClubProgression, getGraduationList, isReady } from '@/lib/graduations'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
@@ -54,7 +54,7 @@ export async function getHomeOverview() {
   const nextWeek = addDaysYmd(today, 7)
 
   const [
-    alerts, records, attendance, schedules, subscriptions, expiredDocuments, events, competitions, matches, money, graduations,
+    alerts, records, attendance, schedules, subscriptions, expiredDocuments, events, competitions, matches, money, graduations, income,
   ] = await Promise.all([
     // El armazón ya pidió estos conteos: así el Inicio dice lo mismo que las pestañas.
     getSidebarAlerts(),
@@ -127,6 +127,8 @@ export async function getHomeOverview() {
       .limit(4),
     canSeeMoney ? getCollections() : null,
     getGraduationTasks(),
+    // Solo adorna la parte alta: si falla, el Inicio se muestra igual.
+    canSeeMoney ? getMonthlyIncome().catch(() => null) : null,
   ])
 
   const athletes = dedupeAthletes(records)
@@ -191,6 +193,7 @@ export async function getHomeOverview() {
     classes,
     upcoming,
     money,
+    income,
     pending: {
       requests: alerts.pendingEnrollments,
       endingSubscriptions: subscriptions

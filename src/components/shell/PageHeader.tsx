@@ -78,7 +78,7 @@ export function PageHeader({ title, description, back, current, lead, status, ac
         {lead}
         <div className="min-w-0 flex-1 max-md:basis-1/3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="min-w-0 text-[1.75rem] leading-9 font-semibold tracking-[-0.025em] text-foreground max-md:break-words md:text-[2rem] md:leading-10">{heading}</h1>
+            <h1 className="min-w-0 display pb-0.5 text-[2.5rem] text-foreground max-md:break-words md:text-[3.25rem]">{heading}</h1>
             {status}
           </div>
           {description && <div className="text-muted-foreground">{description}</div>}
@@ -90,7 +90,7 @@ export function PageHeader({ title, description, back, current, lead, status, ac
                 <Search />
               </Button>
             )}
-            {isClub && isHome && <NoticesMenu className="size-11 rounded-xl bg-card text-foreground shadow-control [&_svg]:size-5" />}
+            {isClub && isHome && <NoticesMenu className="size-11 rounded-full bg-card text-foreground [&_svg]:size-5" />}
             {/* En el club, el asistente está en la hoja «Más». La administración general no la necesita. */}
             {hasAssistant && !isClub && (
               <Button type="button" variant="outline" size="icon" aria-label="Asistente" onClick={openAssistant} className="size-11 [&_svg]:size-5">
@@ -122,7 +122,7 @@ export function TabBar({ label, tabs, current }: { label: string; tabs: NavTab[]
   }, [current])
 
   return (
-    <nav aria-label={`Secciones de ${label}`} className="relative flex gap-6 overflow-x-auto [scrollbar-width:none] max-md:-mx-4 max-md:px-4 [&::-webkit-scrollbar]:hidden">
+    <nav aria-label={`Secciones de ${label}`} className="relative flex gap-6 overflow-x-auto [scrollbar-width:none] max-md:-mx-5 max-md:px-5 [&::-webkit-scrollbar]:hidden">
       <Glide id="tabs" className="z-1 border-b-[2.5px] border-primary" />
       {tabs.map((tab) => {
         const isCurrent = tab.href === current

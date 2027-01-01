@@ -15,7 +15,7 @@ import { AlertCount } from './Sidebar'
 import { useShell } from './shell-context'
 
 // Cada opción ocupa según su nombre: así «Campeonatos» se lee entero en un celular angosto.
-const TAB = 'relative flex h-12 min-w-0 flex-auto flex-col items-center justify-center gap-1 rounded-[1.25rem] text-xs outline-none transition-[color,scale] duration-200 ease-fluid active:scale-95 focus-visible:ring-[3px] focus-visible:ring-ring/50'
+const TAB = 'relative flex h-12 min-w-0 flex-auto flex-col items-center justify-center gap-1 rounded-[1.375rem] text-xs outline-none transition-[color,scale] duration-200 ease-fluid active:scale-95 focus-visible:ring-[3px] focus-visible:ring-ring/50'
 const ROW = 'flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left font-medium outline-none hover:bg-accent focus-visible:bg-accent [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground'
 
 /** Menú de celular: hasta cinco opciones siempre a mano y el resto en la hoja «Más». */
@@ -27,9 +27,9 @@ export function BottomNav() {
 
   return (
     // Flota sobre la página. Tiene nombre propio en los cambios de pantalla, para quedar siempre encima.
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 bg-linear-to-t from-background via-background/70 to-transparent px-3 pt-6 pb-[calc(0.625rem+env(safe-area-inset-bottom))] [view-transition-name:bottom-nav] md:hidden">
-    <nav aria-label="Menú principal" className="glass pointer-events-auto relative flex rounded-[1.625rem] p-1.5 shadow-float">
-      <Glide id={`bar-${menu.id}`} className="rounded-[1.25rem] bg-foreground/9" />
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 bg-linear-to-t from-canvas via-canvas/70 to-transparent px-3 pt-6 pb-[calc(0.625rem+env(safe-area-inset-bottom))] [view-transition-name:bottom-nav] md:hidden">
+    <nav aria-label="Menú principal" className="on-stage pointer-events-auto relative flex rounded-[1.75rem] bg-stage p-1.5 shadow-[0_18px_40px_-14px_rgb(0_0_0/0.55)]">
+      <Glide id={`bar-${menu.id}`} className="rounded-[1.375rem] bg-primary" />
       {bar.map((section) => {
         const isActive = active?.section.id === section.id
         return (
@@ -37,7 +37,7 @@ export function BottomNav() {
             key={section.id}
             href={section.tabs[0].href}
             aria-current={isActive ? 'page' : undefined}
-            className={cn(TAB, isActive ? 'font-semibold text-primary' : 'font-medium text-muted-foreground')}
+            className={cn(TAB, isActive ? 'bg-primary font-semibold text-primary-foreground in-data-glide:bg-transparent' : 'font-medium text-muted-foreground')}
           >
             <span className="relative">
               <NavIcon name={section.icon} className="size-[22px]" />
@@ -55,7 +55,7 @@ export function BottomNav() {
             aria-expanded={open}
             aria-haspopup="dialog"
             aria-current={inMore ? 'true' : undefined}
-            className={cn(TAB, inMore ? 'font-semibold text-primary' : 'font-medium text-muted-foreground')}
+            className={cn(TAB, inMore ? 'bg-primary font-semibold text-primary-foreground in-data-glide:bg-transparent' : 'font-medium text-muted-foreground')}
           >
             <span className="relative">
               <Ellipsis aria-hidden strokeWidth={1.75} className="size-[22px]" />
@@ -77,7 +77,7 @@ export function BottomNav() {
 
 function Dot({ label }: { label: string }) {
   return (
-    <span className="absolute -top-0.5 -right-1 size-2 rounded-full border border-popover bg-[#d92d20] dark:bg-[#ff6b5e]">
+    <span className="absolute -top-0.5 -right-1 size-2 rounded-full bg-[#ff5c4d] ring-2 ring-white">
       <span className="sr-only">, {label}</span>
     </span>
   )
@@ -141,7 +141,7 @@ function MoreSheet({ sections, onDone }: { sections: NavSection[]; onDone: () =>
           </li>
         </ul>
         <fieldset className="mt-2 grid grid-cols-3 gap-1 relative rounded-full bg-muted p-1">
-          <Glide id="theme" className="rounded-full bg-card shadow-control dark:bg-popover" />
+          <Glide id="theme" className="rounded-full bg-primary" />
           <legend className="sr-only">Tema</legend>
           {THEMES.map((t) => (
             <button
@@ -149,7 +149,7 @@ function MoreSheet({ sections, onDone }: { sections: NavSection[]; onDone: () =>
               type="button"
               aria-pressed={theme === t.value}
               onClick={() => setTheme(t.value)}
-              className={cn('relative h-10 rounded-full text-sm font-medium', theme === t.value ? 'bg-card shadow-control in-data-glide:bg-transparent in-data-glide:shadow-none' : 'text-muted-foreground')}
+              className={cn('relative h-10 rounded-full text-sm font-medium', theme === t.value ? 'bg-primary text-primary-foreground in-data-glide:bg-transparent' : 'text-muted-foreground')}
             >
               {t.value === 'system' ? 'Automático' : t.label}
             </button>

@@ -136,6 +136,33 @@ export const getCollections = cache(async function getCollections() {
   }
 })
 
+/** Lo cobrado en cada uno de los últimos doce meses. El último es el actual y va incompleto. */
+export async function getMonthlyIncome() {
+  await assertClubCapability('finances')
+  const [clubId, timeZone] = await Promise.all([getClubId(), getClubTimeZone()])
+  const today = todayYmd(timeZone)
+  const keys = [today.slice(0, 7)]
+  while (keys.length < 12) keys.unshift(addDaysYmd(`${keys[0]}-01`, -1).slice(0, 7))
+
+  const supabase = createAdminClient()
+  const paid = await fetchAllRows((from, to) =>
+    supabase
+      .from('payments')
+      .select('amount, paid_at', { count: 'exact' })
+      .eq('club_id', clubId)
+      .eq('status', 'paid')
+      .or(paidBetween(`${keys[0]}-01`, today, timeZone))
+      .order('id')
+      .range(from, to),
+  )
+  const byMonth = new Map(keys.map((month) => [month, 0]))
+  for (const p of paid) {
+    const month = paidDay(p.paid_at, timeZone).slice(0, 7)
+    if (byMonth.has(month)) byMonth.set(month, byMonth.get(month)! + Number(p.amount))
+  }
+  return keys.map((month) => ({ month, amount: byMonth.get(month)! }))
+}
+
 /** Cobranza de los últimos seis meses, para Reportes. El último mes es el actual. */
 export async function getCollectionHistory() {
   await assertClubCapability('finances')

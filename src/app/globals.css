@@ -10,11 +10,12 @@
  * marca acciones y selección (`primary`); si algo está bien, por vencer o mal lo dicen siempre
  * `success`, `warning` y `danger`, sea cual sea la marca.
  *
- * Letra: Instrument Sans. Cuatro tamaños (text-xs, text-sm, text-base, text-2xl) y tres pesos (normal, medium,
- * semibold). La cifra principal de una página es la única que se sale de la escala (ver `StatStrip`).
+ * Ambiente: el color de la academia es el lugar donde ocurre la app. El menú y la parte alta de la página son una
+ * sola pieza de ese color (`on-stage`) y el contenido es una hoja que sube sobre ella (`[data-canvas]`). Dentro
+ * de la hoja no hay cajas: las listas van abiertas y los bloques de al lado, sobre un tono suave.
+ * Todos los colores salen de uno solo, en `clubPalette`.
  *
- * Luz: la separación la dan los planos, no las líneas. El fondo es niebla, lo que se lee o se toca va en una
- * hoja blanca (`sheet`) y lo que se abre encima flota (`shadow-float`).
+ * Letra: Instrument Sans. Normal para leer, y angosta y pesada (`display`) para títulos y cifras.
  *
  * Movimiento: una sola curva (`ease-fluid`), sin rebotes. Solo se mueve lo que la persona cambió, y siempre
  * desde donde estaba hasta donde queda. Con «reducir movimiento» activado en el equipo, nada se anima.
@@ -28,6 +29,10 @@
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+
+  --color-canvas: var(--canvas);
+  --color-stage: var(--stage);
+  --color-on-stage: var(--on-stage);
 
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -69,14 +74,6 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
 
   --text-sm: 0.90625rem;
   --text-sm--line-height: 1.375rem;
@@ -169,26 +166,35 @@
 :root {
   color-scheme: light;
 
-  /* Niebla, hoja y tinta. */
-  --background: #e9eef1;
-  --foreground: #0f2730;
+  --background: #f1f4f3;
+  --canvas: #ffffff;
+  --foreground: #15221e;
   --card: #ffffff;
-  --card-foreground: #0f2730;
+  --card-foreground: var(--foreground);
   --popover: #ffffff;
-  --popover-foreground: #0f2730;
+  --popover-foreground: var(--foreground);
 
   --primary: #08724f;
   --primary-foreground: #ffffff;
   --primary-text: #08724f;
-  --primary-soft: #e6f3ee;
+  --primary-soft: #e1eeea;
 
-  --secondary: #edf2f4;
-  --secondary-foreground: #0f2730;
-  --muted: #edf2f4;
-  --muted-foreground: #465a64;
-  --subtle-foreground: #53666f;
-  --accent: #f1f5f7;
-  --accent-foreground: #0f2730;
+  /* El ambiente: el menú y la parte alta de cada página. */
+  --stage: #06573c;
+  --stage-glow: #08724f;
+  --stage-deep: #033223;
+  --on-stage: #ffffff;
+  --stage-turn: 26;
+  /* Los bloques dentro de la hoja. */
+  --tile: var(--muted);
+
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --muted: #f1f4f3;
+  --muted-foreground: #5a625f;
+  --subtle-foreground: #686e6c;
+  --accent: #f5f8f7;
+  --accent-foreground: var(--foreground);
 
   --destructive: #b42318;
   --destructive-foreground: #ffffff;
@@ -201,50 +207,42 @@
   --info: #1d4f91;
   --info-soft: #e5eefb;
 
-  --border: #d9e2e6;
-  --row: #e9eff2;
-  --input: #c5d1d7;
+  --border: #dee7e4;
+  --row: #e7eeec;
+  --input: #becfc9;
   --ring: var(--primary-text);
   --radius: 0.75rem;
 
   /* La luz viene de arriba: borde fino abajo, sombra larga y suave del tono de la tinta. */
-  --light-sheet: 0 1px 1px rgb(15 39 48 / 0.04), 0 12px 32px -18px rgb(15 39 48 / 0.22);
-  --light-control: 0 0 0 1px rgb(15 39 48 / 0.09), 0 1px 2px rgb(15 39 48 / 0.07);
-  --light-float: 0 0 0 1px rgb(15 39 48 / 0.06), 0 2px 6px rgb(15 39 48 / 0.06), 0 28px 64px -20px rgb(15 39 48 / 0.38);
-  --shade: rgb(15 39 48 / 0.34);
+  --light-sheet: 0 1px 1px rgb(16 24 28 / 0.04), 0 12px 32px -18px rgb(16 24 28 / 0.22);
+  --light-control: 0 0 0 1px rgb(16 24 28 / 0.09), 0 1px 2px rgb(16 24 28 / 0.07);
+  --light-float: 0 0 0 1px rgb(16 24 28 / 0.06), 0 2px 6px rgb(16 24 28 / 0.06), 0 28px 64px -20px rgb(16 24 28 / 0.38);
+  --shade: rgb(16 24 28 / 0.34);
 
-  --sidebar: var(--background);
-  --sidebar-foreground: #465a64;
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: rgb(255 255 255 / 0.55);
-  --sidebar-accent-foreground: #0f2730;
-  --sidebar-border: transparent;
-  --sidebar-ring: var(--ring);
 }
 
 .dark {
   color-scheme: dark;
 
-  --background: #0a1317;
-  --foreground: #e8f0f3;
-  --card: #132027;
-  --card-foreground: #e8f0f3;
-  --popover: #1a2a32;
-  --popover-foreground: #e8f0f3;
+  --background: #070c0b;
+  --canvas: #0b1210;
+  --foreground: #f2f6f5;
+  --card: #121d19;
+  --popover: #162520;
 
-  --primary: #34d399;
-  --primary-foreground: #06281c;
-  --primary-text: #34d399;
-  --primary-soft: #12352c;
+  --primary: #0d7553;
+  --primary-foreground: #ffffff;
+  --primary-text: #579f87;
+  --primary-soft: #102e24;
 
-  --secondary: #1f3038;
-  --secondary-foreground: #e8f0f3;
-  --muted: #1f3038;
-  --muted-foreground: #a6b8c0;
-  --subtle-foreground: #94a7b0;
-  --accent: #1d2d35;
-  --accent-foreground: #e8f0f3;
+  --stage: #043726;
+  --stage-glow: #054b34;
+  --stage-deep: #021e15;
+
+  --muted: #162520;
+  --muted-foreground: #aec3bc;
+  --subtle-foreground: #92afa6;
+  --accent: #14211d;
 
   --destructive: #c4372b;
   --destructive-foreground: #ffffff;
@@ -257,41 +255,108 @@
   --info: #9cc4ff;
   --info-soft: #172d49;
 
-  --border: #263840;
-  --row: #1d2c34;
-  --input: #3a4f59;
+  --border: #1e312a;
+  --row: #162520;
+  --input: #2b473d;
 
   /* De noche la sombra casi no se ve: el borde de arriba recibe la luz. */
   --light-sheet: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 16px 32px -20px rgb(0 0 0 / 0.7);
   --light-control: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 0 0 1px rgb(255 255 255 / 0.09);
   --light-float: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 0 0 1px rgb(255 255 255 / 0.07), 0 28px 64px -16px rgb(0 0 0 / 0.8);
   --shade: rgb(2 8 11 / 0.6);
-
-  --sidebar-foreground: #a6b8c0;
-  --sidebar-accent: rgb(255 255 255 / 0.05);
-  --sidebar-accent-foreground: #e8f0f3;
 }
 
-/* Hoja: el plano blanco donde van listas, tablas y bloques. */
+/* Bloque donde van listas, tablas y formularios. Dentro de la app pierde la caja: ver `[data-canvas]`. */
 @utility sheet {
   border-radius: var(--radius-2xl);
   background-color: var(--card);
   box-shadow: var(--light-sheet);
 }
 
+/* Títulos y cifras: angosta, pesada y apretada. */
+@utility display {
+  font-weight: 700;
+  font-stretch: 75%;
+  letter-spacing: -0.022em;
+  line-height: 0.94;
+}
+
+/*
+ * El ambiente. La luz entra por arriba a la derecha y ahí el tono gira un poco (ver `lightTurn`): un azul se abre
+ * al celeste y un verde al turquesa.
+ * Donde el navegador no sabe girar el tono, queda el mismo color.
+ */
+@utility stage-light {
+  background-color: var(--stage-deep);
+  background-image: radial-gradient(110% 120% at 100% 0%, var(--stage-glow) 0%, var(--stage) 42%, var(--stage-deep) 100%);
+
+  @supports (color: oklch(from red l c h)) {
+    background-image:
+      radial-gradient(58% 64% at 100% 0%, oklch(from var(--stage-glow) l c calc(h + var(--stage-turn))) 0%, transparent 100%),
+      radial-gradient(70% 90% at 48% -12%, var(--stage-glow) 0%, transparent 100%),
+      linear-gradient(200deg, var(--stage) 0%, var(--stage-deep) 88%);
+  }
+}
+
+/* Todo lo que va sobre el ambiente toma estos colores, sin que cada pieza tenga que saber dónde está. */
+@utility on-stage {
+  --background: var(--stage);
+  --foreground: var(--on-stage);
+  --card: color-mix(in oklab, var(--on-stage) 13%, transparent);
+  --popover: color-mix(in oklab, var(--on-stage) 13%, transparent);
+  --primary: var(--on-stage);
+  --primary-foreground: var(--stage);
+  --primary-text: var(--on-stage);
+  --primary-soft: color-mix(in oklab, var(--on-stage) 18%, transparent);
+  --muted: color-mix(in oklab, var(--on-stage) 14%, transparent);
+  --secondary: var(--muted);
+  --muted-foreground: color-mix(in oklab, var(--on-stage) 84%, transparent);
+  --subtle-foreground: color-mix(in oklab, var(--on-stage) 78%, transparent);
+  --accent: color-mix(in oklab, var(--on-stage) 12%, transparent);
+  --accent-foreground: var(--on-stage);
+  --border: color-mix(in oklab, var(--on-stage) 20%, transparent);
+  --row: var(--border);
+  --input: color-mix(in oklab, var(--on-stage) 32%, transparent);
+  --ring: var(--on-stage);
+  --success: var(--on-stage);
+  --success-soft: var(--primary-soft);
+  --warning: var(--on-stage);
+  --warning-soft: var(--primary-soft);
+  --danger: var(--on-stage);
+  --danger-soft: var(--primary-soft);
+  --info: var(--on-stage);
+  --info-soft: var(--primary-soft);
+  --light-control: none;
+  color: var(--foreground);
+}
+
+/* La hoja de la página. Las listas que la ocupan a lo ancho van abiertas; los bloques de al lado, en un tono suave. */
+[data-canvas] .sheet {
+  background-color: var(--tile);
+  box-shadow: none;
+
+  --muted: color-mix(in oklab, var(--foreground) 8%, transparent);
+  --row: color-mix(in oklab, var(--foreground) 9%, transparent);
+  --accent: color-mix(in oklab, var(--foreground) 4%, transparent);
+}
+[data-canvas] > .sheet,
+[data-canvas] .sheet-open {
+  --muted: var(--tile);
+  --gutter: 1.25rem;
+  margin-inline: calc(var(--gutter) * -1);
+  border-radius: 0;
+  background-color: transparent;
+
+  @variant md {
+    --gutter: 1.5rem;
+    border-radius: var(--radius-2xl);
+  }
+}
+
 /* Lo que queda fijo sobre el contenido, como la barra del celular: deja pasar el color de lo que hay detrás. */
 @utility glass {
   background-color: color-mix(in oklab, var(--popover) 82%, transparent);
   backdrop-filter: blur(20px) saturate(1.6);
-}
-
-/* Botón con relieve: recibe luz arriba y proyecta su propio color. */
-@utility lit {
-  background-image: linear-gradient(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.2),
-    0 1px 2px rgb(15 39 48 / 0.24),
-    0 8px 18px -10px color-mix(in oklab, var(--lit, var(--primary)) 60%, transparent);
 }
 
 /* Fondo de las iniciales de una persona. El tono sale de su nombre, así que es el mismo en toda la app. */
@@ -417,6 +482,19 @@
 }
 ::view-transition-group(notices) {
   z-index: 3;
+}
+/* La hoja es la misma en todas las páginas: sube o baja hasta donde la deja el encabezado. */
+::view-transition-group(.canvas) {
+  animation-duration: 0.5s;
+  z-index: -1;
+}
+::view-transition-old(.canvas) {
+  display: none;
+}
+::view-transition-new(.canvas) {
+  animation: none;
+  height: auto;
+  width: 100%;
 }
 /* Una persona que pasa de la lista a su ficha: se ve una sola, sin fundido. */
 ::view-transition-group(.travel) {

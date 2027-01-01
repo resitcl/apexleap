@@ -34,13 +34,15 @@ function colorsOf(belt: string): { color: string; center?: string } {
  * Dibujo del cinturón. Con `stripes` agrega la punta donde van los grados, que es propia del
  * jiu-jitsu: negra, o roja en el cinturón negro.
  */
-export function Belt({ belt, stripes, label, small }: {
+export function Belt({ belt, stripes, label, small, large }: {
   belt: string
   stripes?: number
   /** Lo que oye un lector de pantalla. Sobra si al lado ya está escrito. */
   label?: string
   /** Para las filas de una lista. */
   small?: boolean
+  /** Para el inicio del alumno, sobre el color de la academia. */
+  large?: boolean
 }) {
   const { color, center } = colorsOf(belt)
   const grades = Math.min(Math.max(stripes ?? 0, 0), 4)
@@ -48,11 +50,11 @@ export function Belt({ belt, stripes, label, small }: {
   return (
     <span
       {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
-      className={cn('flex overflow-hidden outline -outline-offset-1 outline-black/10 dark:outline-white/25', small ? 'h-3.5 w-14 shrink-0 rounded-sm' : 'h-7 rounded-md')}
+      className={cn('flex overflow-hidden outline', large ? 'outline-2 outline-foreground/35' : '-outline-offset-1 outline-black/10 dark:outline-white/25', small ? 'h-3.5 w-14 shrink-0 rounded-sm' : large ? 'h-9 rounded-lg' : 'h-7 rounded-md')}
       style={{ backgroundColor: color }}
     >
       <span
-        className={cn('flex-1 border-t-white/15 border-b-black/15 bg-clip-padding', small ? 'border-t-[5px] border-b-[5px]' : 'border-t-[9px] border-b-[9px]')}
+        className={cn('flex-1 border-t-white/15 border-b-black/15 bg-clip-padding', small ? 'border-t-[5px] border-b-[5px]' : large ? 'border-t-[12px] border-b-[12px]' : 'border-t-[9px] border-b-[9px]')}
         style={{ backgroundColor: center }}
       />
       {stripes !== undefined && (

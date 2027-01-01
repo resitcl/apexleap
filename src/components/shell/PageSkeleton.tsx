@@ -7,21 +7,17 @@ import { Skeleton } from '@/components/ui/skeleton'
  */
 export function PageSkeleton() {
   return (
-    <Page loading>
-      <div aria-busy="true" className="contents">
-        <span role="status" className="sr-only">Cargando…</span>
-
-        <div className="flex h-11 items-center justify-between gap-4 md:h-10">
-          <Skeleton className="h-8 w-44" />
-          <Skeleton className="h-10 w-36 rounded-xl max-md:hidden" />
+    <Page
+      loading
+      stage={
+        <div aria-busy="true" className="flex h-13 items-center justify-between gap-4">
+          <span role="status" className="sr-only">Cargando…</span>
+          <Skeleton className="h-10 w-52 rounded-xl" />
+          <Skeleton className="h-10 w-36 rounded-full max-md:hidden" />
         </div>
-
-        <div className="space-y-3">
-          <Skeleton className="h-12 w-64 max-w-full rounded-xl" />
-          <Skeleton className="h-4 w-36" />
-        </div>
-
-        <div className="sheet overflow-hidden">
+      }
+    >
+      <div className="sheet overflow-hidden">
           {Array.from({ length: 7 }, (_, i) => (
             <div key={i} className="flex h-18 items-center gap-3.5 border-row px-5 not-first:border-t md:h-16 md:px-6">
               <Skeleton className="size-10 shrink-0 rounded-full" />
@@ -30,7 +26,6 @@ export function PageSkeleton() {
               <Skeleton className="h-6 w-20 rounded-full max-md:ml-auto" />
             </div>
           ))}
-        </div>
       </div>
     </Page>
   )
