@@ -42,6 +42,31 @@ export function withoutReceipt(notes: string | null): string | null {
   return (notes ?? '').split('\n').filter((line) => !RECEIPT.test(line)).join('\n').trim() || null
 }
 
+/**
+ * ¿Se puede anular? Solo un pago que anotó la academia: si tiene la referencia de una pasarela, el dinero sí entró y
+ * lo que corresponde es devolverlo allá.
+ */
+export function canVoidPayment(payment: { status: string; payment_method?: string | null; transaction_id?: string | null }): boolean {
+  return payment.status === 'paid' && !(isGatewayPayment(payment) && payment.transaction_id)
+}
+
+/** La línea que queda en las notas cuando se recibió un monto distinto al de la cuota, con el monto de la cuota. */
+const AMOUNT_NOTE = /^(?:Descuento|Excedente) .*\((?:plan|cuota) \$([\d.]+), diferencia /
+
+/**
+ * Cómo queda el cobro al anular su pago: sin el descuento que se hizo al recibirlo ni el comprobante, y sin vencer
+ * antes de que empiece su período (un pago adelantado se guardaba con vencimiento el día del aviso).
+ */
+export function chargeWithoutPayment(payment: { amount: number; due_date: string; period_start: string | null; notes: string | null }) {
+  const lines = (withoutReceipt(payment.notes) ?? '').split('\n')
+  const original = lines.map((line) => AMOUNT_NOTE.exec(line)?.[1]).find(Boolean)
+  return {
+    amount: original ? Number(original.replace(/\./g, '')) : Number(payment.amount),
+    due_date: payment.period_start && payment.period_start > payment.due_date ? payment.period_start : payment.due_date,
+    notes: lines.filter((line) => line && !AMOUNT_NOTE.test(line)).join('\n') || null,
+  }
+}
+
 // ─────────────────────────────────────────────────────────────
 // Estado de cobranza de un ALUMNO (derivado de cuotas + suscripción)
 // ─────────────────────────────────────────────────────────────
