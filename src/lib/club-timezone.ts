@@ -1,5 +1,6 @@
 import { getClubRow } from '@/lib/actions/club-context'
 import { DEFAULT_TIME_ZONE } from '@/lib/billing-utils'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 /**
  * Zona horaria del club de la sesión actual (`clubs.timezone`).
@@ -14,4 +15,10 @@ export async function getClubTimeZone(): Promise<string> {
   } catch {
     return DEFAULT_TIME_ZONE
   }
+}
+
+/** Lo mismo para un club dado, sin sesión. Tampoco lanza. */
+export async function timeZoneOfClub(clubId: string): Promise<string> {
+  const { data } = await createAdminClient().from('clubs').select('timezone').eq('id', clubId).maybeSingle()
+  return (data?.timezone as string | null | undefined)?.trim() || DEFAULT_TIME_ZONE
 }

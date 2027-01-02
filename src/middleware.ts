@@ -85,6 +85,12 @@ export default function middleware(request: NextRequest, event: NextFetchEvent) 
     return NextResponse.next()
   }
 
+  // Conexión con Claude: llega con su propio permiso, que verifica la ruta. Tiene que recibir un 401, no la pantalla de
+  // inicio de sesión.
+  if (pathname === '/mcp' || pathname.startsWith('/.well-known/')) {
+    return NextResponse.next()
+  }
+
   return clerkMw(request, event)
 }
 

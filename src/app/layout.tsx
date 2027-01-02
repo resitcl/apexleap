@@ -59,14 +59,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    // Las dos direcciones van aquí y no solo en las variables de entorno: si falta la de crear cuenta, Clerk
-    // junta ambos formularios en uno, con otros textos.
-    <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up" afterSignOutUrl="/" localization={clerkTexts} appearance={clerkLook}>
-      {/* La fuente va en <html>: Tailwind define `--font-sans: var(--font-instrument), …` en :root, y
-          si la variable vive más abajo (en <body>) llega vacía a :root y toda la app cae en la
-          fuente del sistema. Así estuvo hasta 2026-12: se descargaba pero nunca se veía. */}
-      <html lang="es" className={instrument.variable} suppressHydrationWarning>
-        <body className="font-sans antialiased">
+    // La fuente va en <html>: Tailwind define `--font-sans: var(--font-instrument), …` en :root, y
+    // si la variable vive más abajo (en <body>) llega vacía a :root y toda la app cae en la
+    // fuente del sistema. Así estuvo hasta 2026-12: se descargaba pero nunca se veía.
+    <html lang="es" className={instrument.variable} suppressHydrationWarning>
+      <body className="font-sans antialiased">
+        {/* Las dos direcciones van aquí y no solo en las variables de entorno: si falta la de crear cuenta, Clerk
+            junta ambos formularios en uno, con otros textos. */}
+        <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up" afterSignOutUrl="/" localization={clerkTexts} appearance={clerkLook}>
           <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
             {children}
             <TapOrigin />
@@ -75,8 +75,8 @@ export default function RootLayout({
             <RegisterServiceWorker />
             <ClientErrorReporter />
           </ThemeProvider>
-        </body>
-      </html>
-    </ClerkProvider>
+        </ClerkProvider>
+      </body>
+    </html>
   );
 }
