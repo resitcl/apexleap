@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 import { AccountMenu } from './AccountMenu'
 import { MoreActions } from './MoreActions'
 import { NoticesMenu } from './NoticesMenu'
+import { RefreshButton } from './RefreshButton'
 import { useShell } from './shell-context'
 
 type Props = {
@@ -63,6 +64,7 @@ export function PageHeader({ title, description, back, current, lead, status, ac
       data-slot="page-actions"
       className={cn(
         'flex items-center gap-2',
+        !back && 'max-md:installed:gap-1.5',
         icons
           ? 'max-md:[&_[data-slot=button]]:size-11 max-md:[&_[data-slot=button]]:gap-0 max-md:[&_[data-slot=button]]:p-0 max-md:[&_[data-slot=button]]:text-[0px] max-md:[&_[data-slot=button]_svg]:size-5'
           : 'max-md:w-full max-md:flex-wrap max-md:[&_[data-slot=button]]:h-11 max-md:[&>*]:flex-1 max-md:[&>*>[data-slot=button]]:w-full',
@@ -83,33 +85,38 @@ export function PageHeader({ title, description, back, current, lead, status, ac
           </Link>
           <ChevronRight aria-hidden className="size-3.5 shrink-0 text-subtle-foreground max-md:hidden" />
           <span aria-current="page" className="truncate text-subtle-foreground max-md:hidden">{current ?? title}</span>
+          <RefreshButton className="ml-auto" />
         </nav>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
+      <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-3', !back && 'max-md:installed:gap-x-1.5')}>
         {lead}
         <div className="min-w-0 flex-1 max-md:basis-1/3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="min-w-0 display pb-0.5 text-[2.5rem] text-foreground max-md:break-words md:text-[3.25rem]">{heading}</h1>
+            {/* Instalada hay un botón más en la fila: el título se ajusta para no partirse, hasta en 360 px. */}
+            <h1 className={cn('min-w-0 display pb-0.5 text-[2.5rem] text-foreground max-md:break-words md:text-[3.25rem]', !back && 'max-md:installed:text-[clamp(2.125rem,9.4vw,2.5rem)]')}>{heading}</h1>
             {status}
           </div>
           {description && <div data-slot="page-description" className="text-muted-foreground">{description}</div>}
         </div>
         {!back && (
-          <div className="flex items-center gap-2 md:hidden">
-            {isClub && (
-              <Button type="button" variant="outline" size="icon" aria-label="Buscar" onClick={openSearch} className="size-11 [&_svg]:size-5">
-                <Search />
-              </Button>
-            )}
-            {isClub && isHome && <NoticesMenu className="size-11 rounded-full bg-card text-foreground [&_svg]:size-5" />}
-            {/* En el club, el asistente está en la hoja «Más». La administración general no la necesita. */}
-            {hasAssistant && !isClub && (
-              <Button type="button" variant="outline" size="icon" aria-label="Asistente" onClick={openAssistant} className="size-11 [&_svg]:size-5">
-                <MessageCircle />
-              </Button>
-            )}
-            {!isClub && <AccountMenu compact />}
+          <div className="flex items-center gap-2 max-md:installed:gap-1.5 md:hidden md:installed:flex">
+            <RefreshButton />
+            <div className="contents md:hidden">
+              {isClub && (
+                <Button type="button" variant="outline" size="icon" aria-label="Buscar" onClick={openSearch} className="size-11 [&_svg]:size-5">
+                  <Search />
+                </Button>
+              )}
+              {isClub && isHome && <NoticesMenu className="size-11 rounded-full bg-card text-foreground [&_svg]:size-5" />}
+              {/* En el club, el asistente está en la hoja «Más». La administración general no la necesita. */}
+              {hasAssistant && !isClub && (
+                <Button type="button" variant="outline" size="icon" aria-label="Asistente" onClick={openAssistant} className="size-11 [&_svg]:size-5">
+                  <MessageCircle />
+                </Button>
+              )}
+              {!isClub && <AccountMenu compact />}
+            </div>
           </div>
         )}
         {buttons}
