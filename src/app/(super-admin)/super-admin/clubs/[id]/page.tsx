@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic"
 
-import { auth } from "@clerk/nextjs/server"
+import { auth } from "@/lib/auth"
 import { notFound } from "next/navigation"
 import { MemberList } from "@/components/settings/MemberList"
 import { ClubMark } from "@/components/shell/ClubMark"

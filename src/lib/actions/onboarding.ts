@@ -1,6 +1,6 @@
 'use server'
 
-import { auth } from '@clerk/nextjs/server'
+import { auth } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import { getClubId } from '@/lib/actions/club-context'
 import { useBrandPrimaryFromClubSettings } from '@/lib/club-branding'

@@ -1,7 +1,6 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useClerk, useUser } from '@clerk/nextjs'
 import { useTheme } from 'next-themes'
 import { ArrowLeftRight, Building2, ChevronsUpDown, LogOut, Moon, UserRound } from 'lucide-react'
 import {
@@ -9,20 +8,19 @@ import {
   DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { PersonAvatar } from '@/components/ui/person-avatar'
+import { leave } from '@/components/auth/leave'
 import { cn } from '@/lib/utils'
 import { useShell } from './shell-context'
 
-/** Nombre y foto de la cuenta. El servidor ya trae el nombre, así que no parpadea mientras carga Clerk. */
+/** Nombre y foto de la cuenta, y lo que se puede hacer con ella. */
 export function useAccount() {
-  const { user: clerkUser } = useUser()
-  const { user, menu, otherMenu, isSuperAdmin } = useShell()
-  const { signOut, openUserProfile } = useClerk()
+  const { user, menu, otherMenu, isSuperAdmin, openAccount } = useShell()
 
   return {
-    name: clerkUser?.fullName || user.name,
-    imageUrl: clerkUser?.hasImage ? clerkUser.imageUrl : undefined,
-    openProfile: () => openUserProfile(),
-    signOut: () => signOut({ redirectUrl: '/' }),
+    name: user.name,
+    imageUrl: user.photoUrl ?? undefined,
+    openProfile: openAccount,
+    signOut: () => void leave(),
     /** Pasar del panel al portal propio, o volver al panel. */
     switchTo: menu.id === 'admin'
       ? { href: '/dashboard', label: 'Volver al panel' }

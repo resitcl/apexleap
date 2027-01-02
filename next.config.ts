@@ -30,7 +30,7 @@ const TENANT_SUBPATHS = "(?!(?:signin|signup|manifest)(?:/|$))";
  * `/:slug/athlete` capturaría `/dashboard/athlete`, el portal del alumno.
  */
 const NON_TENANT_ROOTS =
-  "(?!(?:dashboard|api|club|super-admin|check-in|sign-in|sign-up|onboarding|post-auth|_next)/)";
+  "(?!(?:dashboard|api|club|super-admin|check-in|sign-in|sign-up|onboarding|post-auth|oauth|_next)/)";
 
 const nextConfig: NextConfig = {
   // Los `source` van anclados al inicio y al final del path: `/payments` no captura

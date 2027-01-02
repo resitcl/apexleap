@@ -5,7 +5,7 @@ import { runBillingCronForAllClubs } from '@/lib/billing-cron'
  * Cron diario de facturación: emite cuotas, sincroniza vencidos,
  * cierra intentos de pasarela abandonados y expira suscripciones.
  *
- * La ruta es pública para Clerk (Vercel Cron no trae sesión), así que CRON_SECRET es su única
+ * La ruta es pública para `middleware` (Vercel Cron no trae sesión), así que CRON_SECRET es su única
  * protección: Authorization: Bearer <secret> (lo envía Vercel Cron) o header x-cron-secret.
  * Sin CRON_SECRET configurado falla cerrado: cualquiera podría disparar cobros y reenviar
  * recordatorios por correo.

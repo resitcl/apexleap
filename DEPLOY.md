@@ -16,7 +16,8 @@ Puerto 80 (nginx proxy)
 | `apexleap-proxy` | `nginx:1.27-alpine` | Proxy: app + API en un solo puerto |
 
 **No incluye** GoTrue, Storage, Realtime, Edge Functions ni Studio.
-El proyecto usa **Clerk** para autenticación y **supabase-js** solo para acceso a datos via PostgREST.
+El ingreso usa las cuentas de Supabase (GoTrue, en `/auth/v1`): para entrar hay que agregarlo a este stack o usar un proyecto de
+Supabase. Producción corre en Vercel con un proyecto de Supabase.
 
 ## Inicio rápido
 
@@ -56,9 +57,8 @@ Crear un archivo `.env` en la raíz del proyecto:
 | `ANON_KEY` | **Sí** | JWT con role=anon, firmado con JWT_SECRET |
 | `SERVICE_ROLE_KEY` | **Sí** | JWT con role=service_role, firmado con JWT_SECRET |
 | `NEXT_PUBLIC_SUPABASE_URL` | **Sí** | URL pública del proxy (ej: `https://tudominio.com`) |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | **Sí** | Clerk publishable key |
-| `CLERK_SECRET_KEY` | **Sí** | Clerk secret key |
-| `CLERK_WEBHOOK_SECRET` | No | Clerk webhook secret |
+| `RESEND_API_KEY` | **Sí** | Envía los códigos de ingreso y los demás correos |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | No | Entrar con Google. Sin ellas, el botón no aparece |
 | `NEXT_PUBLIC_APP_URL` | No | URL de la app (default: `http://localhost`) |
 | `PORT` | No | Puerto del proxy (default: `80`) |
 | `POSTGRES_PORT` | No | Puerto de PostgreSQL (default: `5432`) |

@@ -13,7 +13,7 @@ export type Notice = {
 
 export type ShellData = {
   club: { name: string; logoUrl: string | null }
-  user: { name: string; email: string | null }
+  user: { name: string; email: string | null; photoUrl: string | null }
   /** Cómo se presenta la cuenta en cada menú: «Administración», «Sensei», «Alumno»… */
   roles: { club: string; portal: string }
   /** `club` es el menú de quien administra: el del club o, en la administración general, el de todos. */
@@ -38,6 +38,7 @@ type ShellContext = ShellData & {
   toggleMini: () => void
   openSearch: () => void
   openAssistant: () => void
+  openAccount: () => void
 }
 
 export const ShellContext = createContext<ShellContext | null>(null)

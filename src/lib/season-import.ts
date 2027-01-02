@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Importador de temporada desde planilla .xlsx (estadísticas de partidos).
 //
-// Lógica pura (sin Next/Clerk/cookies) para poder testearla sin HTTP:
+// Lógica pura (sin Next, sesión ni cookies) para poder testearla sin HTTP:
 // la ruta POST /api/season-import es un wrapper delgado que resuelve la
 // autenticación, valida el archivo y delega aquí.
 //

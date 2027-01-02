@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic'
 /**
  * Entrada de la app instalada y de quien acaba de iniciar sesión: decide a qué pantalla va y la abre.
  *
- * Lo resuelve el servidor. Antes esperaba a que el navegador bajara la app, cargara Clerk y preguntara por el destino:
+ * Lo resuelve el servidor. Antes esperaba a que el navegador bajara la app, cargara las cuentas y preguntara por el destino:
  * tres viajes mirando «Preparando tu panel» cada vez que se abría.
  */
 export default async function PostAuthPage() {

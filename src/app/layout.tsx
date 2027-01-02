@@ -2,8 +2,6 @@ export const dynamic = "force-dynamic"
 
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { ClerkProvider } from "@clerk/nextjs";
-import { clerkLook, clerkTexts } from "@/lib/clerk-ui";
 import { ThemeProvider } from "next-themes";
 import { LateData } from "@/components/motion/LateData";
 import { TapOrigin } from "@/components/motion/TapOrigin";
@@ -64,18 +62,14 @@ export default function RootLayout({
     // fuente del sistema. Así estuvo hasta 2026-12: se descargaba pero nunca se veía.
     <html lang="es" className={instrument.variable} suppressHydrationWarning>
       <body className="font-sans antialiased">
-        {/* Las dos direcciones van aquí y no solo en las variables de entorno: si falta la de crear cuenta, Clerk
-            junta ambos formularios en uno, con otros textos. */}
-        <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up" afterSignOutUrl="/" localization={clerkTexts} appearance={clerkLook}>
-          <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-            {children}
-            <TapOrigin />
-            <LateData />
-            <Toaster />
-            <RegisterServiceWorker />
-            <ClientErrorReporter />
-          </ThemeProvider>
-        </ClerkProvider>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+          {children}
+          <TapOrigin />
+          <LateData />
+          <Toaster />
+          <RegisterServiceWorker />
+          <ClientErrorReporter />
+        </ThemeProvider>
       </body>
     </html>
   );

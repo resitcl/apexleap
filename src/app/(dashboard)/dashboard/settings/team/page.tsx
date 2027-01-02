@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic"
 
 import type { ReactNode } from "react"
-import { auth } from "@clerk/nextjs/server"
+import { auth } from "@/lib/auth"
 import { getTeamData } from "@/lib/actions/team"
 import { getClubMembershipRole, getClubVocab, getCoachPermissions, requireClubCapabilityPage } from "@/lib/actions/club-context"
 import { formatInClubZone } from "@/lib/billing-utils"

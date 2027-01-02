@@ -152,7 +152,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       <AppShell
         data={{
           club: { name: club?.name ?? 'ApexLeap', logoUrl: club?.logo_url ?? null },
-          user: { name: identity?.name || identity?.email || 'Tu cuenta', email: identity?.email ?? null },
+          user: { name: identity?.name || identity?.email || 'Tu cuenta', email: identity?.email ?? null, photoUrl: identity?.photoUrl ?? null },
           roles: { club: role === 'coach' ? vocab.coach : 'Administración', portal: vocab.athlete },
           menus: { club: clubMenu, portal: portalMenu },
           notices,

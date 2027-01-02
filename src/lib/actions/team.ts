@@ -1,30 +1,19 @@
 'use server'
 
-import { auth, clerkClient } from '@clerk/nextjs/server'
+import { auth } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getClubId, assertClubCapability, isClubAdminRole } from '@/lib/actions/club-context'
+import { sendTeamInvitationEmail } from '@/lib/email'
 import { syncAthleteWithRole, type StaffRecords } from '@/lib/admin-athlete-sync'
 import { getUsersInfo } from '@/lib/user-directory'
 
-function clerkErrMsg(err: unknown): string {
-  if (!err) return 'Error desconocido'
-  if (typeof err === 'object') {
-    const e = err as Record<string, unknown>
-    // ClerkAPIResponseError shape
-    if (Array.isArray(e.errors) && (e.errors as Array<{message?: string}>)[0]?.message) {
-      return (e.errors as Array<{message: string}>)[0].message
-    }
-    if (typeof e.message === 'string') return e.message
-    if (typeof e.longMessage === 'string') return e.longMessage
-  }
-  return String(err)
-}
+const errorText = (err: unknown) => (err instanceof Error ? err.message : 'Error desconocido')
 
 const NEEDS_ADMIN = 'La academia no puede quedarse sin administrador. Antes, dale ese rol a otra persona.'
 
 /** Si es la única persona que administra la academia. */
-async function isOnlyAdmin(clubId: string, clerkUserId: string): Promise<boolean> {
+async function isOnlyAdmin(clubId: string, accountId: string): Promise<boolean> {
   const { data, error } = await createAdminClient()
     .from('user_clubs')
     .select('user_id')
@@ -32,7 +21,7 @@ async function isOnlyAdmin(clubId: string, clerkUserId: string): Promise<boolean
     .eq('is_active', true)
     .in('role', ['admin', 'admin_athlete'])
   if (error) throw new Error(error.message)
-  return data.length === 1 && data[0].user_id === clerkUserId
+  return data.length === 1 && data[0].user_id === accountId
 }
 
 export async function inviteUserToClub(
@@ -47,45 +36,39 @@ export async function inviteUserToClub(
     const clubId = await getClubId()
     const supabase = createAdminClient()
 
-    const { data: club } = await supabase
-      .from('clubs').select('name, slug').eq('id', clubId).single()
-    if (!club) return { ok: false, error: 'Club no encontrado' }
+    const address = email.toLowerCase().trim()
 
-    const { data: existing } = await supabase
-      .from('club_invitations').select('id, status')
-      .eq('club_id', clubId).eq('email', email.toLowerCase().trim()).maybeSingle()
+    const [{ data: club }, { data: existing }] = await Promise.all([
+      supabase.from('clubs').select('name, slug, logo_url, primary_color').eq('id', clubId).single(),
+      supabase.from('club_invitations').select('id, status').eq('club_id', clubId).eq('email', address).maybeSingle(),
+    ])
+    if (!club) return { ok: false, error: 'Club no encontrado' }
     if (existing?.status === 'pending')
       return { ok: false, error: 'Ya existe una invitación pendiente para ese email.' }
 
-    const clerk = await clerkClient()
-    let clerkInvitationId: string | null = null
-    try {
-      const inv = await clerk.invitations.createInvitation({
-        emailAddress: email.toLowerCase().trim(),
-        publicMetadata: { pendingClubId: clubId, pendingRole: role, clubName: club.name },
-      })
-      clerkInvitationId = inv.id
-    } catch (err: unknown) {
-      const msg = clerkErrMsg(err)
-      if (msg.toLowerCase().includes('already') || msg.toLowerCase().includes('duplicate')) {
-        return { ok: false, error: 'Ese correo ya tiene una cuenta. Pídele que se inscriba con ella desde tu enlace de ingreso.' }
-      }
-      return { ok: false, error: `Error al crear invitación en Clerk: ${msg}` }
-    }
-
-    const { error: dbErr } = await supabase
+    const { data: invitation, error: dbErr } = await supabase
       .from('club_invitations')
       .upsert({
-        club_id: clubId, email: email.toLowerCase().trim(), role,
-        clerk_invitation_id: clerkInvitationId, invited_by: userId,
+        club_id: clubId, email: address, role, invited_by: userId,
         status: 'pending', accepted_at: null,
       }, { onConflict: 'club_id,email' })
+      .select('id')
+      .single()
     if (dbErr) return { ok: false, error: `Error al guardar invitación: ${dbErr.message}` }
+
+    const sent = await sendTeamInvitationEmail({
+      to: address, clubName: club.name, clubSlug: club.slug, logoUrl: club.logo_url, brandColor: club.primary_color,
+    })
+    if (!sent.success) {
+      console.error('[equipo] no salió la invitación:', sent.error)
+      await supabase.from('club_invitations').update({ status: 'revoked' }).eq('id', invitation.id)
+      return { ok: false, error: 'No se pudo enviar el correo. Revisa la dirección e inténtalo de nuevo.' }
+    }
 
     revalidatePath('/dashboard/settings/team')
     return { ok: true }
   } catch (err: unknown) {
-    return { ok: false, error: clerkErrMsg(err) }
+    return { ok: false, error: errorText(err) }
   }
 }
 
@@ -99,50 +82,43 @@ export async function revokeInvitation(invitationId: string): Promise<{ ok: true
     const supabase = createAdminClient()
 
     const { data: inv } = await supabase
-      .from('club_invitations').select('id, clerk_invitation_id, club_id')
+      .from('club_invitations').select('id')
       .eq('id', invitationId).eq('club_id', clubId).maybeSingle()
     if (!inv) return { ok: false, error: 'Invitación no encontrada' }
-
-    if (inv.clerk_invitation_id) {
-      try {
-        const clerk = await clerkClient()
-        await clerk.invitations.revokeInvitation(inv.clerk_invitation_id)
-      } catch { /* already revoked or expired */ }
-    }
 
     await supabase.from('club_invitations').update({ status: 'revoked' }).eq('id', invitationId)
     revalidatePath('/dashboard/settings/team')
     return { ok: true }
   } catch (err: unknown) {
-    return { ok: false, error: clerkErrMsg(err) }
+    return { ok: false, error: errorText(err) }
   }
 }
 
-export async function removeTeamMember(clerkUserId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function removeTeamMember(accountId: string): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     await assertClubCapability('team')
     const { userId } = await auth()
     if (!userId) return { ok: false, error: 'No autorizado' }
-    if (userId === clerkUserId) return { ok: false, error: 'No puedes removerte a ti mismo' }
+    if (userId === accountId) return { ok: false, error: 'No puedes removerte a ti mismo' }
 
     const clubId = await getClubId()
     const supabase = createAdminClient()
-    if (await isOnlyAdmin(clubId, clerkUserId)) return { ok: false, error: NEEDS_ADMIN }
+    if (await isOnlyAdmin(clubId, accountId)) return { ok: false, error: NEEDS_ADMIN }
 
     const { error } = await supabase
       .from('user_clubs').update({ is_active: false })
-      .eq('user_id', clerkUserId).eq('club_id', clubId)
+      .eq('user_id', accountId).eq('club_id', clubId)
     if (error) return { ok: false, error: error.message }
 
     revalidatePath('/dashboard/settings/team')
     return { ok: true }
   } catch (err: unknown) {
-    return { ok: false, error: clerkErrMsg(err) }
+    return { ok: false, error: errorText(err) }
   }
 }
 
 export async function updateTeamMemberRole(
-  clerkUserId: string,
+  accountId: string,
   role: 'admin' | 'admin_athlete' | 'coach' | 'athlete'
 ): Promise<{ ok: true; records: StaffRecords } | { ok: false; error: string }> {
   try {
@@ -155,7 +131,7 @@ export async function updateTeamMemberRole(
     const { data: members } = await supabase
       .from('user_clubs')
       .select('user_id, role')
-      .in('user_id', [userId, clerkUserId])
+      .in('user_id', [userId, accountId])
       .eq('club_id', clubId)
       .eq('is_active', true)
     const roleOf = (id: string): string => members?.find((m) => m.user_id === id)?.role ?? ''
@@ -164,18 +140,18 @@ export async function updateTeamMemberRole(
     if (!isClubAdminRole(roleOf(userId))) {
       return { ok: false, error: 'No tienes permisos para cambiar roles.' }
     }
-    if (!isClubAdminRole(role) && await isOnlyAdmin(clubId, clerkUserId)) return { ok: false, error: NEEDS_ADMIN }
+    if (!isClubAdminRole(role) && await isOnlyAdmin(clubId, accountId)) return { ok: false, error: NEEDS_ADMIN }
 
     const { error } = await supabase
       .from('user_clubs')
       .update({ role })
-      .eq('user_id', clerkUserId)
+      .eq('user_id', accountId)
       .eq('club_id', clubId)
       .eq('is_active', true)
 
     if (error) return { ok: false, error: error.message }
 
-    const records = await syncAthleteWithRole({ clubId, userId: clerkUserId, previousRole: roleOf(clerkUserId), role })
+    const records = await syncAthleteWithRole({ clubId, userId: accountId, previousRole: roleOf(accountId), role })
       .catch((err): StaffRecords => {
         console.error('[updateTeamMemberRole] no se pudo poner al día la ficha:', err)
         return { archived: [], kept: [] }
@@ -186,7 +162,7 @@ export async function updateTeamMemberRole(
     revalidatePath('/dashboard/attendance')
     return { ok: true, records }
   } catch (err: unknown) {
-    return { ok: false, error: clerkErrMsg(err) }
+    return { ok: false, error: errorText(err) }
   }
 }
 

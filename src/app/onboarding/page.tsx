@@ -1,10 +1,10 @@
-import { auth } from "@clerk/nextjs/server"
+import { auth } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import { cookies } from "next/headers"
 import { checkUserHasClub } from "@/lib/actions/onboarding"
 import { OnboardingForm } from "@/components/onboarding/OnboardingForm"
 import { getPostAuthRedirectPath } from "@/lib/auth/post-auth"
-import { SignOutButton } from "@clerk/nextjs"
+import { SignOutButton } from "@/components/auth/SignOutButton"
 import Link from "next/link"
 import { Callout } from "@/components/ui/page-kit"
 import { TENANT_ENTRY_SLUG_COOKIE } from "@/lib/constants"
@@ -31,9 +31,7 @@ export default async function OnboardingPage() {
     <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-center gap-6 px-4 py-6 text-sm">
       <div className="flex items-center justify-between">
         <Link href="/" className={quiet}>Volver al inicio</Link>
-        <SignOutButton redirectUrl="/">
-          <button type="button" className={quiet}>Cerrar sesión</button>
-        </SignOutButton>
+        <SignOutButton className={quiet} />
       </div>
 
       <div>

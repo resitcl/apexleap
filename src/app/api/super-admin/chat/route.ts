@@ -1,4 +1,4 @@
-import { auth } from '@clerk/nextjs/server'
+import { auth } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getOpenAI } from '@/lib/openai-client'
 import { sportName } from '@/lib/sport-vocab'
@@ -109,15 +109,15 @@ const TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
     type: 'function',
     function: {
       name: 'link_user_to_club',
-      description: 'Vincula un usuario existente de Clerk a un club con un rol específico usando su Clerk User ID',
+      description: 'Vincula una cuenta existente a un club con un rol específico usando el id de la cuenta',
       parameters: {
         type: 'object',
         properties: {
           club_id:      { type: 'string', description: 'UUID del club' },
-          clerk_user_id:{ type: 'string', description: 'Clerk User ID del usuario (empieza con user_)' },
+          account_id:{ type: 'string', description: 'Id de la cuenta (un UUID)' },
           role:         { type: 'string', enum: ['admin', 'coach', 'athlete'], description: 'Rol en el club' },
         },
-        required: ['club_id', 'clerk_user_id', 'role'],
+        required: ['club_id', 'account_id', 'role'],
       },
     },
   },
@@ -230,11 +230,11 @@ async function executeTool(name: string, args: Record<string, unknown>, supabase
       }
 
       case 'link_user_to_club': {
-        const { club_id, clerk_user_id, role } = args as Record<string, string>
+        const { club_id, account_id, role } = args as Record<string, string>
         const { data: existing } = await supabase
           .from('user_clubs')
           .select('id, is_active')
-          .eq('user_id', clerk_user_id)
+          .eq('user_id', account_id)
           .eq('club_id', club_id)
           .maybeSingle()
         if (existing) {
@@ -243,7 +243,7 @@ async function executeTool(name: string, args: Record<string, unknown>, supabase
         }
         const { error } = await supabase
           .from('user_clubs')
-          .insert({ user_id: clerk_user_id, club_id, role, is_active: true })
+          .insert({ user_id: account_id, club_id, role, is_active: true })
         if (error) return `Error al vincular usuario: ${error.message}`
         return `Usuario vinculado al club como "${role}".`
       }

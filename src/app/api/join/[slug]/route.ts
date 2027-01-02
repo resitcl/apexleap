@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, clerkClient } from '@clerk/nextjs/server'
+import { getSession } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { acceptInvitation } from '@/lib/invitations'
 import { CLUB_COOKIE, TENANT_ENTRY_SLUG_COOKIE } from '@/lib/constants'
 import { tenantEntryDestination, withTenantEntryNext } from '@/lib/tenant-entry'
 
@@ -10,29 +11,25 @@ export async function GET(
 ) {
   const { slug } = await params
   const next = request.nextUrl.searchParams.get('next')
-  const { userId } = await auth()
+  const session = await getSession()
 
-  if (!userId) {
+  if (!session) {
     return NextResponse.redirect(new URL(withTenantEntryNext(`/${slug}/signin`, next), request.url))
   }
 
+  const { userId } = session
   const supabase = createAdminClient()
 
-  // Por aquí se abre la app instalada de cada club: todo lo que hay que saber se pide a la vez.
-  const [{ data: club }, { data: existingUser }] = await Promise.all([
-    // El club y, si ya es parte de él, su rol.
-    supabase
-      .from('clubs')
-      .select('id, slug, is_active, user_clubs(id, is_active, role)')
-      .eq('slug', slug.trim().toLowerCase())
-      .eq('user_clubs.user_id', userId)
-      .single(),
-    supabase
-      .from('users')
-      .select('clerk_id')
-      .eq('clerk_id', userId)
-      .maybeSingle(),
-  ])
+  // Por aquí se abre la app instalada de cada club: todo lo que hay que saber se pide a la vez. El club, el rol de quien
+  // entra si ya es parte de él, y la invitación al equipo que tenga pendiente.
+  const { data: club } = await supabase
+    .from('clubs')
+    .select('id, slug, is_active, user_clubs(id, is_active, role), club_invitations(id, club_id, role)')
+    .eq('slug', slug.trim().toLowerCase())
+    .eq('user_clubs.user_id', userId)
+    .eq('club_invitations.email', session.email ?? '')
+    .eq('club_invitations.status', 'pending')
+    .single()
 
   if (!club || !club.is_active) {
     const u = new URL('/sign-in', request.url)
@@ -40,33 +37,14 @@ export async function GET(
     return NextResponse.redirect(u)
   }
 
-  // Ensure user exists in Supabase (webhook may not have fired yet for new users)
-  if (!existingUser) {
-    try {
-      const clerk = await clerkClient()
-      const clerkUser = await clerk.users.getUser(userId)
-      const email = clerkUser.emailAddresses[0]?.emailAddress ?? null
-      const name = [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(' ') || email || userId
-      await supabase.from('users').upsert({
-        clerk_id: userId,
-        email,
-        name,
-        avatar_url: clerkUser.imageUrl ?? null,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'clerk_id' })
-    } catch {
-      // If Clerk call fails, insert a minimal user record so the FK succeeds
-      await supabase.from('users').upsert({
-        clerk_id: userId,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'clerk_id' })
-    }
-  }
-
   // Check if user is already linked to this club
   const existing = club.user_clubs[0]
+  const invitation = club.club_invitations[0]
+  let role: string = existing?.role ?? 'athlete'
 
-  if (existing) {
+  if (invitation) {
+    role = await acceptInvitation(session, invitation, existing?.is_active ? existing.role : null)
+  } else if (existing) {
     // Reingreso por el enlace del club: siempre como alumno, igual que un alta nueva.
     // Los roles de staff los asigna un admin (Equipo) o el super admin.
     if (!existing.is_active) {
@@ -76,7 +54,7 @@ export async function GET(
         .eq('id', existing.id)
         // Si un admin lo reactivó entre la lectura y este update, no pisar el rol que le dio.
         .eq('is_active', false)
-      existing.role = 'athlete'
+      role = 'athlete'
     }
   } else {
     // Create new link as athlete
@@ -91,7 +69,6 @@ export async function GET(
   }
 
   // Determine role for redirect
-  const role = existing?.role ?? 'athlete'
   const destination =
     tenantEntryDestination(next) ?? (role === 'athlete' ? '/dashboard/athlete' : '/dashboard')
 

@@ -5,7 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { getClubId, getCurrentPerson, assertClubCapability } from '@/lib/actions/club-context'
 import { getClubTimeZone } from '@/lib/club-timezone'
-import { auth } from '@clerk/nextjs/server'
+import { auth } from '@/lib/auth'
 import {
   calculatePeriodEnd,
   calculateNextPeriodStart,

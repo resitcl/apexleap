@@ -14,13 +14,13 @@ const ROLE = "Administración general"
 /** Administración general: todos los clubes de ApexLeap. Usa el mismo armazón que el panel de un club. */
 export default async function SuperAdminLayout({ children }: { children: ReactNode }) {
   if (!(await isSuperAdmin())) redirect("/dashboard")
-  const { name, email } = await getAccountIdentity()
+  const { name, email, photoUrl } = await getAccountIdentity()
 
   return (
     <AppShell
       data={{
         club: { name: "ApexLeap", logoUrl: null },
-        user: { name: name ?? email ?? "Tu cuenta", email },
+        user: { name: name ?? email ?? "Tu cuenta", email, photoUrl },
         roles: { club: ROLE, portal: ROLE },
         menus: { club: ADMIN_MENU, portal: null },
         notices: [],

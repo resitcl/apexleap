@@ -10,6 +10,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { sendAdminPaymentAlertEmail } from '@/lib/email'
 import { resolveAutoEmail } from '@/lib/auto-templates'
 import { paymentMethodLabel } from '@/lib/payment-methods'
+import { getUsersInfo } from '@/lib/user-directory'
 
 type SupabaseAdmin = ReturnType<typeof createAdminClient>
 
@@ -43,8 +44,7 @@ async function excludeSuperAdmins(supabase: SupabaseAdmin, userIds: string[]): P
 
 /**
  * Emails de los administradores activos del club.
- * Prioriza la tabla `users` (sincronizada por el webhook de Clerk) y cae a Clerk para
- * miembros antiguos sin fila. Si no hay ninguno, usa el email de contacto del club.
+ * Si no hay ninguno, usa el email de contacto del club.
  *
  * Los super admins de ApexLeap quedan fuera: al entrar a un club desde el panel
  * (`superAdminEnterClub`) se les crea una membresía `admin` que nunca se desactiva, así que
@@ -65,34 +65,7 @@ export async function getClubAdminEmails(supabase: SupabaseAdmin, clubId: string
   const userIds = await excludeSuperAdmins(supabase, memberIds)
 
   if (userIds.length > 0) {
-    const { data: users } = await supabase
-      .from('users')
-      .select('clerk_id, email')
-      .in('clerk_id', userIds)
-
-    const found = new Set<string>()
-    for (const u of users ?? []) {
-      const email = (u.email as string | null)?.trim()
-      if (email) {
-        emails.add(email.toLowerCase())
-        found.add(u.clerk_id as string)
-      }
-    }
-
-    const missing = userIds.filter((id) => !found.has(id))
-    if (missing.length > 0) {
-      try {
-        const { clerkClient } = await import('@clerk/nextjs/server')
-        const clerk = await clerkClient()
-        const list = await clerk.users.getUserList({ userId: missing, limit: missing.length })
-        for (const u of list.data) {
-          const email = u.emailAddresses?.[0]?.emailAddress?.trim()
-          if (email) emails.add(email.toLowerCase())
-        }
-      } catch {
-        // Clerk no disponible (p. ej. cron/webhook sin sesión): seguimos con lo que haya.
-      }
-    }
+    for (const { email } of Object.values(await getUsersInfo(userIds))) if (email) emails.add(email)
   }
 
   if (emails.size === 0) {

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import * as XLSX from 'xlsx'
-import { auth } from '@clerk/nextjs/server'
+import { auth } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireSuperAdmin } from '@/lib/actions/super-admin'
 import { correctRank, isBjj, isYmd, rankFromText } from '@/lib/belt-progression'
