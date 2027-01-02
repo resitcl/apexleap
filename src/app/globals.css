@@ -219,6 +219,15 @@
   --light-float: 0 0 0 1px rgb(16 24 28 / 0.06), 0 2px 6px rgb(16 24 28 / 0.06), 0 28px 64px -20px rgb(16 24 28 / 0.38);
   --shade: rgb(16 24 28 / 0.34);
 
+  /* Los mismos colores con otro nombre, para lo que se abre desde el ambiente: ver `off-stage`. */
+  --page-popover: var(--popover);
+  --page-foreground: var(--foreground);
+  --page-muted-foreground: var(--muted-foreground);
+  --page-accent: var(--accent);
+  --page-border: var(--border);
+  --page-ring: var(--ring);
+  --page-danger: var(--danger);
+  --page-danger-soft: var(--danger-soft);
 }
 
 .dark {
@@ -327,6 +336,19 @@
   --info: var(--on-stage);
   --info-soft: var(--primary-soft);
   --light-control: none;
+  color: var(--foreground);
+}
+
+/* Una ventana que se abre dentro del ambiente, como el menú «Más»: recupera los colores de la página. */
+@utility off-stage {
+  --popover: var(--page-popover);
+  --foreground: var(--page-foreground);
+  --muted-foreground: var(--page-muted-foreground);
+  --accent: var(--page-accent);
+  --border: var(--page-border);
+  --ring: var(--page-ring);
+  --danger: var(--page-danger);
+  --danger-soft: var(--page-danger-soft);
   color: var(--foreground);
 }
 
