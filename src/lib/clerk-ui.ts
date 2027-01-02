@@ -11,6 +11,15 @@ const HELP = {
   blockButton__emailSupport: 'Escribir un correo',
 }
 
+const CHECKING = {
+  title: 'Estamos revisando',
+  subtitle: 'Espera un momento.',
+  loading: 'Cargando…',
+  retryButton: 'Reintentar',
+  restartButton: 'Empezar de nuevo',
+  referenceLabel: 'Referencia',
+}
+
 /**
  * Textos en español de lo que dibuja Clerk: entrar, crear la cuenta y «Mi cuenta». Están los de las
  * formas de entrar que usa la app (correo con contraseña o código, y Google); si en Clerk se activa
@@ -45,6 +54,8 @@ export const clerkTexts: ProviderProps['localization'] = {
   badge__you: 'Tú',
 
   formFieldAction__forgotPassword: '¿Olvidaste tu contraseña?',
+  formFieldAction__hidePassword: 'Ocultar la contraseña',
+  formFieldAction__showPassword: 'Mostrar la contraseña',
   formFieldError__matchingPasswords: 'Las contraseñas coinciden.',
   formFieldError__notMatchingPasswords: 'Las contraseñas no coinciden.',
   formFieldError__verificationLinkExpired: 'El enlace venció. Pide uno nuevo.',
@@ -55,6 +66,7 @@ export const clerkTexts: ProviderProps['localization'] = {
   formFieldInputPlaceholder__firstName: 'Tu nombre',
   formFieldInputPlaceholder__lastName: 'Tu apellido',
   formFieldInputPlaceholder__password: 'Tu contraseña',
+  formFieldInputPlaceholder__signUpPassword: 'Crea una contraseña',
   formFieldInput__emailAddress_format: 'Ejemplo: nombre@correo.cl',
   formFieldLabel__confirmDeletion: 'Confirmación',
   formFieldLabel__confirmPassword: 'Repite la contraseña',
@@ -127,6 +139,7 @@ export const clerkTexts: ProviderProps['localization'] = {
       action__signOutAll: 'Cerrar sesión en todas',
     },
     newDeviceVerificationNotice: 'Es la primera vez que entras desde este equipo. Te pedimos este paso para proteger tu cuenta.',
+    protectCheck: CHECKING,
   },
 
   signUp: {
@@ -157,6 +170,7 @@ export const clerkTexts: ProviderProps['localization'] = {
       actionLink: 'Iniciar sesión',
       blockButton__emailSupport: 'Escribir un correo',
     },
+    protectCheck: CHECKING,
   },
 
   taskResetPassword: {
@@ -299,6 +313,25 @@ export const clerkTexts: ProviderProps['localization'] = {
       subtitle: 'Algo salió mal',
       message: 'Esta cuenta no tiene una forma de confirmar disponible.',
     },
+    passwordCompromised: {
+      title: 'Cambia tu contraseña',
+      subtitle__saveNewPassword: 'Tu contraseña actual ya no se puede usar. Confirma que eres tú para guardar la nueva.',
+    },
+    passwordPwned: {
+      title: 'Cambia tu contraseña',
+      subtitle__saveNewPassword: 'Tu contraseña apareció en una filtración de datos. Confirma que eres tú para guardar la nueva.',
+    },
+    resetPassword: { title: 'Crea una contraseña nueva', formButtonPrimary: 'Continuar' },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: 'Cambiar mi contraseña',
+      label__alternativeMethods: 'O confirma de otra forma',
+    },
+    resetPasswordCode: {
+      title__saveNewPassword_email: 'Revisa tu correo',
+      subtitle__saveNewPassword_email: 'Escribe el código que te enviamos por correo para guardar la contraseña nueva.',
+      formTitle: CODE,
+      resendButton: RESEND,
+    },
   },
 
   dates: {
@@ -337,6 +370,21 @@ export const clerkTexts: ProviderProps['localization'] = {
     identification_deletion_failed: 'No puedes quitar tu única forma de entrar.',
     not_allowed_access: 'Ese correo no tiene acceso.',
     session_exists: 'Ya iniciaste sesión.',
+    oauth_access_denied: 'No diste permiso para entrar con esa cuenta.',
+    form_password_matches_identifier: 'La contraseña no puede ser igual a tu correo.',
+    password_confirmation_attempt_remaining: 'La contraseña no es correcta. Te queda 1 intento.',
+    password_confirmation_attempts_remaining: 'La contraseña no es correcta. Te quedan {{remainingAttempts}} intentos.',
+    password_confirmation_session_ended: 'Se cerró tu sesión porque se acabaron los intentos. Vuelve a entrar.',
+    too_many_requests: 'Son demasiados intentos seguidos. Espera un momento y prueba de nuevo.',
+    signup_rate_limit_exceeded: 'Son demasiados intentos seguidos. Espera un momento y prueba de nuevo.',
+    too_many_unverified_identifications: 'Tienes demasiados correos sin verificar. Quita uno para seguir.',
+    ticket_expired_code: 'Este enlace venció. Pide uno nuevo.',
+    ticket_invalid_code: 'Este enlace ya se usó o dejó de servir. Pide uno nuevo.',
+    action_blocked: 'No se pudo completar. Inténtalo más tarde.',
+    something_went_wrong: 'Algo salió mal. Inténtalo de nuevo.',
+    protect_check_execution_failed: 'No se completó la revisión. Inténtalo de nuevo.',
+    protect_check_timed_out: 'La revisión tardó demasiado. Inténtalo de nuevo.',
+    protect_check_script_load_failed: 'No se pudo cargar la revisión. Revisa tu conexión e inténtalo de nuevo.',
     captcha_invalid: 'No pudimos confirmar que eres una persona. Recarga la página e inténtalo de nuevo.',
     captcha_unavailable: 'No pudimos confirmar que eres una persona. Recarga la página e inténtalo de nuevo.',
     avatar_file_size_exceeded: 'La foto pesa más de 10 MB. Elige una más liviana.',
@@ -379,7 +427,8 @@ export const clerkLook: ProviderProps['appearance'] = {
     colorMutedForeground: 'var(--muted-foreground)',
     colorInput: 'var(--card)',
     colorInputForeground: 'var(--foreground)',
-    colorRing: 'var(--ring)',
+    // Clerk lo pintaba al 15 %; desde la versión 7 lo pinta entero, así que se aclara aquí.
+    colorRing: 'color-mix(in srgb, var(--ring) 15%, transparent)',
     colorDanger: 'var(--danger)',
     colorSuccess: 'var(--success)',
     colorWarning: 'var(--warning)',

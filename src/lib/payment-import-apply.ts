@@ -1,5 +1,6 @@
 /**
- * Ejecuta las operaciones de una importación de pagos ya validada (`planPaymentImport`).
+ * Ejecuta las operaciones de una importación de pagos ya validada (`planPaymentImport`), y las que se piden desde Claude
+ * (`src/lib/mcp`), que siguen las mismas reglas.
  *
  * Usa los mismos efectos que el panel: marcar una cuota de plan como pagada renueva la suscripción
  * con `activateSubscriptionForPaidPayment` (igual que "Pagar"), condonar deja la cuota como en
@@ -7,12 +8,12 @@
  *
  * Cada cambio se aplica con una condición sobre el estado que tenía al revisar (p. ej. solo se paga
  * si sigue impaga): si alguien la tocó mientras tanto, esa fila falla con un mensaje y el resto sigue.
- * Cada cuota modificada queda con una línea en sus notas para saber que vino de una importación.
+ * Cada cuota modificada queda con una línea en sus notas para saber de dónde vino.
  */
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { activateSubscriptionForPaidPayment } from '@/lib/subscription-activation'
-import { calculatePeriodEnd, parseYmd, ymdFromDate, type BillingCycle } from '@/lib/billing-utils'
+import { calculateNextPeriodStart, calculatePeriodEnd, parseYmd, ymdFromDate, type BillingCycle } from '@/lib/billing-utils'
 import { formatClp, formatYmd, isGatewayMethod } from '@/lib/payment-import-format'
 import type { ImportOp } from '@/lib/payment-import'
 
@@ -40,10 +41,27 @@ function appendNotes(existing: string | null | undefined, lines: (string | null 
   return [existing?.trim() || null, ...add].filter(Boolean).join('\n')
 }
 
-function amountNote(paid: number, original: number): string | null {
+/** Cómo queda dicho en la cuota de dónde vino el cambio. */
+const SOURCES = {
+  excel: {
+    trace: 'Actualizado por importación de Excel',
+    when: 'al importar',
+    waived: 'Condonada por importación de Excel',
+    changed: 'La cuota cambió en Apex mientras se importaba; no se modificó. Vuelve a subir el archivo para revisarla.',
+  },
+  claude: {
+    trace: 'Registrado desde Claude',
+    when: 'desde Claude',
+    waived: 'Condonada desde Claude',
+    changed: 'La cuota cambió en Apex mientras se aplicaba; no se modificó. Hay que revisarla de nuevo.',
+  },
+}
+export type ApplySource = keyof typeof SOURCES
+
+function amountNote(paid: number, original: number, when: string): string | null {
   if (paid === original) return null
   const label = paid < original ? 'Descuento' : 'Excedente'
-  return `${label} registrado al importar: pagado ${formatClp(paid)} (cuota ${formatClp(original)}, diferencia ${formatClp(Math.abs(paid - original))}).`
+  return `${label} registrado ${when}: pagado ${formatClp(paid)} (cuota ${formatClp(original)}, diferencia ${formatClp(Math.abs(paid - original))}).`
 }
 
 async function loadPayment(supabase: Supabase, clubId: string, id: string) {
@@ -68,10 +86,6 @@ async function loadPayment(supabase: Supabase, clubId: string, id: string) {
   }
 }
 
-function changedMeanwhile(): RowError {
-  return new RowError('La cuota cambió en Apex mientras se importaba; no se modificó. Vuelve a subir el archivo para revisarla.')
-}
-
 export async function applyPaymentImport(opts: {
   clubId: string
   /** Usuario que importa (queda como quien condonó). */
@@ -80,10 +94,14 @@ export async function applyPaymentImport(opts: {
   ops: ImportOp[]
   /** Enviar el comprobante por correo a los alumnos de las cuotas de plan que se pagan. */
   sendReceipts: boolean
+  /** De dónde viene. Por defecto, del Excel. */
+  source?: ApplySource
 }): Promise<ApplyResult> {
   const { clubId, userId, sendReceipts } = opts
   const supabase = createAdminClient()
-  const trace = `Actualizado por importación de Excel el ${formatYmd(opts.todayYmd)}.`
+  const source = SOURCES[opts.source ?? 'excel']
+  const changedMeanwhile = () => new RowError(source.changed)
+  const trace = `${source.trace} el ${formatYmd(opts.todayYmd)}.`
 
   async function pay(op: {
     paymentId: string
@@ -109,7 +127,7 @@ export async function applyPaymentImport(opts: {
         paid_at: paidAtDate.toISOString(),
         payment_method: op.method,
         amount: op.amount,
-        notes: appendNotes(p.notes, [trace, amountNote(op.amount, op.originalAmount), op.note]),
+        notes: appendNotes(p.notes, [trace, amountNote(op.amount, op.originalAmount, source.when), op.note]),
       })
       .eq('id', p.id)
       .eq('club_id', clubId)
@@ -134,6 +152,54 @@ export async function applyPaymentImport(opts: {
         { notifyAthlete: sendReceipts },
       )
     }
+  }
+
+  async function waive(op: { paymentId: string; set: { amount?: number; due_date?: string; concept?: string }; reason: string | null }) {
+    const p = await loadPayment(supabase, clubId, op.paymentId)
+    if (!UNPAID.includes(p.status)) throw changedMeanwhile()
+    const { data, error } = await supabase
+      .from('payments')
+      .update({
+        ...op.set,
+        ...waived(op.reason),
+        notes: appendNotes(p.notes, [trace]),
+      })
+      .eq('id', p.id)
+      .eq('club_id', clubId)
+      .in('status', UNPAID)
+      .select('id')
+    if (error) throw new RowError(error.message)
+    if (!data?.length) throw changedMeanwhile()
+  }
+
+  /** La cuota de un período que ya está emitida, aunque al revisar todavía no lo estuviera. */
+  async function findIssued(athleteId: string, periodStart: string) {
+    const { data, error } = await supabase
+      .from('payments')
+      .select('id, status, amount, payment_method')
+      .eq('club_id', clubId)
+      .eq('athlete_id', athleteId)
+      .eq('period_start', periodStart)
+      .in('status', ['pending', 'overdue', 'paid'])
+      .limit(1)
+      .maybeSingle()
+    if (error) throw new RowError(error.message)
+    return data
+  }
+
+  const waived = (reason: string | null) => ({
+    status: 'cancelled',
+    is_waived: true,
+    waived_at: new Date().toISOString(),
+    waived_by: userId,
+    waiver_reason: reason || source.waived,
+  })
+
+  /** El ciclo con que se cobra un plan. */
+  async function planCycle(planId: string): Promise<BillingCycle> {
+    const { data: plan } = await supabase.from('plans').select('billing_cycle').eq('id', planId).eq('club_id', clubId).maybeSingle()
+    if (!plan) throw new RowError('El plan del alumno ya no existe.')
+    return (plan.billing_cycle as BillingCycle) ?? 'monthly'
   }
 
   async function run(op: ImportOp) {
@@ -177,40 +243,12 @@ export async function applyPaymentImport(opts: {
         return
       }
 
-      case 'waive': {
-        const p = await loadPayment(supabase, clubId, op.paymentId)
-        if (!UNPAID.includes(p.status)) throw changedMeanwhile()
-        const { data, error } = await supabase
-          .from('payments')
-          .update({
-            ...op.set,
-            status: 'cancelled',
-            is_waived: true,
-            waived_at: new Date().toISOString(),
-            waived_by: userId,
-            waiver_reason: op.reason || 'Condonada por importación de Excel',
-            notes: appendNotes(p.notes, [trace]),
-          })
-          .eq('id', p.id)
-          .eq('club_id', clubId)
-          .in('status', UNPAID)
-          .select('id')
-        if (error) throw new RowError(error.message)
-        if (!data?.length) throw changedMeanwhile()
-        return
-      }
+      case 'waive':
+        return waive(op)
 
       case 'payUnissued': {
         // Si el cron la emitió entre la revisión y la confirmación, se paga esa cuota.
-        const { data: issued } = await supabase
-          .from('payments')
-          .select('id, status, amount')
-          .eq('club_id', clubId)
-          .eq('athlete_id', op.athleteId)
-          .eq('period_start', op.periodStart)
-          .in('status', ['pending', 'overdue', 'paid'])
-          .limit(1)
-          .maybeSingle()
+        const issued = await findIssued(op.athleteId, op.periodStart)
         if (issued?.status === 'paid') throw new RowError('La cuota ya estaba pagada en Apex.')
         if (issued) {
           return pay({
@@ -224,14 +262,7 @@ export async function applyPaymentImport(opts: {
           })
         }
 
-        const { data: plan } = await supabase
-          .from('plans')
-          .select('billing_cycle')
-          .eq('id', op.planId)
-          .eq('club_id', clubId)
-          .maybeSingle()
-        if (!plan) throw new RowError('El plan del alumno ya no existe.')
-        const cycle = (plan.billing_cycle as BillingCycle) ?? 'monthly'
+        const cycle = await planCycle(op.planId)
         const end = calculatePeriodEnd(parseYmd(op.periodStart), cycle)
         const periodEnd = end ? ymdFromDate(end) : null
         const paidAtDate = parseYmd(op.paidAt)
@@ -249,7 +280,7 @@ export async function applyPaymentImport(opts: {
           payment_method: op.method,
           period_start: op.periodStart,
           period_end: periodEnd,
-          notes: appendNotes(null, [trace, amountNote(op.amount, op.planPrice), op.note]),
+          notes: appendNotes(null, [trace, amountNote(op.amount, op.planPrice, source.when), op.note]),
         })
         if (error) {
           if (error.code === '23505') throw changedMeanwhile()
@@ -270,6 +301,53 @@ export async function applyPaymentImport(opts: {
           op.method,
           { notifyAthlete: sendReceipts },
         )
+        return
+      }
+
+      case 'waiveUnissued': {
+        const issued = await findIssued(op.athleteId, op.periodStart)
+        if (issued?.status === 'paid') throw new RowError('La cuota ya estaba pagada en Apex.')
+        if (isGatewayMethod(issued?.payment_method)) {
+          throw new RowError('La cuota tiene un pago en línea en curso: se confirma sola y no se condona.')
+        }
+        if (issued) return waive({ paymentId: issued.id as string, set: {}, reason: op.reason })
+
+        // Como si el cron la emitiera: el plan avanza a su próximo período y esta cuota queda condonada. Primero avanza el
+        // plan, y solo si nadie lo movió: así dos confirmaciones a la vez no condonan dos cuotas.
+        const cycle = await planCycle(op.planId)
+        const start = parseYmd(op.periodStart)
+        const [end, next] = [calculatePeriodEnd(start, cycle), calculateNextPeriodStart(start, cycle)]
+        const periodEnd = end ? ymdFromDate(end) : null
+        const { data: moved, error: moveError } = await supabase
+          .from('subscriptions')
+          .update({
+            next_billing_date: next ? ymdFromDate(next) : null,
+            current_period_start: op.periodStart,
+            current_period_end: periodEnd,
+            end_date: periodEnd,
+          })
+          .eq('id', op.subscriptionId)
+          .eq('club_id', clubId)
+          .eq('status', 'active')
+          .eq('next_billing_date', op.periodStart)
+          .select('id')
+        if (moveError) throw new RowError(moveError.message)
+        if (!moved.length) throw changedMeanwhile()
+
+        const { error } = await supabase.from('payments').insert({
+          club_id: clubId,
+          athlete_id: op.athleteId,
+          plan_id: op.planId,
+          subscription_id: op.subscriptionId,
+          concept: op.concept,
+          amount: op.planPrice,
+          due_date: op.periodStart,
+          period_start: op.periodStart,
+          period_end: periodEnd,
+          ...waived(op.reason),
+          notes: trace,
+        })
+        if (error) throw new RowError(`El próximo cobro avanzó, pero la cuota condonada no quedó en el historial: ${error.message}`)
         return
       }
 

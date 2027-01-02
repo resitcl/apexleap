@@ -305,7 +305,7 @@ export async function getClubVocab(): Promise<SportVocab> {
   }
 }
 
-export async function getClubInfo(): Promise<{
+export interface ClubInfo {
   id: string
   name: string
   slug: string
@@ -315,8 +315,24 @@ export async function getClubInfo(): Promise<{
   email: string | null
   /** settings JSON del club (payment_settings, auto_templates, etc.) */
   settings: Record<string, unknown>
-}> {
+}
+
+export async function getClubInfo(): Promise<ClubInfo> {
   const { clubId, club } = await getMembership()
+  return clubInfoOf(clubId, club)
+}
+
+/** Lo mismo para un club dado, sin sesión. No comprueba permisos: eso le toca a quien la llama. */
+export async function getClubInfoById(clubId: string): Promise<ClubInfo> {
+  const { data } = await createAdminClient()
+    .from('clubs')
+    .select('name, slug, logo_url, primary_color, email, settings')
+    .eq('id', clubId)
+    .single()
+  return clubInfoOf(clubId, data)
+}
+
+function clubInfoOf(clubId: string, club: Partial<ClubRow> | null): ClubInfo {
   return {
     id: clubId,
     name: club?.name ?? 'Club',
