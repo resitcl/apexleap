@@ -35,8 +35,12 @@ export const mediaCategories = (isTeamSport: boolean): { value: MediaCategory; l
   { value: 'other', label: 'Otro' },
 ]
 
-const youtubeId = (url: string) => url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/)?.[1]
+/** También los Shorts y las transmisiones, que es como se comparten los videos desde el celular. */
+const youtubeId = (url: string) => url.match(/(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/)?.[1]
 const vimeoId = (url: string) => url.match(/vimeo\.com\/(\d+)/)?.[1]
+
+/** Dos enlaces al mismo video dan lo mismo, aunque estén escritos distinto. */
+export const sameMediaKey = (url: string): string => youtubeId(url) ?? vimeoId(url) ?? url.trim().replace(/\/$/, '')
 
 /** Ícono de cada tipo de contenido, para cuando no hay imagen. */
 export const MEDIA_ICONS: Record<string, typeof Play | undefined> = { video: Play, photo: ImageIcon, document: FileText }
