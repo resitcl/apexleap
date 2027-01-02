@@ -5,10 +5,10 @@ import { BellRing, Pencil, Trash2, Undo2, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { RowMenu } from '@/components/ui/row-menu'
-import { deletePayment, withdrawPaymentNotice, type PaymentRow } from '@/lib/actions/payments'
-import { formatMoney } from '@/lib/format'
+import { deletePayment, voidPayment, withdrawPaymentNotice, type PaymentRow } from '@/lib/actions/payments'
+import { formatDay, formatMoney } from '@/lib/format'
 import type { LastReminder } from '@/lib/payment-reminders'
-import { awaitsValidation, isAnnounced, isGatewayPayment, UNPAID_STATUSES } from '@/lib/payment-status'
+import { awaitsValidation, canVoidPayment, chargeWithoutPayment, isAnnounced, isGatewayPayment, UNPAID_STATUSES } from '@/lib/payment-status'
 import { EditPaymentDialog } from './EditPaymentDialog'
 import { PaymentRequestDialog } from './PaymentRequestDialog'
 import { RegisterPaymentDialog } from './RegisterPaymentDialog'
@@ -23,12 +23,13 @@ export function PaymentActions({ payment, lastReminder, canRequest, onProfile }:
   /** Se está mostrando dentro de la ficha: sobra el enlace a ella. */
   onProfile?: boolean
 }) {
-  const [dialog, setDialog] = useState<'register' | 'validate' | 'edit' | 'request' | 'withdraw' | 'delete' | null>(null)
+  const [dialog, setDialog] = useState<'register' | 'validate' | 'edit' | 'request' | 'withdraw' | 'void' | 'delete' | null>(null)
   const close = () => setDialog(null)
 
   const person = payment.athletes?.name ?? 'Alguien sin ficha'
   const unpaid = UNPAID_STATUSES.includes(payment.status)
   const toValidate = awaitsValidation(payment)
+  const charge = chargeWithoutPayment(payment)
 
   return (
     <div className="flex items-center justify-end gap-1">
@@ -52,7 +53,8 @@ export function PaymentActions({ payment, lastReminder, canRequest, onProfile }:
           unpaid && !toValidate && canRequest && !!payment.athletes?.email && { label: 'Solicitar pago', icon: BellRing, onSelect: () => setDialog('request') },
           { label: 'Editar', icon: Pencil, onSelect: () => setDialog('edit') },
           isAnnounced(payment) && { label: 'Anular aviso', icon: Undo2, onSelect: () => setDialog('withdraw') },
-          { label: 'Eliminar', icon: Trash2, destructive: true, onSelect: () => setDialog('delete') },
+          canVoidPayment(payment) && { label: 'Anular pago', icon: Undo2, destructive: true, onSelect: () => setDialog('void') },
+          payment.status !== 'paid' && { label: 'Eliminar', icon: Trash2, destructive: true, onSelect: () => setDialog('delete') },
         ]}
       />
 
@@ -79,6 +81,21 @@ export function PaymentActions({ payment, lastReminder, canRequest, onProfile }:
         }}
         done="Aviso anulado"
         failed="No se pudo anular el aviso. Inténtalo de nuevo."
+      />
+      <ConfirmDialog
+        open={dialog === 'void'}
+        onClose={close}
+        title={`¿Anular el pago de ${person}?`}
+        description={`Hazlo si el dinero nunca llegó. Deja de contar en tus ingresos y vuelve a quedar por cobrar: ${formatMoney(charge.amount)} con vencimiento el ${formatDay(charge.due_date, { day: 'numeric', month: 'long', year: 'numeric' })}. Su plan no cambia y no se le avisa. Si no lo debe, después puedes eliminarlo.`}
+        action="Anular pago"
+        dismiss="Volver"
+        destructive
+        run={async () => {
+          const { error } = await voidPayment(payment.id)
+          if (error) throw new Error(error)
+        }}
+        done="Pago anulado: quedó por cobrar"
+        failed="No se pudo anular el pago. Inténtalo de nuevo."
       />
       <ConfirmDialog
         open={dialog === 'delete'}

@@ -5,7 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { paidBetween } from '@/lib/supabase/paid-between'
 import { z } from 'zod'
-import { getClubId, assertClubCapability, getClubMembershipRole } from '@/lib/actions/club-context'
+import { getAccountIdentity, getClubId, assertClubCapability, getClubMembershipRole } from '@/lib/actions/club-context'
 import {
   addDaysYmd,
   calculateNextPeriodStart,
@@ -18,8 +18,9 @@ import {
   type BillingCycle,
 } from '@/lib/billing-utils'
 import { getClubTimeZone } from '@/lib/club-timezone'
-import { ONLINE_GATEWAY_IDS } from '@/lib/payment-methods'
-import { isAnnounced, UNPAID_STATUSES, withoutReceipt } from '@/lib/payment-status'
+import { formatDay, formatMoney } from '@/lib/format'
+import { ONLINE_GATEWAY_IDS, paymentMethodLabel } from '@/lib/payment-methods'
+import { canVoidPayment, chargeWithoutPayment, isAnnounced, UNPAID_STATUSES, withoutReceipt } from '@/lib/payment-status'
 import { personMatch } from '@/lib/person-search'
 import type { PaymentFilters } from '@/components/payments/filters'
 import { activateSubscriptionForPaidPayment } from '@/lib/subscription-activation'
@@ -55,6 +56,7 @@ export type PaymentRow = {
   paid_at: string | null
   created_at: string
   payment_method: string | null
+  transaction_id: string | null
   notes: string | null
   period_start: string | null
   period_end: string | null
@@ -597,7 +599,7 @@ export async function deletePayment(id: string): Promise<{ ok: boolean; error?: 
     // Regla de negocio esperada (no un error inesperado): se DEVUELVE para que el cliente la
     // muestre en un toast. Si se lanzara, en producción Next sanitiza el mensaje y el usuario
     // vería el error genérico ("An error occurred in the Server Components render…").
-    return { ok: false, error: 'No se puede eliminar un pago ya confirmado como pagado.' }
+    return { ok: false, error: 'Este pago ya está confirmado. Si el dinero no llegó, anúlalo.' }
   }
 
   const { error } = await supabase
@@ -671,6 +673,65 @@ export async function withdrawPaymentNotice(id: string, seenNotes: string | null
 
   revalidatePath('/dashboard/payments')
   revalidatePath('/dashboard/subscriptions')
+  revalidatePath(`/dashboard/athletes/${payment.athlete_id}`)
+  revalidatePath('/dashboard/athlete')
+  return {}
+}
+
+/**
+ * Un pago anotado que nunca se hizo: el cobro vuelve a estar por cobrar y deja de sumar en los ingresos. En las notas
+ * queda qué decía y quién lo anuló.
+ *
+ * El plan no se toca: con su cuota impaga queda igual que el de cualquiera que todavía no paga el período, y al pagarla
+ * sigue como si nada. No se le avisa a la persona.
+ */
+export async function voidPayment(id: string): Promise<{ error?: string }> {
+  await assertClubCapability('finances')
+  const [clubId, timeZone, { name }] = await Promise.all([getClubId(), getClubTimeZone(), getAccountIdentity()])
+  const supabase = createAdminClient()
+
+  const { data: payment, error: unread } = await supabase
+    .from('payments')
+    .select('athlete_id, status, amount, due_date, period_start, paid_at, payment_method, transaction_id, notes')
+    .eq('id', id)
+    .eq('club_id', clubId)
+    .maybeSingle()
+  if (unread) throw new Error(unread.message)
+  if (payment?.status !== 'paid') return { error: 'Este pago ya cambió. Actualiza la página para ver cómo quedó.' }
+  if (!canVoidPayment(payment)) return { error: 'Este pago entró por una pasarela: se devuelve desde ella.' }
+
+  const today = todayYmd(timeZone)
+  const day = (ymd: string) => formatDay(ymd, { day: 'numeric', month: 'long', year: 'numeric' })
+  const charge = chargeWithoutPayment(payment)
+  const was = [
+    formatMoney(payment.amount),
+    payment.payment_method && paymentMethodLabel(payment.payment_method).toLowerCase(),
+    payment.paid_at && `con fecha ${day(paidDay(payment.paid_at, timeZone))}`,
+  ].filter(Boolean).join(', ')
+  const trace = `Pago anulado el ${day(today)}${name ? ` por ${name}` : ''}. Decía: ${was}.`
+
+  const { data: voided, error } = await supabase
+    .from('payments')
+    .update({
+      amount: charge.amount,
+      due_date: charge.due_date,
+      // La tarea diaria también lo marcaría vencido, pero recién al día siguiente.
+      status: charge.due_date < today ? 'overdue' : 'pending',
+      paid_at: null,
+      // Con un medio anotado parecería que la persona avisó otro pago.
+      payment_method: null,
+      notes: [charge.notes, trace].filter(Boolean).join('\n'),
+    })
+    .eq('id', id)
+    .eq('club_id', clubId)
+    .eq('status', 'paid')
+    .select('id')
+  if (error) throw new Error(error.message)
+  if (voided.length === 0) return { error: 'Este pago ya cambió. Actualiza la página para ver cómo quedó.' }
+
+  revalidatePath('/dashboard/payments')
+  revalidatePath('/dashboard/subscriptions')
+  revalidatePath('/dashboard/athletes')
   revalidatePath(`/dashboard/athletes/${payment.athlete_id}`)
   revalidatePath('/dashboard/athlete')
   return {}
