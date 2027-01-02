@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { ClubMark } from '@/components/shell/ClubMark'
+import { ApexLogo } from '@/components/brand/ApexLogo'
 import { LEGAL } from '@/lib/legal'
 
 export const metadata: Metadata = {
@@ -47,9 +47,8 @@ export default function PrivacyPage() {
   return (
     <div className="min-h-dvh bg-background text-base">
       <header className="mx-auto flex h-16 max-w-2xl items-center px-4 md:px-6">
-        <Link href="/" className="flex items-center gap-2.5 rounded-md font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
-          <ClubMark name="ApexLeap" logoUrl={null} />
-          ApexLeap
+        <Link href="/" className="shrink-0 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <ApexLogo />
         </Link>
       </header>
 
