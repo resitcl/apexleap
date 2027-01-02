@@ -5,6 +5,7 @@ import { auth } from "@clerk/nextjs/server"
 import { Check } from "lucide-react"
 import { ClubMark } from "@/components/shell/ClubMark"
 import { Button } from "@/components/ui/button"
+import { LEGAL } from "@/lib/legal"
 
 export const metadata: Metadata = {
   title: { absolute: "ApexLeap: la administración de tu academia de jiu-jitsu" },
@@ -146,7 +147,10 @@ export default async function LandingPage() {
       <footer className="border-t">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-4 py-8 text-sm text-muted-foreground md:px-6">
           <p>© {new Date().getFullYear()} ApexLeap. Hecho en Chile.</p>
-          <a href="mailto:hola@apexleap.app" className="hover:text-foreground">hola@apexleap.app</a>
+          <div className="flex flex-wrap gap-x-6 gap-y-3">
+            <Link href="/privacidad" className="hover:text-foreground">Política de privacidad</Link>
+            <a href={`mailto:${LEGAL.email}`} className="hover:text-foreground">{LEGAL.email}</a>
+          </div>
         </div>
       </footer>
     </div>
