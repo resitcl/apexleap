@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import { redirect } from "next/navigation"
-import { ClubMark } from "@/components/shell/ClubMark"
+import { ApexLogo } from "@/components/brand/ApexLogo"
 import { Button } from "@/components/ui/button"
 import { decideConnection } from "@/lib/actions/connection"
 import { getSession, sessionClient } from "@/lib/auth"
@@ -65,7 +65,7 @@ const Untrusted = () => (
 function Sheet({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-background px-4 py-10 text-sm">
-      <ClubMark name="ApexLeap" logoUrl={null} />
+      <ApexLogo className="h-8" />
       <section className="sheet w-full max-w-md px-6 py-7 sm:px-8">
         <h1 className="text-lg font-semibold">{title}</h1>
         <div className="mt-2">{children}</div>

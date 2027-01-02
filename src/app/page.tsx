@@ -3,7 +3,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { auth } from "@/lib/auth"
 import { Check } from "lucide-react"
-import { ClubMark } from "@/components/shell/ClubMark"
+import { ApexLogo } from "@/components/brand/ApexLogo"
 import { Button } from "@/components/ui/button"
 import { LEGAL } from "@/lib/legal"
 
@@ -50,9 +50,8 @@ export default async function LandingPage() {
     <div className="min-h-dvh bg-background text-base">
       <header className="glass sticky top-0 z-40">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-4 md:px-6">
-          <Link href="/" className="flex items-center gap-2.5 rounded-md font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
-            <ClubMark name="ApexLeap" logoUrl={null} />
-            ApexLeap
+          <Link href="/" className="shrink-0 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <ApexLogo />
           </Link>
           <nav aria-label="En esta página" className="flex gap-6 text-sm text-muted-foreground max-md:hidden">
             <a href="#incluye" className="hover:text-foreground">Qué incluye</a>

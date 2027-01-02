@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- La «A» de Inter en negrita, la misma letra de la marca en el menú. -->
-  <rect width="512" height="512" rx="112" fill="#08724f"/>
-  <path fill="#fff" d="M120 398 217 114H293L392 398H328L282 261Q274 234 266 203Q257 171 248 134H260Q251 171 243 203Q236 235 228 261L184 398ZM180 332V286H332V332Z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="ApexLeap"><rect width="512" height="512" rx="112" fill="#08724f"/><g transform="translate(91.2 107.2) scale(0.8)"><path fill="#34d399" d="M113 200L262 0L312 128Z"/><path fill="#ffffff" d="M0 352L83 240L322 153L400 352H286L252 264L161 294L118 352Z"/></g></svg>
