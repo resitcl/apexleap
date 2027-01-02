@@ -2,6 +2,8 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* La app instalada en el celular o el computador, sin la barra del navegador. */
+@custom-variant installed (@media (display-mode: standalone));
 
 /*
  * Sistema visual de ApexLeap.
