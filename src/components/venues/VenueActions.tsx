@@ -14,7 +14,7 @@ import { deleteVenue, updateVenue } from '@/lib/actions/venues'
 
 /** Lo que se puede hacer con una sede: su código QR a la vista y el resto en «…». */
 export function VenueActions({ venue, clubName, clubSlug }: {
-  venue: EditableVenue & { is_active: boolean }
+  venue: EditableVenue & { is_active: boolean; qr_token: string | null }
   clubName: string
   clubSlug: string
 }) {
@@ -64,10 +64,12 @@ export function VenueActions({ venue, clubName, clubSlug }: {
           <DialogHeader>
             <DialogTitle>Código QR de {venue.name}</DialogTitle>
             <DialogDescription>
-              Imprímelo y déjalo a la vista. Es siempre el mismo: al escanearlo aparecen las clases del día.
+              {venue.lat && venue.lng
+                ? 'Imprímelo y déjalo a la vista en la entrada. Es siempre el mismo.'
+                : 'Falta ubicar esta sede en el mapa. Hasta entonces, el código no marca asistencia: hazlo en Editar.'}
             </DialogDescription>
           </DialogHeader>
-          <VenueQRCode venueId={venue.id} venueName={venue.name} clubName={clubName} clubSlug={clubSlug} />
+          <VenueQRCode token={venue.qr_token} venueId={venue.id} venueName={venue.name} clubName={clubName} clubSlug={clubSlug} />
         </DialogContent>
       </Dialog>
     </div>

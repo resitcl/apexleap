@@ -9,7 +9,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Panel } from '@/components/ui/page-kit'
-import { printQr } from '@/lib/print-qr'
+import { printQr, QR_INSTRUCTIONS } from '@/lib/print-qr'
 
 interface Venue {
   id: string
@@ -48,6 +48,7 @@ export function QRCheckInDisplay({ venues, people }: {
   }
 
   const token = newTokens[venue.id] ?? venue.qr_token
+  const located = !!venue.lat && !!venue.geofence_radius
 
   async function changeCode() {
     const res = await fetch(`/api/venues/${venue.id}/regenerate-qr`, { method: 'POST' })
@@ -62,7 +63,7 @@ export function QRCheckInDisplay({ venues, people }: {
     const opened = printQr(qrRef.current?.querySelector('canvas'), {
       title: venue.name,
       subtitle: venue.address,
-      instructions: 'Escanea este código con tu celular para marcar tu asistencia.',
+      instructions: QR_INSTRUCTIONS,
     })
     if (!opened) toast.error('No se pudo abrir la impresión. Permite las ventanas emergentes e inténtalo de nuevo.')
   }
@@ -85,9 +86,15 @@ export function QRCheckInDisplay({ venues, people }: {
               {origin && <QRCodeCanvas value={`${origin}/check-in/v/${token}`} size={200} level="M" marginSize={1} />}
             </div>
             <p className="max-w-xs text-muted-foreground">
-              Tus {people} lo escanean con el celular al llegar.
-              {venue.lat && venue.geofence_radius ? ` Funciona a menos de ${venue.geofence_radius} metros de la sede.` : ''}
+              Tus {people} lo escanean con la cámara del celular al llegar. La primera vez escriben su RUT; después, se marca sola.
+              {located && ` Funciona a menos de ${venue.geofence_radius} metros de la sede.`}
             </p>
+            {!located && (
+              <p className="max-w-xs text-warning">
+                Falta ubicar esta sede en el mapa. Hasta entonces, el código no marca asistencia. Hazlo en{' '}
+                <Link href="/dashboard/venues" className="font-medium underline underline-offset-4">Sedes</Link>.
+              </p>
+            )}
             <div className="flex flex-wrap justify-center gap-2">
               <Button type="button" variant="outline" onClick={print}><Printer />Imprimir</Button>
               <Button type="button" variant="ghost" onClick={() => setConfirming(true)}>Cambiar código</Button>
