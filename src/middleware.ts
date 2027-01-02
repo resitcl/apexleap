@@ -17,6 +17,7 @@ const WITHOUT_SESSION = [
 ]
 
 const PUBLIC_ROUTES = [
+  '/privacidad',
   '/sign-in',
   '/sign-up',
   '/check-in',
@@ -37,7 +38,7 @@ const isPublicRoute = (pathname: string) =>
 
 const KNOWN_ROOTS = new Set([
   'sign-in', 'sign-up', 'onboarding', 'dashboard', 'post-auth',
-  'super-admin', 'api', 'check-in', 'oauth', '_next', 'favicon.ico',
+  'super-admin', 'api', 'check-in', 'privacidad', 'oauth', '_next', 'favicon.ico',
 ])
 
 type Cookies = Parameters<NonNullable<Parameters<typeof createAuthClient>[0]['setAll']>>[0]
