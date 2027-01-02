@@ -5,12 +5,14 @@ import { DateRow } from "@/components/athlete/DateRow"
 import { NoProfile } from "@/components/athlete/NoProfile"
 import { classNoun } from "@/components/athlete/agenda"
 import { capitalize } from "@/components/calendar/format"
+import { ScanButton } from "@/components/check-in/ScanButton"
 import { PageHeader } from "@/components/shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Page, Panel, StatStrip } from "@/components/ui/page-kit"
 import { getMySubscriptionStatus } from "@/lib/actions/athlete-enrollment"
 import { getClubId, getClubVocab } from "@/lib/actions/club-context"
 import { checkUserHasClub } from "@/lib/actions/onboarding"
+import { hasCheckInCode } from "@/lib/attendance/check-in"
 import { calendarDateInTimeZone } from "@/lib/attendance/clubCheckIn"
 import { addDaysYmd, formatInClubZone, nowInTimeZone, ymdFromDate } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
@@ -27,7 +29,8 @@ export default async function AthleteAttendancePage() {
   const subStatus = await getMySubscriptionStatus()
   if (!subStatus.hasAthleteProfile || !subStatus.athlete) return <NoProfile />
 
-  const [clubId, timeZone, vocab] = await Promise.all([getClubId(), getClubTimeZone(), getClubVocab()])
+  const clubId = await getClubId()
+  const [canScan, timeZone, vocab] = await Promise.all([hasCheckInCode(clubId).catch(() => false), getClubTimeZone(), getClubVocab()])
   const now = nowInTimeZone(timeZone)
   /** "YYYY-MM" del mes actual menos `offset` meses. */
   const monthKey = (offset: number) => ymdFromDate(new Date(now.getFullYear(), now.getMonth() - offset, 1)).slice(0, 7)
@@ -74,9 +77,11 @@ export default async function AthleteAttendancePage() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Panel title="Cómo marcar tu asistencia" className="lg:order-last">
           <p className="text-muted-foreground">
-            Al llegar, apunta la cámara del celular al código QR de la sede y toca el enlace. La primera vez escribes tu RUT y
-            permites la ubicación; después, tu asistencia se marca sola.
+            {canScan
+              ? "Al llegar, escanea el código QR de la sede, desde aquí o con la cámara del celular. Tu asistencia se marca sola."
+              : "Al llegar, apunta la cámara del celular al código QR de la sede y toca el enlace."}
           </p>
+          {canScan && <ScanButton className="mt-4 w-full" />}
         </Panel>
 
         <Panel flush title="Últimas asistencias">
