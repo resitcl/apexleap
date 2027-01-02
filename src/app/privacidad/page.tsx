@@ -69,7 +69,7 @@ export default function PrivacyPage() {
           </p>
           <p>
             <b>ApexLeap</b> es responsable de tu cuenta para entrar y de que la app funcione. Detrás de ApexLeap
-            está {LEGAL.owner}, RUT {LEGAL.taxId}, con domicilio en {LEGAL.address}.
+            está {LEGAL.owner}, en Chile. Puedes escribirle a <Email />.
           </p>
         </Section>
 
