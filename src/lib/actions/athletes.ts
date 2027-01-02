@@ -435,7 +435,7 @@ export async function sendClubInvitationEmail(
     }
 
     const clubInfo = await getClubInfo()
-    const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://apexleap.vercel.app'
+    const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://apexleap.cl'
     const signupUrl = `${APP_URL}/${clubInfo.slug}/signup`
 
     if (!process.env.RESEND_API_KEY) {

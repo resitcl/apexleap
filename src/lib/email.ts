@@ -23,7 +23,7 @@ function getResend(): Resend {
 const FROM_EMAIL =
   process.env.RESEND_FROM_EMAIL ?? 'ApexLeap <onboarding@resend.dev>'
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://apexleap.vercel.app'
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://apexleap.cl'
 
 /**
  * Resuelve el reply-to para un correo.

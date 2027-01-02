@@ -41,6 +41,29 @@ const KNOWN_ROOTS = new Set([
   'super-admin', 'api', 'check-in', 'privacidad', 'oauth', '_next', 'favicon.ico',
 ])
 
+/** La dirección que tuvo la app antes de `apexleap.cl`: sigue en QR impresos, correos y pagos ya enviados. */
+const OLD_HOST = 'apexleap.vercel.app'
+
+/**
+ * Adónde mandar a quien abre la dirección antigua: lo mismo, en la nueva. Los avisos de las pasarelas, la conexión con
+ * Claude y lo que una pantalla ya abierta esté guardando se atienden donde llegaron, porque no siguen un cambio de sitio.
+ */
+function newAddress({ method, headers, nextUrl: { pathname, search } }: NextRequest): URL | null {
+  const home = process.env.NEXT_PUBLIC_APP_URL
+  if (headers.get('host') !== OLD_HOST || !home || new URL(home).host === OLD_HOST) return null
+  if (method !== 'GET' && method !== 'HEAD') return null
+  // De `/api`, solo lo que alguien abre para entrar: la sesión tiene que quedar en la dirección nueva.
+  const isEntry = pathname === '/api/auth/google' || pathname.startsWith('/api/join/')
+  if (!isEntry && /^\/(api|mcp|\.well-known)(\/|$)/.test(pathname)) return null
+  // El ícono instalado lo lee desde donde se instaló.
+  if (pathname.endsWith('/manifest')) return null
+  // Por partes: `new URL('//otro.sitio', home)` llevaría a otro sitio.
+  const url = new URL(home)
+  url.pathname = pathname
+  url.search = search
+  return url
+}
+
 type Cookies = Parameters<NonNullable<Parameters<typeof createAuthClient>[0]['setAll']>>[0]
 
 /** La sesión de quien visita, comprobada y renovada si estaba por vencer. `renewed` son las cookies que hay que guardarle. */
@@ -62,6 +85,9 @@ async function openSession(request: NextRequest) {
 
 export default async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
+
+  const moved = newAddress(request)
+  if (moved) return NextResponse.redirect(moved)
 
   // Manifest PWA por slug (`/[slug]/manifest`): debe ser público para que el fetch del navegador no falle.
   if (/^\/[^/]+\/manifest$/.test(pathname) || pathname === '/mcp' || WITHOUT_SESSION.some((p) => pathname.startsWith(p))) {
