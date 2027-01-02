@@ -57,7 +57,8 @@ export function QrCheckIn({ code, place, needsLocation, signedIn, google, people
 }) {
   const path = usePathname()
   const [people, setPeople] = useState(known)
-  const only = known.length === 1 ? known[0].id : null
+  // Fijo desde que se abre: si después se marca a alguien más, no hay que volver a marcar sola.
+  const [only] = useState(() => (known.length === 1 ? known[0].id : null))
   const [state, setState] = useState<State>(only ? { step: 'working', message: 'Un momento…' } : { step: 'who' })
   const [document, setDocument] = useState('')
   const [choosingClass, setChoosingClass] = useState(false)

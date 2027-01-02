@@ -59,6 +59,17 @@ async function findMyAthleteId(clubId: string): Promise<string | null> {
   return member ? athleteId : null
 }
 
+/** Si la academia ya tiene una sede con su código listo para marcar. */
+export async function hasCheckInCode(clubId: string): Promise<boolean> {
+  const { data } = await createAdminClient()
+    .from('venues')
+    .select('lat, lng, geofence_radius')
+    .eq('club_id', clubId)
+    .eq('is_active', true)
+    .not('qr_token', 'is', null)
+  return (data ?? []).some(venueRequiresGeofence)
+}
+
 const ATHLETE = 'id, name, status, health_status'
 
 /** Lo que necesita la pantalla que abre el código; `null` si el código ya no sirve. */
@@ -75,6 +86,8 @@ export async function openCheckIn(code: CheckInCode, remembered: string[]) {
     place: [venue.clubName, venue.name].filter(Boolean).join(', '),
     needsLocation: venueRequiresGeofence(venue),
     signedIn: !!userId,
+    /** Adónde volver: la app instalada no tiene botón de atrás. Sin sesión no hay adónde. */
+    home: mine ? '/dashboard/athlete' : userId ? '/dashboard' : null,
     people: ids.flatMap((id) => (data as CheckInPerson[]).find((person) => person.id === id) ?? []),
   }
 }

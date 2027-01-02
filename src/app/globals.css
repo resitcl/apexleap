@@ -110,6 +110,18 @@
   [role="button"]:not([aria-disabled="true"]) {
     cursor: pointer;
   }
+
+  /*
+   * Safari en iPhone y iPad dibuja fechas y horas como un control propio que suma el relleno por fuera del ancho y el
+   * alto: el campo queda más grande que los demás y se sale de su columna. Sin esa apariencia mide lo mismo que el resto.
+   */
+  input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"]) {
+    appearance: none;
+
+    &::-webkit-date-and-time-value {
+      text-align: start;
+    }
+  }
 }
 
 /*
