@@ -1,9 +1,9 @@
-import { clerkClient } from '@clerk/nextjs/server'
-import { emailFilter, sameEmail } from '@/lib/email-match'
+import { deleteAccount, findAccountByEmail, getAccounts } from '@/lib/auth/accounts'
+import { emailFilter } from '@/lib/email-match'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 /**
- * Borra de Clerk la cuenta de quien se dio de baja, para que ahí quede solo la gente de la plataforma. No se puede
+ * Borra la cuenta de quien se dio de baja, para que quede solo la gente de la plataforma. No se puede
  * deshacer: si vuelve, se registra de nuevo y su ficha se reconoce por el correo.
  *
  * La cuenta se busca por la ficha o por su correo verificado. Se conserva si sirve para algo más: es del equipo o de
@@ -15,23 +15,19 @@ export async function closeAthleteAccount(
   clubId: string,
   { user_id: userId, email }: { user_id: string | null; email: string | null },
 ): Promise<boolean> {
-  const address = email?.trim().toLowerCase()
+  const address = email?.trim()
   try {
-    const { users } = await clerkClient()
-    const found = await Promise.all([
-      userId ? users.getUserList({ userId: [userId] }) : null,
-      address ? users.getUserList({ emailAddress: [address] }) : null,
+    const [linked, sameAddress] = await Promise.all([
+      userId ? getAccounts([userId]) : [],
+      address ? findAccountByEmail(address) : null,
     ])
-    const accounts = new Map(found.flatMap((list) => list?.data ?? []).map((account) => [account.id, account]))
+    const accounts = new Map([...linked, ...(sameAddress ? [sameAddress] : [])].map((account) => [account.id, account]))
 
     for (const account of accounts.values()) {
-      const verified = account.emailAddresses
-        .filter((e) => e.verification?.status === 'verified')
-        .map((e) => e.emailAddress)
-      if (account.id !== userId && !verified.some((e) => sameEmail(e, address))) continue
-      if (await isStillNeeded(account.id, verified, clubId)) continue
+      if (account.id !== userId && !account.verified) continue
+      if (await isStillNeeded(account.id, account.verified ? account.email : null, clubId)) continue
 
-      await users.deleteUser(account.id)
+      await deleteAccount(account.id)
       await forgetAccount(account.id)
     }
     return true
@@ -41,7 +37,7 @@ export async function closeAthleteAccount(
   }
 }
 
-async function isStillNeeded(accountId: string, emails: string[], clubId: string): Promise<boolean> {
+async function isStillNeeded(accountId: string, email: string | null, clubId: string): Promise<boolean> {
   const supabase = createAdminClient()
   const [memberships, platform, records] = await Promise.all([
     supabase.from('user_clubs').select('club_id, role').eq('user_id', accountId).eq('is_active', true),
@@ -50,7 +46,7 @@ async function isStillNeeded(accountId: string, emails: string[], clubId: string
       .from('athletes')
       .select('id')
       .is('archived_at', null)
-      .or([`user_id.eq.${accountId}`, ...emails.map(emailFilter)].join(','))
+      .or([`user_id.eq.${accountId}`, ...(email ? [emailFilter(email)] : [])].join(','))
       .limit(1),
   ])
   const failed = memberships.error ?? platform.error ?? records.error
@@ -62,7 +58,7 @@ async function isStillNeeded(accountId: string, emails: string[], clubId: string
   return !isOnlyAthleteHere || platform.data!.length > 0 || records.data!.length > 0
 }
 
-/** Lo mismo que hace el aviso de Clerk al borrar una cuenta, sin esperarlo. */
+/** Su ficha queda libre para la cuenta nueva que tenga su correo. */
 async function forgetAccount(accountId: string) {
   const supabase = createAdminClient()
   const done = await Promise.all([

@@ -31,7 +31,7 @@ export function InviteButton({ clubSlug, vocab }: { clubSlug: string; vocab: Spo
         <DialogContent className="max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Invitar al equipo</DialogTitle>
-            <DialogDescription>Recibe un correo para crear su cuenta y queda en tu equipo con el rol que elijas.</DialogDescription>
+            <DialogDescription>Recibe un correo con un enlace. Al entrar con esa misma dirección queda en tu equipo con el rol que elijas.</DialogDescription>
           </DialogHeader>
           <InviteForm clubSlug={clubSlug} vocab={vocab} onClose={close} />
         </DialogContent>
@@ -75,7 +75,7 @@ function InviteForm({ clubSlug, vocab, onClose }: { clubSlug: string; vocab: Spo
       <RadioField label="Rol" options={roleOptions(vocab).filter((o) => o.value !== 'athlete')} value={role} onChange={setRole} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-muted px-3 py-2.5">
         <p className="min-w-0 flex-1 basis-56 text-muted-foreground">
-          Si ya tiene cuenta en ApexLeap no recibe el correo: envíale el enlace de ingreso. Entra como {vocab.athlete.toLowerCase()} y después un administrador le cambia el rol.
+          También puedes enviarle el enlace de ingreso por tu cuenta, después de invitarle.
         </p>
         <Button type="button" variant="outline" size="sm" onClick={copyLink}><Copy />Copiar enlace</Button>
       </div>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { auth } from '@clerk/nextjs/server'
+import { auth } from '@/lib/auth'
 import crypto from 'crypto'
 
 export async function POST(

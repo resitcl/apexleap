@@ -1,4 +1,3 @@
-import { clerkInstrumentServer, isClerkAuthInfo } from '@clerk/mcp-tools/next'
 import type { McpServer, ServerContext } from '@modelcontextprotocol/server'
 import { z } from 'zod4'
 import { paidDay } from '@/lib/billing-utils'
@@ -86,11 +85,11 @@ const MAX_DEBTORS = 150
 
 const READ = { readOnlyHint: true, openWorldHint: false }
 
-/** Quién está conectado, según el permiso que verificó Clerk. */
+/** Quién está conectado, según el permiso que comprobó `verifyMcpToken`. */
 function userOf(ctx: ServerContext): string {
-  const auth = ctx.http?.authInfo
-  if (!isClerkAuthInfo(auth)) throw new McpUserError('No has iniciado sesión.')
-  return auth.extra.userId
+  const userId = ctx.http?.authInfo?.extra?.userId
+  if (typeof userId !== 'string') throw new McpUserError('No has iniciado sesión.')
+  return userId
 }
 
 async function answer(work: () => Promise<unknown>) {
@@ -105,8 +104,6 @@ async function answer(work: () => Promise<unknown>) {
 }
 
 export function registerTools(server: McpServer) {
-  clerkInstrumentServer(server, { tools: false })
-
   server.registerTool(
     'mis_academias',
     { title: 'Mis academias', description: 'Las academias que administra quien está conectado.', annotations: READ },

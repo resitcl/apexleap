@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 }
 
 /** Al cambiar el texto, cambian las dos: la ley pide mostrar la fecha y la versión. */
-const VERSION = { number: '1', date: '2 de enero de 2027' }
+const VERSION = { number: '2', date: '2 de enero de 2027' }
 
 const DATA: [string, string][] = [
   ['Tu cuenta', 'Nombre, correo y contraseña (cifrada: nadie la puede leer). Si entras con Google, recibimos tu nombre, tu correo y tu foto de perfil.'],
@@ -26,8 +26,7 @@ const DATA: [string, string][] = [
 ]
 
 const PROVIDERS: [string, string][] = [
-  ['Vercel y Supabase', 'Donde funciona la app y se guardan los datos.'],
-  ['Clerk', 'Las cuentas para entrar.'],
+  ['Vercel y Supabase', 'Donde funciona la app y se guardan los datos y las cuentas para entrar.'],
   ['Google', 'Solo si eliges entrar con Google.'],
   ['Resend', 'El envío de correos.'],
   ['Flow y Mercado Pago', 'El pago en línea. Reciben tu correo y el monto; los datos de tu tarjeta se los entregas directo a ellos.'],

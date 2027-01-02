@@ -1,98 +1,118 @@
-import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
-import type { NextRequest, NextFetchEvent } from 'next/server'
+import type { NextRequest } from 'next/server'
+import { isAuthRetryableFetchError } from '@supabase/supabase-js'
+import { clientIp, createAuthClient } from '@/lib/auth/client'
 import { TENANT_ENTRY_SLUG_COOKIE } from '@/lib/constants'
 
-/* ── Rutas que Clerk NO debe tocar en absoluto ── */
-const BYPASS_CLERK_PREFIXES = [
+/** Lo que se atiende sin mirar siquiera la sesión: avisos de las pasarelas de pago y telemetría. */
+const WITHOUT_SESSION = [
   '/api/payments/flow',
   '/api/webhooks/flow',
   '/api/payments/mercadopago',
   '/api/webhooks/mercadopago',
   '/api/client-errors', // telemetría best-effort; sendBeacon no sigue redirects de auth
+  // Conexión con Claude: llega con su propio permiso, que verifica la ruta. Tiene que recibir un 401, no la pantalla de
+  // inicio de sesión.
+  '/.well-known/',
 ]
 
-const isPublicRoute = createRouteMatcher([
-  '/',
+const PUBLIC_ROUTES = [
   '/privacidad',
-  '/sign-in(.*)',
-  '/sign-up(.*)',
-  '/check-in(.*)',
-  '/api/attendance(.*)',
-  '/api/webhooks(.*)',
-  '/api/payments(.*)',
-  // Vercel Cron llega sin sesión de Clerk; la ruta se protege sola con CRON_SECRET.
-  '/api/cron(.*)',
-  '/:slug/signin',
-  '/:slug/signup',
-])
+  '/sign-in',
+  '/sign-up',
+  '/check-in',
+  '/api/attendance',
+  '/api/auth',
+  // Sin sesión manda al ingreso de ese club, no al general.
+  '/api/join',
+  '/api/webhooks',
+  '/api/payments',
+  // Vercel Cron llega sin sesión; la ruta se protege sola con CRON_SECRET.
+  '/api/cron',
+  // Manda a iniciar sesión por su cuenta, para volver después a la misma solicitud.
+  '/oauth/consent',
+]
+
+const isPublicRoute = (pathname: string) =>
+  pathname === '/' || PUBLIC_ROUTES.some((route) => pathname.startsWith(route)) || /^\/[^/]+\/(signin|signup)$/.test(pathname)
 
 const KNOWN_ROOTS = new Set([
   'sign-in', 'sign-up', 'onboarding', 'dashboard', 'post-auth',
-  'super-admin', 'api', 'check-in', 'privacidad', '_next', 'favicon.ico',
+  'super-admin', 'api', 'check-in', 'privacidad', 'oauth', '_next', 'favicon.ico',
 ])
 
-const clerkMw = clerkMiddleware(async (auth, request) => {
-  const { pathname } = request.nextUrl
+type Cookies = Parameters<NonNullable<Parameters<typeof createAuthClient>[0]['setAll']>>[0]
 
-  const nextWithPathname = () => {
-    const requestHeaders = new Headers(request.headers)
-    requestHeaders.set('x-pathname', pathname)
-    const res = NextResponse.next({ request: { headers: requestHeaders } })
+/** La sesión de quien visita, comprobada y renovada si estaba por vencer. `renewed` son las cookies que hay que guardarle. */
+async function openSession(request: NextRequest) {
+  let renewed: Cookies = []
+  const { auth } = createAuthClient({
+    getAll: () => request.cookies.getAll(),
+    setAll: (list) => { renewed = list },
+  }, clientIp(request.headers))
 
-    const parts = pathname.split('/').filter(Boolean)
-    const first = parts[0]
-    const isKnownRoot = !!first && KNOWN_ROOTS.has(first)
-    const isTenantEntry =
-      !!first &&
-      !isKnownRoot &&
-      (parts.length === 1 || (parts.length === 2 && ['signin', 'signup'].includes(parts[1])))
-
-    if (isTenantEntry) {
-      res.cookies.set(TENANT_ENTRY_SLUG_COOKIE, first, {
-        path: '/',
-        maxAge: 60 * 30, // 30 minutos, solo para completar auth
-        sameSite: 'lax',
-      })
-    }
-    return res
+  const { data: { session }, error } = await auth.getSession()
+  // Supabase no responde o pide esperar: la sesión sigue siendo buena, y borrarla obligaría a entrar de nuevo.
+  if (error && (isAuthRetryableFetchError(error) || error.status === 429 || (error.status ?? 0) >= 500)) {
+    return { state: 'unknown' as const, renewed: [] }
   }
+  const claims = session && (await auth.getClaims(session.access_token).catch(() => null))?.data?.claims
+  return { state: claims && !claims.client_id ? 'open' as const : 'closed' as const, renewed }
+}
 
-  const segments = pathname.split('/').filter(Boolean)
-  if (segments.length === 1 && !KNOWN_ROOTS.has(segments[0])) {
-    const url = request.nextUrl.clone()
-    // `/club` es lo que abre la app instalada. Con la sesión iniciada va directo, sin pasar por la página de ingreso.
-    const { userId } = await auth()
-    url.pathname = userId ? `/api/join/${segments[0]}` : `/${segments[0]}/signin`
-    return NextResponse.redirect(url)
-  }
-
-  if (!isPublicRoute(request)) {
-    await auth.protect()
-  }
-
-  return nextWithPathname()
-})
-
-export default function middleware(request: NextRequest, event: NextFetchEvent) {
+export default async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   // Manifest PWA por slug (`/[slug]/manifest`): debe ser público para que el fetch del navegador no falle.
-  if (/^\/[^/]+\/manifest$/.test(pathname)) {
+  if (/^\/[^/]+\/manifest$/.test(pathname) || pathname === '/mcp' || WITHOUT_SESSION.some((p) => pathname.startsWith(p))) {
     return NextResponse.next()
   }
 
-  if (BYPASS_CLERK_PREFIXES.some((p) => pathname.startsWith(p))) {
-    return NextResponse.next()
+  const { state, renewed } = await openSession(request)
+  // La página lee la cookie de la solicitud: tiene que llegarle la recién renovada, no la que mandó el navegador.
+  for (const { name, value } of renewed) request.cookies.set(name, value)
+  const withSession = (response: NextResponse) => {
+    for (const { name, value, options } of renewed) response.cookies.set(name, value, options)
+    if (renewed.length > 0) response.headers.set('cache-control', 'private, no-store')
+    return response
   }
 
-  // Conexión con Claude: llega con su propio permiso, que verifica la ruta. Tiene que recibir un 401, no la pantalla de
-  // inicio de sesión.
-  if (pathname === '/mcp' || pathname.startsWith('/.well-known/')) {
-    return NextResponse.next()
+  const segments = pathname.split('/').filter(Boolean)
+  const first = segments[0]
+  const isClub = !!first && !KNOWN_ROOTS.has(first)
+
+  if (isClub && segments.length === 1) {
+    // `/club` es lo que abre la app instalada. Con la sesión iniciada va directo, sin pasar por la página de ingreso.
+    return withSession(NextResponse.redirect(new URL(state === 'closed' ? `/${first}/signin` : `/api/join/${first}`, request.url)))
   }
 
-  return clerkMw(request, event)
+  if (!isPublicRoute(pathname)) {
+    if (state === 'unknown') {
+      return new NextResponse('No pudimos comprobar tu sesión. Espera un momento y vuelve a cargar la página.', {
+        status: 503,
+        headers: { 'content-type': 'text/plain; charset=utf-8', 'retry-after': '5' },
+      })
+    }
+    if (state === 'closed') {
+      return withSession(
+        pathname.startsWith('/api/') || request.method !== 'GET'
+          ? NextResponse.json({ error: 'No has iniciado sesión.' }, { status: 401 })
+          : NextResponse.redirect(new URL('/sign-in', request.url)),
+      )
+    }
+  }
+
+  const headers = new Headers(request.headers)
+  headers.set('x-pathname', pathname)
+  const response = withSession(NextResponse.next({ request: { headers } }))
+  if (isClub && segments.length === 2 && ['signin', 'signup'].includes(segments[1])) {
+    response.cookies.set(TENANT_ENTRY_SLUG_COOKIE, first, {
+      path: '/',
+      maxAge: 60 * 30, // 30 minutos, solo para completar auth
+      sameSite: 'lax',
+    })
+  }
+  return response
 }
 
 export const config = {

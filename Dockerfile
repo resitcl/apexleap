@@ -26,11 +26,6 @@ RUN sed -i "s/reactCompiler: true,/output: 'standalone',\n  reactCompiler: true,
 
 ARG NEXT_PUBLIC_SUPABASE_URL
 ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
-ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
-ARG NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in
-ARG NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
-ARG NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL=/dashboard
-ARG NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=/onboarding
 ARG NEXT_PUBLIC_APP_URL
 
 # Dummy key para que el build no falle al recopilar page data de /api/chat

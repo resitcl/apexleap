@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { findActive, isPortalPath } from '@/lib/navigation'
+import { AccountDialog } from './AccountDialog'
 import { AssistantPanel } from './AssistantPanel'
 import { BottomNav } from './BottomNav'
 import { GlobalSearch } from './GlobalSearch'
@@ -20,6 +21,7 @@ export function AppShell({ data, children }: { data: ShellData; children: ReactN
   const tabParam = useSearchParams().get('tab')
   const [searchOpen, setSearchOpen] = useState(false)
   const [assistantOpen, setAssistantOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
   const [mini, setMini] = useState(data.mini)
 
   const { club, portal } = data.menus
@@ -31,6 +33,7 @@ export function AppShell({ data, children }: { data: ShellData; children: ReactN
 
   const openSearch = useCallback(() => setSearchOpen(true), [])
   const openAssistant = useCallback(() => setAssistantOpen(true), [])
+  const openAccount = useCallback(() => setAccountOpen(true), [])
   const toggleMini = useCallback(() => setMini((was) => !was), [])
 
   useEffect(() => {
@@ -50,8 +53,9 @@ export function AppShell({ data, children }: { data: ShellData; children: ReactN
       toggleMini,
       openSearch,
       openAssistant,
+      openAccount,
     }),
-    [data, menu, otherMenu, isClub, hasAssistant, mini, pathname, tabParam, toggleMini, openSearch, openAssistant],
+    [data, menu, otherMenu, isClub, hasAssistant, mini, pathname, tabParam, toggleMini, openSearch, openAssistant, openAccount],
   )
 
   useEffect(() => {
@@ -110,6 +114,7 @@ export function AppShell({ data, children }: { data: ShellData; children: ReactN
       </div>
       {isClub && <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />}
       {hasAssistant && <AssistantPanel open={assistantOpen} onOpenChange={setAssistantOpen} />}
+      <AccountDialog open={accountOpen} onClose={() => setAccountOpen(false)} />
     </ShellContext>
   )
 }

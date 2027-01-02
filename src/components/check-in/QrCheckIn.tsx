@@ -2,11 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { SignIn, useAuth } from '@clerk/nextjs'
 import { ChevronRight } from 'lucide-react'
+import { AuthForm } from '@/components/auth/AuthForm'
 import { CheckInDone, CheckInFailed, CheckInHeading, CheckInWorking, DocumentForm } from '@/components/check-in/CheckInScreen'
 import { sendCheckIn, type CheckInDoneResult, type ClassOption } from '@/components/check-in/send'
-import { AuthFallback } from '@/components/tenant/AuthFallback'
 import { Button } from '@/components/ui/button'
 import { currentPosition, geolocationErrorMessage, isLocationDenied, type Position } from '@/lib/attendance/geolocationClient'
 import type { CheckInCode, CheckInPerson } from '@/lib/attendance/check-in'
@@ -46,16 +45,17 @@ function Choices({ items, onPick }: { items: { id: string; title: string; detail
  * Lo que abre el código de la sede. Si en este celular solo marca una persona, queda marcada sin tocar nada; la primera
  * vez escribe su RUT.
  */
-export function QrCheckIn({ code, place, needsLocation, signedIn, people: known }: {
+export function QrCheckIn({ code, place, needsLocation, signedIn, google, people: known }: {
   code: CheckInCode
   place: string
   needsLocation: boolean
   signedIn: boolean
+  /** Entrar con Google y volver aquí. */
+  google: string | null
   /** Quienes ya han marcado desde este celular, con la cuenta iniciada primero. */
   people: CheckInPerson[]
 }) {
   const path = usePathname()
-  const { isSignedIn } = useAuth()
   const [people, setPeople] = useState(known)
   // Fijo desde que se abre: si después se marca a alguien más, no hay que volver a marcar sola.
   const [only] = useState(() => (known.length === 1 ? known[0].id : null))
@@ -102,13 +102,6 @@ export function QrCheckIn({ code, place, needsLocation, signedIn, people: known 
     return () => window.clearTimeout(timer)
   }, [only, mark])
 
-  const waitingAccount = state.step === 'account' && isSignedIn
-  useEffect(() => {
-    if (!waitingAccount) return
-    const timer = window.setTimeout(() => void mark({}), 0)
-    return () => window.clearTimeout(timer)
-  }, [waitingAccount, mark])
-
   if (state.step === 'working') return <CheckInWorking message={state.message} hint={state.hint} />
 
   if (state.step === 'failed') {
@@ -132,14 +125,8 @@ export function QrCheckIn({ code, place, needsLocation, signedIn, people: known 
       <>
         <CheckInHeading>Entra una vez: este celular te recordará.</CheckInHeading>
         <div className="mt-6 flex justify-center">
-          <SignIn
-            routing="hash"
-            fallback={<AuthFallback />}
-            forceRedirectUrl={path}
-            fallbackRedirectUrl={path}
-            // Aquí no se crean cuentas: para marcar asistencia hay que estar inscrito.
-            appearance={{ elements: { footerAction: { display: 'none' } } }}
-          />
+          {/* Aquí no se crean cuentas: para marcar asistencia hay que estar inscrito. */}
+          <AuthForm mode="signin" to={path} google={google} onDone={() => void mark({})} />
         </div>
         <div className="mt-4 flex justify-center">
           <Button type="button" variant="ghost" onClick={() => setState({ step: 'who' })} className="h-11">Marcar con mi RUT</Button>
@@ -194,7 +181,7 @@ export function QrCheckIn({ code, place, needsLocation, signedIn, people: known 
         label={people.length > 0 ? 'Otra persona: RUT o documento' : undefined}
         hint="Solo la primera vez. Después basta con escanear."
       />
-      {!signedIn && !isSignedIn && (
+      {!signedIn && (
         <div className="mt-2 flex justify-center">
           <Button type="button" variant="ghost" onClick={() => setState({ step: 'account' })} className="h-11">Entrar con mi cuenta</Button>
         </div>

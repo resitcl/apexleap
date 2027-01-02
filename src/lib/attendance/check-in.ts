@@ -1,4 +1,4 @@
-import { auth } from '@clerk/nextjs/server'
+import { auth } from '@/lib/auth'
 import { getCurrentPerson } from '@/lib/actions/club-context'
 import { findAthleteByDocument } from '@/lib/attendance/find-athlete'
 import {

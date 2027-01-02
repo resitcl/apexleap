@@ -12,12 +12,11 @@ Plataforma SaaS multi-tenant que fusiona la administración de negocio con el al
 |---|---|
 | **Next.js 14+** (App Router) | Frontend + Server Actions |
 | **Supabase** (PostgreSQL) | Base de datos + Row Level Security |
-| **Clerk** | Autenticación multi-rol |
+| **Supabase Auth** | Cuentas: correo y contraseña, o Google |
 | **TailwindCSS** | Estilos |
 | **shadcn/ui** | Componentes UI |
 | **Zod** | Validación de esquemas |
 | **qrcode.react** | Generación de QR para check-in |
-| **svix** | Verificación de webhooks Clerk |
 
 ---
 
@@ -44,9 +43,8 @@ Edita `.env.local` con tus credenciales reales:
 | `NEXT_PUBLIC_SUPABASE_URL` | [supabase.com](https://supabase.com) → Project Settings → API |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → Project Settings → API |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | [clerk.com](https://clerk.com) → API Keys |
-| `CLERK_SECRET_KEY` | Clerk → API Keys |
-| `CLERK_WEBHOOK_SECRET` | Clerk → Webhooks → Signing Secret |
+| `RESEND_API_KEY` | [resend.com](https://resend.com) → API Keys: envía los códigos de ingreso |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud → Credenciales (opcional) |
 
 ### 3. Base de datos
 
@@ -60,13 +58,10 @@ supabase/migrations/001_initial_schema.sql
 supabase/migrations/002_seed_data.sql
 ```
 
-### 4. Configurar Clerk Webhook
+### 4. Cuentas
 
-En [clerk.com](https://clerk.com) → Webhooks, crear un endpoint hacia:
-```
-https://tu-dominio.com/api/webhooks/clerk
-```
-Eventos a suscribir: `user.created`, `user.updated`, `user.deleted`
+En Supabase → Authentication, deja siempre encendido **Confirm email**: la app confía en que el correo de una sesión está
+comprobado. El ingreso pasa entero por el servidor; la llave pública nunca llega al navegador.
 
 ### 5. Ejecutar en desarrollo
 
@@ -120,7 +115,7 @@ Abre [http://localhost:3000](http://localhost:3000)
 ## Flujo de Nuevo Usuario
 
 ```
-Sign up (Clerk) → /onboarding (crear club) → /dashboard
+Crear cuenta → /onboarding (crear club) → /dashboard
                                 ↓
               Crea club + user_clubs + 4 reglas por defecto
 ```

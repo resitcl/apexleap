@@ -8,7 +8,7 @@ import { awaitsValidation, UNPAID_STATUSES } from '@/lib/payment-status'
 import { getLastRemindersByAthlete, logPaymentReminder, type LastReminder } from '@/lib/payment-reminders'
 import { randomUUID } from 'crypto'
 import { revalidatePath } from 'next/cache'
-import { auth } from '@clerk/nextjs/server'
+import { auth } from '@/lib/auth'
 
 export type CommunicationLog = {
   id: string

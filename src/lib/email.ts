@@ -1188,3 +1188,62 @@ export async function sendMembershipStatusEmail(opts: {
     return { success: false, error: message }
   }
 }
+
+// ---------------------------------------------------------------------------
+// Cuentas: código para entrar e invitación al equipo
+// ---------------------------------------------------------------------------
+
+type AccountEmail = { to: string; clubName?: string; logoUrl?: string | null; brandColor?: string | null }
+
+/** Un correo de la cuenta. `body` ya viene en HTML. */
+async function sendAccountEmail(opts: AccountEmail & { subject: string; title: string; body: string }): Promise<SendEmailResult> {
+  const name = escapeHtml(opts.clubName ?? 'ApexLeap')
+  const { bg, fg } = getClubBranding(opts.brandColor)
+  const html = `<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /></head>
+<body style="margin:0;padding:0;background:#f4f4f5;font-family:Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="padding:40px 20px;"><tr><td align="center">
+    <table width="560" cellpadding="0" cellspacing="0" style="max-width:100%;background:#ffffff;border-radius:12px;overflow:hidden;">
+      ${buildHeader(name, opts.logoUrl, bg, fg)}
+      <tr><td style="padding:40px;font-size:16px;color:#52525b;line-height:1.6;">
+        <h1 style="margin:0 0 16px;font-size:22px;color:#18181b;">${opts.title}</h1>
+        ${opts.body}
+      </td></tr>
+      ${buildFooter(name)}
+    </table>
+  </td></tr></table>
+</body>
+</html>`
+  try {
+    const { data, error } = await getResend().emails.send({ from: FROM_EMAIL, to: opts.to, subject: opts.subject, html })
+    return error ? { success: false, error: error.message } : { success: true, id: data?.id }
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : 'Error desconocido' }
+  }
+}
+
+/** El código para confirmar el correo de una cuenta nueva o elegir otra contraseña. */
+export function sendAccessCodeEmail({ code, purpose, ...opts }: AccountEmail & { code: string; purpose: 'signup' | 'recovery' }) {
+  return sendAccountEmail({
+    ...opts,
+    subject: `${code} es tu código de ${opts.clubName ?? 'ApexLeap'}`,
+    title: purpose === 'signup' ? 'Confirma tu correo' : 'Elige una contraseña nueva',
+    body: `<p style="margin:0 0 16px;">Escribe este código donde te lo pidió la app:</p>
+        <p style="margin:0 0 16px;font-size:32px;font-weight:700;letter-spacing:6px;color:#18181b;">${code}</p>
+        <p style="margin:0;font-size:14px;">Dura una hora. No se lo des a nadie. Si no lo pediste, ignora este correo.</p>`,
+  })
+}
+
+/** Invita a alguien al equipo de un club. Entra con el rol que le dieron al usar el enlace. */
+export function sendTeamInvitationEmail({ clubSlug, ...opts }: AccountEmail & { clubName: string; clubSlug: string }) {
+  const { bg, fg } = getClubBranding(opts.brandColor)
+  const name = escapeHtml(opts.clubName)
+  return sendAccountEmail({
+    ...opts,
+    subject: `Te invitaron al equipo de ${opts.clubName}`,
+    title: `Te invitaron al equipo de ${name}`,
+    body: `<p style="margin:0 0 24px;">Entra con este mismo correo, o crea tu cuenta con él, y quedarás en el equipo.</p>
+        <p style="margin:0;"><a href="${APP_URL}/${encodeURIComponent(clubSlug)}/signup" style="display:inline-block;padding:14px 28px;border-radius:8px;background:${bg};color:${fg};font-weight:600;text-decoration:none;">Aceptar invitación</a></p>`,
+  })
+}

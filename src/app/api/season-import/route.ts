@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@clerk/nextjs/server'
+import { auth } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getClubId, getClubMembershipRole, isClubAdminRole } from '@/lib/actions/club-context'
 import { importSeasonWorkbook, SeasonImportError } from '@/lib/season-import'
@@ -9,7 +9,7 @@ import { importSeasonWorkbook, SeasonImportError } from '@/lib/season-import'
  * (una hoja resumen "YYYY-N" + una hoja por partido).
  *
  * multipart/form-data con key "file". El club se deriva SIEMPRE del usuario
- * autenticado (Clerk → user_clubs); nunca se acepta un club_id del cliente.
+ * autenticado (sesión → user_clubs); nunca se acepta un club_id del cliente.
  * Solo administradores del club (admin | admin_athlete).
  *
  * Con el campo opcional dry_run=1 devuelve la VISTA PREVIA del plan (matching

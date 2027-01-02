@@ -1,5 +1,4 @@
 import { createAdminClient } from '@/lib/supabase/admin'
-import { clerkClient } from '@clerk/nextjs/server'
 import { ageOn } from '@/lib/athlete-rules'
 import { emailFilter, ilikeExact, sameEmail } from '@/lib/email-match'
 import { plain } from '@/lib/search-text'
@@ -13,7 +12,7 @@ import { getUsersInfo } from '@/lib/user-directory'
  * la fila), la reactiva para que vuelva a la nómina y a la toma de asistencia.
  *
  * Se usa cuando:
- *  - Se acepta una invitación con rol `admin_athlete` (webhook de Clerk).
+ *  - Se acepta una invitación con rol `admin_athlete` (ver `invitations`).
  *  - Se cambia el rol de un miembro existente a `admin_athlete` o `athlete`.
  */
 export async function ensureAthleteRecordForUser(params: {
@@ -265,37 +264,7 @@ export async function syncAdminAthletesForClub(clubId: string): Promise<number> 
   const missing = userIds.filter((id) => !linkedUserIds.has(id))
   if (missing.length === 0) return 0
 
-  const { data: usersRows } = await supabase
-    .from('users')
-    .select('clerk_id, email, name')
-    .in('clerk_id', missing)
-
-  const usersById: Record<string, { email: string | null; name: string | null }> = {}
-  for (const row of usersRows ?? []) {
-    usersById[row.clerk_id as string] = {
-      email: (row.email as string | null) ?? null,
-      name: (row.name as string | null) ?? null,
-    }
-  }
-
-  const stillMissingClerkInfo = missing.filter((id) => !usersById[id])
-  if (stillMissingClerkInfo.length > 0) {
-    try {
-      const clerk = await clerkClient()
-      const clerkUsers = await clerk.users.getUserList({
-        userId: stillMissingClerkInfo,
-        limit: stillMissingClerkInfo.length,
-      })
-      for (const u of clerkUsers.data) {
-        const userEmail = u.emailAddresses?.[0]?.emailAddress ?? null
-        const userName =
-          [u.firstName, u.lastName].filter(Boolean).join(' ') || userEmail
-        usersById[u.id] = { email: userEmail, name: userName ?? null }
-      }
-    } catch (e) {
-      console.error('[syncAdminAthletesForClub] clerk fetch failed:', e)
-    }
-  }
+  const usersById = await getUsersInfo(missing)
 
   let mergedOrCreated = 0
 

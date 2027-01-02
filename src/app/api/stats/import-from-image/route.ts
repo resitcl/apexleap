@@ -1,4 +1,4 @@
-import { auth } from '@clerk/nextjs/server'
+import { auth } from '@/lib/auth'
 import { getOpenAI } from '@/lib/openai-client'
 
 export async function POST(req: Request) {

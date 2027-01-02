@@ -1,6 +1,7 @@
 'use server'
 
-import { auth, clerkClient } from '@clerk/nextjs/server'
+import { auth } from '@/lib/auth'
+import { findAccountByEmail } from '@/lib/auth/accounts'
 import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -8,7 +9,6 @@ import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { syncAthleteWithRole, type StaffRecords } from '@/lib/admin-athlete-sync'
 import { startOfDayInTimeZone } from '@/lib/billing-utils'
 import { CLUB_COOKIE } from '@/lib/constants'
-import { ilikeExact } from '@/lib/email-match'
 import type { SaasPlan, SaasSubscription } from '@/lib/saas'
 import { getUsersInfo } from '@/lib/user-directory'
 
@@ -228,40 +228,20 @@ type Role = 'admin' | 'coach' | 'athlete' | 'admin_athlete'
  */
 export async function giveClubAccess(clubId: string, email: string, role: Role): Promise<{ found: false } | { found: true; records: StaffRecords }> {
   await requireSuperAdmin()
-  const supabase = createAdminClient()
-  const address = email.trim().toLowerCase()
-  if (!address) return { found: false }
-
-  const { data: known } = await supabase.from('users').select('clerk_id').ilike('email', ilikeExact(address)).limit(1)
-  let userId = known?.[0]?.clerk_id as string | undefined
-
-  if (!userId) {
-    const clerk = await clerkClient()
-    const [account] = (await clerk.users.getUserList({ emailAddress: [address], limit: 1 })).data
-    if (!account) return { found: false }
-    // La cuenta existe en Clerk y todavía no en nuestra copia.
-    const { error } = await supabase.from('users').upsert({
-      clerk_id: account.id,
-      email: address,
-      name: [account.firstName, account.lastName].filter(Boolean).join(' ') || address,
-      avatar_url: account.imageUrl ?? null,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: 'clerk_id' })
-    if (error) throw new Error(error.message)
-    userId = account.id
-  }
-
-  return { found: true, ...(await linkUserToClub(clubId, userId, role)) }
+  const account = email.trim() ? await findAccountByEmail(email) : null
+  // Sin confirmar el correo no se sabe si la cuenta es de esa persona.
+  if (!account?.verified) return { found: false }
+  return { found: true, ...(await linkUserToClub(clubId, account.id, role)) }
 }
 
-export async function linkUserToClub(clubId: string, clerkUserId: string, role: Role) {
+export async function linkUserToClub(clubId: string, accountId: string, role: Role) {
   await requireSuperAdmin()
   const supabase = createAdminClient()
 
   const { data: existing } = await supabase
     .from('user_clubs')
     .select('id, role')
-    .eq('user_id', clerkUserId)
+    .eq('user_id', accountId)
     .eq('club_id', clubId)
     .single()
 
@@ -274,11 +254,11 @@ export async function linkUserToClub(clubId: string, clerkUserId: string, role: 
   } else {
     const { error } = await supabase
       .from('user_clubs')
-      .insert({ user_id: clerkUserId, club_id: clubId, role, is_active: true })
+      .insert({ user_id: accountId, club_id: clubId, role, is_active: true })
     if (error) throw new Error(error.message)
   }
 
-  const records = await syncAthleteWithRole({ clubId, userId: clerkUserId, previousRole: existing?.role, role })
+  const records = await syncAthleteWithRole({ clubId, userId: accountId, previousRole: existing?.role, role })
     .catch((err): StaffRecords => {
       console.error('[linkUserToClub] no se pudo poner al día la ficha:', err)
       return { archived: [], kept: [] }
@@ -288,13 +268,13 @@ export async function linkUserToClub(clubId: string, clerkUserId: string, role: 
   return { records }
 }
 
-export async function removeUserFromClub(clubId: string, clerkUserId: string) {
+export async function removeUserFromClub(clubId: string, accountId: string) {
   await requireSuperAdmin()
   const supabase = createAdminClient()
   const { error } = await supabase
     .from('user_clubs')
     .update({ is_active: false })
-    .eq('user_id', clerkUserId)
+    .eq('user_id', accountId)
     .eq('club_id', clubId)
   if (error) throw new Error(error.message)
   revalidatePath('/super-admin', 'layout')

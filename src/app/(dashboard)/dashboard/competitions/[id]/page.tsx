@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic"
 
 import type { ReactNode } from "react"
 import { notFound } from "next/navigation"
-import { auth } from "@clerk/nextjs/server"
+import { auth } from "@/lib/auth"
 import { CompetitionActions } from "@/components/competitions/CompetitionActions"
 import { competitionStatus, competitionType, dateRange } from "@/components/competitions/labels"
 import { MatchRow } from "@/components/matches/MatchRow"

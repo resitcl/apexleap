@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
-import { auth } from "@clerk/nextjs/server"
+import { auth } from "@/lib/auth"
 import { Check } from "lucide-react"
 import { ClubMark } from "@/components/shell/ClubMark"
 import { Button } from "@/components/ui/button"

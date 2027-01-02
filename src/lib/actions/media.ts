@@ -5,7 +5,7 @@
  * Supports: YouTube, Vimeo, direct uploads, calendar association
  */
 
-import { auth } from '@clerk/nextjs/server'
+import { auth } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { z } from 'zod'

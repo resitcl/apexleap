@@ -45,7 +45,7 @@ export function ArchiveDialog({ athleteId, person, open, onClose, onDone }: Prop
       run={async () => {
         const { accountLeft } = await archiveAthlete(athleteId)
         onDone?.()
-        if (accountLeft) return { unfinished: `${person} quedó de baja, pero no se pudo borrar su cuenta. Bórrala en Clerk.` }
+        if (accountLeft) return { unfinished: `${person} quedó de baja, pero no se pudo borrar su cuenta. Bórrala en Supabase, en Authentication.` }
       }}
       done={`${person} ya no está en la lista`}
       failed="No se pudo dar de baja. Inténtalo de nuevo."

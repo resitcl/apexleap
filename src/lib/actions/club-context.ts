@@ -1,5 +1,5 @@
 import { cache } from 'react'
-import { auth, clerkClient } from '@clerk/nextjs/server'
+import { auth, getSession } from '@/lib/auth'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -182,23 +182,13 @@ export async function requireClubCapabilityPage(cap: CoachCapability): Promise<v
   redirect('/dashboard')
 }
 
-/** La cuenta con que se entró, tal como está en Clerk. */
-const getSessionAccount = cache(async function getSessionAccount() {
-  const { userId } = await auth()
-  if (!userId) throw new Error('No autorizado')
-  const user = await (await clerkClient()).users.getUser(userId)
-  const main = user.primaryEmailAddress ?? user.emailAddresses[0]
-
-  return {
-    userId,
-    email: main?.emailAddress.trim().toLowerCase() || null,
-    verifiedEmails: user.emailAddresses
-      .filter((e) => e.verification?.status === 'verified')
-      .map((e) => e.emailAddress.trim().toLowerCase()),
-    fullName: [user.firstName, user.lastName].filter(Boolean).join(' '),
-    photoUrl: user.imageUrl ?? null,
-  }
-})
+/** La cuenta con que se entró. */
+async function getSessionAccount() {
+  const session = await getSession()
+  if (!session) throw new Error('No autorizado')
+  const { userId, email, name, photoUrl } = session
+  return { userId, email, verifiedEmails: email ? [email] : [], fullName: name ?? '', photoUrl }
+}
 
 const LIVE_PLAN = ['active', 'paused', 'pending_payment']
 
@@ -217,7 +207,6 @@ const LIVE_PLAN = ['active', 'paused', 'pending_payment']
 export const getCurrentPerson = cache(async function getCurrentPerson(inClub?: string) {
   const [clubId, account] = await Promise.all([inClub ?? getClubId(), getSessionAccount()])
   const { userId, email, verifiedEmails } = account
-  const emails = [...new Set([email, ...verifiedEmails])].filter((address) => address !== null)
 
   const { data, error } = await createAdminClient()
     .from('athletes')
@@ -226,12 +215,12 @@ export const getCurrentPerson = cache(async function getCurrentPerson(inClub?: s
     .is('archived_at', null)
     .or([
       `user_id.eq.${userId}`,
-      ...emails.map(emailFilter),
+      ...verifiedEmails.map(emailFilter),
     ].join(','))
     .order('created_at')
   if (error) throw new Error(error.message)
   // La base lee un `*` como comodín, aunque vaya entre comillas: el correo tiene que calzar entero.
-  const rows = data.filter((row) => row.user_id === userId || emails.includes(row.email?.toLowerCase()))
+  const rows = data.filter((row) => row.user_id === userId || verifiedEmails.includes(row.email?.toLowerCase()))
 
   // Calza más de una si cambió de correo y se inscribió de nuevo. Primero, las que no son de otra cuenta; entre ellas,
   // la que tiene un plan, que es donde están sus cuotas.
@@ -243,7 +232,7 @@ export const getCurrentPerson = cache(async function getCurrentPerson(inClub?: s
   const [mine] = rows.sort((a, b) => rank(b) - rank(a))
 
   const isLinked = rows.some((row) => row.user_id === userId)
-  if (mine && !mine.user_id && !isLinked && verifiedEmails.includes(mine.email.toLowerCase())) {
+  if (mine && !mine.user_id && !isLinked) {
     await linkAthlete(mine.id, userId, clubId)
   }
   return { ...account, clubId, athleteId: (mine?.id ?? null) as string | null }
@@ -280,13 +269,11 @@ export async function resolveCurrentAthleteIdInClub(): Promise<string | null> {
 /** El equipo sin ficha propia no debe ver «Mi portal»: no hay nada que mostrarle. */
 export const hasOwnAthleteProfile = async () => !!(await resolveCurrentAthleteIdInClub())
 
-/** Nombre y correo de la cuenta, desde la copia local de Clerk: evita otra llamada a su API. */
-export const getAccountIdentity = cache(async function getAccountIdentity(): Promise<{ name: string | null; email: string | null }> {
-  const { userId } = await auth()
-  if (!userId) return { name: null, email: null }
-  const { data } = await createAdminClient().from('users').select('name, email').eq('clerk_id', userId).maybeSingle()
-  return { name: (data?.name as string | null) ?? null, email: (data?.email as string | null) ?? null }
-})
+/** Nombre, correo y foto de la cuenta. */
+export async function getAccountIdentity(): Promise<{ name: string | null; email: string | null; photoUrl: string | null }> {
+  const session = await getSession()
+  return { name: session?.name ?? null, email: session?.email ?? null, photoUrl: session?.photoUrl ?? null }
+}
 
 export async function getClubSportType(): Promise<string | null> {
   return (await getClubRow()).sport_type ?? null
