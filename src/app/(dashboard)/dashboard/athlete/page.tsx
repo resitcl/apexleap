@@ -16,6 +16,7 @@ import { getSportConfig, lastDayOf, parseTournamentHistory } from "@/lib/sport-f
 import { getSportVocab } from "@/lib/sport-vocab"
 import { addDaysYmd, formatInClubZone, todayYmd } from "@/lib/billing-utils"
 import { getClubTimeZone } from "@/lib/club-timezone"
+import { hasCheckInCode } from "@/lib/attendance/check-in"
 import { isBjj } from "@/lib/belt-progression"
 import { formatDay } from "@/lib/format"
 import { getMyBeltStatus } from "@/lib/graduations"
@@ -32,6 +33,7 @@ import { PlanStatusCard, type OwedPayment } from "@/components/athlete/PlanStatu
 import { classNoun, getUpcomingClasses, getUpcomingEvents } from "@/components/athlete/agenda"
 import { longDay } from "@/components/calendar/format"
 import type { MediaItem } from "@/components/media/media"
+import { ScanButton } from "@/components/check-in/ScanButton"
 import { PageHeader } from "@/components/shell/PageHeader"
 import { UpcomingTournaments, UpcomingTournamentsSkeleton } from "@/components/tournaments/UpcomingTournaments"
 import { Button } from "@/components/ui/button"
@@ -77,7 +79,7 @@ async function loadHome() {
   const today = todayYmd(timeZone)
   const { isTeamSport } = getSportVocab(sportType)
 
-  const [portal, owed, week, agenda, media, rosters, matches, belt] = await Promise.all([
+  const [portal, owed, week, agenda, media, rosters, matches, belt, canScan] = await Promise.all([
     getAthletePortal().catch((e) => {
       console.error("[portal] no se pudo cargar el inicio:", e)
       return null
@@ -104,8 +106,9 @@ async function loadHome() {
           return null
         })
       : null,
+    hasCheckInCode(clubId).catch(() => false),
   ])
-  return { timeZone, today, portal, owed, week, agenda, media, rosters, matches, belt }
+  return { timeZone, today, portal, owed, week, agenda, media, rosters, matches, belt, canScan }
 }
 
 export default async function AthletePage() {
@@ -185,7 +188,7 @@ export default async function AthletePage() {
     return <PlatformTourWizard data={onboardingData} isTeamSport={onboardingData.isTeamSport} />
   }
 
-  const { timeZone, today, portal, owed, week, agenda, media, rosters, matches, belt } = await home
+  const { timeZone, today, portal, owed, week, agenda, media, rosters, matches, belt, canScan } = await home
   if (!portal) {
     return <PortalNotice title="No pudimos cargar tu inicio" description="Vuelve a intentarlo en unos minutos." />
   }
@@ -239,16 +242,19 @@ export default async function AthletePage() {
   return (
     <Page
       stage={
-        <AthleteIdentity
-          sportType={sportType}
-          isTeamSport={isTeamSport}
-          technicalMeta={athlete.technical_meta ?? null}
-          jerseyNumber={athlete.jersey_number ?? null}
-          progress={belt?.progress}
-          noun={noun}
-          thisMonth={portal.monthCheckIns}
-          perWeek={portal.perWeek}
-        />
+        <>
+          {canScan && <ScanButton className="w-full sm:w-auto sm:self-start" />}
+          <AthleteIdentity
+            sportType={sportType}
+            isTeamSport={isTeamSport}
+            technicalMeta={athlete.technical_meta ?? null}
+            jerseyNumber={athlete.jersey_number ?? null}
+            progress={belt?.progress}
+            noun={noun}
+            thisMonth={portal.monthCheckIns}
+            perWeek={portal.perWeek}
+          />
+        </>
       }
     >
       <PageHeader title={firstName ? `Hola, ${firstName}` : undefined} />

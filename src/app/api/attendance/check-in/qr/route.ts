@@ -5,11 +5,11 @@ import { checkIn, CheckInError, PEOPLE_COOKIE, readPeople, withPerson } from '@/
 const text = z.string().trim().min(1).max(100)
 const body = z.object({
   code: z.union([z.object({ qrToken: text }), z.object({ venueId: text })]),
-  person: z.string().uuid().optional(),
+  person: text.optional(),
   document: text.optional(),
   position: z.object({ lat: z.number(), lng: z.number(), accuracy: z.number().min(0).optional() }).optional(),
-  scheduleId: z.string().uuid().optional(),
-  replaces: z.string().uuid().optional(),
+  scheduleId: text.optional(),
+  replaces: text.optional(),
 }).refine(({ replaces, scheduleId }) => !replaces || scheduleId)
 
 const FAILED = 'No se pudo registrar tu asistencia. Inténtalo de nuevo.'
