@@ -32,19 +32,20 @@ export function SuspendDialog({ athleteId, person, status, open, onClose }: Prop
   )
 }
 
-/** Sacar a alguien de la academia sin borrar su historial. */
+/** Sacar a alguien de la academia sin borrar su historial. Su cuenta para entrar sí se borra. */
 export function ArchiveDialog({ athleteId, person, open, onClose, onDone }: Props & { onDone?: () => void }) {
   return (
     <ConfirmDialog
       open={open}
       onClose={onClose}
       title={`¿Dar de baja a ${person}?`}
-      description="Deja de aparecer en la lista y ya no podrá marcar asistencia. Sus pagos siguen en los reportes y su historial se guarda: si vuelve, reactiva su ficha desde el filtro «Dado de baja»."
+      description="Deja de aparecer en la lista y su cuenta para entrar a la app se borra, salvo que la use para algo más. Sus pagos y su historial se guardan: si vuelve, reactiva su ficha desde el filtro «Dado de baja»."
       action="Dar de baja"
       destructive
       run={async () => {
-        await archiveAthlete(athleteId)
+        const { accountLeft } = await archiveAthlete(athleteId)
         onDone?.()
+        if (accountLeft) return { unfinished: `${person} quedó de baja, pero no se pudo borrar su cuenta. Bórrala en Clerk.` }
       }}
       done={`${person} ya no está en la lista`}
       failed="No se pudo dar de baja. Inténtalo de nuevo."
@@ -59,7 +60,7 @@ export function RestoreDialog({ athleteId, person, open, onClose }: Props) {
       open={open}
       onClose={onClose}
       title={`¿Reactivar a ${person}?`}
-      description="Vuelve a la lista y a la asistencia con todo su historial, pero sin plan: no se emiten cuotas hasta que le asignes uno."
+      description="Vuelve a la lista y a la asistencia con todo su historial, pero sin plan: no se emiten cuotas hasta que le asignes uno. Si su cuenta se borró al darse de baja, tiene que registrarse otra vez con el mismo correo."
       action="Reactivar"
       run={() => restore(athleteId)}
       done={`${person} volvió a la lista`}
