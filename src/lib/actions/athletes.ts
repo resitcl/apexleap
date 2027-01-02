@@ -8,6 +8,7 @@ import { getClubId, getClubInfo, getClubSportType, assertClubStaff } from '@/lib
 import { changeAthleteMeta, sheetFromForm } from '@/lib/athlete-meta'
 import { sendInvitationEmail } from '@/lib/email'
 import { archiveAthleteForUser, isRecordOfAccount } from '@/lib/admin-athlete-sync'
+import { closeAthleteAccount } from '@/lib/athlete-account'
 import { emailFilter, ilikeExact, sameEmail } from '@/lib/email-match'
 import { endPlans } from '@/lib/subscription-activation'
 import { calculateNextPeriodStart, calculatePeriodStartForPayment, nowInTimeZone, todayYmd, ymdFromDate, type BillingCycle } from '@/lib/billing-utils'
@@ -289,8 +290,13 @@ export async function updateAthlete(id: string, input: Partial<AthleteInput>): P
   return {}
 }
 
-/** Quita al alumno del club sin borrar nada: queda con `archived_at` y `restoreAthlete` lo recupera. */
-export async function archiveAthlete(id: string) {
+/**
+ * Quita al alumno del club: su ficha queda con `archived_at`, con todo su historial, y `restoreAthlete` la recupera. Su
+ * cuenta para entrar sí se borra, si no la usa para nada más.
+ *
+ * @returns `accountLeft` si había que borrar la cuenta y no se pudo.
+ */
+export async function archiveAthlete(id: string): Promise<{ accountLeft: boolean }> {
   await assertClubStaff()
   const clubId = await getClubId()
   const supabase = createAdminClient()
@@ -304,7 +310,7 @@ export async function archiveAthlete(id: string) {
     .eq('id', id)
     .eq('club_id', clubId)
     .is('archived_at', null)
-    .select('id')
+    .select('user_id, email')
 
   if (error) throw new Error(error.message)
 
@@ -312,14 +318,18 @@ export async function archiveAthlete(id: string) {
   // acumulando mora sobre un alumno que ya salió del club.
   await endPlans(supabase, clubId, id)
 
-  // Aviso al alumno solo si esta llamada fue la que lo dio de baja (evita correos repetidos
-  // si el alumno ya estaba archivado).
-  if (archived && archived.length > 0) await notifyMembershipChange(supabase, clubId, id, 'cancelled')
+  // Solo si esta llamada fue la que lo dio de baja (evita correos repetidos si el alumno ya estaba archivado).
+  let accountLeft = false
+  if (archived.length > 0) {
+    await notifyMembershipChange(supabase, clubId, id, 'cancelled')
+    accountLeft = !(await closeAthleteAccount(clubId, archived[0]))
+  }
 
   revalidatePath('/dashboard/athletes')
   revalidatePath(`/dashboard/athletes/${id}`)
   revalidatePath('/dashboard/payments')
   revalidatePath('/dashboard/finances')
+  return { accountLeft }
 }
 
 /**

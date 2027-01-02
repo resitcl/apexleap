@@ -32,6 +32,7 @@ export function ConfirmDialog({ open, onClose, title, description, action, dismi
   /** Lo que hace ese botón además de cerrar. Cerrar con Escape no lo llama. */
   onDismiss?: () => void
   destructive?: boolean
+  /** Si resultó solo en parte, devuelve en `unfinished` lo que faltó: se avisa eso en vez de `done`. */
   run: () => Promise<unknown>
   /** Aviso cuando resultó. */
   done: string
@@ -45,8 +46,10 @@ export function ConfirmDialog({ open, onClose, title, description, action, dismi
     e.preventDefault()
     setSaving(true)
     try {
-      await run()
-      toast.success(done)
+      const result = await run()
+      const unfinished = (result as { unfinished?: string } | undefined)?.unfinished
+      if (unfinished) toast.warning(unfinished, { duration: 10_000 })
+      else toast.success(done)
       onClose()
     } catch (err) {
       toast.error(errorText(err, failed))
