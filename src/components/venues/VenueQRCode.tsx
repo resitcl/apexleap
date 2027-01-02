@@ -5,28 +5,28 @@ import { Download, Printer } from 'lucide-react'
 import { QRCodeCanvas } from 'qrcode.react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { printQr } from '@/lib/print-qr'
+import { printQr, QR_INSTRUCTIONS } from '@/lib/print-qr'
 
 interface Props {
+  token: string | null
   venueId: string
   venueName: string
   clubName: string
   clubSlug: string
 }
 
-export function VenueQRCode({ venueId, venueName, clubName, clubSlug }: Props) {
+export function VenueQRCode({ token, venueId, venueName, clubName, clubSlug }: Props) {
   const printRef = useRef<HTMLDivElement>(null)
   
-  // URL fija que reconoce el día automáticamente
-  const checkInUrl = typeof window !== 'undefined' 
-    ? `${window.location.origin}/check-in/venue/${venueId}`
-    : `/check-in/venue/${venueId}`
+  // El mismo código que se muestra en Asistencia.
+  const path = token ? `/check-in/v/${token}` : `/check-in/venue/${venueId}`
+  const checkInUrl = typeof window !== 'undefined' ? `${window.location.origin}${path}` : path
 
   function handlePrint() {
     const opened = printQr(printRef.current?.querySelector('canvas'), {
       title: venueName,
       subtitle: clubName,
-      instructions: 'Escanea este código con tu celular y escribe tu RUT para marcar tu asistencia.',
+      instructions: QR_INSTRUCTIONS,
     })
     if (!opened) toast.error('No se pudo abrir la impresión. Permite las ventanas emergentes e inténtalo de nuevo.')
   }

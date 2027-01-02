@@ -1,3 +1,6 @@
+/** Lo que se lee bajo el código impreso. */
+export const QR_INSTRUCTIONS = 'Escanéalo con la cámara de tu celular al llegar. La primera vez escribes tu RUT; después, tu asistencia se marca sola.'
+
 const escapeHtml = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 

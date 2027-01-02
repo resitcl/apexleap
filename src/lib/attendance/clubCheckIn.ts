@@ -41,19 +41,16 @@ export type ScheduleForCheckIn = {
   end_date: string | null
 }
 
-/** Sesiones de hoy en la sede que aún admiten check-in (misma ventana que lista por venue). */
-export function filterSchedulesForVenueCheckInToday(
-  schedules: ScheduleForCheckIn[],
-  now: Date,
-  timeZone: string
-): ScheduleForCheckIn[] {
+/** Clases de hoy en la sede que aún admiten asistencia, por hora. */
+export function filterSchedulesForVenueCheckInToday<T extends ScheduleForCheckIn>(schedules: T[], now: Date, timeZone: string): T[] {
   const dow = weekdayInTimeZone(now, timeZone)
   const todayStr = calendarDateInTimeZone(now, timeZone)
   const nowM = minutesSinceMidnightInTimeZone(now, timeZone)
 
   return schedules
     .filter((s) => {
-      if (!s.day_of_week?.includes(dow)) return false
+      // Algunas clases guardan el domingo como 7.
+      if (!s.day_of_week?.some((day) => day % 7 === dow)) return false
       if (todayStr < s.start_date) return false
       if (s.end_date && todayStr > s.end_date) return false
       const endM = parseTimeToMinutes(s.end_time) + CHECK_IN_GRACE_AFTER_END_MIN
@@ -63,23 +60,13 @@ export function filterSchedulesForVenueCheckInToday(
 }
 
 /**
- * Entre los horarios del día en la sede, elige el bloque más coherente con la hora actual
- * (sesión en curso más reciente, o la próxima por `start_time`).
+ * La clase a la que viene quien escanea ahora: la que empieza más cerca de esta hora. Quien llega a las 18:50 viene a la
+ * de las 19:00, aunque la de las 18:00 no haya terminado.
  */
-export function resolveScheduleForQrCheckIn(
-  schedules: ScheduleForCheckIn[],
-  now: Date,
-  timeZone: string
-): ScheduleForCheckIn | null {
-  const candidates = filterSchedulesForVenueCheckInToday(schedules, now, timeZone)
-  if (candidates.length === 0) return null
-
+export function closestClass<T extends ScheduleForCheckIn>(classes: T[], now: Date, timeZone: string): T | null {
   const nowM = minutesSinceMidnightInTimeZone(now, timeZone)
-  const started = candidates.filter((s) => parseTimeToMinutes(s.start_time) <= nowM)
-  if (started.length > 0) {
-    return started.reduce((a, b) => (a.start_time > b.start_time ? a : b))
-  }
-  return candidates[0]
+  const distance = (s: T) => Math.abs(parseTimeToMinutes(s.start_time) - nowM)
+  return classes.reduce<T | null>((best, s) => (best && distance(best) < distance(s) ? best : s), null)
 }
 
 export function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {

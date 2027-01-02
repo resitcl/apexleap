@@ -52,7 +52,7 @@ export function CheckInDone({ name, already, details, progress, action }: {
       {name && <p className="mt-1 text-base font-medium">{name}</p>}
       <p className="mt-1 text-muted-foreground">{details.filter(Boolean).join(', ')}</p>
       {progress && <p className="mt-6 w-full sheet px-4 py-3 font-medium">{progress}</p>}
-      {action && <div className="mt-6">{action}</div>}
+      {action && <div className="mt-6 w-full">{action}</div>}
     </div>
   )
 }
@@ -71,19 +71,20 @@ export function CheckInFailed({ message, onRetry }: { message: string; onRetry?:
 }
 
 /** El RUT y el botón de marcar, para los QR que se usan sin cuenta. */
-export function DocumentForm({ value, onChange, onSubmit, autoFocus, children }: {
+export function DocumentForm({ value, onChange, onSubmit, autoFocus, label = 'RUT o documento', hint }: {
   value: string
   onChange: (value: string) => void
   onSubmit: () => void
   autoFocus?: boolean
-  children?: ReactNode
+  label?: string
+  hint?: string
 }) {
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (value.trim()) onSubmit() }} className="mt-6 flex flex-col gap-5">
-      {children}
       <div className="grid gap-1.5">
-        <Label htmlFor="document">RUT o documento</Label>
-        <Input id="document" required autoFocus={autoFocus} autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} placeholder="Ej.: 12345678-9" className="md:h-11" />
+        <Label htmlFor="document">{label}</Label>
+        <Input id="document" required autoFocus={autoFocus} autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} placeholder="Ej.: 12345678-9" aria-describedby={hint && 'document-hint'} className="md:h-11" />
+        {hint && <p id="document-hint" className="text-muted-foreground">{hint}</p>}
       </div>
       <Button type="submit" className="h-11">Marcar asistencia</Button>
     </form>
