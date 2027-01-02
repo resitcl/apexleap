@@ -14,6 +14,7 @@ const BYPASS_CLERK_PREFIXES = [
 
 const isPublicRoute = createRouteMatcher([
   '/',
+  '/privacidad',
   '/sign-in(.*)',
   '/sign-up(.*)',
   '/check-in(.*)',
@@ -28,7 +29,7 @@ const isPublicRoute = createRouteMatcher([
 
 const KNOWN_ROOTS = new Set([
   'sign-in', 'sign-up', 'onboarding', 'dashboard', 'post-auth',
-  'super-admin', 'api', 'check-in', '_next', 'favicon.ico',
+  'super-admin', 'api', 'check-in', 'privacidad', '_next', 'favicon.ico',
 ])
 
 const clerkMw = clerkMiddleware(async (auth, request) => {
