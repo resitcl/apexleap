@@ -1,11 +1,12 @@
 'use server'
 
+import { auth } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { paidBetween } from '@/lib/supabase/paid-between'
 import { z } from 'zod'
-import { getAccountIdentity, getClubId, assertClubCapability, getClubMembershipRole } from '@/lib/actions/club-context'
+import { getClubId, assertClubCapability, getClubMembershipRole } from '@/lib/actions/club-context'
 import {
   addDaysYmd,
   calculateNextPeriodStart,
@@ -24,6 +25,7 @@ import { canVoidPayment, chargeWithoutPayment, isAnnounced, UNPAID_STATUSES, wit
 import { personMatch } from '@/lib/person-search'
 import type { PaymentFilters } from '@/components/payments/filters'
 import { activateSubscriptionForPaidPayment } from '@/lib/subscription-activation'
+import { getUsersInfo } from '@/lib/user-directory'
 
 const paymentSchema = z.object({
   athlete_id: z.string().uuid('Alumno inválido'),
@@ -687,7 +689,10 @@ export async function withdrawPaymentNotice(id: string, seenNotes: string | null
  */
 export async function voidPayment(id: string): Promise<{ error?: string }> {
   await assertClubCapability('finances')
-  const [clubId, timeZone, { name }] = await Promise.all([getClubId(), getClubTimeZone(), getAccountIdentity()])
+  const { userId } = await auth()
+  if (!userId) throw new Error('No autorizado')
+  const [clubId, timeZone, who] = await Promise.all([getClubId(), getClubTimeZone(), getUsersInfo([userId])])
+  const { name } = who[userId]
   const supabase = createAdminClient()
 
   const { data: payment, error: unread } = await supabase
